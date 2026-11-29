@@ -16,6 +16,13 @@ Bugs and lag, hunted down. Every realm was measured: the heaviest view from ten 
 - **The resting places have their music on desktop.** The tune was only ever made in the browser version.
 - **Korean**: 175 more lines. Nearly everything thought, read or pressed in the realms added in Updates 2 to 10 was still in English.
 - **OPEN SPACE's fields are grass all the way across**, not scattered patches. Thick, waist-high grass to every side, as far as you can make it out, sinking into the ground at the edge of what's drawn. It stays off the road (with a mown verge), the car park, the lay-by, the rails and the gas station.
+- **The model hunt.** 111 new Blender models replace things that were still built from plain boxes, cylinders and spheres, in every realm:
+  - Backrooms: blinds, cubicles, phones, printers, water coolers, office chairs, the ice cream cart. THE DEEP: pool ladders, diving boards, lifeguard chairs, turnstiles, portholes; on the seabed, boulders, dead coral and bones, glowing path rocks; in the cave, glowing fungus, crystals and glow-worms; in the abyss, rock spans over the trenches, beacon posts, caged lamps, the station's mast and floodlights.
+  - ABOVE: the hotel floor's sconces, ice machine and lift doors; the roof's water tanks, AC units and satellite dishes. BLACKOUT: the petrol station, the corner shop, the houses' rooms and gardens. STILL LIFE: display cases, dress forms, mirrors, rails. OPEN SPACE: the level crossing, road signs, the burger van.
+  - COMPRESSION: pipe runs along every wall with brackets, valves, vents and junction boxes; the drying room's sheets; the freight elevator's gate and fuse box; the boiler. TENEMENT: the stair flights and handrails. PATTERN: ticket barriers, ticket machines, the departures board. THE QUIET: the ambulance, the chapel (pews now face the altar), the café's coffee machine.
+  - The bedroom: a real window, posters, the rug, the towelled mirror. The CITY's meadow path is flagstones.
+  - Older models no longer turn inside-out from behind: wheels, pipes, rails, blind slats and backrests drew only one side.
+  - A new test, `primitive_census`, lists what's still made of plain shapes in each realm, by the line of code that builds it. What's left is mostly walls, floors and road paint.
 - STILL LIFE's mannequins and signs, and BLACKOUT's streetlights and shadows, check whether you're looking ten times a second, not every frame.
 - New tests:
   - `perf_sweep`: the heaviest view in each realm.
