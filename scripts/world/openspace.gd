@@ -14,6 +14,7 @@ extends Zone
 const STATION_BASE := Vector3(14.0, 0, -260.0)
 const PLAZA := Vector3(1200.0, 0, 0)
 const ROAD_X := 0.0
+const RECEDE_MAX := 35.0              # how far the gas station backs away before it lets you come
 
 var observer: Observer
 var _car: Node3D
@@ -144,6 +145,7 @@ func _car_park() -> void:
 
 
 func _road() -> void:
+	_roadside()
 	# out of the car park and north, dead straight
 	box(Vector3(ROAD_X, 0.0, -300), Vector3(8, 0.04, 480), Color(0.2, 0.2, 0.21), false, 0.0, "asphalt")
 	for k in 60:
@@ -378,15 +380,16 @@ func _update_station(delta: float, p: Vector3) -> void:
 		_phone_ringing = true
 		return
 	# while you watch it, every step toward it, it takes away again
-	if moved > 0.0 and moved < 1.0 and Observation.in_view(_sign_point(), 2.0, 4.0):
-		_recede += moved
+	# for a while, every step toward it, it takes away again. Then it gives up, and lets you come.
+	if moved > 0.0 and moved < 1.0 and _recede < RECEDE_MAX and Observation.in_view(_sign_point(), 2.0, 4.0):
+		_recede = minf(_recede + moved, RECEDE_MAX)
 		_station.position.z = STATION_BASE.z - _recede
-		if _recede > 30.0 and _hint < 10:
+		if _recede > 20.0 and _hint < 10:
 			_hint = 10
 			Game.hud.show_thought("It isn't getting any closer. I've been walking for ages and it isn't getting any closer.", 4.0)
-		elif _recede > 70.0 and _hint < 11:
+		elif _recede >= RECEDE_MAX and _hint < 11:
 			_hint = 11
-			Game.hud.show_hint("It doesn't come any closer while you're looking at it.\nWatch the road.", 7.0)
+			Game.hud.show_thought("...There. It's closer now. It's letting me.", 3.5)
 
 
 func _answer() -> void:
@@ -440,7 +443,7 @@ func _update_car(delta: float, p: Vector3) -> void:
 			l.light_energy = 6.0
 	# out of sight and far enough away, it isn't where you left it
 	var d := p.distance_to(_car.global_position)
-	if d > 30.0 and not Observation.in_view(_car.global_position + Vector3(0, 0.8, 0), 2.5) and randf() < delta * 0.12 and _car_moves < 4:
+	if d > 30.0 and not Observation.in_view(_car.global_position + Vector3(0, 0.8, 0), 2.5) and randf() < delta * 0.12 and _car_moves < 1:
 		var spots := _car_spots.filter(func(s): return s.distance_to(p) > 35.0 and s.distance_to(p) < 70.0 and not Observation.in_view(s, 3.0))
 		if not spots.is_empty():
 			_car_moves += 1
@@ -512,7 +515,7 @@ func _to_plaza() -> void:
 
 
 func _update_stairs(delta: float, p: Vector3) -> void:
-	if not Game.has_flag("os_plaza"):
+	if not Game.has_flag("os_plaza") or _stairs_moves >= 2:
 		return
 	var at := _stairs.global_position + Vector3(1.2, 3.5, 1.0)
 	var d := Vector2(p.x - at.x, p.z - at.z).length()
@@ -550,9 +553,9 @@ func _update_stairs(delta: float, p: Vector3) -> void:
 			_stairs.global_position = cand
 		Sfx.play_at("whoosh", self, _stairs.global_position, 6.0, 300.0)
 		if _stairs_moves == 1:
-			Game.hud.show_thought("Where - they were right there. ...Don't take your eyes off them this time.", 4.0)
-		elif _stairs_moves == 3:
-			Game.hud.show_hint("The stairs move when you look away.\nKeep them in sight all the way there.", 7.0)
+			Game.hud.show_thought("Where - they were right there. ...There. Over there now.", 4.0)
+		elif _stairs_moves == 2:
+			Game.hud.show_thought("They've stopped. ...Go. Go now.", 3.0)
 
 
 # ------------------------------------------------------------------ runtime
@@ -571,6 +574,7 @@ func _process(delta: float) -> void:
 		return
 	var p := pl.global_position
 	_update_car(delta, p)
+	_update_crossing(delta, p)
 	_update_station(delta, p)
 	_update_stairs(delta, p)
 	if _phone_ringing:
@@ -598,3 +602,100 @@ func _process(delta: float) -> void:
 	elif _hint == 1 and _t > 8.0:
 		_hint = 2
 		Game.hud.show_thought("That chirp - that's my car. My car's out here somewhere.", 3.5)
+
+
+
+# ------------------------------------------------------------------ the roadside
+# The road to the gas station isn't empty: a bus stop with no buses, a level crossing whose lights flash for a
+# train that never comes, a lay-by with the burger van shut, pylons humming across the fields.
+
+var _crossing_lights: Array = []        # [light, bulb] pairs, alternating
+var _cross_t := 0.0
+
+
+func _roadside() -> void:
+	# a bus stop on the verge, in the middle of nowhere
+	var bs := Vector3(ROAD_X - 6.0, 0, -122.0)
+	if not prop("bus_shelter", bs, 90.0):
+		box(bs + Vector3(-0.8, 1.2, 0), Vector3(0.1, 2.4, 3.0), Color(0.3, 0.32, 0.34), true, 0.0, "metal")
+	box(bs + Vector3(0.6, 1.2, 1.9), Vector3(0.05, 0.6, 0.4), Color(0.95, 0.95, 0.92), false)
+	label(bs + Vector3(0.64, 1.25, 1.9), 90.0, "NO SERVICE", 0.04, Color(0.8, 0.15, 0.12), false)
+	interactable(bs + Vector3(0.8, 1.2, 1.9), Vector3(0.4, 0.8, 0.6), func(): return "The timetable",
+		func(): Game.hud.show_thought("A bus stop. 'NO SERVICE.' ...Somebody's scratched into the glass: STILL WAITING.", 3.5))
+	# a level crossing: the rails off into the grass both ways, the barriers down, the lights going
+	var lc := -152.0
+	for rx in [-0.72, 0.72]:
+		box(Vector3(ROAD_X, 0.06, lc + rx), Vector3(300.0, 0.08, 0.08), Color(0.45, 0.42, 0.4), false, 0.0, "metal")
+	for k in 80:
+		box(Vector3(ROAD_X - 150.0 + k * 3.8, 0.03, lc), Vector3(0.25, 0.06, 2.4), Color(0.3, 0.25, 0.2), false, 0.0, "wood")
+	for sd in [-1.0, 1.0]:
+		var post := Vector3(ROAD_X + sd * 5.2, 0, lc + sd * 2.8)
+		box(post + Vector3(0, 1.4, 0), Vector3(0.18, 2.8, 0.18), Color(0.9, 0.9, 0.88), true, 0.0, "metal")
+		for k in 4:
+			box(post + Vector3(-sd * (0.6 + k * 1.0), 0.95, 0), Vector3(1.0, 0.12, 0.08), Color(0.9, 0.15, 0.12) if k % 2 == 0 else Color(0.95, 0.95, 0.92), false)
+		for lx in [-0.25, 0.25]:
+			var bulb := part("sphere", post + Vector3(lx, 2.4, -sd * 0.12), Vector3.ONE * 0.16, Color(0.3, 0.05, 0.04))
+			var l := omni(post + Vector3(lx, 2.4, -sd * 0.5), Color(1.0, 0.15, 0.1), 0.0, 9.0, false)
+			_crossing_lights.append([l, bulb, lx < 0.0])
+		label(post + Vector3(0, 2.0, -sd * 0.1), 0.0 if sd < 0 else 180.0, "STOP WHEN\nLIGHTS SHOW", 0.05, Color(0.1, 0.1, 0.1), false)
+	trigger(Vector3(ROAD_X, 1.2, lc + 6.0), Vector3(10.0, 2.4, 1.0), func():
+		Game.hud.show_thought("A level crossing. The barriers are down. ...There's no train. There's never going to be a train.", 4.0))
+	# a lay-by: the burger van, shut; a picnic bench; a bin
+	var lb := Vector3(ROAD_X + 9.5, 0, -188.0)
+	box(lb + Vector3(0, -0.02, 0), Vector3(6.0, 0.06, 20.0), Color(0.24, 0.24, 0.25), false, 0.0, "asphalt")
+	box(lb + Vector3(1.0, 1.4, 0), Vector3(2.2, 2.4, 4.6), Color(0.92, 0.92, 0.9), true, 0.0, "metal")
+	box(lb + Vector3(-0.12, 1.6, 0), Vector3(0.05, 0.9, 2.6), Color(0.55, 0.57, 0.6), false, 0.0, "metal")      # the hatch, down
+	label(lb + Vector3(-0.16, 1.6, 0), -90.0, "BACK IN 10 MINS", 0.06, Color(0.85, 0.15, 0.12), false)
+	label(lb + Vector3(-0.1, 2.6, 0), -90.0, "HOT FOOD  -  TEAS", 0.1, Color(0.85, 0.3, 0.1), false)
+	for wz in [-1.4, 1.4]:
+		part("cylinder", lb + Vector3(1.0, 0.35, wz), Vector3(0.6, 0.2, 0.6), Color(0.08, 0.08, 0.08), null, Vector3(90, 0, 0))
+	if not prop("bench", lb + Vector3(0.5, 0, 6.0), 90.0):
+		box(lb + Vector3(0.5, 0.45, 6.0), Vector3(0.6, 0.9, 1.8), Color(0.45, 0.32, 0.2), true, 0.0, "wood")
+	prop("bin", lb + Vector3(-1.5, 0, -5.0))
+	interactable(lb + Vector3(-0.3, 1.5, 0), Vector3(0.5, 1.2, 2.6), func(): return "The burger van",
+		func(): Game.hud.show_thought("'BACK IN 10 MINS.' The sign's faded white. ...The urn inside is still warm.", 3.5))
+	# pylons across the fields, over the road, humming
+	for k in 5:
+		var px := ROAD_X - 150.0 + k * 60.0       # (striding over the road between two of them)
+		var pz := -228.0 + k * 3.0
+		for leg in [Vector3(-2.0, 0, -2.0), Vector3(2.0, 0, -2.0), Vector3(-2.0, 0, 2.0), Vector3(2.0, 0, 2.0)]:
+			var top: Vector3 = Vector3(px, 26.0, pz) + leg * 0.2
+			var bot: Vector3 = Vector3(px, 0.0, pz) + leg
+			var mid: Vector3 = (top + bot) * 0.5
+			var dir: Vector3 = (top - bot).normalized()
+			var b := Basis.looking_at(dir, Vector3.FORWARD if absf(dir.y) > 0.9 else Vector3.UP) * Basis.from_scale(Vector3(0.18, 0.18, top.distance_to(bot)))
+			add_shape("box", Transform3D(b, mid), Color(0.55, 0.57, 0.58), false, "metal")
+		for arm_y in [18.0, 22.0]:
+			box(Vector3(px, arm_y, pz), Vector3(9.0, 0.25, 0.25), Color(0.55, 0.57, 0.58), false, 0.0, "metal")
+		if k < 4:
+			for wy in [17.6, 21.6]:
+				for wx in [-4.2, 4.2]:
+					var a := Vector3(px + wx, wy, pz)
+					var b2 := Vector3(px + 60.0 + wx, wy, pz + 3.0)
+					var prev := a
+					for i in range(1, 9):
+						var t := float(i) / 8.0
+						var q := a.lerp(b2, t) - Vector3(0, 2.2 * 4.0 * t * (1.0 - t), 0)
+						var yv := q - prev
+						var xv := yv.normalized().cross(Vector3.UP).normalized()
+						var zv := xv.cross(yv.normalized())
+						add_shape("pipe", Transform3D(Basis(xv * 0.03, yv, zv * 0.03), (prev + q) * 0.5), Color(0.08, 0.08, 0.08))
+						prev = q
+	ambient("buzz", Vector3(ROAD_X, 18.0, -228.0), true, -8.0, 45.0)
+
+
+var _cross_phase := false
+
+
+func _update_crossing(delta: float, p: Vector3) -> void:
+	_cross_t += delta
+	var phase := fmod(_cross_t, 1.0) < 0.5
+	if phase != _cross_phase:
+		_cross_phase = phase
+		if Vector2(p.x - ROAD_X, p.z + 152.0).length() < 60.0:
+			Sfx.play_at("chime", self, Vector3(ROAD_X + 5.2, 2.6, -149.2), -6.0, 60.0, 1.7)     # the bell
+	var flash := Settings.flashing_ok()
+	for c in _crossing_lights:
+		var on: bool = phase == c[2] if flash else true
+		(c[0] as OmniLight3D).light_energy = 1.6 if on else 0.0
+		(c[1] as MeshInstance3D).material_override = Shapes.material(Color(1.0, 0.15, 0.1), 0.4, 4.0) if on else Shapes.material(Color(0.3, 0.05, 0.04))

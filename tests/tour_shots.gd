@@ -82,6 +82,9 @@ const SETS := {
 		["stilllife", Vector3(20.0, 0.05, 45.0), 90.0, 0.0, "s03_carpark2"], ["stilllife", Vector3(-28.0, 0.05, 40.0), 90.0, -6.0, "s04_town"],
 		["stilllife", Vector3(0, 0.05, 23.0), 0.0, 4.0, "s05_bridge"], ["stilllife", Vector3(0, 0.05, 4.0), 0.0, 2.0, "s06_doors"],
 		["stilllife", Vector3(0, 0.05, -6.0), 180.0, 2.0, "s07_locked"]],
+	"openspace2": [["openspace", Vector3(-3.0, 0.05, -112.0), 160.0, 0.0, "o01_busstop"], ["openspace", Vector3(0, 0.05, -138.0), 0.0, 2.0, "o02_crossing"],
+		["openspace", Vector3(2.0, 0.05, -176.0), -20.0, 0.0, "o03_layby"], ["openspace", Vector3(0, 0.05, -205.0), 0.0, 18.0, "o04_pylons"],
+		["openspace", Vector3(0, 0.05, -60.0), 0.0, 2.0, "o05_road"]],
 	"cave": [["seabed", Vector3(2, 0.05, -128.0), 0.0, 4.0, "cave_mouth"], ["seabed", Vector3(2.5, 0.05, -150.0), 0.0, 0.0, "cave_tunnel"],
 		["seabed", Vector3(2, 0.05, -172.0), 0.0, 3.0, "cave_chamber"]],
 }
