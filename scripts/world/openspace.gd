@@ -288,8 +288,10 @@ func _car_park() -> void:
 			if prop("lamp_post", at, 0, 1.6) == null:
 				shape_at("cylinder", at + Vector3(0, 4.0, 0), Vector3(0.15, 8.0, 0.15), Color(0.5, 0.5, 0.5), true)
 	# other people's cars, parked, empty
-	for k in 24:
-		var at: Vector3 = _car_spots.pick_random()
+	var free_spots := _car_spots.duplicate()     # (each space once: two cars in one space shimmered through each other)
+	free_spots.shuffle()
+	for k in mini(24, free_spots.size()):
+		var at: Vector3 = free_spots[k]
 		if at.distance_to(Vector3.ZERO) > 10.0:
 			prop("car_%d" % (k % 5), at, 90.0 if randf() < 0.5 else -90.0)
 	# yours

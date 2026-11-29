@@ -279,7 +279,7 @@ func _sea_life() -> void:
 ## The sea cave, from its model: rock you can walk on and can't walk through (the mesh is its own collision),
 ## and along the walls clusters of glowing fungus and crystals - the only light in there.
 func _natural_cave(rng: RandomNumberGenerator) -> bool:
-	var cave := prop("cave", Vector3.ZERO)
+	var cave := prop("cave", Vector3(0, 0.05, 0))   # (5 cm up: its floor lay right on the sand and shimmered through it)
 	if cave == null:
 		return false
 	var body := StaticBody3D.new()

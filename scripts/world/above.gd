@@ -218,7 +218,7 @@ func _hut() -> void:
 func _plank_and_key() -> void:
 	# a scaffold board laid out over the edge, west of roof A
 	_plank = group(Vector3(-6.0, 0.0, -3.0))
-	part("box", Vector3(-3.7, -0.03, 0), Vector3(7.4, 0.06, 0.34), Color(0.55, 0.42, 0.25), _plank, Vector3.ZERO, 0.0, "wood")
+	part("box", Vector3(-3.7, -0.026, 0), Vector3(7.4, 0.06, 0.34), Color(0.55, 0.42, 0.25), _plank, Vector3.ZERO, 0.0, "wood")   # (drawn 4 mm proud of the roof it lies on)
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	var cs := CollisionShape3D.new()
@@ -266,7 +266,7 @@ func _beam_build() -> void:
 	cs.shape = b
 	cs.position = Vector3(13, -0.15, 0)
 	_beam.add_child(cs)
-	part("box", Vector3(13, -0.02, 0), Vector3(12.4, 0.04, 0.32), steel, _beam, Vector3.ZERO, 0.0, "metal")
+	part("box", Vector3(13, -0.016, 0), Vector3(12.4, 0.04, 0.32), steel, _beam, Vector3.ZERO, 0.0, "metal")   # (4 mm proud of the roofs)
 	part("box", Vector3(13, -0.2, 0), Vector3(12.4, 0.34, 0.04), steel, _beam, Vector3.ZERO, 0.0, "metal")
 	part("box", Vector3(13, -0.38, 0), Vector3(12.4, 0.04, 0.32), steel, _beam, Vector3.ZERO, 0.0, "metal")
 	for k in 7:
@@ -276,7 +276,7 @@ func _beam_build() -> void:
 func _bridge_build() -> void:
 	# a maintenance bridge that slides out of roof B's north edge (z -5) to roof C (z -18)
 	_bridge = group(Vector3(24, 0, -4.6))
-	part("box", Vector3(0, -0.06, -6.7), Vector3(0.9, 0.12, 13.4), Color(0.4, 0.42, 0.44), _bridge, Vector3.ZERO, 0.0, "metal")
+	part("box", Vector3(0, -0.056, -6.7), Vector3(0.9, 0.12, 13.4), Color(0.4, 0.42, 0.44), _bridge, Vector3.ZERO, 0.0, "metal")   # (4 mm proud of the roof)
 	for k in 14:
 		part("box", Vector3(0, 0.005, -0.5 - k * 0.95), Vector3(0.88, 0.01, 0.05), Color(0.3, 0.32, 0.34), _bridge, Vector3.ZERO, 0.0, "metal")
 	_bridge.scale.z = 0.02
@@ -400,11 +400,20 @@ func _skyline(rng: RandomNumberGenerator) -> void:
 		box(c + Vector3(0, top - 150, 0), Vector3(w, 300, w), Color(0.2, 0.21, 0.24).lightened(rng.randf_range(0, 0.08)), false, rng.randf_range(0, 90), "concrete")
 		if dist < 110.0 and top > -30.0:
 			_roofs.append(c + Vector3(rng.randf_range(-w * 0.3, w * 0.3), top, rng.randf_range(-w * 0.3, w * 0.3)))
+		var used := {}            # windows sit on a grid (floors 3.2 m, bays 1.6 m) and never on top of each other
 		for k in 22:
 			var face := rng.randi_range(0, 3)
 			var n := Vector3(0, 0, 1).rotated(Vector3.UP, face * PI * 0.5)
 			var along := n.cross(Vector3.UP)
-			var pos := c + n * (w * 0.5 + 0.05) + along * rng.randf_range(-w * 0.4, w * 0.4) + Vector3(0, top - rng.randf_range(2.0, 50.0), 0)
+			var col := snappedf(rng.randf_range(-w * 0.4, w * 0.4), 1.6)
+			var floor_i := int(rng.randf_range(2.0, 50.0) / 3.2)
+			var slot := Vector3i(face, int(col / 1.6), floor_i)
+			if used.has(slot):
+				rng.randf()          # (roughly what a placed window would have used)
+				rng.randf()
+				continue
+			used[slot] = true
+			var pos := c + n * (w * 0.5 + 0.05) + along * col + Vector3(0, top - 2.0 - floor_i * 3.2, 0)
 			var basis := Basis(Vector3.UP, face * PI * 0.5) * Basis.from_scale(Vector3(0.9, 1.2, 0.05))
 			xforms.append(Transform3D(basis, pos))
 			cols.append(Color(1.0, 0.8, 0.45) * rng.randf_range(0.4, 1.0) if rng.randf() < 0.85 else Color(0.6, 0.75, 1.0) * 0.7)
@@ -976,7 +985,7 @@ func _construction() -> void:
 	_jib = group(CRANE)
 	part("box", Vector3(7.0, 0.3, 0), Vector3(16.0, 0.6, 0.8), Color(0.88, 0.72, 0.12), _jib, Vector3.ZERO, 0.0, "metal")
 	part("box", Vector3(-3.0, 0.2, 0), Vector3(5.0, 0.8, 1.2), Color(0.88, 0.72, 0.12), _jib, Vector3.ZERO, 0.0, "metal")
-	part("box", Vector3(-4.8, -0.5, 0), Vector3(1.4, 1.2, 1.4), Color(0.5, 0.5, 0.5), _jib, Vector3.ZERO, 0.0, "concrete")
+	part("box", Vector3(-4.78, -0.5, 0), Vector3(1.4, 1.2, 1.4), Color(0.5, 0.5, 0.5), _jib, Vector3.ZERO, 0.0, "concrete")   # (2 cm in from the jib's end)
 	part("box", Vector3(0.9, -1.0, 0.8), Vector3(1.4, 1.6, 1.2), Color(0.85, 0.85, 0.82), _jib, Vector3.ZERO, 0.0, "metal")
 	part("sphere", Vector3(15.0, 0.7, 0), Vector3.ONE * 0.25, Color(1.0, 0.1, 0.05), _jib, Vector3.ZERO, 6.0)
 	var d := GAP - CRANE
@@ -1083,7 +1092,7 @@ func _skyway() -> void:
 	for k in int(L / 3.0) + 1:
 		var z := z0 - k * 3.0
 		for x in [17.5, 20.5]:
-			box(Vector3(x, 21.4, z), Vector3(0.12, 2.8, 0.12), frame, false, 0.0, "metal")
+			box(Vector3(x, 21.41, z), Vector3(0.12, 2.82, 0.12), frame, false, 0.0, "metal")   # (a centimetre above the glass's top edge)
 		box(Vector3(19, 22.85, z), Vector3(3.0, 0.12, 0.12), frame, false, 0.0, "metal")
 		if k % 2 == 0 and z > z1 + 1.0:
 			var m := part("box", Vector3(19, 22.86, z - 1.5), Vector3(1.0, 0.03, 0.15), Color(0.85, 0.95, 1.0), null, Vector3.ZERO, 3.0)

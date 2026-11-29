@@ -90,6 +90,12 @@ def export_glb(path, objects):
         o.select_set(o.name in names)
     bpy.context.view_layer.objects.active = bpy.data.objects[objects[0].name]
     print("  exporting", [o.name for o in bpy.context.view_layer.objects if o.select_get()])
+    from dp.zfight import unfight
+    for o in objects:                      # flush pieces stood off each other (not skinned ones: they bend)
+        if o.type == 'MESH' and not any(m.type == 'ARMATURE' for m in o.modifiers):
+            moved = unfight(o.data) + unfight(o.data)
+            if moved:
+                print(f"  {o.name}: {moved} flush piece(s) stood off")
     bpy.ops.export_scene.gltf(
         filepath=path,
         export_format='GLB',

@@ -270,13 +270,11 @@ def build(d):
             slab(mb, x, y, z + 0.04, 0.08, 0.08, 0.08, cols[k % 4]); k += 1
     out(d, "toy_blocks", {"r": M((0.85, 0.2, 0.2), 0.6), "g": M((0.3, 0.7, 0.3), 0.6), "b": M((0.2, 0.4, 0.85), 0.6), "y": M((0.95, 0.8, 0.2), 0.6)}, toy_blocks)
 
-    def rug_rect(mb):
+    def rug_rect(mb):          # 1.6 x 1.0: a rug, a pale border band woven into it, a field inside (each layer 2 mm proud)
         slab(mb, 0, 0, 0.004, 1.6, 1.0, 0.008, "rug")
-        frame_rect(mb, 0, 0, 1.5, 0.9, 0.06, 0, 0, "border")
-        slab(mb, 0, 0, 0.009, 1.4, 0.04, 0.002, "border")
-    out(d, "rug_rect", {"rug": M((0.55, 0.2, 0.18), 1.0), "border": M((0.85, 0.75, 0.5), 1.0)},
-        lambda mb: (slab(mb, 0, 0, 0.004, 1.6, 1.0, 0.008, "rug"), slab(mb, 0, 0, 0.0085, 1.44, 0.84, 0.001, "border"),
-                    slab(mb, 0, 0, 0.009, 1.3, 0.7, 0.001, "rug")))
+        slab(mb, 0, 0, 0.0095, 1.44, 0.84, 0.003, "border")
+        slab(mb, 0, 0, 0.012, 1.3, 0.7, 0.002, "rug")
+    out(d, "rug_rect", {"rug": M((0.55, 0.2, 0.18), 1.0), "border": M((0.85, 0.75, 0.5), 1.0)}, rug_rect)
 
     # ---------------------------------------------------------------- bathroom
     def bath_mirror(mb):       # wall: back at y=0

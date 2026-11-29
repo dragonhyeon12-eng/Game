@@ -68,7 +68,7 @@ def build(d):
 
     def porthole(mb):          # on a wall: back on y=0, facing Godot +Z; centred on the origin, 0.74 across
         torus(mb, (0, -0.03, 0), 0.34, 0.045, "ring", 32, 10, "y")
-        cyl(mb, (0, 0.0, 0), 0.4, 0.02, "ring", 32, "y")
+        cyl(mb, (0, -0.012, 0), 0.4, 0.032, "ring", 32, "y")      # (its face 12 mm proud of the wall)
         for k in range(8):
             a = k * math.pi / 4 + math.pi / 8
             sphere(mb, (math.cos(a) * 0.37, -0.025, math.sin(a) * 0.37), 0.018, "bolt", 5, 8)

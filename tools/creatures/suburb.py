@@ -195,18 +195,21 @@ def _fence(out_dir):
     wood = scene.material("fence_wood", tex.to_image("fence_albedo", np.clip(np.stack([0.36, 0.28, 0.2])[None, None, :] * (0.7 + 0.5 * wa)[..., None], 0, 1)),
                           normal_tex=tex.to_image("fence_normal", tex.normal_from_height(wa, 1.5), non_color=True), roughness=0.85)
     M = {"wood": wood}
+    # The panel is rails and slats only; the posts are their own model, one per joint, so two panels side by side
+    # don't each bring a post to the same spot (two posts in one place shimmer through each other).
     mb = MeshBuilder()
     L, H = 2.4, 1.6
-    for x in (-L / 2, L / 2):
-        box(mb, (x - 0.05, -0.05, 0.0), (x + 0.05, 0.05, H + 0.1), "wood", 0.5)
-        lathe(mb, [(0.06, H + 0.1), (0.0, H + 0.2)], 4, "wood", center=Vector((x, 0, 0)), cap_start=False)
     for z in (0.3, 1.3):
-        box(mb, (-L / 2, 0.05, z), (L / 2, 0.11, z + 0.09), "wood", 0.5)
+        box(mb, (-L / 2, 0.054, z), (L / 2, 0.114, z + 0.09), "wood", 0.5)
     n = 16
     for k in range(n):
         x = -L / 2 + (k + 0.5) * L / n
-        box(mb, (x - 0.06, 0.11, 0.05), (x + 0.06, 0.13, H - 0.02 - (k % 2) * 0.03), "wood", 0.5)
+        box(mb, (x - 0.06, 0.114, 0.05), (x + 0.06, 0.134, H - 0.02 - (k % 2) * 0.03), "wood", 0.5)
     _export("fence_panel", out_dir, [(mb, mb.to_object("FencePanel", M, recalc_normals=True))])
+    pb = MeshBuilder()
+    box(pb, (-0.05, -0.05, 0.0), (0.05, 0.05, H + 0.1), "wood", 0.5)
+    lathe(pb, [(0.06, H + 0.1), (0.0, H + 0.2)], 4, "wood", center=Vector((0, 0, 0)), cap_start=False)
+    _export("fence_post", out_dir, [(pb, pb.to_object("FencePost", M, recalc_normals=True))])
 
     # the gate: arched picket, white, hung at its left edge
     scene.reset()

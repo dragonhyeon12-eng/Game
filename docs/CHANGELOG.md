@@ -23,6 +23,13 @@ Bugs and lag, hunted down. Every realm was measured: the heaviest view from ten 
   - The bedroom: a real window, posters, the rug, the towelled mirror. The CITY's meadow path is flagstones.
   - Older models no longer turn inside-out from behind: wheels, pipes, rails, blind slats and backrests drew only one side.
   - A new test, `primitive_census`, lists what's still made of plain shapes in each realm, by the line of code that builds it. What's left is mostly walls, floors and road paint.
+- **No more texture overlap glitches, anywhere.** Wherever two surfaces lay on the same plane the screen couldn't tell which was in front, and they shimmered in stripes. Every realm and every model is now checked for it, and none is left:
+  - Inside the models: small parts (stripes, labels, plinths, trim) were built so that some of their faces turned inward and fought the surface they sat on; and glass, plinths and plates sat flush with what held them. Every model is now checked as it's built, and a flush piece stands a millimetre or two proud.
+  - Doors fit their walls: each frame now stands a centimetre proud of both faces of the wall it's in, whatever its thickness, and its jambs and head stand just inside the opening.
+  - The city's corner buildings no longer poke into their neighbours, and the cornices and shopfronts meet cleanly at the corners, there and in THE PLACE WE REMEMBER.
+  - BLACKOUT's fences: panels along the gardens' sides were stretched the wrong way and overlapped each other by up to 40 cm, next-door gardens each built the fence they share, and every panel brought its own post to the joints. One fence, one post per joint now.
+  - OPEN SPACE: two cars could be parked in the same space. THE DEEP: the portholes and the sea cave's floor. ABOVE: the distant towers' windows sit on a grid, not on top of each other; the plank, the beam and the bridge lie on the roofs instead of in them. TENEMENT: the stairs meet the divider instead of running into it. STILL LIFE: the fountain, the note on the security desk, the glass bridge. And a dozen more like them.
+  - Tests: `zfight_probe` now checks the models in each realm as well as the shapes, and `tools/creatures/zfight_scan.py` checks the model files.
 - STILL LIFE's mannequins and signs, and BLACKOUT's streetlights and shadows, check whether you're looking ten times a second, not every frame.
 - New tests:
   - `perf_sweep`: the heaviest view in each realm.

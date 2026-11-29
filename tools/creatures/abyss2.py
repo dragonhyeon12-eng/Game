@@ -78,7 +78,7 @@ def build(d):
     def porthole_lit(mb):      # a porthole with warm light behind its glass; back on y=0, facing Godot +Z, 0.9 across
         cyl(mb, (0, -0.02, 0), 0.35, 0.02, "glass", 28, "y")
         torus(mb, (0, -0.05, 0), 0.38, 0.05, "ring", 32, 10, "y")
-        cyl(mb, (0, 0.0, 0), 0.45, 0.03, "ring", 32, "y")
+        cyl(mb, (0, -0.012, 0), 0.45, 0.042, "ring", 32, "y")     # (its face 12 mm proud of the wall)
         for k in range(8):
             a = k * math.pi / 4 + math.pi / 8
             sphere(mb, (math.cos(a) * 0.42, -0.035, math.sin(a) * 0.42), 0.02, "bolt", 5, 8)

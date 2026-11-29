@@ -218,13 +218,24 @@ func facade_building(center: Vector3, w: float, d: float, floors: int, style: St
 					module = "bay_tower_lit"
 				if f == 0 and shops:
 					var sb := Basis(Vector3.UP, atan2(n.x, n.z)) * Basis.from_scale(Vector3(bw / 3.0, 1, 1))
-					scatter("facade_kit", Transform3D(sb, base + Vector3(0, y, 0)), color, "shop", true)
+					# (the sides' shopfronts sunk 4 mm: at a corner their sills met the front's on one plane)
+					scatter("facade_kit", Transform3D(sb, base + Vector3(0, y - (0.004 if face >= 2 else 0.0), 0)), color, "shop", true)
 				else:
 					scatter("facade_kit", Transform3D(basis, base + Vector3(0, y, 0)), color, module, true)
 			if style != "tower":
-				scatter("facade_kit", Transform3D(basis, base + Vector3(0, total, 0)), color, "cornice", true)
+				# At each corner the front's and the side's cornices fill the same 30 cm square, and the side's end lay
+				# on the front's face. So the side's is drawn a touch taller and 4 mm up (their tops, steps and
+				# undersides never share a plane), and its end pieces stop 2 cm short of the corner.
+				var cb := basis
+				var cbase := base + Vector3(0, total, 0)
+				if face >= 2:
+					var a0 := 0.02 if i == 0 else 0.0
+					var a1 := 0.02 if i == count - 1 else 0.0
+					cb = Basis(Vector3.UP, atan2(n.x, n.z)) * Basis.from_scale(Vector3((bw - a0 - a1) / 3.0, 1.061 / 1.05, 1))
+					cbase += along * ((a0 - a1) * 0.5) + Vector3(0, 0.004, 0)
+				scatter("facade_kit", Transform3D(cb, cbase), color, "cornice", true)
 	# the solid core (collision, roof), set back behind the modules
-	box(center + Vector3(0, total * 0.5, 0), Vector3(w - 0.5, total, d - 0.5), color.darkened(0.3), true, 0.0, "concrete")
+	box(center + Vector3(0, total * 0.5, 0), Vector3(w - 0.58, total, d - 0.58), color.darkened(0.3), true, 0.0, "concrete")   # (clear of the shopfronts' 27 cm recesses)
 	box(center + Vector3(0, total + 0.6, 0), Vector3(w - 0.1, 0.1, d - 0.1), Color(0.35, 0.35, 0.36), false, 0.0, "concrete")
 	return true
 
@@ -294,6 +305,7 @@ const CHUNK := 24.0         # static shapes are batched per 24 m square, so the 
 
 func finish_batches() -> void:
 	_finish_scatter()
+	_fit_doors()
 	_unfight()
 	for key in _batches:
 		var parts: PackedStringArray = key.split("|", true, 1)
@@ -648,6 +660,56 @@ func door(pos: Vector3, yaw_deg: float, color: Color, width := 0.92, height := 2
 	return d
 
 
+var _fitted_doors: Array = []      # [group, frame mesh, width] of each modelled door, fitted to its wall once it's built
+
+
+## Each door's frame is 20 cm deep, architraves and all; walls are 12 to 30. A frame in a thinner wall stands
+## proud of it, but in a 20 cm wall its architraves lay flat on the wall's faces and shimmered there, and in a
+## thicker one they sank out of sight. So each frame finds the wall beside its opening (a box) and is stretched
+## to stand a centimetre proud of both its faces, centred on it.
+func _fit_doors() -> void:
+	for entry in _fitted_doors:
+		var d: Node3D = entry[0]
+		var fm: MeshInstance3D = entry[1]
+		var w: float = entry[2]
+		if not is_instance_valid(d) or d.get_parent() != self:
+			continue
+		var b := d.transform.basis.orthonormalized()
+		var n := b.z
+		var axis := 0 if absf(n.x) > 0.99 else (2 if absf(n.z) > 0.99 else -1)
+		if axis < 0:
+			continue                       # (a door at an angle: left as it is)
+		var wall := AABB()
+		var found := false
+		for side in [1.0, -1.0]:
+			for off in [0.06, 0.15, 0.3]:
+				var p: Vector3 = d.position + b.x * side * (w * 0.5 + off) + Vector3(0, 1.0, 0)
+				for key in _batches:
+					if not String(key).begins_with("box|"):
+						continue
+					for it in _batches[key]:
+						var xf: Transform3D = it[0]
+						if not _aligned(xf.basis):
+							continue
+						var bb: AABB = xf * AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+						if bb.grow(0.002).has_point(p) and bb.size[axis] > 0.05 and bb.size[axis] < 0.6:
+							wall = bb
+							found = true
+							break
+					if found:
+						break
+				if found:
+					break
+			if found:
+				break
+		if not found:
+			continue
+		var t := wall.size[axis]
+		var mid := wall.get_center()[axis] - d.position[axis]
+		fm.scale.z = (t + 0.02) / 0.2
+		fm.position.z = mid * signf(n[axis])
+
+
 static var _door_scene: PackedScene
 static var _door_checked := false
 
@@ -683,6 +745,7 @@ func _door_model(d: Node3D, color: Color, width: float, height: float) -> bool:
 	fm.mesh = frame_mesh
 	fm.scale = sc
 	d.add_child(fm)
+	_fitted_doors.append([d, fm, width])
 	var leaf := Node3D.new()
 	leaf.name = "Leaf"
 	leaf.position = Vector3(-width * 0.5, 0, 0)

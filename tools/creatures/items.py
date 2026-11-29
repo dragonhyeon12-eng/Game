@@ -124,14 +124,16 @@ def _door(d):
          "brass": scene.material("door_brass", base_color=(0.78, 0.62, 0.32), roughness=0.25, metallic=1.0)}
     W, H, T = 0.92, 2.05, 0.045
     fr = MeshBuilder()      # the frame, centred on the opening (Blender: x across, z up, y = thickness)
-    for x0, x1 in ((-W / 2 - 0.09, -W / 2), (W / 2, W / 2 + 0.09)):
+    # (the jambs and the head stand 5 mm into the opening: a wall's opening is cut to the door's size, and frame
+    # faces lying exactly on its sides and top shimmered there)
+    for x0, x1 in ((-W / 2 - 0.09, -W / 2 + 0.005), (W / 2 - 0.005, W / 2 + 0.09)):
         box(fr, (x0, -0.08, 0.0), (x1, 0.08, H + 0.09), "frame", 0.5)
         box(fr, (x0 - 0.01, -0.1, 0.0), (x1 + 0.01, -0.08, H + 0.11), "frame", 0.5)      # architrave
         box(fr, (x0 - 0.01, 0.08, 0.0), (x1 + 0.01, 0.1, H + 0.11), "frame", 0.5)
-    box(fr, (-W / 2 - 0.09, -0.08, H), (W / 2 + 0.09, 0.08, H + 0.09), "frame", 0.5)
+    box(fr, (-W / 2 - 0.09, -0.08, H - 0.005), (W / 2 + 0.09, 0.08, H + 0.09), "frame", 0.5)
     box(fr, (-W / 2 - 0.1, -0.1, H + 0.09), (W / 2 + 0.1, 0.1, H + 0.13), "frame", 0.5)
     lf = MeshBuilder()      # the leaf: hinge at x = 0, running to x = W
-    box(lf, (0.0, -T / 2, 0.0), (W, T / 2, H), "paint", 0.6)
+    box(lf, (0.008, -T / 2, 0.0), (W - 0.008, T / 2, H - 0.01), "paint", 0.6)     # (clear of the frame all round)
     for row in range(2):
         ph = H * (0.38 if row == 1 else 0.3)
         pz = H * (0.7 if row == 1 else 0.27)
@@ -224,7 +226,7 @@ def _small(d):
             box(mb, (sx * W / 2 - T if sx > 0 else -W / 2, -D / 2, 0.0), (W / 2 if sx > 0 else -W / 2 + T, D / 2, H), "paint", 0.5)
         box(mb, (-W / 2, -D / 2, H - T), (W / 2, D / 2, H), "paint", 0.5)                    # top
         box(mb, (-W / 2, -D / 2, 0.0), (W / 2, D / 2, 0.08), "dark", 0.5)                    # plinth / floor
-        box(mb, (-W / 2 + T, -D / 2 + 0.02, 1.62), (W / 2 - T, D / 2 - T, 1.635), "paint", 0.5)   # hat shelf
+        box(mb, (-W / 2 + T, -D / 2 + 0.02, 1.6), (W / 2 - T, D / 2 - T, 1.615), "paint", 0.5)    # hat shelf
         mb.tube([Vector((0, D / 2 - T, 1.5)), Vector((0, D / 2 - 0.08, 1.5)), Vector((0, D / 2 - 0.1, 1.54))], [0.008] * 3, 6, "steel", [])
         for z in (0.02, H - 0.02):                                                            # the frame lip round the door
             box(mb, (-W / 2, -D / 2 - 0.004, z - 0.02), (W / 2, -D / 2, z + 0.02), "dark", 0.3)

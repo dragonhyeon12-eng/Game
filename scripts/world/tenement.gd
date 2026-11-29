@@ -259,7 +259,7 @@ func _apartment() -> void:
 	furnish("bookshelf_low", Vector3(-6.9, 0, -5.2), 180.0, Vector3(1.1, 0.9, 0.32), Vector3(0, 0.45, 0))
 	prop("radio_old", Vector3(-6.7, 0.9, -5.22), 170.0)
 	prop("picture_frame", Vector3(-3.0, 1.6, -5.0), 180.0)
-	prop("picture_frame", Vector3(-1.3, 1.55, -11.8), -90.0, 0.8)
+	prop("picture_frame", Vector3(-1.312, 1.55, -11.8), -90.0, 0.8)
 	prop("wall_clock", Vector3(-8.98, 1.95, -7.4), 90.0)
 	prop("pendant_lamp", Vector3(-4.6, 2.7, -9.2), 0.0)
 	prop("plant_hanging", Vector3(-1.8, 2.7, -12.4), 0.0)
@@ -423,8 +423,9 @@ func _stairwell() -> void:
 		box(Vector3(O.x, y - 0.1, O.z - 0.8), Vector3(4.2, 0.2, 1.6), col, true, 0.0, "concrete")
 		box(Vector3(O.x, y + 1.5, O.z - 5.4), Vector3(4.2, 0.2, 1.6), col, true, 0.0, "concrete")
 		# flights: A (west) up toward -Z, B (east) up toward +Z
-		var flights := scatter_prop("stair_flight", Vector3(O.x - 1.0, y, O.z - 1.6), 0.0) \
-			and scatter_prop("stair_flight", Vector3(O.x + 1.0, y + 1.6, O.z - 4.6), 180.0)
+		# (1.94 wide: each flight meets the divider's face rather than running into it)
+		var flights := scatter_prop("stair_flight", Vector3(O.x - 1.03, y, O.z - 1.6), 0.0) \
+			and scatter_prop("stair_flight", Vector3(O.x + 1.03, y + 1.6, O.z - 4.6), 180.0)
 		if not flights:
 			for i in 10:
 				box(Vector3(O.x - 1.0, y + 0.08 + i * 0.16, O.z - 1.6 - 0.15 - i * 0.3), Vector3(2.0, 0.16, 0.3), col.lightened(0.04), false, 0.0, "concrete")
@@ -551,8 +552,9 @@ func _corridor() -> void:
 		var x := CORR_X0 + 1.0 + i * 2.0
 		box(Vector3(x, -0.1, CORR_Z), Vector3(2.0, 0.2, 2.4), Color(0.4, 0.3, 0.22), true, 0.0, "wood")
 		var ceil := solid_box(Vector3(x, 2.6, CORR_Z), Vector3(2.02, 0.2, 2.4), PLASTER, null, "plaster")
-		var wl := solid_box(Vector3(x, 1.3, CORR_Z - 1.1), Vector3(2.02, 2.6, 0.14), wall, null, "wallpaper")
-		var wr := solid_box(Vector3(x, 1.3, CORR_Z + 1.1), Vector3(2.02, 2.6, 0.14), wall, null, "wallpaper")
+		# (the walls run 1 cm past the ceiling at each end: their ends and the ceiling's never share a plane)
+		var wl := solid_box(Vector3(x, 1.3, CORR_Z - 1.1), Vector3(2.04, 2.6, 0.14), wall, null, "wallpaper")
+		var wr := solid_box(Vector3(x, 1.3, CORR_Z + 1.1), Vector3(2.04, 2.6, 0.14), wall, null, "wallpaper")
 		var light: OmniLight3D = null
 		if i % 3 == 1:
 			light = _bulb(Vector3(x, 2.35, CORR_Z), 0.5, 6.0)
@@ -647,7 +649,7 @@ func _shaft() -> void:
 	_room(CORR_X1, CORR_X1 + 2.4, CORR_Z - 1.2, CORR_Z + 1.2, 2.6, CONCRETE, "concrete", CONCRETE.darkened(0.2), "concrete", CONCRETE, {
 		"w": [[1.2, 1.4, 2.4]],
 	}, 0.0, false)
-	for e in [[-0.95, 0.5, 2.4], [0.95, 0.5, 2.4]]:   # a ceiling with a hole in it
+	for e in [[-0.95, 0.5, 2.44], [0.95, 0.5, 2.44]]:   # a ceiling with a hole in it (2 cm past the corridor's, not flush)
 		box(c + Vector3(e[0], 2.7, 0), Vector3(e[1], 0.2, e[2]), CONCRETE, true, 0.0, "plaster")
 	for e in [-0.95, 0.95]:
 		box(c + Vector3(0, 2.7, e), Vector3(1.4, 0.2, 0.5), CONCRETE, true, 0.0, "plaster")

@@ -146,8 +146,41 @@ func _ground() -> void:
 	label(Vector3(-6.3, 1.85, 7.5), 180, "NO THROUGH ROAD", 0.06, Color(0.85, 0.2, 0.15), false)
 
 
-## A garden fence from a to b (straight along x or z), 1.6 m: you don't climb it.
+var _fence_posts := {}        # where a fence post already stands (to 5 cm)
+
+
+var _fence_runs := {}         # line -> [[t0, t1], ...] already fenced (next-door gardens share a boundary)
+
+
+## A garden fence from a to b (straight along x or z), 1.6 m: you don't climb it. Where a fence already
+## stands on the same line (the neighbour's), only the rest is built: two fences in one place shimmered.
 func _fence(a: Vector3, b: Vector3, col := Color(0.32, 0.27, 0.2)) -> void:
+	var along_x := absf(b.x - a.x) > absf(b.z - a.z)
+	var line := "%s|%d" % ["x" if along_x else "z", roundi((a.z if along_x else a.x) * 20.0)]
+	var t0 := minf(a.x, b.x) if along_x else minf(a.z, b.z)
+	var t1 := maxf(a.x, b.x) if along_x else maxf(a.z, b.z)
+	var pieces := [[t0, t1]]
+	for done in _fence_runs.get(line, []):
+		var left := []
+		for pc in pieces:
+			if done[1] <= pc[0] + 0.05 or done[0] >= pc[1] - 0.05:
+				left.append(pc)
+				continue
+			if done[0] > pc[0] + 0.3:
+				left.append([pc[0], done[0]])
+			if done[1] < pc[1] - 0.3:
+				left.append([done[1], pc[1]])
+		pieces = left
+	if not _fence_runs.has(line):
+		_fence_runs[line] = []
+	_fence_runs[line].append([t0, t1])
+	for pc in pieces:
+		var pa := Vector3(pc[0], a.y, a.z) if along_x else Vector3(a.x, a.y, pc[0])
+		var pb := Vector3(pc[1], a.y, a.z) if along_x else Vector3(a.x, a.y, pc[1])
+		_fence_piece(pa, pb, col)
+
+
+func _fence_piece(a: Vector3, b: Vector3, col: Color) -> void:
 	var c := (a + b) * 0.5
 	var along_x := absf(b.x - a.x) > absf(b.z - a.z)
 	var ln := (b - a).length()
@@ -158,7 +191,16 @@ func _fence(a: Vector3, b: Vector3, col := Color(0.32, 0.27, 0.2)) -> void:
 		var yaw := 0.0 if along_x else PI * 0.5
 		for k in n:
 			var p := a.lerp(b, (k + 0.5) / n)
-			scatter("fence_panel", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(ln / n / 2.4, 1.0, 1.0)), p), col.lightened(0.6))
+			# (stretched along the panel itself: Basis.scaled() stretched along the world's x, so fences running
+			# along z kept their full length and overlapped each other)
+			# (panels running along z sit 5 mm higher: at a corner their rails cross the other run's on one level)
+			scatter("fence_panel", Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(ln / n / 2.4, 1.0, 1.0)), p + Vector3(0, 0.0 if along_x else 0.005, 0)), col.lightened(0.6))
+		for k in n + 1:              # a post at each joint; where two fences meet, one post serves both
+			var q := a.lerp(b, float(k) / n)
+			var key := Vector3i((q * 20.0).round())
+			if not _fence_posts.has(key):
+				_fence_posts[key] = true
+				scatter("fence_post", Transform3D(Basis(Vector3.UP, yaw), q + Vector3(0, -0.01, 0)), col.lightened(0.6))   # (its foot in the ground)
 		return
 	box(c + Vector3(0, 0.8, 0), Vector3(ln, 1.6, 0.08) if along_x else Vector3(0.08, 1.6, ln), col, true, 0.0, "wood")
 	var posts := int(ln / 2.5)

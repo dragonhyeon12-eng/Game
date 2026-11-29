@@ -169,7 +169,10 @@ class MeshBuilder:
         if recalc_normals:   # only for closed shells: on open sheets it can pick the wrong side
             bm = bmesh.new()
             bm.from_mesh(mesh)
-            bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if not f.calc_area() == 0.0])
+            # a face on its own (no neighbour across any edge) keeps the winding it was built with: recalc has
+            # nothing to compare it against and can turn it to face inward, where it fights the surface behind it
+            alone = lambda f: all(len(e.link_faces) == 1 for e in f.edges)
+            bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if not f.calc_area() == 0.0 and not alone(f)])
             bm.to_mesh(mesh)
             bm.free()
         return obj

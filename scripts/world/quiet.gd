@@ -574,7 +574,7 @@ func _garden() -> void:
 		func(): Game.hud.show_thought("Blank. Polished. Waiting. ...Not yet.", 3.0))
 	# the gate
 	_gate = group(GATE + Vector3(0, 0, -1.2))
-	if prop("iron_gate", Vector3.ZERO, 0.0, 1.0, _gate) == null:
+	if prop("iron_gate", Vector3(0, -0.01, 0), 0.0, 1.0, _gate) == null:   # (its feet 1 cm into the ground)
 		for k in 8:
 			part("cylinder", Vector3(0, 1.3, k * 0.3 + 0.15), Vector3(0.05, 2.6, 0.05), Color(0.15, 0.15, 0.15), _gate, Vector3.ZERO, 0.0, "metal")
 		part("box", Vector3(0, 2.5, 1.2), Vector3(0.06, 0.08, 2.4), Color(0.15, 0.15, 0.15), _gate, Vector3.ZERO, 0.0, "metal")
@@ -670,8 +670,9 @@ func _way_in() -> void:
 	# lines on the floor: green to WARD 6 all the way, yellow off to the chapel, blue off to X-ray
 	for ln in [[-0.5, Color(0.2, 0.65, 0.35), STREET_Z0, STREET_Z1], [0.0, Color(0.95, 0.8, 0.2), 26.7, STREET_Z1], [0.5, Color(0.25, 0.5, 0.9), 38.0, STREET_Z1]]:
 		box(Vector3(ln[0], 0.004, (ln[2] + ln[3]) * 0.5), Vector3(0.14, 0.008, ln[3] - ln[2]), ln[1], false)
-	box(Vector3(-1.5, 0.004, 26.7), Vector3(3.0, 0.008, 0.14), Color(0.95, 0.8, 0.2), false)
-	box(Vector3(1.75, 0.004, 38.0), Vector3(2.5, 0.008, 0.14), Color(0.25, 0.5, 0.9), false)
+	# (the branches painted over the long lines, 5 mm up: they cross them)
+	box(Vector3(-1.5, 0.0065, 26.7), Vector3(3.0, 0.013, 0.14), Color(0.95, 0.8, 0.2), false)
+	box(Vector3(1.75, 0.0065, 38.0), Vector3(2.5, 0.013, 0.14), Color(0.25, 0.5, 0.9), false)
 	for k in 6:
 		var z := STREET_Z1 - 6.0 - k * 10.0
 		part("box", Vector3(0, 2.55, z), Vector3(2.6, 0.32, 0.04), Color(0.15, 0.3, 0.45), null, Vector3.ZERO, 0.0, "plain@0.4")

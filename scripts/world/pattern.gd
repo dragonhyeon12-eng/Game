@@ -386,7 +386,7 @@ func _hall() -> void:
 		box(Vector3(bx, 0.5, HALL_Z0 - 4.0), Vector3(0.3, 1.0, 1.2), Color(0.55, 0.57, 0.6), true, 0.0, "metal")
 		part("box", Vector3(bx + 0.4, 0.75, HALL_Z0 - 4.0), Vector3(0.5, 0.35, 0.04), Color(0.3, 0.3, 0.32), null, Vector3(0, 70, 0), 0.0, "glass")
 	for s in [-1.0, 1.0]:
-		box(Vector3(s * 10.5, 0.5, HALL_Z0 - 4.0), Vector3(7.0, 1.0, 0.3), Color(0.55, 0.57, 0.6), true, 0.0, "metal")
+		box(Vector3(s * 10.5, 0.52, HALL_Z0 - 4.0), Vector3(7.0, 1.04, 0.3), Color(0.55, 0.57, 0.6), true, 0.0, "metal")   # (4 cm above the barriers it meets)
 	# ticket machines on the west wall, the kiosk in the east corner, benches
 	for k in 3:
 		if furnish("station_ticket_machine", Vector3(x0 + 0.5, 0, HALL_Z0 - 9.0 - k * 1.4), 90.0, Vector3(1.0, 1.7, 0.7), Vector3(0, 0.85, 0)):

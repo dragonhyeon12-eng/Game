@@ -347,8 +347,8 @@ func _middle() -> void:
 			part("box", mp, Vector3(0.7, 0.45, 0.06), Color(0.05, 0.05, 0.06), null, Vector3(0, 0, 0), 0.0, "metal")
 			part("box", mp + Vector3(0, 0, 0.035), Vector3(0.62, 0.38, 0.01), Color(0.3, 0.45, 0.4), null, Vector3.ZERO, 1.2)
 	label(KIOSK + Vector3(0, 2.5, 1.12), 0, "SECURITY", 0.12, Color(0.85, 0.85, 0.9), true)
-	label(KIOSK + Vector3(0, 1.16, 0.6), -90, "BACK SOON\nAT DINNER\n(HOME & FAMILY)", 0.03, Color(0.15, 0.15, 0.2), false).rotation_degrees = Vector3(-90, 0, 0)
-	part("box", KIOSK + Vector3(0, 1.15, 0.6), Vector3(0.3, 0.005, 0.22), Color(1.0, 0.97, 0.7))
+	label(KIOSK + Vector3(0, 1.163, 0.6), -90, "BACK SOON\nAT DINNER\n(HOME & FAMILY)", 0.03, Color(0.15, 0.15, 0.2), false).rotation_degrees = Vector3(-90, 0, 0)
+	part("box", KIOSK + Vector3(0, 1.156, 0.6), Vector3(0.3, 0.005, 0.22), Color(1.0, 0.97, 0.7))   # (lying on the desk, not in it)
 	interactable(KIOSK + Vector3(0, 1.3, 1.2), Vector3(3.4, 0.6, 0.6), func(): return "Read the note",
 		func():
 			Game.set_flag("sl_note")
@@ -357,9 +357,9 @@ func _middle() -> void:
 	# the fountain: dry, coins in the bottom
 	var f := Vector3(0, 0, -56.0)
 	shape_at("cylinder", f + Vector3(0, 0.3, 0), Vector3(5.0, 0.6, 5.0), Color(0.82, 0.8, 0.76), true, Vector3.ZERO, "concrete")
-	shape_at("cylinder", f + Vector3(0, 0.55, 0), Vector3(4.4, 0.1, 4.4), Color(0.4, 0.42, 0.42), false, Vector3.ZERO, "tiles_pool")
+	shape_at("cylinder", f + Vector3(0, 0.56, 0), Vector3(4.4, 0.1, 4.4), Color(0.4, 0.42, 0.42), false, Vector3.ZERO, "tiles_pool")   # (a centimetre above the basin's top)
 	shape_at("cylinder", f + Vector3(0, 1.2, 0), Vector3(0.5, 1.4, 0.5), Color(0.82, 0.8, 0.76), true, Vector3.ZERO, "concrete")
-	if not scatter_prop("fountain_coins", f + Vector3(0, 0.601, 0), 0.0, 1.0, false):
+	if not scatter_prop("fountain_coins", f + Vector3(0, 0.611, 0), 0.0, 1.0, false):
 		for k in 30:
 			var a := randf() * TAU
 			var r := randf_range(0.5, 2.0)
@@ -875,7 +875,7 @@ func _link_bridge() -> void:
 	# glass both sides, a roof, a carpet runner; the Emporium's front ahead, lit
 	var z0 := 1.0
 	var z1 := BRIDGE_Z
-	box(Vector3(0, -0.1, (z0 + z1) * 0.5), Vector3(5.0, 0.2, z1 - z0), Color(0.45, 0.45, 0.47), true, 0.0, "tiles_floor")
+	box(Vector3(0, -0.1, (z0 + z1) * 0.5), Vector3(5.3, 0.2, z1 - z0), Color(0.45, 0.45, 0.47), true, 0.0, "tiles_floor")   # (wide enough for the glass to stand on)
 	box(Vector3(0, 0.004, (z0 + z1) * 0.5), Vector3(2.0, 0.008, z1 - z0), Color(0.45, 0.12, 0.15), false, 0.0, "carpet")
 	box(Vector3(0, 3.05, (z0 + z1) * 0.5), Vector3(5.4, 0.1, z1 - z0), Color(0.3, 0.32, 0.34), true, 0.0, "metal")
 	for sx in [-2.55, 2.55]:

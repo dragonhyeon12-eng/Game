@@ -63,6 +63,7 @@ def box(mb, lo, hi, mat, uv_scale=1.0, faces="all"):
         "-z": (0, 2, 3, 1), "+z": (4, 5, 7, 6), "-y": (0, 1, 5, 4),
         "+y": (2, 6, 7, 3), "-x": (0, 4, 6, 2), "+x": (1, 3, 7, 5),
     }
+    shared = [mb.add_vert(p, []) for p in c] if faces == "all" else None     # a closed box shares its corners
     for name, q in quads.items():
         if faces != "all" and name not in faces:
             continue
@@ -70,7 +71,7 @@ def box(mb, lo, hi, mat, uv_scale=1.0, faces="all"):
         nrm = (pts[1] - pts[0]).cross(pts[2] - pts[0])
         ax = max(range(3), key=lambda i: abs(nrm[i]))
         uv_axes = [i for i in range(3) if i != ax]
-        ids = [mb.add_vert(p, []) for p in pts]
+        ids = [shared[i] for i in q] if shared else [mb.add_vert(p, []) for p in pts]
         uvs = [(p[uv_axes[0]] / uv_scale, p[uv_axes[1]] / uv_scale) for p in pts]
         mb.add_face(ids, uvs, mat, False)
 

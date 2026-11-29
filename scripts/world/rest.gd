@@ -65,7 +65,7 @@ func _room(tint: Color) -> void:
 	# a framed picture on the south wall: a blue sky, a tiny house
 	part("box", Vector3(1.5, 1.7, D * 0.5 - 0.11), Vector3(0.9, 0.65, 0.03), Color(0.85, 0.82, 0.75), null, Vector3.ZERO, 0.0, "wood")
 	part("box", Vector3(1.5, 1.7, D * 0.5 - 0.128), Vector3(0.8, 0.55, 0.005), Color(0.55, 0.72, 0.9), null, Vector3.ZERO, 0.3)
-	part("box", Vector3(1.5, 1.55, D * 0.5 - 0.13), Vector3(0.12, 0.1, 0.005), Color(0.95, 0.95, 0.9), null, Vector3.ZERO, 0.3)
+	part("box", Vector3(1.5, 1.55, D * 0.5 - 0.136), Vector3(0.12, 0.1, 0.005), Color(0.95, 0.95, 0.9), null, Vector3.ZERO, 0.3)   # (the house 8 mm in front of the sky)
 	# a soft overhead light, and the sun through the windows
 	part("cylinder", Vector3(0.5, H - 0.03, 0), Vector3(0.5, 0.04, 0.5), Color(1, 0.97, 0.9), null, Vector3.ZERO, 1.5)
 	omni(Vector3(0.5, H - 0.4, 0), Color(1.0, 0.92, 0.8), 0.6, 8.0, true)

@@ -180,6 +180,7 @@ func _district() -> void:
 func _block(x0: float, x1: float, z0: float, z1: float, sides: String, hmin: float, hmax: float, rng: RandomNumberGenerator, glass := false) -> void:
 	var DEPTH := 22.0 if glass else 15.0
 	var done := []    # rects already built (corners are shared by two sides)
+	var built := []   # the buildings' real footprints: a corner one may poke into its neighbour, so it's trimmed
 	for side in sides:
 		var along_x: bool = side == "n" or side == "s"
 		var a0: float = x0 if along_x else z0
@@ -201,16 +202,39 @@ func _block(x0: float, x1: float, z0: float, z1: float, sides: String, hmin: flo
 			if done.any(func(o: Rect2): return o.intersects(r)):
 				continue
 			done.append(r)
+			var inset := 1.3 if glass else 0.3
+			var fp := _trimmed(Rect2(c.x - size.x * 0.5 + inset, c.z - size.y * 0.5 + inset, size.x - inset * 2.0, size.y - inset * 2.0), built)
+			built.append(fp)
+			c = Vector3(fp.get_center().x, c.y, fp.get_center().y)
 			if glass:
-				_glass_tower(c, size.x - 3.0, size.y - 3.0, rng.randf_range(hmin, hmax), rng)
+				_glass_tower(c, fp.size.x - 0.4, fp.size.y - 0.4, rng.randf_range(hmin, hmax), rng)
 			else:
-				_building(c, size.x - 0.6, size.y - 0.6, rng.randf_range(hmin, hmax), rng)
+				_building(c, fp.size.x, fp.size.y, rng.randf_range(hmin, hmax), rng)
 	# behind the strip: roofs seen from the terrace, nothing more
 	var inner := Rect2(x0 + DEPTH, z0 + DEPTH, (x1 - x0) - DEPTH * 2.0, (z1 - z0) - DEPTH * 2.0)
 	if inner.size.x > 2.0 and inner.size.y > 2.0 and not glass:
 		var h := rng.randf_range(hmin, hmax) * 0.8
 		box(Vector3(inner.get_center().x, CURB + h * 0.5, inner.get_center().y), Vector3(inner.size.x, h, inner.size.y),
 			(FACADES[rng.randi() % FACADES.size()] as Color).darkened(0.35), true, 0.0, "concrete")
+
+
+## A footprint cut back off any it overlaps (by its thinner side), so no two buildings share a wall's plane.
+static func _trimmed(fp: Rect2, built: Array) -> Rect2:
+	for o: Rect2 in built:
+		var i := fp.intersection(o)
+		if i.size.x <= 0.0 or i.size.y <= 0.0:
+			continue
+		if i.size.x <= i.size.y:
+			if fp.get_center().x > o.get_center().x:
+				fp = Rect2(o.end.x + 0.05, fp.position.y, fp.end.x - o.end.x - 0.05, fp.size.y)
+			else:
+				fp.size.x = o.position.x - 0.05 - fp.position.x
+		else:
+			if fp.get_center().y > o.get_center().y:
+				fp = Rect2(fp.position.x, o.end.y + 0.05, fp.size.x, fp.end.y - o.end.y - 0.05)
+			else:
+				fp.size.y = o.position.y - 0.05 - fp.position.y
+	return fp
 
 
 static var _glass_mat: ShaderMaterial
