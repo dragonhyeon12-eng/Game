@@ -603,7 +603,8 @@ func _meadow() -> void:
 		var p := a.lerp(b, t) + Vector3(sin(t * PI * 1.5) * 9.0, 0, 0)
 		var dx := cos(t * PI * 1.5) * PI * 1.5 * 9.0      # d/dt of the sideways swing
 		var dz := b.z - a.z
-		box(Vector3(p.x, TOP_Y + 0.005, p.z), Vector3(2.2, 0.02, 2.4), PATH, false, rad_to_deg(atan2(dx, dz)), "concrete")
+		if not scatter_prop("flagstones", Vector3(p.x, TOP_Y, p.z), rad_to_deg(atan2(dx, dz)) + (180.0 if k % 2 else 0.0), 1.0, false):
+			box(Vector3(p.x, TOP_Y + 0.005, p.z), Vector3(2.2, 0.02, 2.4), PATH, false, rad_to_deg(atan2(dx, dz)), "concrete")
 	# grass, a few trees, wildflowers
 	for i in 5000:
 		var gp := Vector3(rng.randf_range(r.position.x + 20.0, r.end.x - 20.0), TOP_Y - 0.02, rng.randf_range(r.position.y + 15.0, r.end.y))
@@ -700,7 +701,7 @@ func _tree(base: Vector3, s: float, variant: int) -> void:
 func _bench(center: Vector3, yaw: float) -> void:
 	var r := Basis(Vector3.UP, deg_to_rad(yaw))
 	if prop("bench", center, yaw + 180.0):
-		box(center + r * Vector3(0, 0.45, 0), Vector3(1.9, 0.08, 0.5), Color(0, 0, 0, 0), true, yaw)
+		solid(center + r * Vector3(0, 0.45, 0), Vector3(1.9, 0.08, 0.5), yaw)
 		return
 	var slat := Color(0.5, 0.32, 0.18)
 	box(center + r * Vector3(0, 0.45, 0), Vector3(1.8, 0.08, 0.5), slat, true, yaw, "wood")
@@ -842,7 +843,7 @@ func _park() -> void:
 
 func _bench_classic(at: Vector3, yaw: float) -> void:
 	if prop("bench_classic", at, yaw) != null:
-		box(at + Vector3(0, 0.44, 0), Vector3(1.9, 0.08, 0.55).rotated(Vector3.UP, deg_to_rad(yaw)).abs(), Color(0, 0, 0, 0), true)
+		solid(at + Vector3(0, 0.44, 0), Vector3(1.9, 0.08, 0.55), yaw)
 	else:
 		_bench(at, yaw + 180.0)
 

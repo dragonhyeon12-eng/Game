@@ -912,6 +912,16 @@ func give(flags: Array) -> void:
 		Game.set_flag(f)
 
 
+## Collision with nothing drawn, turned `yaw_deg` about Y (a model's seat, a rail, a slab of rock).
+func solid(center: Vector3, size: Vector3, yaw_deg := 0.0) -> void:
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	cs.shape = b
+	cs.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), center)
+	_body.add_child(cs)
+
+
 func blocker(center: Vector3, size: Vector3) -> void:
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()

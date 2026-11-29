@@ -51,6 +51,7 @@ import basement   # noqa: E402
 import stairwell  # noqa: E402
 import seafloor   # noqa: E402
 import abyss2     # noqa: E402
+import paths      # noqa: E402
 
 CREATURES = {
     "leviathan": (leviathan.build, "models/creatures/leviathan.glb"),
@@ -86,6 +87,7 @@ CREATURES = {
     "stairwell": (stairwell.build, "models/props"),
     "seafloor": (seafloor.build, "models/props"),
     "abyss2": (abyss2.build, "models/props"),
+    "paths": (paths.build, "models/props"),
 }
 
 

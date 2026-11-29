@@ -190,7 +190,7 @@ func _lawn(rect: Rect2, n: int, rng: RandomNumberGenerator, flowers := 0.0) -> v
 func _bench(p: Vector3, yaw: float, slot := "bench_classic") -> Node3D:
 	var b := prop(slot, p, yaw)
 	if b:
-		box(p + Vector3(0, 0.44, 0), Vector3(1.95, 0.08, 0.55).rotated(Vector3.UP, deg_to_rad(yaw)).abs(), Color(0, 0, 0, 0), true)
+		solid(p + Vector3(0, 0.44, 0), Vector3(1.95, 0.08, 0.55), yaw)
 	return b
 
 
