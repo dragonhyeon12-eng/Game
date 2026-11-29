@@ -15,6 +15,7 @@ Bugs and lag, hunted down. Every realm was measured: the heaviest view from ten 
 - **Quitting no longer crashes the desktop version.** The Korean font and translation are handed back before the engine shuts down.
 - **The resting places have their music on desktop.** The tune was only ever made in the browser version.
 - **Korean**: 175 more lines. Nearly everything thought, read or pressed in the realms added in Updates 2 to 10 was still in English.
+- **OPEN SPACE's fields are grass all the way across**, not scattered patches. Thick, waist-high grass to every side, as far as you can make it out, sinking into the ground at the edge of what's drawn. It stays off the road (with a mown verge), the car park, the lay-by, the rails and the gas station.
 - STILL LIFE's mannequins and signs, and BLACKOUT's streetlights and shadows, check whether you're looking ten times a second, not every frame.
 - New tests:
   - `perf_sweep`: the heaviest view in each realm.

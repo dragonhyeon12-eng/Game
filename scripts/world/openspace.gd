@@ -101,6 +101,173 @@ func build() -> void:
 	label(Vector3(-3, 3.5, 0), 0, "LEVEL 4", 0.6, Color(0.9, 0.85, 0.2), false)
 	part("box", Vector3(-3, 3.5, -0.05), Vector3(3.6, 1.0, 0.08), Color(0.15, 0.15, 0.16))
 	part("cylinder", Vector3(-3, 1.5, -0.05), Vector3(0.12, 3.0, 0.12), Color(0.5, 0.5, 0.5))
+	_field_grass()
+
+
+# ------------------------------------------------------------------ the fields
+# Grass over every field, as far as you can make it out: a few tiles of tufts that follow the camera (thick
+# close by, thinner further out). Each tuft finds the ground in a height map of the hills and keeps off the
+# road, the car park, the lay-by and the rails (a mask); at the edge of what's drawn they sink into the ground.
+
+const GRASS_TILE := 20.0
+const MASK_RECT := Rect2(-400.0, -1000.0, 800.0, 1200.0)    # where grass can grow (x, z); none outside
+const MASK_CELL := 2.0
+var _grass_tiles: Array[MultiMeshInstance3D] = []
+var _grass_dense: MultiMesh
+var _grass_sparse: MultiMesh
+var _grass_at := Vector2i(1 << 30, 0)
+var _grass_n := 5
+var _grass_inner := 1
+
+
+func _field_grass() -> void:
+	var src := Props.mesh("grass_tall")
+	if src == null or _hill_pts.is_empty():
+		return
+	var high := Settings.quality >= 1
+	_grass_n = 9 if high else 5
+	_grass_inner = 2 if high else 1
+	var reach := (_grass_n * 0.5 - 0.3) * GRASS_TILE
+	_grass_dense = _grass_layout(src, 0.65 if high else 0.8, 1.0, 101)
+	_grass_sparse = _grass_layout(src, 1.3 if high else 2.0, 1.35, 202)
+	# the ground's height at the hills' grid points (half floats: they filter smoothly everywhere)
+	var rows := _hill_pts.size()
+	var cols: int = _hill_pts[0].size()
+	var himg := Image.create(cols, rows, false, Image.FORMAT_RH)
+	for j in rows:
+		var row: Array = _hill_pts[j]
+		for i in cols:
+			himg.set_pixel(i, j, Color((row[i] as Vector3).y, 0, 0))
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/world/field_grass.gdshader")
+	var sm := src.surface_get_material(0)
+	if sm is ShaderMaterial:
+		for prm in ["albedo_tex", "albedo", "alpha_cut", "roughness", "backlight_color", "tint_vary"]:
+			var v = (sm as ShaderMaterial).get_shader_parameter(prm)
+			if v != null:
+				mat.set_shader_parameter(prm, v)
+	mat.set_shader_parameter("sway_height", src.get_aabb().end.y)
+	mat.set_shader_parameter("sway", 0.05)
+	mat.set_shader_parameter("flutter", 0.006)
+	mat.set_shader_parameter("wind", Props.wind())
+	mat.set_shader_parameter("height_tex", ImageTexture.create_from_image(himg))
+	mat.set_shader_parameter("height_rect", Vector4(_hill_origin.x, _hill_origin.y, (cols - 1) * HILL_CELL, (rows - 1) * HILL_CELL))
+	mat.set_shader_parameter("height_texels", Vector2(cols, rows))
+	mat.set_shader_parameter("mask_tex", ImageTexture.create_from_image(_grass_mask()))
+	mat.set_shader_parameter("mask_rect", Vector4(MASK_RECT.position.x, MASK_RECT.position.y, MASK_RECT.size.x, MASK_RECT.size.y))
+	mat.set_shader_parameter("reach", reach)
+	Props._wind_mats.append(mat)          # (so it stills when the zone stills the air)
+	for k in _grass_n * _grass_n:
+		var mmi := MultiMeshInstance3D.new()
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.custom_aabb = AABB(Vector3(-2, -1, -2), Vector3(GRASS_TILE + 4.0, 7.0, GRASS_TILE + 4.0))   # (the shader lifts it onto the hills)
+		add_child(mmi)
+		_grass_tiles.append(mmi)
+	_update_field_grass()
+
+
+## One tile's worth of tufts: one per `area` m², `grow` times wider (and a little taller) further out.
+func _grass_layout(src: Mesh, area: float, grow: float, seed_n: int) -> MultiMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_n
+	var side := int(ceil(GRASS_TILE / sqrt(area)))
+	var step := GRASS_TILE / side
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = src
+	mm.instance_count = side * side
+	var k := 0
+	for j in side:
+		for i in side:
+			# (jittered on a grid: even cover, no clumps and no bald spots)
+			var x := (i + rng.randf_range(0.1, 0.9)) * step
+			var z := (j + rng.randf_range(0.1, 0.9)) * step
+			var w := rng.randf_range(1.0, 1.5) * grow
+			var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w, rng.randf_range(0.55, 1.05) * (1.0 + (grow - 1.0) * 0.5), w))
+			mm.set_instance_transform(k, Transform3D(b, Vector3(x, 0, z)))
+			k += 1
+	return mm
+
+
+## Where grass may grow: everywhere in MASK_RECT except under anything built on the ground (the car park, the
+## road, the lay-by, the rails, posts...), round the road, and where the gas station stands or backs away to.
+func _grass_mask() -> Image:
+	var w := int(MASK_RECT.size.x / MASK_CELL)
+	var h := int(MASK_RECT.size.y / MASK_CELL)
+	var img := Image.create(w, h, false, Image.FORMAT_R8)
+	img.fill(Color(1, 1, 1))
+	var clear := func(r: Rect2) -> void:
+		var x0 := clampi(floori((r.position.x - MASK_RECT.position.x) / MASK_CELL), 0, w)
+		var z0 := clampi(floori((r.position.y - MASK_RECT.position.y) / MASK_CELL), 0, h)
+		var x1 := clampi(ceili((r.end.x - MASK_RECT.position.x) / MASK_CELL), 0, w)
+		var z1 := clampi(ceili((r.end.y - MASK_RECT.position.y) / MASK_CELL), 0, h)
+		if x1 > x0 and z1 > z0:
+			img.fill_rect(Rect2i(x0, z0, x1 - x0, z1 - z0), Color(0, 0, 0))
+	# everything built of boxes that touches the ground (except the grass itself)
+	for key in _batches:
+		var parts: PackedStringArray = String(key).split("|")
+		if parts[0] != "box" or parts[1].begins_with("grass"):
+			continue
+		for it in _batches[key]:
+			var bb: AABB = (it[0] as Transform3D) * AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
+			var c := bb.get_center()
+			var ground := maxf(_ground_at(c.x, c.z), 0.0)
+			if bb.position.y > ground + 0.6 or bb.end.y < ground - 0.3:
+				continue      # (up in the air, or buried)
+			clear.call(Rect2(bb.position.x - 0.5, bb.position.z - 0.5, bb.size.x + 1.0, bb.size.z + 1.0))
+	# the road, with a verge either side
+	clear.call(Rect2(ROAD_X - 6.0, -1000.0, 12.0, 1100.0))
+	# the gas station, all the way it can back away
+	clear.call(Rect2(STATION_BASE.x - 11.0, STATION_BASE.z - RECEDE_MAX - 16.0, 19.0, RECEDE_MAX + 25.0))
+	# the start: the door you came out of
+	clear.call(Rect2(-6.0, -4.0, 12.0, 12.0))
+	# and none at the very edge (outside the mask, the shader reads the edge)
+	for x in w:
+		img.set_pixel(x, 0, Color(0, 0, 0))
+		img.set_pixel(x, h - 1, Color(0, 0, 0))
+	for z in h:
+		img.set_pixel(0, z, Color(0, 0, 0))
+		img.set_pixel(w - 1, z, Color(0, 0, 0))
+	return img
+
+
+## The ground's height from the hills' grid (between grid points, in straight lines, as it's drawn).
+func _ground_at(x: float, z: float) -> float:
+	var fx := (x - _hill_origin.x) / HILL_CELL
+	var fz := (z - _hill_origin.y) / HILL_CELL
+	var i := clampi(floori(fx), 0, _hill_pts[0].size() - 2)
+	var j := clampi(floori(fz), 0, _hill_pts.size() - 2)
+	var tx := clampf(fx - i, 0.0, 1.0)
+	var tz := clampf(fz - j, 0.0, 1.0)
+	var a: float = _hill_pts[j][i].y
+	var b: float = _hill_pts[j][i + 1].y
+	var d: float = _hill_pts[j + 1][i].y
+	var e: float = _hill_pts[j + 1][i + 1].y
+	return lerpf(lerpf(a, b, tx), lerpf(d, e, tx), tz)
+
+
+## The tiles follow the camera: when it crosses into another tile, they're dealt out round it again.
+func _update_field_grass() -> void:
+	if _grass_tiles.is_empty():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var p := cam.global_position
+	var at := Vector2i(floori(p.x / GRASS_TILE), floori(p.z / GRASS_TILE))
+	if at == _grass_at:
+		return
+	_grass_at = at
+	var half := _grass_n / 2
+	for k in _grass_tiles.size():
+		var i := k % _grass_n - half
+		var j := k / _grass_n - half
+		var t := _grass_tiles[k]
+		t.position = Vector3((at.x + i) * GRASS_TILE, 0.0, (at.y + j) * GRASS_TILE)
+		var mm := _grass_dense if absi(i) <= _grass_inner and absi(j) <= _grass_inner else _grass_sparse
+		if t.multimesh != mm:
+			t.multimesh = mm
 
 
 func _car_park() -> void:
@@ -173,6 +340,8 @@ func _road() -> void:
 const HILL_CELL := 10.0
 const HILL_N := 160          # cells per side: 1600 m
 var _hill_noise: FastNoiseLite
+var _hill_pts: Array = []          # the hills' grid points, rows of Vector3 (z rows, x columns)
+var _hill_origin := Vector2.ZERO   # world x, z of the first grid point
 var _houses: Array[Node3D] = []
 var _house_t := 0.0
 
@@ -238,22 +407,11 @@ func _hills() -> void:
 	cs.shape = mesh.create_trimesh_shape()
 	body.add_child(cs)
 	add_child(body)
-	# tall grass over the hills near the road; it moves in the wind that isn't blowing
+	_hill_pts = pts
+	_hill_origin = Vector2(c.x - half, c.z - half)
+	# (the grass over all of it is laid last, once everything that stands on the ground is there: _field_grass)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 12
-	var count := 9000 if Settings.quality >= 1 else 2500
-	var placed := 0
-	var tries := 0
-	while placed < count and tries < count * 4:
-		tries += 1
-		var x := rng.randf_range(-180.0, 180.0)
-		var z := rng.randf_range(-650.0, 110.0)
-		var h := hill_height(x, z)
-		if h < 0.0:
-			continue       # (not on the car park, the road or the station's apron)
-		var s := rng.randf_range(1.1, 2.0)
-		scatter("grass_tall", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.4), s)), Vector3(x, h - 0.05, z)), Color.WHITE, "", false, false)
-		placed += 1
+	rng.seed = 13
 	# the white houses. All the same house. None of them quite where a house should be.
 	for k in 18:
 		var side := -1.0 if k % 2 == 0 else 1.0
@@ -566,6 +724,7 @@ func on_player_entered(from_save: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_field_grass()
 	if Game.player:
 		_update_houses(delta, Game.player.global_position)
 	_t += delta
