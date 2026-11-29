@@ -4,6 +4,7 @@ lay-by. Face Godot +Z (Blender -Y), origin on the floor at the footprint centre 
 import math
 
 from lib import *  # noqa: F401,F403
+from office import wedge
 
 
 def build(d):
@@ -38,8 +39,7 @@ def build(d):
     def burger_van(mb):        # a catering van 2.2 wide, 4.6 long (along Godot Z), 2.5 high; the hatch side faces -X
         rounded_box(mb, V((0, 0.2, 1.4)), (2.2, 3.8, 2.1), 0.15, "body")
         rounded_box(mb, V((0, -2.0, 1.0)), (2.1, 1.0, 1.3), 0.15, "body")
-        obox_cab = [V((-1.0, -2.3, 1.5)), V((1.0, -2.3, 1.5)), V((1.0, -1.6, 2.2)), V((-1.0, -1.6, 2.2))]
-        mb.add_face([mb.add_vert(p, []) for p in obox_cab], [(0, 0), (1, 0), (1, 1), (0, 1)], "glass", False)
+        wedge(mb, -1.0, 1.0, (-2.3, 1.5), (-1.6, 2.2), "glass", "body")
         slab(mb, 0, -2.5, 0.75, 1.9, 0.02, 0.35, "grille")
         for x in (-0.75, 0.75):
             cyl(mb, (x, -2.52, 0.95), 0.1, 0.02, "lamp", 12, "y")

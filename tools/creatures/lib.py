@@ -111,7 +111,7 @@ def cyl(mb, c, r, h, mat, sides=12, axis="z", caps=True):
         lathe(mb, [(r, 0.0), (r, h)], sides, mat, center=c, cap_start=caps, cap_end=caps)
     else:
         d = {"x": V((1, 0, 0)), "y": V((0, 1, 0))}[axis]
-        mb.tube([c, c + d * h], [r, r], sides, mat, [], cap_end=caps)
+        mb.tube([c, c + d * h], [r, r], sides, mat, [], cap_end=caps, cap_start=caps)
 
 
 def rod(mb, a, b, r, mat, sides=6):

@@ -19,10 +19,25 @@ def obox(mb, c, ax, ay, az, mat):
     """A box centred on c with half-extent vectors ax, ay, az (any orientation)."""
     c = V(c)
     ax, ay, az = V(ax), V(ay), V(az)
+    if ax.cross(ay).dot(az) < 0:   # keep the corners right-handed so the faces wind outward
+        ax = -ax
     p = [c + sx * ax + sy * ay + sz * az for sz in (-1, 1) for sy in (-1, 1) for sx in (-1, 1)]
+    ids = [mb.add_vert(q, []) for q in p]     # one closed shell: the normals recalc then can't flip a side
     for q in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)):
-        ids = [mb.add_vert(p[i], []) for i in q]
-        mb.add_face(ids, [(0, 0), (1, 0), (1, 1), (0, 1)], mat, False)
+        mb.add_face([ids[i] for i in q], [(0, 0), (1, 0), (1, 1), (0, 1)], mat, False)
+
+
+def wedge(mb, x0, x1, lo, hi, slope_mat, side_mat):
+    """A closed wedge across X: a sloping face from lo=(y, z) up to hi=(y, z), upright behind it at hi's y (a windscreen)."""
+    (yl, zl), (yh, zh) = lo, hi
+    p = [V((x, y, z)) for (y, z) in ((yl, zl), (yh, zh), (yh, zl)) for x in (x0, x1)]
+    ids = [mb.add_vert(q, []) for q in p]       # A0 A1, B0 B1, C0 C1
+    uv = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    mb.add_face([ids[i] for i in (0, 2, 3, 1)], uv, slope_mat, False)
+    mb.add_face([ids[i] for i in (0, 1, 5, 4)], uv, side_mat, False)
+    mb.add_face([ids[i] for i in (4, 5, 3, 2)], uv, side_mat, False)
+    mb.add_face([ids[i] for i in (0, 4, 2)], uv[:3], side_mat, False)
+    mb.add_face([ids[i] for i in (1, 3, 5)], uv[:3], side_mat, False)
 
 
 def slat(mb, cz, w, depth, thick, tilt_deg, mat, cx=0.0):

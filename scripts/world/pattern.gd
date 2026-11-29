@@ -283,7 +283,10 @@ func _platform() -> void:
 	for z in [-5.0, -14.0]:
 		part("box", Vector3(-3.97, 2.3, z), Vector3(0.04, 0.6, 2.4), BAND, null, Vector3.ZERO, 0.0, "plain@0.4")
 		label(Vector3(-3.94, 2.3, z), 90, "HALCYON  ROAD", 0.14, Color(0.96, 0.96, 0.92), false)
-		box(Vector3(-3.6, 0.42, z + 2.5), Vector3(0.5, 0.06, 1.8), Color(0.45, 0.32, 0.2), true, 0.0, "wood")
+		if prop("bench", Vector3(-3.6, 0, z + 2.5), 90.0) != null:
+			blocker(Vector3(-3.6, 0.45, z + 2.5), Vector3(0.6, 0.9, 1.9))
+		else:
+			box(Vector3(-3.6, 0.42, z + 2.5), Vector3(0.5, 0.06, 1.8), Color(0.45, 0.32, 0.2), true, 0.0, "wood")
 	if not furnish("vending_machine", Vector3(-3.5, 0, -9.5), 90.0, Vector3(0.9, 1.84, 0.8), Vector3(0, 0.92, 0)):
 		box(Vector3(-3.5, 0.92, -9.5), Vector3(0.8, 1.84, 0.9), Color(0.7, 0.15, 0.12), true)
 	ambient("buzz", Vector3(-3.4, 1.0, -9.5), true, -18.0, 8.0)
@@ -378,22 +381,30 @@ func _hall() -> void:
 	# the barriers, open
 	for k in 8:
 		var bx := -7.0 + k * 2.0
+		if furnish("ticket_barrier", Vector3(bx, 0, HALL_Z0 - 4.0), 0.0, Vector3(0.3, 1.0, 1.2), Vector3(0, 0.5, 0)):
+			continue
 		box(Vector3(bx, 0.5, HALL_Z0 - 4.0), Vector3(0.3, 1.0, 1.2), Color(0.55, 0.57, 0.6), true, 0.0, "metal")
 		part("box", Vector3(bx + 0.4, 0.75, HALL_Z0 - 4.0), Vector3(0.5, 0.35, 0.04), Color(0.3, 0.3, 0.32), null, Vector3(0, 70, 0), 0.0, "glass")
 	for s in [-1.0, 1.0]:
 		box(Vector3(s * 10.5, 0.5, HALL_Z0 - 4.0), Vector3(7.0, 1.0, 0.3), Color(0.55, 0.57, 0.6), true, 0.0, "metal")
 	# ticket machines on the west wall, the kiosk in the east corner, benches
 	for k in 3:
+		if furnish("station_ticket_machine", Vector3(x0 + 0.5, 0, HALL_Z0 - 9.0 - k * 1.4), 90.0, Vector3(1.0, 1.7, 0.7), Vector3(0, 0.85, 0)):
+			continue
 		box(Vector3(x0 + 0.5, 0.85, HALL_Z0 - 9.0 - k * 1.4), Vector3(0.7, 1.7, 1.0), Color(0.2, 0.35, 0.55), true, 0.0, "metal")
 		part("box", Vector3(x0 + 0.86, 1.25, HALL_Z0 - 9.0 - k * 1.4), Vector3(0.01, 0.4, 0.5), Color(0.2, 0.25, 0.3), null, Vector3.ZERO, 0.0, 0.1)
 	box(Vector3(x1 - 2.0, 1.2, HALL_Z0 - 10.0), Vector3(3.5, 2.4, 3.0), Color(0.45, 0.32, 0.22), true, 0.0, "wood")
 	part("box", Vector3(x1 - 3.76, 1.6, HALL_Z0 - 10.0), Vector3(0.02, 0.9, 2.4), Color(0.08, 0.08, 0.1), null, Vector3.ZERO, 0.0, 0.1)
 	label(Vector3(x1 - 3.8, 2.6, HALL_Z0 - 10.0), -90.0, "PAPERS  -  SWEETS  -  TICKETS", 0.08, Color(0.95, 0.85, 0.3), false)
 	for k in 2:
+		if prop("bench", Vector3(-7.0 + k * 14.0, 0, C.z + 2.0), 0.0) != null:
+			blocker(Vector3(-7.0 + k * 14.0, 0.45, C.z + 2.0), Vector3(1.9, 0.9, 0.6))
+			continue
 		box(Vector3(-7.0 + k * 14.0, 0.42, C.z + 2.0), Vector3(2.4, 0.06, 0.5), Color(0.45, 0.32, 0.2), true, 0.0, "wood")
 	# the board over the way on: dead, but one line
 	var bd := Vector3(0, 3.7, HALL_Z1 + 0.2)
-	box(bd, Vector3(4.6, 1.0, 0.15), Color(0.05, 0.05, 0.06), false, 0.0, "metal")
+	if prop("departures_board", bd, 0.0) == null:
+		box(bd, Vector3(4.6, 1.0, 0.15), Color(0.05, 0.05, 0.06), false, 0.0, "metal")
 	label(bd + Vector3(0, 0.2, 0.09), 0, "- - - - - - - - - - - -", 0.1, Color(0.4, 0.3, 0.05), true)
 	label(bd + Vector3(0, -0.15, 0.09), 0, "WARD 6  ..........  DUE", 0.11, Color(1.0, 0.7, 0.15), true)
 	label(Vector3(0, HEX_H + 0.3, HALL_Z1 + 0.2), 0, "WAY OUT", 0.1, Color(0.95, 0.85, 0.3), true)

@@ -45,6 +45,8 @@ import hotel      # noqa: E402
 import petrol     # noqa: E402
 import emporium   # noqa: E402
 import roadside   # noqa: E402
+import quiet2     # noqa: E402
+import station    # noqa: E402
 
 CREATURES = {
     "leviathan": (leviathan.build, "models/creatures/leviathan.glb"),
@@ -74,6 +76,8 @@ CREATURES = {
     "petrol": (petrol.build, "models/props"),
     "emporium": (emporium.build, "models/props"),
     "roadside": (roadside.build, "models/props"),
+    "quiet2": (quiet2.build, "models/props"),
+    "station": (station.build, "models/props"),
 }
 
 

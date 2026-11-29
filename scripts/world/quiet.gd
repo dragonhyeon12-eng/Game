@@ -176,8 +176,9 @@ func _waiting_room() -> void:
 	# the doors in from the hospital street, standing open
 	for sd in [-1.0, 1.0]:
 		var dg := group(Vector3(sd * 1.2, 0, 0.5), sd * -100.0)
-		part("box", Vector3(-sd * 0.6, 1.1, 0), Vector3(1.15, 2.2, 0.05), Color(0.85, 0.88, 0.9), dg, Vector3.ZERO, 0.0, "metal")
-		part("cylinder", Vector3(-sd * 0.6, 1.5, 0.03), Vector3(0.3, 0.02, 0.3), Color(0.05, 0.06, 0.08), dg, Vector3(90, 0, 0), 0.0, 0.1)
+		if prop("ward_door", Vector3(-sd * 0.6, 0, 0), 0.0, 1.0, dg) == null:
+			part("box", Vector3(-sd * 0.6, 1.1, 0), Vector3(1.15, 2.2, 0.05), Color(0.85, 0.88, 0.9), dg, Vector3.ZERO, 0.0, "metal")
+			part("cylinder", Vector3(-sd * 0.6, 1.5, 0.03), Vector3(0.3, 0.02, 0.3), Color(0.05, 0.06, 0.08), dg, Vector3(90, 0, 0), 0.0, 0.1)
 	label(Vector3(0, 2.75, 0.62), 180.0, "OUTPATIENTS  -  WARDS 1 - 6", 0.07, Color(0.2, 0.25, 0.3), false)
 	# rows of chairs, all facing a number display
 	for r in 3:
@@ -382,7 +383,8 @@ func _nurses() -> void:
 	_wall_z(-22.5, CORR_X, 6.5, [])
 	_wall_z(-27.5, CORR_X, 6.5, [])
 	_wall_x(6.5, -22.5, -27.5, [])
-	box(Vector3(3.2, 0.55, -25.0), Vector3(0.6, 1.1, 3.0), Color(0.6, 0.62, 0.6), true, 0.0, "plaster")
+	if not furnish("reception_desk", Vector3(3.2, 0, -25.0), -90.0, Vector3(3.0, 1.1, 0.7), Vector3(0, 0.55, 0)):
+		box(Vector3(3.2, 0.55, -25.0), Vector3(0.6, 1.1, 3.0), Color(0.6, 0.62, 0.6), true, 0.0, "plaster")
 	label(Vector3(2.88, 1.3, -25.0), -90, "NURSES", 0.07, Color(0.2, 0.3, 0.45), false)
 	_panel(Vector3(4.5, 0, -25.0), 0.7)
 	# a board of hooks; one key left
@@ -698,7 +700,8 @@ func _hospital_street_things() -> void:
 	prop("wheelchair", Vector3(2.3, 0, 52.0), -100.0)
 	prop("wet_floor_sign", Vector3(-1.2, 0, 20.0), 30.0)
 	for z in [8.0, 34.0, 56.0]:
-		box(Vector3(-STREET_X + 0.3, 0.45, z), Vector3(0.45, 0.06, 1.8), Color(0.25, 0.45, 0.55), true, 0.0, "plaster")
+		if not furnish("waiting_chairs", Vector3(-STREET_X + 0.38, 0, z), 90.0, Vector3(1.8, 0.8, 0.6), Vector3(0, 0.4, 0)):
+			box(Vector3(-STREET_X + 0.3, 0.45, z), Vector3(0.45, 0.06, 1.8), Color(0.25, 0.45, 0.55), true, 0.0, "plaster")
 	interactable(Vector3(2.2, 0.9, 30.0), Vector3(1.1, 0.6, 2.2), func(): return "A bed",
 		func(): Game.hud.show_thought("Made up, waiting in the corridor. The name card on it's blank. ...Still warm.", 3.5))
 	# the lifts, standing open, lit, empty
@@ -731,15 +734,17 @@ func _cafe() -> void:
 	label(Vector3(STREET_X - 0.04, 2.7, 16.0), -90.0, "THE CORNER CAFE", 0.1, Color(0.85, 0.35, 0.2), false)
 	for k in 6:
 		var t := Vector3(6.0 + (k % 3) * 3.0, 0, 12.5 + int(k / 3) * 5.0)
-		shape_at("cylinder", t + Vector3(0, 0.74, 0), Vector3(0.9, 0.04, 0.9), Color(0.9, 0.9, 0.88), true, Vector3.ZERO, "plain@0.3")
-		shape_at("cylinder", t + Vector3(0, 0.37, 0), Vector3(0.06, 0.74, 0.06), Color(0.3, 0.3, 0.3), false, Vector3.ZERO, "metal")
+		if not furnish("bar_table", t, 0.0, Vector3(0.6, 0.75, 0.6), Vector3(0, 0.37, 0)):
+			shape_at("cylinder", t + Vector3(0, 0.74, 0), Vector3(0.9, 0.04, 0.9), Color(0.9, 0.9, 0.88), true, Vector3.ZERO, "plain@0.3")
+			shape_at("cylinder", t + Vector3(0, 0.37, 0), Vector3(0.06, 0.74, 0.06), Color(0.3, 0.3, 0.3), false, Vector3.ZERO, "metal")
 		for a in [0.0, PI]:
 			var c := prop("chair_wood", t + Vector3(cos(a) * 0.22, 0.76 + 0.9, sin(a) * 0.22), rad_to_deg(a))
 			if c:
 				c.rotation_degrees.x = 180.0       # (up on the table, legs in the air)
 	if not furnish("counter", Vector3(13.6, 0, 16.0), -90.0, Vector3(1.8, 0.92, 0.6), Vector3(0, 0.46, 0)):
 		box(Vector3(13.6, 0.46, 16.0), Vector3(0.6, 0.92, 1.8), Color(0.45, 0.32, 0.22), true, 0.0, "wood")
-	box(Vector3(14.6, 1.3, 16.0), Vector3(0.5, 0.7, 0.5), Color(0.2, 0.2, 0.22), false, 0.0, "metal")
+	if prop("coffee_machine", Vector3(14.6, 0.94, 16.0), -90.0) == null:
+		box(Vector3(14.6, 1.3, 16.0), Vector3(0.5, 0.7, 0.5), Color(0.2, 0.2, 0.22), false, 0.0, "metal")
 	part("sphere", Vector3(14.33, 1.45, 16.0), Vector3.ONE * 0.04, Color(0.2, 1.0, 0.3), null, Vector3.ZERO, 3.0)
 	omni(Vector3(12.0, 2.4, 16.0), Color(1.0, 0.85, 0.65), 0.45, 8.0, false)
 	interactable(Vector3(14.0, 1.3, 16.0), Vector3(0.8, 0.8, 0.8), func(): return "The coffee machine",
@@ -756,14 +761,20 @@ func _chapel() -> void:
 	_wall_z(32.0, x0, x1, [], col)
 	_wall_x(x0, 22.0, 32.0, [], col)
 	label(Vector3(-STREET_X + 0.12, 2.5, 26.7), 90.0, "CHAPEL  -  QUIET ROOM", 0.07, Color(0.3, 0.25, 0.2), false)
-	for r in 3:
-		box(Vector3(-8.0, 0.25, 24.0 + r * 1.8), Vector3(4.0, 0.5, 0.5), Color(0.45, 0.3, 0.2), true, 0.0, "wood")
-		box(Vector3(-8.0, 0.75, 24.25 + r * 1.8), Vector3(4.0, 0.6, 0.08), Color(0.45, 0.3, 0.2), false, 0.0, "wood")
-	box(Vector3(-12.2, 0.5, 27.0), Vector3(0.8, 1.0, 2.2), Color(0.95, 0.94, 0.9), true, 0.0, "fabric")
-	for k in 9:
-		var cp := Vector3(-12.2, 1.02, 26.2 + k * 0.2)
-		part("cylinder", cp + Vector3(0, 0.06, 0), Vector3(0.04, 0.12, 0.04), Color(0.95, 0.93, 0.85))
-		part("sphere", cp + Vector3(0, 0.15, 0), Vector3(0.025, 0.05, 0.025), Color(1.0, 0.75, 0.3), null, Vector3.ZERO, 4.0)
+	for r in 3:    # two banks facing the altar, the aisle down the middle from the door
+		for bz in [24.2, 29.8]:
+			var pp := Vector3(-10.0 + r * 1.8, 0, bz)
+			if furnish("pew", pp, -90.0, Vector3(3.0, 0.9, 0.55), Vector3(0, 0.45, 0)):
+				continue
+			box(pp + Vector3(0, 0.25, 0), Vector3(0.5, 0.5, 3.0), Color(0.45, 0.3, 0.2), true, 0.0, "wood")
+			box(pp + Vector3(0.25, 0.75, 0), Vector3(0.08, 0.6, 3.0), Color(0.45, 0.3, 0.2), false, 0.0, "wood")
+	if not furnish("altar_table", Vector3(-12.2, 0, 27.0), 90.0, Vector3(2.2, 1.0, 0.8), Vector3(0, 0.5, 0)):
+		box(Vector3(-12.2, 0.5, 27.0), Vector3(0.8, 1.0, 2.2), Color(0.95, 0.94, 0.9), true, 0.0, "fabric")
+	if prop("candle_row", Vector3(-12.2, 0.975, 27.0), 90.0) == null:
+		for k in 9:
+			var cp := Vector3(-12.2, 1.02, 26.2 + k * 0.2)
+			part("cylinder", cp + Vector3(0, 0.06, 0), Vector3(0.04, 0.12, 0.04), Color(0.95, 0.93, 0.85))
+			part("sphere", cp + Vector3(0, 0.15, 0), Vector3(0.025, 0.05, 0.025), Color(1.0, 0.75, 0.3), null, Vector3.ZERO, 4.0)
 	for k in 2:
 		_candles.append(omni(Vector3(-11.8, 1.4, 26.6 + k * 0.9), Color(1.0, 0.7, 0.35), 0.8, 7.0, false))
 	for k in 3:
@@ -850,14 +861,17 @@ func _outside() -> void:
 	omni(Vector3(0, 3.4, DOORS_Z + 1.2), Color(1.0, 0.3, 0.25), 0.8, 7.0, false)
 	# the ambulance, its beacons turning, no siren, nobody in it
 	var am := Vector3(5.5, 0, 86.0)
-	box(am + Vector3(0, 1.45, 0.6), Vector3(2.3, 2.5, 4.4), Color(0.95, 0.95, 0.92), true, 0.0, "plain@0.4")
-	box(am + Vector3(0, 1.05, -2.3), Vector3(2.2, 1.7, 1.6), Color(0.95, 0.95, 0.92), true, 0.0, "plain@0.4")
-	part("box", am + Vector3(0, 1.5, -3.11), Vector3(1.9, 0.6, 0.02), Color(0.1, 0.12, 0.15), null, Vector3.ZERO, 0.0, 0.1)
-	for k in 8:
-		for sd in [-1.0, 1.0]:
-			part("box", am + Vector3(sd * 1.16, 0.85, -1.0 + k * 0.55), Vector3(0.02, 0.28, 0.55), Color(0.95, 0.85, 0.1) if k % 2 == 0 else Color(0.1, 0.55, 0.3))
-	for cw in [Vector3(-1.0, 0.4, -2.0), Vector3(1.0, 0.4, -2.0), Vector3(-1.0, 0.4, 1.8), Vector3(1.0, 0.4, 1.8)]:
-		part("cylinder", am + cw, Vector3(0.75, 0.3, 0.75), Color(0.06, 0.06, 0.06), null, Vector3(0, 0, 90))
+	if furnish("ambulance", am, 0.0, Vector3(2.3, 2.5, 4.4), Vector3(0, 1.45, 0.6)):
+		blocker(am + Vector3(0, 1.05, -2.3), Vector3(2.2, 1.7, 1.6))
+	else:
+		box(am + Vector3(0, 1.45, 0.6), Vector3(2.3, 2.5, 4.4), Color(0.95, 0.95, 0.92), true, 0.0, "plain@0.4")
+		box(am + Vector3(0, 1.05, -2.3), Vector3(2.2, 1.7, 1.6), Color(0.95, 0.95, 0.92), true, 0.0, "plain@0.4")
+		part("box", am + Vector3(0, 1.5, -3.11), Vector3(1.9, 0.6, 0.02), Color(0.1, 0.12, 0.15), null, Vector3.ZERO, 0.0, 0.1)
+		for k in 8:
+			for sd in [-1.0, 1.0]:
+				part("box", am + Vector3(sd * 1.16, 0.85, -1.0 + k * 0.55), Vector3(0.02, 0.28, 0.55), Color(0.95, 0.85, 0.1) if k % 2 == 0 else Color(0.1, 0.55, 0.3))
+		for cw in [Vector3(-1.0, 0.4, -2.0), Vector3(1.0, 0.4, -2.0), Vector3(-1.0, 0.4, 1.8), Vector3(1.0, 0.4, 1.8)]:
+			part("cylinder", am + cw, Vector3(0.75, 0.3, 0.75), Color(0.06, 0.06, 0.06), null, Vector3(0, 0, 90))
 	for sd in [-0.6, 0.6]:
 		var bulb := part("sphere", am + Vector3(sd, 2.78, -1.4), Vector3(0.22, 0.14, 0.22), Color(0.1, 0.2, 0.8))
 		var l := omni(am + Vector3(sd, 3.0, -1.4), Color(0.2, 0.35, 1.0), 0.0, 14.0, false)
@@ -880,7 +894,8 @@ func _outside() -> void:
 		box(b[0] + Vector3(0, 0.0, 0), Vector3(b[1].x, 0.06, b[1].z), Color(0.55, 0.57, 0.6), false, 0.0, "metal")
 	for k in 13:
 		for side in [Vector3(r.position.x, 0, r.position.y + k * 1.6), Vector3(r.end.x, 0, r.position.y + k * 1.6), Vector3(r.position.x + k * 2.0, 0, r.end.y)]:
-			box(side + Vector3(0, 0.5, 0), Vector3(0.06, 1.0, 0.06), Color(0.55, 0.57, 0.6), false, 0.0, "metal")
+			if not scatter_prop("bollard", side, 0.0, 1.0, true):
+				box(side + Vector3(0, 0.5, 0), Vector3(0.06, 1.0, 0.06), Color(0.55, 0.57, 0.6), false, 0.0, "metal")
 	# the car park out there, dark, the odd lamp
 	box(Vector3(0, -0.12, 160.0), Vector3(200.0, 0.1, 130.0), Color(0.12, 0.12, 0.13), false, 0.0, "asphalt")
 	for k in 5:
