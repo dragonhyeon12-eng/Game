@@ -10,6 +10,7 @@ const PAGES := [
 	["bedroom and office", [["desk_wood", 0.65], ["office_chair", 0.9], ["bed_single", 0.45], ["nightstand", 1.3], ["wardrobe", 0.45], ["kitchen_table", 0.75], ["chair_wood", 1.0]]],
 	["kitchen, bath, hospital", [["kitchen_cabinet", 0.75], ["fridge", 0.5], ["sink_basin", 1.0], ["reception_desk", 0.32], ["desk_long", 0.45], ["records_shelf", 0.6], ["bedside_locker", 1.2]]],
 	["compression basement", [["pipe_run", 0.9], ["pipe_bracket", 1.6], ["gate_valve", 2.5], ["wall_vent", 1.5], ["wall_junction", 1.8], ["vent_slats_lit", 1.5], ["vent_fingers", 6.0], ["fuse_box", 1.2], ["freight_gate", 0.4], ["boiler", 0.5], ["tall_cabinet", 0.5], ["hanging_sheet", 0.4]]],
+	["seabed and cave", [["boulder_a", 0.6], ["boulder_b", 0.6], ["glow_rock", 1.2], ["coral_dead", 0.9], ["bone_long", 1.0], ["rib_bones", 0.75], ["fungus_glow_teal", 1.0], ["fungus_glow_blue", 1.0], ["crystal_glow", 1.3], ["glow_worms", 0.6]]],
 	["blackout", [["fence_panel", 0.45], ["gate_arch", 0.38], ["utility_pole", 0.14], ["mailbox", 0.9], ["manhole", 1.3], ["grass_tall", 0.9]]],
 ]
 

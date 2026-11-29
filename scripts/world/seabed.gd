@@ -75,18 +75,30 @@ func build() -> void:
 	rng.seed = 4040
 	# the floor, with low mounds and scattered stones
 	box(Vector3(0, -0.5, -60), Vector3(400, 1.0, 400), sand, true, 0.0, "concrete")
+	var boulders := ["boulder_a", "boulder_b", "boulder_c"]
 	for i in 70:
 		var p := Vector3(rng.randf_range(-90, 90), 0, rng.randf_range(-150, 40))
 		if distance_to_path(p) < 3.0:
 			continue
 		var s := rng.randf_range(0.4, 3.5)
-		shape_at("sphere", p + Vector3(0, s * 0.2, 0), Vector3(s * 1.4, s * 0.8, s * 1.1), rock.lightened(rng.randf_range(0, 0.06)), s > 1.5,
-			Vector3(0, rng.randf_range(0, 360), 0), "concrete")
+		var light := rng.randf_range(0, 0.06)
+		var yaw := rng.randf_range(0, 360)
+		if scatter(boulders[i % 3], Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_scale(Vector3.ONE * s), p), Color.WHITE, "", false, s > 1.0):
+			if s > 1.5:
+				blocker(p + Vector3(0, s * 0.2, 0), Vector3(s * 0.9, s * 0.7, s * 0.9))
+			continue
+		shape_at("sphere", p + Vector3(0, s * 0.2, 0), Vector3(s * 1.4, s * 0.8, s * 1.1), rock.lightened(light), s > 1.5,
+			Vector3(0, yaw, 0), "concrete")
 	# pale drifting particles would need a particle system; instead: dead coral and bones on the floor
+	var dead := ["coral_dead", "bone_long", "rib_bones"]
 	for i in 40:
 		var p := Vector3(rng.randf_range(-60, 60), 0, rng.randf_range(-140, 30))
-		shape_at("capsule", p + Vector3(0, 0.15, 0), Vector3(0.12, rng.randf_range(0.4, 1.2), 0.12), Color(0.55, 0.53, 0.48), false,
-			Vector3(rng.randf_range(60, 100), rng.randf_range(0, 360), 0))
+		var ln := rng.randf_range(0.4, 1.2)
+		var rx := rng.randf_range(60, 100)
+		var ry := rng.randf_range(0, 360)
+		if scatter_prop(dead[i % 3], p, ry, clampf(ln * 1.1, 0.5, 1.2), false):
+			continue
+		shape_at("capsule", p + Vector3(0, 0.15, 0), Vector3(0.12, ln, 0.12), Color(0.55, 0.53, 0.48), false, Vector3(rx, ry, 0))
 
 	# glowing rocks: the only marks of the path
 	var marks := 0
@@ -98,8 +110,9 @@ func build() -> void:
 			var p := a.lerp(b, float(k) / steps)
 			var side := (b - a).normalized().cross(Vector3.UP) * (1.6 if marks % 2 == 0 else -1.6)
 			p += side + Vector3(0, 0.25, 0)
-			part("sphere", p, Vector3(0.6, 0.45, 0.55), Color(0.15, 0.85, 0.75), null, Vector3(0, marks * 37.0, 0), 2.5)
-			part("sphere", p + Vector3(0.3, -0.05, 0.2), Vector3(0.3, 0.25, 0.3), Color(0.15, 0.7, 0.9), null, Vector3.ZERO, 1.8)
+			if not scatter_prop("glow_rock", p, marks * 37.0, 1.0, false):
+				part("sphere", p, Vector3(0.6, 0.45, 0.55), Color(0.15, 0.85, 0.75), null, Vector3(0, marks * 37.0, 0), 2.5)
+				part("sphere", p + Vector3(0.3, -0.05, 0.2), Vector3(0.3, 0.25, 0.3), Color(0.15, 0.7, 0.9), null, Vector3.ZERO, 1.8)
 			omni(p + Vector3(0, 0.6, 0), Color(0.2, 0.9, 0.8), 0.7, 5.0, false)
 			marks += 1
 
@@ -110,8 +123,11 @@ func build() -> void:
 	box(Vector3(MOUTH.x, 40 + MOUTH_H * 0.5, cz - 3), Vector3(MOUTH_W, 80 - MOUTH_H, 6), rock, true, 0.0, "concrete")
 	# rocky overhangs around the mouth
 	for k in 6:
-		shape_at("sphere", MOUTH + Vector3(rng.randf_range(-7, 7), rng.randf_range(6.0, 11.0), -0.5), Vector3(rng.randf_range(3, 6), rng.randf_range(2, 4), 3),
-			rock.lightened(0.04), false, Vector3.ZERO, "concrete")
+		var oc := MOUTH + Vector3(rng.randf_range(-7, 7), rng.randf_range(6.0, 11.0), -0.5)
+		var osz := Vector3(rng.randf_range(3, 6), rng.randf_range(2, 4), 3)
+		if scatter(boulders[k % 3], Transform3D(Basis(Vector3.UP, k * 1.3) * Basis.from_scale(osz / Vector3(1.4, 0.8, 1.1)), oc), Color.WHITE, "", false, true):
+			continue
+		shape_at("sphere", oc, osz, rock.lightened(0.04), false, Vector3.ZERO, "concrete")
 	# the tunnel and the chamber at its end: a natural cave (tools/creatures/cave.py), lit by glowing growths
 	var ch := Vector3(MOUTH.x, 0, cz - 6.0 - 28.0 - 5.0)
 	if not _natural_cave(rng):
@@ -283,6 +299,10 @@ func _natural_cave(rng: RandomNumberGenerator) -> bool:
 		var x := 2.0 + math_sin(t) * (1.0 - t) + side * (1.5 if t < 0.7 else 4.0)
 		var at := Vector3(x, 0.05, z)
 		var col: Color = cols[k % 3]
+		var growth := "crystal_glow" if k % 3 == 2 else ("fungus_glow_teal" if k % 3 == 0 else "fungus_glow_blue")
+		if scatter_prop(growth, at + Vector3(side * 0.25, 0, 0), rng.randf_range(0, 360), rng.randf_range(0.9, 1.3), false):
+			omni(at + Vector3(-side * 0.6, 1.0, 0), col, 0.9, 5.5, false)
+			continue
 		for f in rng.randi_range(4, 7):
 			var p := at + Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(0.0, 1.6), rng.randf_range(-0.6, 0.6))
 			if k % 3 == 2:
@@ -291,9 +311,14 @@ func _natural_cave(rng: RandomNumberGenerator) -> bool:
 				part("sphere", p, Vector3(rng.randf_range(0.08, 0.2), 0.05, rng.randf_range(0.08, 0.2)), col, null, Vector3.ZERO, 2.5)   # fungus caps
 		omni(at + Vector3(-side * 0.6, 1.0, 0), col, 0.9, 5.5, false)
 	# glow-worms on the roof of the chamber
-	for k in 40:
-		part("sphere", Vector3(2.0 + rng.randf_range(-4.5, 4.5), rng.randf_range(4.5, 6.0), CLIFF_Z - 38.0 + rng.randf_range(-4.0, 4.0)),
-			Vector3.ONE * 0.035, Color(0.5, 0.9, 1.0), null, Vector3.ZERO, 4.0)
+	if Props.has("glow_worms"):
+		for k in 9:
+			scatter_prop("glow_worms", Vector3(2.0 + rng.randf_range(-4.0, 4.0), rng.randf_range(5.3, 6.0), CLIFF_Z - 38.0 + rng.randf_range(-3.5, 3.5)),
+				rng.randf_range(0, 360), 1.0, false)
+	else:
+		for k in 40:
+			part("sphere", Vector3(2.0 + rng.randf_range(-4.5, 4.5), rng.randf_range(4.5, 6.0), CLIFF_Z - 38.0 + rng.randf_range(-4.0, 4.0)),
+				Vector3.ONE * 0.035, Color(0.5, 0.9, 1.0), null, Vector3.ZERO, 4.0)
 	omni(Vector3(2.0, 4.0, CLIFF_Z - 38.0), Color(0.45, 0.8, 1.0), 0.7, 9.0, false)
 	return true
 
