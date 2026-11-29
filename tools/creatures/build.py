@@ -47,6 +47,7 @@ import emporium   # noqa: E402
 import roadside   # noqa: E402
 import quiet2     # noqa: E402
 import station    # noqa: E402
+import basement   # noqa: E402
 
 CREATURES = {
     "leviathan": (leviathan.build, "models/creatures/leviathan.glb"),
@@ -78,6 +79,7 @@ CREATURES = {
     "roadside": (roadside.build, "models/props"),
     "quiet2": (quiet2.build, "models/props"),
     "station": (station.build, "models/props"),
+    "basement": (basement.build, "models/props"),
 }
 
 

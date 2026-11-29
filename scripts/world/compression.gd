@@ -203,8 +203,9 @@ static func _set_body(b: StaticBody3D, on: bool) -> void:
 
 
 func _bulb(pos: Vector3, energy: float, rng: float, flicker := false, shadows := false, col := Color(1.0, 0.78, 0.5)) -> OmniLight3D:
-	part("sphere", pos, Vector3.ONE * 0.09, col, null, Vector3.ZERO, 3.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	part("cylinder", pos + Vector3(0, 0.2, 0), Vector3(0.01, 0.3, 0.01), Color(0.05, 0.05, 0.05)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if prop("ceiling_bulb", pos + Vector3(0, 0.56, 0), 0.0) == null:
+		part("sphere", pos, Vector3.ONE * 0.09, col, null, Vector3.ZERO, 3.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part("cylinder", pos + Vector3(0, 0.2, 0), Vector3(0.01, 0.3, 0.01), Color(0.05, 0.05, 0.05)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var l := omni(pos + Vector3(0, -0.1, 0), col, energy, rng, shadows)
 	_bulbs.append([l, energy, flicker])
 	return l
@@ -229,11 +230,14 @@ func _lights() -> void:
 func _fusebox_and_elevator() -> void:
 	# fuse box on the hub's north wall
 	var fb := Vector3(3.5, 1.4, -21.9)
-	box(fb, Vector3(0.55, 0.75, 0.16), Color(0.3, 0.35, 0.3), true, 0.0, "metal")
+	var fb_model := furnish("fuse_box", fb, 0.0, Vector3(0.55, 0.75, 0.16))
+	if not fb_model:
+		box(fb, Vector3(0.55, 0.75, 0.16), Color(0.3, 0.35, 0.3), true, 0.0, "metal")
 	label(fb + Vector3(0, 0.27, 0.085), 0, "ELEVATOR", 0.06, Color(0.9, 0.85, 0.3), false)
 	for i in 3:
 		var slot := fb + Vector3(-0.15 + i * 0.15, -0.05, 0.09)
-		part("box", slot, Vector3(0.08, 0.25, 0.02), Color(0.05, 0.05, 0.05), null)
+		if not fb_model:
+			part("box", slot, Vector3(0.08, 0.25, 0.02), Color(0.05, 0.05, 0.05), null)
 		var f := group(slot + Vector3(0, 0, 0.03))
 		_fuse_mesh(f)
 		f.rotation_degrees.z = 90
@@ -248,9 +252,10 @@ func _fusebox_and_elevator() -> void:
 	# the elevator: a cage barely big enough for one
 	for side in [-1.0, 1.0]:
 		var d := group(Vector3(1.0 + side * 0.5, 0, -22.0))
-		part("box", Vector3(0, 1.2, 0), Vector3(1.0, 2.4, 0.06), METAL.darkened(0.2), d, Vector3.ZERO, 0.0, "metal")
-		for k in 5:
-			part("box", Vector3(-0.4 + k * 0.2, 1.2, 0.04), Vector3(0.03, 2.3, 0.02), METAL.lightened(0.1), d, Vector3.ZERO, 0.0, "metal")
+		if prop("freight_gate", Vector3.ZERO, 0.0, 1.0, d) == null:
+			part("box", Vector3(0, 1.2, 0), Vector3(1.0, 2.4, 0.06), METAL.darkened(0.2), d, Vector3.ZERO, 0.0, "metal")
+			for k in 5:
+				part("box", Vector3(-0.4 + k * 0.2, 1.2, 0.04), Vector3(0.03, 2.3, 0.02), METAL.lightened(0.1), d, Vector3.ZERO, 0.0, "metal")
 		_elev_doors.append(d)
 	_elev_block = solid_box(Vector3(1.0, 1.2, -22.0), Vector3(2.0, 2.4, 0.1), Color(0, 0, 0), null)
 	_elev_block.get_child(1).visible = false
@@ -463,13 +468,18 @@ func _vent() -> void:
 	for i in slats.size():
 		var s: Vector3 = slats[i]
 		var along_x := absf(s.z - roundf(s.z)) < 0.1
-		for k in 4:
-			var off := Vector3(0, k * 0.07 - 0.1, 0)
-			part("box", s + off, Vector3(0.5, 0.02, 0.02) if along_x else Vector3(0.02, 0.02, 0.5), Color(0.9, 0.8, 0.6), null, Vector3.ZERO, 1.2)
+		var vyaw := 0.0 if along_x else 90.0
+		if not scatter_prop("vent_slats_lit", s, vyaw, 1.0, false):
+			for k in 4:
+				var off := Vector3(0, k * 0.07 - 0.1, 0)
+				part("box", s + off, Vector3(0.5, 0.02, 0.02) if along_x else Vector3(0.02, 0.02, 0.5), Color(0.9, 0.8, 0.6), null, Vector3.ZERO, 1.2)
 		if i == 0:
 			continue
 		var g := group(s)
 		var inward := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
+		if prop("vent_fingers", Vector3(0, 0.02, 0), vyaw, 1.0, g) != null:
+			_fingers.append([g, 0.0])
+			continue
 		for k in 4:
 			var f := part("capsule", Vector3.ZERO, Vector3(0.022, 0.09, 0.022), Color(0.78, 0.74, 0.7), g, Vector3.ZERO, 0.0, 0.6)
 			f.position = (Vector3(k * 0.035 - 0.05, 0.02, 0) if along_x else Vector3(0, 0.02, k * 0.035 - 0.05)) + inward * 0.05
@@ -526,14 +536,23 @@ func _drying_room() -> void:
 		var x := -13.6 + (0.9 if ri % 2 == 1 else 0.0)
 		while x < -5.6:
 			var s := group(Vector3(x + 0.75, 2.75, z))
-			var sheet := part("box", Vector3(0, -1.15, 0), Vector3(1.45, 2.3, 0.02), SHEET, s, Vector3.ZERO, 0.0, "fabric")
-			sheet.material_override = cloth[randi() % cloth.size()]
-			sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var model := prop("hanging_sheet", Vector3.ZERO, 0.0, 1.0, s)
+			if model:
+				var cm := cloth[randi() % cloth.size()]
+				for mi in model.find_children("*", "MeshInstance3D", true, false):
+					(mi as MeshInstance3D).material_override = cm
+					(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				prop("sheet_pegs", Vector3.ZERO, 0.0, 1.0, s)
+			else:
+				var sheet := part("box", Vector3(0, -1.15, 0), Vector3(1.45, 2.3, 0.02), SHEET, s, Vector3.ZERO, 0.0, "fabric")
+				sheet.material_override = cloth[randi() % cloth.size()]
+				sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_sheets.append(s)
 			x += 2.3
 	_sheet_bulb = group(Vector3(-9.5, 3.2, -7.5))
-	part("cylinder", Vector3(0, -0.4, 0), Vector3(0.01, 0.8, 0.01), Color(0.05, 0.05, 0.05), _sheet_bulb)
-	part("sphere", Vector3(0, -0.85, 0), Vector3.ONE * 0.1, Color(1.0, 0.85, 0.6), _sheet_bulb, Vector3.ZERO, 3.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if prop("ceiling_bulb", Vector3(0, -0.01, 0), 0.0, 1.5, _sheet_bulb) == null:
+		part("cylinder", Vector3(0, -0.4, 0), Vector3(0.01, 0.8, 0.01), Color(0.05, 0.05, 0.05), _sheet_bulb)
+		part("sphere", Vector3(0, -0.85, 0), Vector3.ONE * 0.1, Color(1.0, 0.85, 0.6), _sheet_bulb, Vector3.ZERO, 3.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.82, 0.55)
 	l.light_energy = 2.2
@@ -542,9 +561,12 @@ func _drying_room() -> void:
 	l.position = Vector3(0, -1.0, 0)
 	_sheet_bulb.add_child(l)
 	# laundry baskets and a crate with the fuse
-	box(Vector3(-13.2, 0.4, -12.3), Vector3(0.8, 0.8, 0.8), Color(0.35, 0.25, 0.15), true, 10.0, "wood")
+	if not furnish("crate", Vector3(-13.2, 0, -12.3), 10.0, Vector3(0.84, 0.8, 0.84), Vector3(0, 0.4, 0)):
+		box(Vector3(-13.2, 0.4, -12.3), Vector3(0.8, 0.8, 0.8), Color(0.35, 0.25, 0.15), true, 10.0, "wood")
 	_fuse_pickup("comp_fuse_sheets", Vector3(-13.2, 0.88, -12.3), "Three. Don't turn around slowly. Don't turn around at all.")
 	for p in [Vector3(-6, 0.25, -12.4), Vector3(-12.8, 0.25, -2.6)]:
+		if furnish("laundry_basket", Vector3(p.x, 0, p.z), 20.0, Vector3(0.5, 0.65, 0.5), Vector3(0, 0.32, 0), 1.15):
+			continue
 		shape_at("cylinder", p, Vector3(0.6, 0.5, 0.45), Color(0.5, 0.45, 0.35), true, Vector3.ZERO, "fabric")
 	# the ones under the sheets
 	for p in [Vector3(-12.6, 0, -9.8), Vector3(-9.0, 0, -5.6), Vector3(-11.0, 0, -3.4)]:
@@ -611,16 +633,22 @@ func _update_drying(delta: float, p: Vector3) -> void:
 
 func _props() -> void:
 	# boiler and pipes in the start room
-	shape_at("cylinder", Vector3(-1.2, 0.9, -4.8), Vector3(1.1, 1.8, 1.1), Color(0.3, 0.2, 0.15), true, Vector3.ZERO, "metal")
-	for i in 3:
-		shape_at("cylinder", Vector3(-1.85 + i * 0.12, 1.3, -3.0), Vector3(0.08, 2.6, 0.08), Color(0.35, 0.3, 0.25).darkened(i * 0.1), false, Vector3.ZERO, "metal")
+	if not furnish("boiler", Vector3(-1.2, 0, -4.8), 30.0, Vector3(1.1, 1.8, 1.1), Vector3(0, 0.9, 0)):
+		shape_at("cylinder", Vector3(-1.2, 0.9, -4.8), Vector3(1.1, 1.8, 1.1), Color(0.3, 0.2, 0.15), true, Vector3.ZERO, "metal")
+	if prop("pipe_bundle", Vector3(-1.73, 0, -3.0), 0.0) == null:
+		for i in 3:
+			shape_at("cylinder", Vector3(-1.85 + i * 0.12, 1.3, -3.0), Vector3(0.08, 2.6, 0.08), Color(0.35, 0.3, 0.25).darkened(i * 0.1), false, Vector3.ZERO, "metal")
 	# pipes along the corridor ceiling, sagging lower than they should
-	for i in 2:
-		shape_at("cylinder", Vector3(0.15 + i * 0.25, 2.05 - i * 0.12, -10), Vector3(0.12, 8.0, 0.12), Color(0.3, 0.33, 0.3), false, Vector3(90, 0, 0), "metal")
+	if prop("sagging_pipes", Vector3(0.15, 0, -10), 0.0) == null:
+		for i in 2:
+			shape_at("cylinder", Vector3(0.15 + i * 0.25, 2.05 - i * 0.12, -10), Vector3(0.12, 8.0, 0.12), Color(0.3, 0.33, 0.3), false, Vector3(90, 0, 0), "metal")
 	# hub junk
-	box(Vector3(-3.2, 0.5, -21.2), Vector3(1.0, 1.0, 1.0), Color(0.4, 0.3, 0.2), true, 12.0, "wood")
-	box(Vector3(-3.0, 1.25, -21.3), Vector3(0.6, 0.5, 0.6), Color(0.45, 0.33, 0.22), true, -20.0, "wood")
-	box(Vector3(4.6, 1.0, -15.0), Vector3(0.5, 2.0, 1.2), Color(0.3, 0.35, 0.35), true, 0.0, "metal")
+	if not furnish("crate", Vector3(-3.2, 0, -21.2), 12.0, Vector3(1.0, 0.95, 1.0), Vector3(0, 0.48, 0), 1.19):
+		box(Vector3(-3.2, 0.5, -21.2), Vector3(1.0, 1.0, 1.0), Color(0.4, 0.3, 0.2), true, 12.0, "wood")
+	if not furnish("crate", Vector3(-3.0, 0.95, -21.3), -20.0, Vector3(0.6, 0.57, 0.6), Vector3(0, 0.29, 0), 0.71):
+		box(Vector3(-3.0, 1.25, -21.3), Vector3(0.6, 0.5, 0.6), Color(0.45, 0.33, 0.22), true, -20.0, "wood")
+	if not furnish("tall_cabinet", Vector3(4.6, 0, -15.0), -90.0, Vector3(1.2, 2.0, 0.5), Vector3(0, 1.0, 0)):
+		box(Vector3(4.6, 1.0, -15.0), Vector3(0.5, 2.0, 1.2), Color(0.3, 0.35, 0.35), true, 0.0, "metal")
 	label(Vector3(0.5, 1.9, -0.98), 180, "B3", 0.4, Color(0.6, 0.58, 0.5), false)
 	# over the doorway to the drying room (hub, back-left corner), with a bulb so it can't be missed
 	label(Vector3(-3.97, 2.55, -14.5), 90, "DRYING ROOM", 0.09, Color(0.8, 0.76, 0.66), false)
@@ -737,6 +765,8 @@ func _wall_detail() -> void:
 	var grey := Color(0.36, 0.38, 0.39)
 	var green := Color(0.22, 0.3, 0.24)
 	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	var kit := Props.has("pipe_run") and Props.has("pipe_bracket") and Props.has("pipe_riser") and Props.has("gate_valve") \
+		and Props.has("wall_vent") and Props.has("wall_junction") and Props.has("conduit")
 	for r in H:
 		for c in W:
 			var ch := _at(c, r)
@@ -751,29 +781,48 @@ func _wall_detail() -> void:
 				var face := cc + n * 0.5
 				var along_x := d.y != 0                       # the run goes along x when the wall is north/south
 				var rot := Vector3(0, 0, 90) if along_x else Vector3(90, 0, 0)
+				var yaw := rad_to_deg(atan2(-n.x, -n.z))      # the models face out of the wall
+				var turn := Basis(Vector3.UP, deg_to_rad(yaw))
 				# two horizontal runs under the ceiling
-				shape_at("pipe", face - n * 0.12 + Vector3(0, h - 0.2, 0), Vector3(0.1, 1.02, 0.1), rust, false, rot, "metal")
-				shape_at("pipe", face - n * 0.24 + Vector3(0, h - 0.36, 0), Vector3(0.07, 1.02, 0.07), grey, false, rot, "metal")
+				if kit:
+					scatter_prop("pipe_run", face + Vector3(0, h, 0), yaw, 1.0, false)
+				else:
+					shape_at("pipe", face - n * 0.12 + Vector3(0, h - 0.2, 0), Vector3(0.1, 1.02, 0.1), rust, false, rot, "metal")
+					shape_at("pipe", face - n * 0.24 + Vector3(0, h - 0.36, 0), Vector3(0.07, 1.02, 0.07), grey, false, rot, "metal")
 				if (c + r) % 2 == 0:
 					# a bracket holding both
-					shape_at("box", face - n * 0.15 + Vector3(0, h - 0.28, 0), (Vector3(0.04, 0.32, 0.3) if along_x else Vector3(0.3, 0.32, 0.04)), grey.darkened(0.3), false, Vector3.ZERO, "metal")
+					if kit:
+						scatter_prop("pipe_bracket", face + Vector3(0, h, 0), yaw, 1.0, false)
+					else:
+						shape_at("box", face - n * 0.15 + Vector3(0, h - 0.28, 0), (Vector3(0.04, 0.32, 0.3) if along_x else Vector3(0.3, 0.32, 0.04)), grey.darkened(0.3), false, Vector3.ZERO, "metal")
 				var roll := rng.randf()
 				if roll < 0.09 and ch != ",":
 					# a pipe down the wall, a valve wheel on it
-					shape_at("pipe", face - n * 0.1 + Vector3(0, (h - 0.2) * 0.5, 0), Vector3(0.09, h - 0.2, 0.09), green, false, Vector3.ZERO, "metal")
-					var wheel_rot := Vector3(90, 0, 0) if along_x else Vector3(0, 0, 90)
-					shape_at("pipe", face - n * 0.2 + Vector3(0, 1.3, 0), Vector3(0.28, 0.03, 0.28), Color(0.6, 0.12, 0.1), false, wheel_rot, "metal")
+					if kit:
+						scatter("pipe_riser", Transform3D(turn * Basis.from_scale(Vector3(1, h - 0.2, 1)), face), Color.WHITE, "", false, false)
+						scatter_prop("gate_valve", face + Vector3(0, 1.3, 0), yaw, 1.0, false)
+					else:
+						shape_at("pipe", face - n * 0.1 + Vector3(0, (h - 0.2) * 0.5, 0), Vector3(0.09, h - 0.2, 0.09), green, false, Vector3.ZERO, "metal")
+						var wheel_rot := Vector3(90, 0, 0) if along_x else Vector3(0, 0, 90)
+						shape_at("pipe", face - n * 0.2 + Vector3(0, 1.3, 0), Vector3(0.28, 0.03, 0.28), Color(0.6, 0.12, 0.1), false, wheel_rot, "metal")
 				elif roll < 0.15:
 					# a vent grille, standing out from the wall, slats and all
 					var vy := 0.45 if rng.randf() < 0.5 else 1.7
-					var vsize := Vector3(0.6, 0.38, 0.1) if along_x else Vector3(0.1, 0.38, 0.6)
-					shape_at("box", face - n * 0.05 + Vector3(0, vy, 0), vsize, grey.darkened(0.2), false, Vector3.ZERO, "metal")
-					for k in 4:
-						shape_at("box", face - n * 0.11 + Vector3(0, vy - 0.12 + k * 0.08, 0), (Vector3(0.52, 0.025, 0.02) if along_x else Vector3(0.02, 0.025, 0.52)), Color(0.08, 0.08, 0.08), false, Vector3.ZERO, "metal")
+					if kit:
+						scatter_prop("wall_vent", face + Vector3(0, vy, 0), yaw, 1.0, false)
+					else:
+						var vsize := Vector3(0.6, 0.38, 0.1) if along_x else Vector3(0.1, 0.38, 0.6)
+						shape_at("box", face - n * 0.05 + Vector3(0, vy, 0), vsize, grey.darkened(0.2), false, Vector3.ZERO, "metal")
+						for k in 4:
+							shape_at("box", face - n * 0.11 + Vector3(0, vy - 0.12 + k * 0.08, 0), (Vector3(0.52, 0.025, 0.02) if along_x else Vector3(0.02, 0.025, 0.52)), Color(0.08, 0.08, 0.08), false, Vector3.ZERO, "metal")
 				elif roll < 0.19:
 					# a junction box with a conduit up to the ceiling
-					shape_at("box", face - n * 0.08 + Vector3(0, 1.5, 0), (Vector3(0.35, 0.45, 0.14) if along_x else Vector3(0.14, 0.45, 0.35)), Color(0.5, 0.5, 0.45), false, Vector3.ZERO, "metal")
-					shape_at("pipe", face - n * 0.05 + Vector3(0, 1.73 + (h - 1.73) * 0.5, 0), Vector3(0.04, h - 1.73, 0.04), grey, false, Vector3.ZERO, "metal")
+					if kit:
+						scatter_prop("wall_junction", face + Vector3(0, 1.5, 0), yaw, 1.0, false)
+						scatter("conduit", Transform3D(turn * Basis.from_scale(Vector3(1, h - 1.73, 1)), face + Vector3(0, 1.73, 0)), Color.WHITE, "", false, false)
+					else:
+						shape_at("box", face - n * 0.08 + Vector3(0, 1.5, 0), (Vector3(0.35, 0.45, 0.14) if along_x else Vector3(0.14, 0.45, 0.35)), Color(0.5, 0.5, 0.45), false, Vector3.ZERO, "metal")
+						shape_at("pipe", face - n * 0.05 + Vector3(0, 1.73 + (h - 1.73) * 0.5, 0), Vector3(0.04, h - 1.73, 0.04), grey, false, Vector3.ZERO, "metal")
 
 
 ## Optional creatures (models/creatures/): rats that bolt when you come near (one runs into the vent
