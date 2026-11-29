@@ -160,8 +160,9 @@ func _maze(rock: Color) -> void:
 	# a few caged work lamps, most of them dying
 	for cell in [Vector2i(5, 11), Vector2i(3, 6), Vector2i(10, 4), Vector2i(6, 1), Vector2i(1, 9)]:
 		var lp := origin + Vector3((cell.x + 0.5) * 2.0, 2.3, (cell.y + 0.5) * 2.0)
-		part("sphere", lp, Vector3(0.12, 0.16, 0.12), Color(0.95, 0.9, 0.7), null, Vector3.ZERO, 4.0)
-		part("cylinder", lp + Vector3(0, 0.08, 0), Vector3(0.2, 0.06, 0.2), Color(0.2, 0.2, 0.18), null, Vector3.ZERO, 0.0, "metal")
+		if not scatter_prop("cage_lamp", lp, 0.0, 1.0, false):
+			part("sphere", lp, Vector3(0.12, 0.16, 0.12), Color(0.95, 0.9, 0.7), null, Vector3.ZERO, 4.0)
+			part("cylinder", lp + Vector3(0, 0.08, 0), Vector3(0.2, 0.06, 0.2), Color(0.2, 0.2, 0.18), null, Vector3.ZERO, 0.0, "metal")
 		_lamps.append(omni(lp, Color(0.9, 0.85, 0.65), 0.7, 6.0, false))
 	# two valve wheels: rows 3 and 7 ("v")
 	var spots := [Vector2i(3, 3), Vector2i(9, 7)]
@@ -308,13 +309,18 @@ func _cross(rock: Color) -> void:
 		var plat := CROSS + d * 21.0
 		box(plat + Vector3(0, -3, 0), Vector3(8, 6, 8), rock.lightened(0.03), true, 0.0, "concrete")
 		# a narrow natural arch over the trench
+		var spanned := prop("rock_span", CROSS + d * 8.5, rad_to_deg(atan2(d.x, d.z))) != null
 		for k in 9:
 			var f := float(k) / 8.0
 			var p := CROSS + d * (8.5 + f * 9.0) + Vector3(0, -0.35 - 0.25 * sin(PI * f), 0)
-			box(p, (Vector3(1.4, 0.7, 1.4) if d.x == 0 else Vector3(1.4, 0.7, 1.4)), rock.darkened(0.1), true, rad_to_deg(atan2(d.x, d.z)), "concrete")
+			if spanned:
+				blocker(p, Vector3(1.4, 0.7, 1.4))
+			else:
+				box(p, (Vector3(1.4, 0.7, 1.4) if d.x == 0 else Vector3(1.4, 0.7, 1.4)), rock.darkened(0.1), true, rad_to_deg(atan2(d.x, d.z)), "concrete")
 		# the beacon
 		var post := plat + Vector3(0, 0, 0) - d * -2.0
-		shape_at("cylinder", post + Vector3(0, 1.2, 0), Vector3(0.25, 2.4, 0.25), Color(0.3, 0.32, 0.33), true, Vector3.ZERO, "metal")
+		if not furnish("beacon_post", post, rad_to_deg(atan2(-d.x, -d.z)), Vector3(0.3, 2.4, 0.3), Vector3(0, 1.2, 0)):
+			shape_at("cylinder", post + Vector3(0, 1.2, 0), Vector3(0.25, 2.4, 0.25), Color(0.3, 0.32, 0.33), true, Vector3.ZERO, "metal")
 		var lamp := part("sphere", post + Vector3(0, 2.6, 0), Vector3.ONE * 0.5, Color(0.1, 0.18, 0.22), null, Vector3.ZERO, 0.2)
 		var l := omni(post + Vector3(0, 2.6, 0), Color(0.3, 0.8, 1.0), 0.0, 22.0, false)
 		_beacon_lights[id] = [l, lamp]
@@ -410,17 +416,22 @@ func _station() -> void:
 	# portholes glowing into the dark: the station is visible from the cross
 	for x in [-7.25, 7.25]:
 		for z in [-5.0, 0.0, 5.0]:
-			part("cylinder", c + Vector3(x, 2.0, z), Vector3(0.7, 0.05, 0.7), Color(1.0, 0.85, 0.55), null, Vector3(0, 0, 90), 8.0)
+			if not scatter_prop("porthole_lit", c + Vector3(signf(x) * 7.2, 2.0, z), 90.0 if x > 0 else -90.0, 1.0, false):
+				part("cylinder", c + Vector3(x, 2.0, z), Vector3(0.7, 0.05, 0.7), Color(1.0, 0.85, 0.55), null, Vector3(0, 0, 90), 8.0)
 	for k in 3:
 		var l := omni(c + Vector3(0, 3.0, -5 + k * 5), Color(1.0, 0.85, 0.6), 1.4, 9.0, false)
 		_station_lights.append(l)
 	omni(c + Vector3(0, 6.0, 10), Color(1.0, 0.85, 0.6), 2.5, 30.0, false)
 	# floodlights on the roof and a red mast light: the way out, visible from the edge of the cross
-	shape_at("cylinder", c + Vector3(0, 7.6, 0), Vector3(0.3, 8.0, 0.3), metal, true, Vector3.ZERO, "metal")
+	if prop("station_mast", c + Vector3(0, 3.6, 0), 0.0) != null:
+		blocker(c + Vector3(0, 7.6, 0), Vector3(0.4, 8.0, 0.4))
+	else:
+		shape_at("cylinder", c + Vector3(0, 7.6, 0), Vector3(0.3, 8.0, 0.3), metal, true, Vector3.ZERO, "metal")
 	_mast = part("sphere", c + Vector3(0, 11.8, 0), Vector3.ONE * 0.6, Color(1.0, 0.15, 0.1), null, Vector3.ZERO, 10.0)
 	_mast_light = omni(c + Vector3(0, 11.8, 0), Color(1.0, 0.2, 0.1), 2.0, 25.0, false)
 	for x in [-6.0, 6.0]:
-		part("box", c + Vector3(x, 3.8, 8.0), Vector3(0.8, 0.4, 0.3), Color(1.0, 0.95, 0.8), null, Vector3(-20, 0, 0), 12.0)
+		if not scatter("floodlight", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(20.0)), c + Vector3(x, 3.8, 8.0)), Color.WHITE, "", false, false):
+			part("box", c + Vector3(x, 3.8, 8.0), Vector3(0.8, 0.4, 0.3), Color(1.0, 0.95, 0.8), null, Vector3(-20, 0, 0), 12.0)
 		spot(c + Vector3(x, 3.8, 8.3), c + Vector3(x * 0.3, -2, 30), Color(1.0, 0.93, 0.8), 6.0, 40.0, 40.0, false)
 	label(c + Vector3(0, 2.8, 8.25), 0, "STATION DEEP-4", 0.2, Color(0.9, 0.9, 0.85), false)
 	box(c + Vector3(3.5, 0.5, -3), Vector3(2, 1.0, 1), Color(0.25, 0.3, 0.28), true, 0.0, "metal")
