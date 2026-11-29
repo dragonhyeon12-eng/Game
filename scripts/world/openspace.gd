@@ -789,7 +789,8 @@ func _roadside() -> void:
 	for rx in [-0.72, 0.72]:
 		box(Vector3(ROAD_X, 0.06, lc + rx), Vector3(300.0, 0.08, 0.08), Color(0.45, 0.42, 0.4), false, 0.0, "metal")
 	for k in 80:
-		box(Vector3(ROAD_X - 150.0 + k * 3.8, 0.03, lc), Vector3(0.25, 0.06, 2.4), Color(0.3, 0.25, 0.2), false, 0.0, "wood")
+		if not scatter_prop("rail_sleeper", Vector3(ROAD_X - 150.0 + k * 3.8, 0.0, lc), 90.0, 1.0, false):
+			box(Vector3(ROAD_X - 150.0 + k * 3.8, 0.03, lc), Vector3(0.25, 0.06, 2.4), Color(0.3, 0.25, 0.2), false, 0.0, "wood")
 	for sd in [-1.0, 1.0]:
 		var post := Vector3(ROAD_X + sd * 5.2, 0, lc + sd * 2.8)
 		if furnish("crossing_barrier", post, 0.0 if sd > 0 else 180.0, Vector3(0.4, 2.8, 0.4), Vector3(0, 1.4, 0)):

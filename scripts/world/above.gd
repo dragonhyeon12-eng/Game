@@ -322,17 +322,22 @@ func _mast() -> void:
 	for x in [-0.6, 0.6]:
 		for z in [-0.6, 0.6]:
 			shape_at("cylinder", MAST + Vector3(x, MAST_H * 0.5, z), Vector3(0.08, MAST_H, 0.08), steel, true, Vector3.ZERO, "metal")
-	for k in 12:
-		var y := 0.8 + k * 1.5
-		for side in 4:
-			var yaw := side * 90.0
-			var off := Vector3(0, 0, 0.6).rotated(Vector3.UP, deg_to_rad(yaw))
-			shape_at("cylinder", MAST + off + Vector3(0, y, 0), Vector3(0.035, 1.7, 0.035), steel.lightened(0.15), false, Vector3(0, yaw, 50 if k % 2 == 0 else -50), "metal")
+	if Props.has("lattice_red"):
+		for j in 6:
+			scatter_prop("lattice_red", MAST + Vector3(0, 0.8 + j * 3.0, 0), 0.0, 1.0, true)
+	else:
+		for k in 12:
+			var y := 0.8 + k * 1.5
+			for side in 4:
+				var yaw := side * 90.0
+				var off := Vector3(0, 0, 0.6).rotated(Vector3.UP, deg_to_rad(yaw))
+				shape_at("cylinder", MAST + off + Vector3(0, y, 0), Vector3(0.035, 1.7, 0.035), steel.lightened(0.15), false, Vector3(0, yaw, 50 if k % 2 == 0 else -50), "metal")
 	# ladder on the south face
-	for x in [-0.22, 0.22]:
-		shape_at("cylinder", MAST + Vector3(x, MAST_H * 0.5, 0.75), Vector3(0.04, MAST_H, 0.04), Color(0.75, 0.75, 0.75), false, Vector3.ZERO, "metal")
-	for k in int(MAST_H / 0.35):
-		shape_at("cylinder", MAST + Vector3(0, 0.3 + k * 0.35, 0.75), Vector3(0.03, 0.44, 0.03), Color(0.75, 0.75, 0.75), false, Vector3(0, 0, 90), "metal")
+	if prop("mast_ladder", MAST + Vector3(0, 0, 0.75), 0.0) == null:
+		for x in [-0.22, 0.22]:
+			shape_at("cylinder", MAST + Vector3(x, MAST_H * 0.5, 0.75), Vector3(0.04, MAST_H, 0.04), Color(0.75, 0.75, 0.75), false, Vector3.ZERO, "metal")
+		for k in int(MAST_H / 0.35):
+			shape_at("cylinder", MAST + Vector3(0, 0.3 + k * 0.35, 0.75), Vector3(0.03, 0.44, 0.03), Color(0.75, 0.75, 0.75), false, Vector3(0, 0, 90), "metal")
 	# the platform at the top
 	box(MAST + Vector3(0, MAST_H - 0.05, 0), Vector3(2.2, 0.1, 2.2), Color(0.35, 0.35, 0.37), true, 0.0, "metal")
 	for side in 4:
@@ -957,7 +962,13 @@ func _construction() -> void:
 	for x in [-0.6, 0.6]:
 		for z in [-0.6, 0.6]:
 			box(mast_base + Vector3(x, (CRANE.y - top) * 0.5, z), Vector3(0.12, CRANE.y - top, 0.12), Color(0.85, 0.7, 0.1), true, 0.0, "metal")
-	for k in int((CRANE.y - top) / 1.5):
+	var sections := int((CRANE.y - top) / 1.5)
+	var paired := 0
+	if Props.has("lattice_yellow"):
+		paired = sections / 2
+		for j in paired:
+			scatter_prop("lattice_yellow", mast_base + Vector3(0, 0.75 + j * 3.0, 0), 0.0, 1.0, true)
+	for k in range(paired * 2, sections):
 		for side in 4:
 			var off := Vector3(0, 0, 0.6).rotated(Vector3.UP, side * PI * 0.5)
 			shape_at("cylinder", mast_base + off + Vector3(0, 0.75 + k * 1.5, 0), Vector3(0.04, 1.7, 0.04), Color(0.85, 0.7, 0.1), false,

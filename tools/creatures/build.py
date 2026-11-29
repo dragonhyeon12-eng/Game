@@ -53,6 +53,7 @@ import seafloor   # noqa: E402
 import abyss2     # noqa: E402
 import paths      # noqa: E402
 import bedroom2   # noqa: E402
+import lattice    # noqa: E402
 
 CREATURES = {
     "leviathan": (leviathan.build, "models/creatures/leviathan.glb"),
@@ -90,6 +91,7 @@ CREATURES = {
     "abyss2": (abyss2.build, "models/props"),
     "paths": (paths.build, "models/props"),
     "bedroom2": (bedroom2.build, "models/props"),
+    "lattice": (lattice.build, "models/props"),
 }
 
 

@@ -359,10 +359,11 @@ func _middle() -> void:
 	shape_at("cylinder", f + Vector3(0, 0.3, 0), Vector3(5.0, 0.6, 5.0), Color(0.82, 0.8, 0.76), true, Vector3.ZERO, "concrete")
 	shape_at("cylinder", f + Vector3(0, 0.55, 0), Vector3(4.4, 0.1, 4.4), Color(0.4, 0.42, 0.42), false, Vector3.ZERO, "tiles_pool")
 	shape_at("cylinder", f + Vector3(0, 1.2, 0), Vector3(0.5, 1.4, 0.5), Color(0.82, 0.8, 0.76), true, Vector3.ZERO, "concrete")
-	for k in 30:
-		var a := randf() * TAU
-		var r := randf_range(0.5, 2.0)
-		shape_at("cylinder", f + Vector3(cos(a) * r, 0.61, sin(a) * r), Vector3(0.025, 0.004, 0.025), Color(0.8, 0.65, 0.3), false, Vector3.ZERO, "metal")
+	if not scatter_prop("fountain_coins", f + Vector3(0, 0.601, 0), 0.0, 1.0, false):
+		for k in 30:
+			var a := randf() * TAU
+			var r := randf_range(0.5, 2.0)
+			shape_at("cylinder", f + Vector3(cos(a) * r, 0.61, sin(a) * r), Vector3(0.025, 0.004, 0.025), Color(0.8, 0.65, 0.3), false, Vector3.ZERO, "metal")
 	trigger(KIOSK + Vector3(0, 1.2, 4.0), Vector3(10, 2.4, 2), func():
 		Game.hud.show_thought("Security. Nobody at the desk. ...There's a note.", 2.5))
 
@@ -491,6 +492,8 @@ func _escalator(bottom: Vector3, working: bool) -> void:
 		if not working and k > 18 and k % 3 != 0:
 			continue
 		var p := bottom.lerp(top, (k + 0.5) / steps)
+		if scatter_prop("escalator_step", p, 0.0, 1.0, false):
+			continue
 		part("box", p + Vector3(0, -0.1, 0), Vector3(1.2, 0.2, ESC_RUN / steps + 0.02), Color(0.32, 0.32, 0.34), null, Vector3.ZERO, 0.0, "metal")
 		part("box", p + Vector3(0, 0.005, -ESC_RUN / steps * 0.45), Vector3(1.2, 0.012, 0.03), Color(0.9, 0.75, 0.2), null, Vector3.ZERO, 0.6)   # yellow step edges
 	for s in [-1.0, 1.0]:
