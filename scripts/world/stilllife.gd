@@ -73,6 +73,7 @@ var _climax_t := -1.0
 var _t := 0.0
 var _hint := 0
 var _creak_t := 0.0
+var _look_acc := 0.0      # who's being looked at: asked ten times a second, not every frame (rays are dear)
 var _obs_t := 30.0
 var _seated := false
 
@@ -295,7 +296,7 @@ func _rack(at: Vector3, yaw: float, neon: Color) -> void:
 		shape_at("cylinder", p + Vector3(0, 0.7, 0), Vector3(0.03, 1.4, 0.03), Color(0.6, 0.6, 0.62), true, Vector3.ZERO, "metal")
 	for g in 7:
 		var p := at + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, -0.6 + g * 0.2)
-		box(p + Vector3(0, 1.0, 0), Vector3(0.5, 0.75, 0.04), Color(0.8, 0.75, 0.7).lerp(neon, randf() * 0.5), false, yaw + 90.0, "fabric")
+		box(p + Vector3(0, 1.0, 0), Vector3(0.5, 0.75, 0.04), Color(0.8, 0.75, 0.7).lerp(neon, randf() * 0.5), false, yaw, "fabric")   # (across the rail, not along it)
 
 
 ## The arcade's middle: palms, benches, the directory, the security kiosk, the dry fountain.
@@ -697,12 +698,18 @@ func on_player_entered(from_save: bool) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_update_signs(delta)
+	_look_acc += delta
+	var look_dt := 0.0
+	if _look_acc >= 0.1:
+		look_dt = _look_acc
+		_look_acc = 0.0
+	_update_signs(delta, look_dt)
 	var pl: Player = Game.player
 	if pl == null or Game.in_sequence:
 		return
 	var p := pl.global_position
-	_update_figures(delta, p)
+	if look_dt > 0.0:
+		_update_figures(look_dt, p)
 	_update_climax(delta)
 	for l in _pendants:
 		if l[0].visible and randf() < 0.003 and Settings.flashing_ok():
@@ -725,13 +732,13 @@ func _process(delta: float) -> void:
 
 
 ## The neon: buzzing, the odd letter dropping out - and the ones that read differently when you look back.
-func _update_signs(delta: float) -> void:
+func _update_signs(delta: float, look_dt: float) -> void:
 	for s in _signs:
 		var lb: Label3D = s[0]
 		var quirk: String = s[3]
-		if quirk in ["fun_run", "sale_stay"]:
+		if look_dt > 0.0 and quirk in ["fun_run", "sale_stay"]:
 			var seen := Observation.is_observed(lb.global_position, 1.5)
-			if not seen and randf() < delta * 0.3:
+			if not seen and randf() < look_dt * 0.3:
 				lb.text = s[4] if lb.text == s[5] else s[5]
 		if Settings.flashing_ok() and randf() < delta * 0.15:
 			lb.modulate.a = 0.35

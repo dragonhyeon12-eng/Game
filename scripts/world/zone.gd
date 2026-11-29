@@ -215,7 +215,7 @@ func facade_building(center: Vector3, w: float, d: float, floors: int, style: St
 	return true
 
 
-const BATCH_CELL := 64.0     # small scattered things (grass...) are split into cells this size, so the camera can cull them
+const BATCH_CELL := 64.0     # scattered things are split into cells (this size for building modules), so the camera can cull them
 
 
 ## Instances [[Transform3D, Color], ...] grouped by cell.
@@ -250,15 +250,22 @@ func _finish_scatter() -> void:
 		var e: Array = _scatter[key]
 		var mesh: Mesh = e[0]
 		# small things (grass, pebbles) fade out with distance; nobody sees a grass clump 80 m away
-		var small := mesh != null and mesh.get_aabb().size.length() < 1.6
-		for cell in _cells(e[1], BATCH_CELL if small else 32.0).values():   # (big modules: smaller cells, culled and simplified sooner)
+		var slot := String(key).get_slice("|", 0)
+		var ground := slot.begins_with("grass") or slot in ["wildflowers", "fallen_leaves"]
+		var small := ground or (mesh != null and mesh.get_aabb().size.length() < 1.6)
+		# Cells: big enough that a street isn't hundreds of draws (each cell is one per mesh), small enough to cull.
+		# Trees stay in small cells: a cell is kept or dropped by the distance to its middle, and a stand of trees
+		# shouldn't vanish while its near edge is beside you. Building modules go in big ones.
+		var tree := slot.begins_with("tree") or slot.begins_with("park_")
+		# Grass and such: small cells too, since they have a short draw distance.
+		for cell in _cells(e[1], 32.0 if tree else (24.0 if small else BATCH_CELL)).values():
 			var mmi := _multimesh(mesh, cell)
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if e[2] and not small else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if String(key).begins_with("tree"):
+			if tree:
 				mmi.visibility_range_end = 150.0 if Settings.quality >= 1 else 80.0     # trees: a stand of them per cell
 				mmi.visibility_range_end_margin = 10.0
 			elif not small and Settings.quality < 1:
-				mmi.visibility_range_end = 110.0      # LOW: building modules etc. are left out far away (the haze hides it)
+				mmi.visibility_range_end = 135.0      # LOW: building modules etc. are left out far away (the haze hides it)
 				mmi.visibility_range_end_margin = 10.0
 			if small:
 				mmi.visibility_range_end = 70.0 if Settings.quality >= 1 else 40.0
@@ -273,6 +280,7 @@ const CHUNK := 24.0         # static shapes are batched per 24 m square, so the 
 
 func finish_batches() -> void:
 	_finish_scatter()
+	_unfight()
 	for key in _batches:
 		var parts: PackedStringArray = key.split("|", true, 1)
 		var mesh := Shapes.mesh(parts[0])
@@ -291,6 +299,207 @@ func finish_batches() -> void:
 			var mmi := _multimesh(mesh, chunks[k])
 			mmi.material_override = mat
 	_batches.clear()
+
+
+## Z-fighting: where two built boxes have a face on the same plane, facing the same way and overlapping, but
+## look different (a wall's top flush with the floor it's sunk into, a slab laid twice), the screen can't tell
+## which is in front and the overlap shimmers in stripes. Step the faces apart: on each such plane the biggest face
+## stays, the next is pulled back a centimetre, the next two (enough for the depth buffer at a distance, too little
+## to see). A face resting against something (a wall's foot on the floor) is never moved - that would open a slit -
+## and it's hidden anyway. Only the drawing moves: what you walk on is built separately.
+func _unfight() -> void:
+	var items := []          # [key, index, aabb]
+	for key in _batches:
+		if not String(key).begins_with("box|"):
+			continue          # (round things: no flat faces to fight)
+		var list: Array = _batches[key]
+		for i in list.size():
+			var b: Basis = list[i][0].basis
+			if _aligned(b):
+				items.append([key, i, (list[i][0] as Transform3D) * AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)])
+	var planes := {}
+	for n in items.size():
+		var bb: AABB = items[n][2]
+		for axis in 3:
+			for side in [-1, 1]:
+				var c: float = bb.position[axis] + (bb.size[axis] if side > 0 else 0.0)
+				var k := Vector3i(axis, side, roundi(c * 1000.0))
+				if not planes.has(k):
+					planes[k] = []
+				planes[k].append(n)
+	var pull := {}           # item -> [[axis, side, centimetres], ...]
+	for k in planes:
+		var list: Array = planes[k]
+		if list.size() < 2:
+			continue
+		var axis: int = k.x
+		var u := (axis + 1) % 3
+		var v := (axis + 2) % 3
+		# who overlaps whom on this plane, looking different
+		var nbrs := {}
+		list.sort_custom(func(a, b): return items[a][2].position[u] < items[b][2].position[u])
+		var open := []
+		for n in list:
+			var A: AABB = items[n][2]
+			open = open.filter(func(m): return items[m][2].end[u] > A.position[u] + 0.001)
+			for m in open:
+				if _look(items[n]) != _look(items[m]) and _overlap(A, items[m][2], u, v) > 0.000004:
+					if not nbrs.has(n):
+						nbrs[n] = []
+					if not nbrs.has(m):
+						nbrs[m] = []
+					nbrs[n].append(m)
+					nbrs[m].append(n)
+			open.append(n)
+		if nbrs.is_empty():
+			continue
+		# resting faces stay put; then the rest, biggest first, each a step behind any it overlaps
+		var opposite: Array = planes.get(Vector3i(axis, -k.y, k.z), [])
+		var order: Array = nbrs.keys()
+		var fixed := {}
+		for n in order:
+			# resting = mostly pressed against something (a wall's foot), not just something standing on it
+			var touching := 0.0
+			for m in opposite:
+				if m != n:
+					touching += _overlap(items[n][2], items[m][2], u, v)
+			if touching > 0.5 * _area(items[n][2], u, v):
+				fixed[n] = true
+		order.sort_custom(func(a, b):
+			if fixed.has(a) != fixed.has(b):
+				return fixed.has(a)
+			return _area(items[a][2], u, v) > _area(items[b][2], u, v))
+		var level := {}
+		for n in order:
+			var lv := 0
+			if not fixed.has(n):
+				for m in nbrs[n]:
+					if level.has(m):
+						lv = maxi(lv, level[m] + 1)
+			level[n] = lv
+			if lv > 0:
+				if not pull.has(n):
+					pull[n] = []
+				pull[n].append([axis, k.y, mini(lv, 3)])
+	for n in pull:
+		var key = items[n][0]
+		var i: int = items[n][1]
+		var xf: Transform3D = _batches[key][i][0]
+		for f in pull[n]:
+			var axis: int = f[0]
+			var side: int = f[1]
+			for j in 3:
+				var col: Vector3 = xf.basis[j]
+				if absf(col.normalized()[axis]) > 0.99:
+					var size := col.length()
+					var back := minf(0.01 * f[2], size * 0.25)
+					if back > 0.0005:
+						xf.basis[j] = col * ((size - back) / size)
+						var shift := Vector3.ZERO
+						shift[axis] = -0.5 * back * side
+						xf.origin += shift
+					break
+		_batches[key][i][0] = xf
+
+
+static func _overlap(A: AABB, B: AABB, u: int, v: int) -> float:
+	var ou := minf(A.end[u], B.end[u]) - maxf(A.position[u], B.position[u])
+	var ov := minf(A.end[v], B.end[v]) - maxf(A.position[v], B.position[v])
+	return ou * ov if ou > 0.002 and ov > 0.002 else 0.0
+
+
+static func _area(A: AABB, u: int, v: int) -> float:
+	return A.size[u] * A.size[v]
+
+
+func _look(item: Array) -> String:
+	var it: Array = _batches[item[0]][item[1]]
+	return "%s|%s" % [item[0], (it[1] as Color).to_html()]
+
+
+static func _aligned(b: Basis) -> bool:
+	for v in [b.x, b.y, b.z]:
+		var a: Vector3 = v.normalized().abs()
+		if maxf(a.x, maxf(a.y, a.z)) < 0.9999:
+			return false
+	return true
+
+
+## Far-off small things aren't drawn. The engine draws everything in front of the camera, walls or no walls, so
+## a loose part or a figure two rooms away still costs a draw: give each one a draw distance by its size, as
+## props already have. Anything that glows (lamps, signs, beacons) keeps being drawn, and so do creatures.
+func cull_far() -> void:
+	var low := Settings.quality < 1
+	if not low:
+		# HIGH: the sun's shadow in two bands, not four (each band draws every shadow-caster in it again)
+		for l in find_children("*", "DirectionalLight3D", true, false):
+			var sun := l as DirectionalLight3D
+			if sun.shadow_enabled and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS:
+				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, 90.0)
+	for n in find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if g.visibility_range_end > 0.0 or g is MultiMeshInstance3D or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		if _owned_by_creature(g):
+			continue
+		var size := 0.0
+		if g is Label3D:
+			var lb := g as Label3D
+			if not lb.shaded:
+				continue          # glowing text: read from afar
+			# painted text goes when it's too small to read anyway: by the height of its letters
+			var letters := lb.font_size * lb.pixel_size * lb.global_transform.basis.get_scale().y
+			lb.visibility_range_end = clampf(letters * (220.0 if low else 300.0), 20.0, 140.0)
+			lb.visibility_range_end_margin = 2.0
+			continue
+		elif g is MeshInstance3D:
+			var mi := g as MeshInstance3D
+			if mi.mesh == null or _glows(mi):
+				continue
+			size = (mi.get_aabb().size * mi.global_transform.basis.get_scale().abs()).length()
+			var fig := _figure_of(mi)
+			if fig != null:
+				size = 2.2 * fig.scale.y          # a figure goes all at once, not a finger at a time
+		else:
+			continue
+		if size <= 0.0 or size >= 6.0:
+			continue
+		g.visibility_range_end = clampf(size * (26.0 if low else 40.0), 16.0, 140.0)
+		g.visibility_range_end_margin = 2.0
+
+
+static func _glows(mi: MeshInstance3D) -> bool:
+	var mats := [mi.material_override]
+	for i in mi.mesh.get_surface_count():
+		mats.append(mi.get_surface_override_material(i))
+		mats.append(mi.mesh.surface_get_material(i))
+	for m in mats:
+		if m is ShaderMaterial:
+			return true          # (can't tell: leave it)
+		if m is BaseMaterial3D and ((m as BaseMaterial3D).emission_enabled or (m as BaseMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
+			return true
+	return false
+
+
+func _figure_of(n: Node) -> Node3D:
+	var c := n.get_parent()
+	while c != null and c != self:
+		if c is Mannequin or c is Human:
+			return c
+		c = c.get_parent()
+	return null
+
+
+## Things with a will of their own (the Observer, the leviathan...) are seen from wherever they choose to be.
+## Figures that only stand there (mannequins, the people on plinths) are just furniture here.
+func _owned_by_creature(n: Node) -> bool:
+	var c := n.get_parent()
+	while c != null and c != self:
+		if c.get_script() != null and not (c is Mannequin or c is Human):
+			return true
+		c = c.get_parent()
+	return false
 
 
 ## LOW graphics quality: no shadows from lamps, a smaller shadow budget, lights skipped sooner.
@@ -811,7 +1020,11 @@ func checkpoint_at(id: String) -> void:
 
 ## A checkpoint you walk into.
 func checkpoint_zone(id: String, center: Vector3, size: Vector3, spawn: Vector3, yaw_deg := 0.0) -> void:
+	checkpoint_spawns[id] = [spawn, yaw_deg]
 	trigger(center, size, func(): checkpoint(id, spawn, yaw_deg))
+
+
+var checkpoint_spawns := {}      # id -> [spawn, yaw] of every walk-in checkpoint (for tests/spawn_probe)
 
 
 # ------------------------------------------------------------------ rooms

@@ -2,6 +2,26 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 11: "Termination"
+Bugs and lag, hunted down. Every realm was measured: the heaviest view from ten spots each, looking four ways.
+- **Far less to draw.** The engine draws everything in front of the camera, even behind walls: a mannequin two shops away, a sign you can't read yet, the far side of the park.
+  - Small things now stop being drawn at a distance that depends on their size. Signs stop when their letters would be too small to read. Anything that glows is still drawn from afar.
+  - Buildings are batched in bigger blocks, and the park's trees and the lawns finally have a draw distance.
+  - Each mannequin was fifty-odd separate pieces. Its body is now one shape per pose, shared by every mannequin, with its own detail levels. The head stays a separate piece, so it still turns.
+  - On High, the sun's shadow is drawn in two bands instead of four.
+  - Heaviest views, draw calls before -> after. On High: the city 2,180 -> 1,000, the park 1,090 -> 550, OPEN SPACE's road 1,040 -> 500, the Emporium 660 -> 310, the abyss 570 -> 110. On Low (the browser's default): the city 650 -> 500, the Emporium 340 -> 270.
+- **No more flickering floors.** Wherever two surfaces sat at exactly the same height, the screen couldn't tell which was in front, and they shimmered in stripes. Examples: a block sunk flush into a floor, a wall built twice, a pool edge level with the deck. The worst was the whole floor of the Emporium's top-floor gallery. Fixed everywhere at once: the smaller surface now sits a centimetre back.
+- **The clothes rails** in the Emporium hang their clothes across the rail, not flat along it, all through each other.
+- **Quitting no longer crashes the desktop version.** The Korean font and translation are handed back before the engine shuts down.
+- **The resting places have their music on desktop.** The tune was only ever made in the browser version.
+- **Korean**: 175 more lines. Nearly everything thought, read or pressed in the realms added in Updates 2 to 10 was still in English.
+- STILL LIFE's mannequins and signs, and BLACKOUT's streetlights and shadows, check whether you're looking ten times a second, not every frame.
+- New tests:
+  - `perf_sweep`: the heaviest view in each realm.
+  - `spawn_probe`: every start and checkpoint has floor under it, room to move, and nothing to get stuck in.
+  - `zfight_probe`: surfaces fighting over the same spot.
+  - The fall probe still finds no way off the edge of any realm.
+
 ## Update 10: "Way Too Many Maps"
 Every realm is a long walk now. The last two:
 - **THE QUIET** starts outside the hospital at night, in the ambulance bay.
@@ -95,4 +115,3 @@ Each realm now has one general aim ("find a way out") and no checklists.
 
 ## Coming up
 - **"Really Graphic Update"**: the next pass on how everything looks.
-- **"Termination"**: bugs and lag hunted down and killed.

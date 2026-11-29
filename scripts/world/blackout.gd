@@ -43,6 +43,7 @@ var _crowd: Array[Node3D] = []
 var _dark_t := 0.0
 var _dark_warned := 0
 var _t := 0.0
+var _look_acc := 0.0      # lamps and shadows check whether you're looking ten times a second, not every frame
 var _hint := 0
 var _living_light: Dictionary
 var _red_light: Dictionary
@@ -824,7 +825,11 @@ func _process(delta: float) -> void:
 	if pl == null or Game.in_sequence:
 		return
 	var p := pl.global_position
-	_update_lamps(delta, p)
+	_look_acc += delta
+	if _look_acc >= 0.1:
+		_update_lamps(_look_acc, p)
+		_update_shadows(_look_acc, p)
+		_look_acc = 0.0
 	_update_wave(delta)
 	if _drum:
 		_drum.rotate_z(delta * 3.0)
@@ -832,7 +837,6 @@ func _process(delta: float) -> void:
 		_shop_radio.stream = Sfx.music["muzak"]
 		_shop_radio.play()
 	_update_dark(delta, p)
-	_update_shadows(delta, p)
 	_hints(p)
 	if not observer.visible and _wave_t < 0.0:
 		_obs_t -= delta

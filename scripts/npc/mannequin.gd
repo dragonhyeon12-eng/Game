@@ -30,6 +30,14 @@ var _kn: Array[Node3D] = []
 var _neck: Node3D
 var _pelvis: Node3D
 var face: Node3D          # painted features, a wig... (the realistic ones)
+## The parts are drawn as one mesh per material, rebuilt each time the pose changes (which is never while you
+## watch): fifty-odd separate draws a figure was the heaviest thing in STILL LIFE.
+## A figure from the sculpted model keeps its head as it is (it has its own detail levels, and it turns), and
+## its body is one mesh per pose, shared by every figure, with detail levels made for it once.
+var _parts: Array[MeshInstance3D] = []
+var _baked: MeshInstance3D
+var _modelled := false
+static var _body_cache := {}     # pose -> [ArrayMesh (with detail levels), index of the plastic surface]
 
 
 ## realism 0: blank plastic. 1: painted eyes and mouth. 2: and a wig and lips.
@@ -78,6 +86,7 @@ func _build_model(col: Color, realism: int, h: float) -> bool:
 					m.set_surface_override_material(i, gloss)
 		parent.add_child(m)
 	scale = Vector3.ONE * h
+	_modelled = true
 	_pelvis = _pivot(self, Vector3(0, 0.95, 0))
 	var chest := _pivot(_pelvis, Vector3(0, 0.05, 0))
 	hang.call(chest, "Torso")
@@ -181,6 +190,92 @@ func set_pose(name: String) -> void:
 	_pelvis.position.y = 0.95 if name != "crouch" else 0.5
 	if name == "sit":
 		_pelvis.position.y = 0.55
+	_bake()
+
+
+## Where a part sits relative to the figure (works before the figure is in the tree).
+func _rel(n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var c: Node = n
+	while c != null and c != self:
+		t = (c as Node3D).transform * t
+		c = c.get_parent()
+	return t
+
+
+func _bake() -> void:
+	if _baked == null:
+		for mi in find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).mesh == null:
+				continue
+			if _modelled and (mi == _neck or _neck.is_ancestor_of(mi)):
+				continue          # (the head stays a head)
+			_parts.append(mi)
+			mi.visible = false
+		_baked = MeshInstance3D.new()
+		_baked.name = "Baked"
+		add_child(_baked)
+	if _modelled:
+		if not _body_cache.has(pose):
+			_body_cache[pose] = _bake_shared()
+		var c: Array = _body_cache[pose]
+		_baked.mesh = c[0]
+		if c[1] >= 0:
+			_baked.set_surface_override_material(c[1], _plastic)
+		return
+	var tools := {}
+	var mats := {}
+	for mi in _parts:
+		var xf := _rel(mi)
+		for i in mi.mesh.get_surface_count():
+			var mat := _material_of(mi, i)
+			var key := mat.get_instance_id() if mat else 0
+			if not tools.has(key):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				tools[key] = st
+				mats[key] = mat
+			(tools[key] as SurfaceTool).append_from(mi.mesh, i, xf)
+	var am := ArrayMesh.new()
+	for key in tools:
+		(tools[key] as SurfaceTool).commit(am)
+		if mats[key]:
+			am.surface_set_material(am.get_surface_count() - 1, mats[key])
+	_baked.mesh = am
+
+
+static func _material_of(mi: MeshInstance3D, i: int) -> Material:
+	var mat: Material = mi.material_override
+	if mat == null:
+		mat = mi.get_surface_override_material(i)
+	if mat == null:
+		mat = mi.mesh.surface_get_material(i)
+	return mat
+
+
+## The body in this pose as one mesh, with detail levels: the plastic surface left blank for each figure's own.
+func _bake_shared() -> Array:
+	var tools := {}
+	var mats := {}
+	for mi in _parts:
+		var xf := _rel(mi)
+		for i in mi.mesh.get_surface_count():
+			var mat := _material_of(mi, i)
+			var key: Variant = "plastic" if mat == _plastic else (mat.get_instance_id() if mat else 0)
+			if not tools.has(key):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				tools[key] = st
+				mats[key] = null if key is String else mat
+			(tools[key] as SurfaceTool).append_from(mi.mesh, i, xf)
+	var im := ImporterMesh.new()
+	var plastic := -1
+	for key in tools:
+		if key is String:
+			plastic = im.get_surface_count()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, (tools[key] as SurfaceTool).commit_to_arrays(), [], {}, mats[key])
+	im.generate_lods(25.0, 60.0, [])
+	return [im.get_mesh(), plastic]
 
 
 func head_position() -> Vector3:

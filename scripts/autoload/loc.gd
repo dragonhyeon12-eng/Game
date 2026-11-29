@@ -33,6 +33,19 @@ func _ready() -> void:
 	_apply()
 
 
+## Quitting: take back what was lent to the engine (the translation, the fallback font). Left in, they are
+## freed after the text and translation servers have shut down, and the game crashes on its way out.
+func _exit_tree() -> void:
+	if _tr != null:
+		TranslationServer.remove_translation(_tr)
+		_tr = null
+	var f := ThemeDB.fallback_font
+	if f != null and korean_font != null and f.fallbacks.has(korean_font):
+		var fb := f.fallbacks
+		fb.erase(korean_font)
+		f.fallbacks = fb
+
+
 func _process(_delta: float) -> void:
 	if clampi(int(Settings.language), 0, 1) != _lang:
 		_apply()

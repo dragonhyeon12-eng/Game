@@ -57,6 +57,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_stop_building = true
 	if _music_thread and _music_thread.is_started():
 		_music_thread.wait_to_finish()
 
@@ -101,31 +102,38 @@ func _process(delta: float) -> void:
 			_music_players[i].stop()
 
 
+const TRACKS := ["title", "city", "maze", "deep", "chase", "muzak", "home"]
+var _stop_building := false    # quitting: the music thread stops between tracks
+
+
+func _track_data(track: String) -> PackedFloat32Array:
+	match track:
+		"title": return _track_title()
+		"city": return _track_city()
+		"maze": return _track_maze()
+		"chase": return _track_chase()
+		"muzak": return _track_muzak()
+		"home": return _track_home()
+	return _track_deep()
+
+
 func _build_music() -> void:
 	var t0 := Time.get_ticks_msec()
-	call_deferred("_music_ready", "title", _to_wav(_track_title(), true))
-	call_deferred("_music_ready", "city", _to_wav(_track_city(), true))
-	call_deferred("_music_ready", "maze", _to_wav(_track_maze(), true))
-	call_deferred("_music_ready", "deep", _to_wav(_track_deep(), true))
-	call_deferred("_music_ready", "chase", _to_wav(_track_chase(), true))
-	call_deferred("_music_ready", "muzak", _to_wav(_track_muzak(), true))
+	for track in TRACKS:
+		if _stop_building:
+			return
+		var wav := _to_wav(_track_data(track), true)
+		if _stop_building:
+			return
+		call_deferred("_music_ready", track, wav)
 	print("Sfx: music generated in %d ms (background thread)" % (Time.get_ticks_msec() - t0))
 
 
 ## No threads (web): build the tracks on the main thread, one per pause, the title theme first.
 func _build_music_stepwise() -> void:
-	for track in ["title", "city", "maze", "deep", "chase", "muzak"]:
+	for track in TRACKS:
 		await get_tree().create_timer(0.5 if track == "title" else 2.0, true).timeout
-		var data: PackedFloat32Array
-		match track:
-			"title": data = _track_title()
-			"city": data = _track_city()
-			"maze": data = _track_maze()
-			"chase": data = _track_chase()
-			"muzak": data = _track_muzak()
-			"home": data = _track_home()
-			_: data = _track_deep()
-		_music_ready(track, _to_wav(data, true))
+		_music_ready(track, _to_wav(_track_data(track), true))
 
 
 static func _hz(midi: float) -> float:
