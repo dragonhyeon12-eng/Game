@@ -65,8 +65,22 @@ static func _surf(surface) -> String:
 	return "plain@%.2f" % float(surface)
 
 
+## Model hunting (tests/primitive_census): when on, every built shape notes where in the code it was placed.
+static var census_on := false
+static var census: Array = []      # [file, function, line, kind, size, collide]
+
+
+static func _note(kind: String, size: Vector3, collide: bool) -> void:
+	for f in get_stack():
+		if not String(f.source).ends_with("/zone.gd"):
+			census.append([String(f.source).get_file(), String(f.function), int(f.line), kind, size, collide])
+			return
+
+
 ## Instanced static shape. Call finish_batches() once after building.
 func add_shape(kind: String, xf: Transform3D, color: Color, collide := false, surface: Variant = "plain") -> void:
+	if census_on:
+		_note(kind, xf.basis.get_scale(), collide)
 	var key := "%s|%s" % [kind, _surf(surface)]
 	if not _batches.has(key):
 		_batches[key] = []
@@ -547,6 +561,8 @@ func cheapen() -> void:
 ## An individual mesh (for things that change at runtime).
 func part(kind: String, pos: Vector3, scale: Vector3, color: Color, parent: Node3D = null, rot_deg := Vector3.ZERO,
 		emission := 0.0, surface: Variant = 0.85) -> MeshInstance3D:
+	if census_on:
+		_note(kind, scale, false)
 	var mi := MeshInstance3D.new()
 	mi.mesh = Shapes.mesh(kind)
 	if emission > 0.0 or not surface is String:
@@ -581,6 +597,8 @@ func furnish(slot: String, pos: Vector3, yaw_deg := 0.0, solid := Vector3.ZERO, 
 
 ## A movable solid box (own body) - for walls that come and go.
 func solid_box(pos: Vector3, size: Vector3, color: Color, parent: Node3D = null, surface := "plain") -> StaticBody3D:
+	if census_on:
+		_note("box", size, true)
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.position = pos

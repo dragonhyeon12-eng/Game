@@ -367,10 +367,11 @@ func _props() -> void:
 	# The office chair. You will see it again.
 	_chair = group(cell_center(0, 0) + Vector3(1.4, 0, 1.5), 200)
 	var dark := Color(0.12, 0.12, 0.14)
-	part("box", Vector3(0, 0.48, 0), Vector3(0.48, 0.07, 0.48), dark, _chair)
-	part("box", Vector3(0, 0.82, -0.22), Vector3(0.44, 0.55, 0.06), dark, _chair)
-	part("cylinder", Vector3(0, 0.25, 0), Vector3(0.05, 0.42, 0.05), dark, _chair)
-	part("cylinder", Vector3(0, 0.04, 0), Vector3(0.55, 0.05, 0.55), dark, _chair)
+	if prop("office_chair", Vector3.ZERO, 180.0, 1.0, _chair) == null:
+		part("box", Vector3(0, 0.48, 0), Vector3(0.48, 0.07, 0.48), dark, _chair)
+		part("box", Vector3(0, 0.82, -0.22), Vector3(0.44, 0.55, 0.06), dark, _chair)
+		part("cylinder", Vector3(0, 0.25, 0), Vector3(0.05, 0.42, 0.05), dark, _chair)
+		part("cylinder", Vector3(0, 0.04, 0), Vector3(0.55, 0.05, 0.55), dark, _chair)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 99
@@ -383,12 +384,14 @@ func _props() -> void:
 		var reach := 1.3 if i % 2 == 0 else 1.5
 		var p := cell_center(c.x, c.y) + Vector3(reach * (1.0 if rng.randf() < 0.5 else -1.0), 0, (1.4 if i % 2 == 0 else 1.25) * (1.0 if rng.randf() < 0.5 else -1.0))
 		if i % 2 == 0:  # water cooler
-			box(p + Vector3(0, 0.5, 0), Vector3(0.32, 1.0, 0.32), Color(0.85, 0.85, 0.82))
-			shape_at("cylinder", p + Vector3(0, 1.25, 0), Vector3(0.28, 0.48, 0.28), Color(0.5, 0.7, 0.85), false, Vector3.ZERO, 0.15)
+			if not furnish("water_cooler", p, rng.randf() * 360.0, Vector3(0.34, 1.45, 0.34), Vector3(0, 0.72, 0)):
+				box(p + Vector3(0, 0.5, 0), Vector3(0.32, 1.0, 0.32), Color(0.85, 0.85, 0.82))
+				shape_at("cylinder", p + Vector3(0, 1.25, 0), Vector3(0.28, 0.48, 0.28), Color(0.5, 0.7, 0.85), false, Vector3.ZERO, 0.15)
 		else:           # an abandoned desk
-			box(p + Vector3(0, 0.73, 0), Vector3(1.4, 0.04, 0.7), Color(0.55, 0.5, 0.42))
-			box(p + Vector3(-0.6, 0.36, 0), Vector3(0.04, 0.72, 0.66), Color(0.4, 0.38, 0.33), false)
-			box(p + Vector3(0.6, 0.36, 0), Vector3(0.04, 0.72, 0.66), Color(0.4, 0.38, 0.33), false)
+			if not furnish("desk_wood", p, 0.0, Vector3(1.5, 0.74, 0.72), Vector3(0, 0.37, 0)):
+				box(p + Vector3(0, 0.73, 0), Vector3(1.4, 0.04, 0.7), Color(0.55, 0.5, 0.42))
+				box(p + Vector3(-0.6, 0.36, 0), Vector3(0.04, 0.72, 0.66), Color(0.4, 0.38, 0.33), false)
+				box(p + Vector3(0.6, 0.36, 0), Vector3(0.04, 0.72, 0.66), Color(0.4, 0.38, 0.33), false)
 
 	# Pictures of a summer street that should not be here. Hidden until the dream leaks.
 	for i in 3:
@@ -790,7 +793,8 @@ func _wing(door_center: Vector3, out: Vector3, along: Vector3) -> void:
 		func(): return not Game.has_flag("maze_power"))
 	# a tape recorder (optional)
 	_wbox(Vector3(17.2, 0.45, -2.5), Vector3(0.6, 0.9, 0.8), Color(0.35, 0.3, 0.25), true, "wood")
-	box(_wing_xf * Vector3(17.2, 0.95, -2.5), Vector3(0.3, 0.1, 0.2), Color(0.1, 0.1, 0.1), false, 0.0, "metal")
+	if prop("cassette_player", _wing_xf * Vector3(17.2, 0.9, -2.5), rad_to_deg(atan2(_wing_xf.basis.z.x, _wing_xf.basis.z.z)) + 180.0) == null:
+		box(_wing_xf * Vector3(17.2, 0.95, -2.5), Vector3(0.3, 0.1, 0.2), Color(0.1, 0.1, 0.1), false, 0.0, "metal")
 	interactable(_wing_xf * Vector3(17.2, 1.0, -2.5), Vector3(0.6, 0.4, 0.6), func(): return "Play the tape", func(): _tape())
 	trigger(_wing_xf * Vector3(17.0, 1.2, 0), Vector3(2.0, 2.4, 4.0), func():
 		Game.set_flag("maze_power_room")
@@ -801,7 +805,8 @@ func _wing(door_center: Vector3, out: Vector3, along: Vector3) -> void:
 	var face_yaw := 90.0
 	for k in 2:
 		var dg := group(lift + Vector3(0, 0, -0.42 + k * 0.84), face_yaw)
-		part("box", Vector3(0, 1.1, 0), Vector3(0.84, 2.2, 0.05), Color(0.6, 0.6, 0.62), dg, Vector3.ZERO, 0.0, "metal")
+		if prop("lift_door", Vector3.ZERO, 0.0, 1.0, dg) == null:
+			part("box", Vector3(0, 1.1, 0), Vector3(0.84, 2.2, 0.05), Color(0.6, 0.6, 0.62), dg, Vector3.ZERO, 0.0, "metal")
 		_lift_doors.append(dg)
 	box(lift + Vector3(-0.05, 1.15, 0), Vector3(0.08, 2.4, 1.9), Color(0.35, 0.36, 0.38), false, 0.0, "metal")
 	_lift_sign = part("box", lift + Vector3(0.05, 2.55, 0), Vector3(0.04, 0.16, 0.5), Color(0.15, 0.04, 0.03), null, Vector3.ZERO, 0.4)
@@ -1777,8 +1782,9 @@ func _expedition() -> void:
 	box(sign_c + Vector3(0.45, 2.6, 0), Vector3(0.9, 0.22, 0.03), Color(0.1, 0.35, 0.18), false, 0.0, "metal")
 	label(sign_c + Vector3(0.45, 2.6, 0.02), 0, "PARK AVE", 0.09, Color(0.95, 0.95, 0.9), false)
 	var cart: Vector3 = cell_center(spots[2].x, spots[2].y) + Vector3(1.45, 0, 1.45)
-	box(cart + Vector3(0, 0.7, 0), Vector3(1.7, 0.9, 0.9), Color(0.95, 0.92, 0.85), true, 45.0)
-	box(cart + Vector3(0, 1.08, 0), Vector3(1.74, 0.12, 0.94), Color(0.95, 0.5, 0.6), false, 45.0)
+	if not furnish("ice_cream_cart", cart, 45.0, Vector3(1.6, 1.1, 0.9), Vector3(0, 0.55, 0), 0.8):     # (smaller: the ceiling's low)
+		box(cart + Vector3(0, 0.7, 0), Vector3(1.7, 0.9, 0.9), Color(0.95, 0.92, 0.85), true, 45.0)
+		box(cart + Vector3(0, 1.08, 0), Vector3(1.74, 0.12, 0.94), Color(0.95, 0.5, 0.6), false, 45.0)
 	interactable(cart + Vector3(0, 1.0, 0), Vector3(2.6, 1.2, 1.4), func(): return "Ice cream cart",
 		func():
 			Game.hud.show_thought("Mina's cart. Every tub is melted. Long ago. It smells like the summer, gone off.", 4.0)
@@ -1790,9 +1796,13 @@ func _expedition() -> void:
 	for k in 3:
 		_no_hazard[spots[3 + k]] = true
 		var nc: Vector3 = cell_center(spots[3 + k].x, spots[3 + k].y) + Vector3(1.0, 0, -1.2)
-		box(nc + Vector3(0, 0.73, 0), Vector3(1.2, 0.04, 0.6), Color(0.55, 0.5, 0.42), true, 0.0, "wood")
-		box(nc + Vector3(0, 0.36, 0), Vector3(1.1, 0.72, 0.5), Color(0.45, 0.4, 0.33), false, 0.0, "wood")
-		var paper := part("box", nc + Vector3(0.1, 0.755, 0.05), Vector3(0.21, 0.004, 0.29), Color(0.92, 0.9, 0.82), null, Vector3(0, 15, 0))
+		var desk_top := 0.75
+		if furnish("desk_wood", nc, 0.0, Vector3(1.5, 0.74, 0.72), Vector3(0, 0.37, 0)):
+			desk_top = 0.742
+		else:
+			box(nc + Vector3(0, 0.73, 0), Vector3(1.2, 0.04, 0.6), Color(0.55, 0.5, 0.42), true, 0.0, "wood")
+			box(nc + Vector3(0, 0.36, 0), Vector3(1.1, 0.72, 0.5), Color(0.45, 0.4, 0.33), false, 0.0, "wood")
+		var paper := part("box", nc + Vector3(0.1, desk_top + 0.003, 0.05), Vector3(0.21, 0.004, 0.29), Color(0.92, 0.9, 0.82), null, Vector3(0, 15, 0))
 		var t: String = texts[k]
 		interactable(nc + Vector3(0, 0.85, 0), Vector3(1.0, 0.5, 0.6), func(): return "Read the note",
 			func():
@@ -2001,10 +2011,11 @@ func _office() -> void:
 		part("box", Vector3(OFF_X0 - 0.17, 1.6, wz), Vector3(0.02, 1.4, 2.4), Color(1.0, 0.97, 0.88), null, Vector3.ZERO, 2.2)
 		box(Vector3(OFF_X0 + 0.16, 0.92, wz), Vector3(0.08, 0.04, 2.44), Color(0.9, 0.9, 0.88), false)      # the sill
 		var up := k == 3      # one has its blinds pulled up: nothing out there but white
-		var y := 2.24
-		while y > (1.9 if up else 0.95):
-			box(Vector3(OFF_X0 + 0.05, y, wz), Vector3(0.05, 0.008, 2.36), Color(0.88, 0.87, 0.82), false, 0.0, "metal")
-			y -= 0.085
+		if not scatter_prop("venetian_blind_up" if up else "venetian_blind", Vector3(OFF_X0 + 0.06, 0.93, wz), 90.0, 1.0, false):
+			var y := 2.24
+			while y > (1.9 if up else 0.95):
+				box(Vector3(OFF_X0 + 0.05, y, wz), Vector3(0.05, 0.008, 2.36), Color(0.88, 0.87, 0.82), false, 0.0, "metal")
+				y -= 0.085
 		omni(Vector3(OFF_X0 + 1.6, 1.6, wz), Color(1.0, 0.95, 0.85), 0.55 if not up else 0.9, 7.0, false)
 	trigger(Vector3(OFF_X0 + 2.0, 1.3, OFF_Z0 + 4.0 + 3 * 4.8), Vector3(3.0, 2.6, 3.0), func():
 		Game.hud.show_thought("Daylight. ...It's three in the morning. And there's nothing out there. Just white.", 4.5))
@@ -2026,11 +2037,16 @@ func _office() -> void:
 		for j in pod_z.size():
 			var px: float = pod_x[i]
 			var pz: float = pod_z[j]
-			box(Vector3(px, 0.62, pz), Vector3(4.1, 1.24, 0.05), fabric, true, 0.0, "fabric")
-			box(Vector3(px, 1.255, pz), Vector3(4.12, 0.03, 0.07), Color(0.7, 0.7, 0.72), false, 0.0, "metal")
-			for sx in [-1.0, 1.0]:
-				box(Vector3(px + sx * 2.06, 0.62, pz), Vector3(0.05, 1.24, 1.9), fabric, true, 0.0, "fabric")
-				box(Vector3(px + sx * 2.06, 1.255, pz), Vector3(0.07, 0.03, 1.92), Color(0.7, 0.7, 0.72), false, 0.0, "metal")
+			if Props.has("cubicle_long") and Props.has("cubicle_short"):
+				_thing("cubicle_long", Vector3(px, 0, pz), 0.0, Vector3(4.1, 1.24, 0.05))
+				for sx in [-1.0, 1.0]:
+					_thing("cubicle_short", Vector3(px + sx * 2.06, 0, pz), 90.0, Vector3(1.9, 1.24, 0.05))
+			else:
+				box(Vector3(px, 0.62, pz), Vector3(4.1, 1.24, 0.05), fabric, true, 0.0, "fabric")
+				box(Vector3(px, 1.255, pz), Vector3(4.12, 0.03, 0.07), Color(0.7, 0.7, 0.72), false, 0.0, "metal")
+				for sx in [-1.0, 1.0]:
+					box(Vector3(px + sx * 2.06, 0.62, pz), Vector3(0.05, 1.24, 1.9), fabric, true, 0.0, "fabric")
+					box(Vector3(px + sx * 2.06, 1.255, pz), Vector3(0.07, 0.03, 1.92), Color(0.7, 0.7, 0.72), false, 0.0, "metal")
 			for dx in [-1.0, 1.0]:
 				for side in [-1.0, 1.0]:
 					var yaw := 0.0 if side > 0 else 180.0
@@ -2044,7 +2060,8 @@ func _office() -> void:
 							part("box", mp + b * Vector3(0, 0.37, 0.035), Vector3(0.84, 0.5, 0.004), Color(0.35, 0.5, 0.85), null, Vector3(0, yaw, 0), 1.6)
 							var lb := label(mp + b * Vector3(0, 0.4, 0.04), yaw, "SESSION LOCKED\n03:12", 0.045, Color(0.9, 0.95, 1.0))
 							lb.pixel_size = 0.045 / 64.0
-						box(dp + b * Vector3(0.05, 0.785, 0.12), Vector3(0.46, 0.02, 0.15), Color(0.16, 0.16, 0.17), false, yaw, "metal")   # keyboard
+						if not scatter_prop("keyboard", dp + b * Vector3(0.05, 0.775, 0.12), yaw, 1.0, false):
+							box(dp + b * Vector3(0.05, 0.785, 0.12), Vector3(0.46, 0.02, 0.15), Color(0.16, 0.16, 0.17), false, yaw, "metal")   # keyboard
 					if rng.randf() < 0.5:
 						var cup := "coffee_cup" if rng.randf() < 0.5 else "mug"
 						prop(cup, dp + b * Vector3(rng.randf_range(-0.8, -0.4), 0.775, rng.randf_range(-0.1, 0.2)), rng.randf() * 360.0)
@@ -2053,8 +2070,9 @@ func _office() -> void:
 							Color(0.94, 0.93, 0.88), null, Vector3(0, yaw + rng.randf_range(-25, 25), 0))
 					if Vector2i(i, j) == phone_at and dx < 0 and side < 0:
 						_desk_phone = dp + b * Vector3(-0.6, 0.775, 0.0)
-						box(_desk_phone + Vector3(0, 0.04, 0), Vector3(0.22, 0.08, 0.2), Color(0.2, 0.2, 0.21), false, yaw)
-						box(_desk_phone + Vector3(0, 0.1, -0.03), Vector3(0.2, 0.05, 0.06), Color(0.15, 0.15, 0.16), false, yaw)
+						if prop("desk_phone", _desk_phone, yaw) == null:
+							box(_desk_phone + Vector3(0, 0.04, 0), Vector3(0.22, 0.08, 0.2), Color(0.2, 0.2, 0.21), false, yaw)
+							box(_desk_phone + Vector3(0, 0.1, -0.03), Vector3(0.2, 0.05, 0.06), Color(0.15, 0.15, 0.16), false, yaw)
 						interactable(_desk_phone + Vector3(0, 0.15, 0), Vector3(0.5, 0.4, 0.5),
 							func(): return "Answer the phone" if _desk_state == 1 else "A desk phone",
 							func(): _answer_desk_phone())
@@ -2083,9 +2101,10 @@ func _office() -> void:
 	_thing("water_cooler", Vector3(OFF_X0 + 0.5, 0, -156.0), 90.0, Vector3(0.4, 1.4, 0.4), Color(0.85, 0.85, 0.82))
 	label(Vector3(-31.0, 1.6, OFF_Z1 - 0.16), 180.0, "PLEASE WASH YOUR OWN MUG", 0.05, Color(0.2, 0.2, 0.2), false)
 	# the printer, still warm
-	box(Vector3(-10.0, 0.4, -156.5), Vector3(0.7, 0.8, 0.6), Color(0.45, 0.45, 0.46), true, 0.0, "metal")
-	box(Vector3(-10.0, 0.95, -156.5), Vector3(0.62, 0.3, 0.52), Color(0.86, 0.85, 0.8), true)
-	box(Vector3(-10.0, 1.11, -156.3), Vector3(0.5, 0.02, 0.4), Color(0.25, 0.25, 0.26), false)
+	if not furnish("office_printer", Vector3(-10.0, 0, -156.5), 0.0, Vector3(0.7, 1.12, 0.6), Vector3(0, 0.56, 0)):
+		box(Vector3(-10.0, 0.4, -156.5), Vector3(0.7, 0.8, 0.6), Color(0.45, 0.45, 0.46), true, 0.0, "metal")
+		box(Vector3(-10.0, 0.95, -156.5), Vector3(0.62, 0.3, 0.52), Color(0.86, 0.85, 0.8), true)
+		box(Vector3(-10.0, 1.11, -156.3), Vector3(0.5, 0.02, 0.4), Color(0.25, 0.25, 0.26), false)
 	var sheet := part("box", Vector3(-10.0, 0.83, -156.15), Vector3(0.21, 0.003, 0.297), Color(0.96, 0.96, 0.93))
 	sheet.visible = false
 	interactable(Vector3(-10.0, 1.0, -156.5), Vector3(0.9, 0.8, 0.9),
@@ -2107,14 +2126,16 @@ func _office() -> void:
 	interactable(Vector3(-22.0, 1.55, OFF_Z1 - 0.4), Vector3(1.3, 1.0, 0.4), func(): return "Notice board",
 		func(): Game.hud.show_thought("FIRE DRILL THURSDAY.  Has anyone seen my mug (blue, WORLD'S OKAYEST)?  PLEASE DON'T PROP THE DOORS OPEN.  Lift out of order - use the stairs.  The stairs are out of order.", 7.0))
 	# the clock over the way out, stopped
-	box(Vector3(C1_X, 2.75, OFF_Z1 - 0.17), Vector3(0.5, 0.2, 0.03), Color(0.05, 0.05, 0.05), false)
+	if prop("led_clock", Vector3(C1_X, 2.75, OFF_Z1 - 0.155), 180.0) == null:
+		box(Vector3(C1_X, 2.75, OFF_Z1 - 0.17), Vector3(0.5, 0.2, 0.03), Color(0.05, 0.05, 0.05), false)
 	label(Vector3(C1_X, 2.75, OFF_Z1 - 0.19), 180.0, "03:12", 0.12, Color(1.0, 0.2, 0.15))
 	# the glass doors, propped open (someone didn't read the notice)
 	for side in [-1.0, 1.0]:
 		var hinge := Vector3(C1_X + side * 1.02, 0, OFF_Z1 - 0.2)
 		var g := group(hinge, side * -100.0)
-		part("box", Vector3(-side * 0.5, 1.15, 0), Vector3(0.98, 2.28, 0.012), Color(0.75, 0.85, 0.85), g, Vector3.ZERO, 0.0, "glass")
-		part("box", Vector3(-side * 0.5, 1.0, 0.03), Vector3(0.4, 0.03, 0.03), Color(0.7, 0.7, 0.72), g, Vector3.ZERO, 0.0, "metal")
+		if prop("glass_door", Vector3(-side * 0.5, 0, 0), 0.0, 1.0, g) == null:
+			part("box", Vector3(-side * 0.5, 1.15, 0), Vector3(0.98, 2.28, 0.012), Color(0.75, 0.85, 0.85), g, Vector3.ZERO, 0.0, "glass")
+			part("box", Vector3(-side * 0.5, 1.0, 0.03), Vector3(0.4, 0.03, 0.03), Color(0.7, 0.7, 0.72), g, Vector3.ZERO, 0.0, "metal")
 	if not prop("exit_sign", Vector3(C1_X + 1.6, 2.45, OFF_Z1 - 0.15), 180.0):
 		part("box", Vector3(C1_X + 1.6, 2.45, OFF_Z1 - 0.18), Vector3(0.36, 0.16, 0.04), Color(0.2, 1.0, 0.4), null, Vector3.ZERO, 3.0)
 
@@ -2177,8 +2198,9 @@ func _corridor_of_doors() -> void:
 	_thing("step_stool", rc + Vector3(1.4, 0, 1.6), 20.0, Vector3(0.4, 0.5, 0.4))
 	if not prop("radio_old", rc + Vector3(1.4, 0.5, 1.6), 200.0):
 		box(rc + Vector3(1.4, 0.63, 1.6), Vector3(0.4, 0.26, 0.18), Color(0.45, 0.3, 0.18), false)
-	shape_at("cylinder", rc + Vector3(-1.4, 0.17, 1.5), Vector3(0.36, 0.34, 0.36), Color(0.75, 0.6, 0.15), true)       # mop bucket
-	shape_at("cylinder", rc + Vector3(-1.35, 0.8, 1.45), Vector3(0.03, 1.3, 0.03), Color(0.55, 0.42, 0.28), false, Vector3(8, 0, 6), "wood")
+	if not furnish("mop_bucket", rc + Vector3(-1.4, 0, 1.5), 200.0, Vector3(0.42, 0.4, 0.42), Vector3(0, 0.2, 0)):
+		shape_at("cylinder", rc + Vector3(-1.4, 0.17, 1.5), Vector3(0.36, 0.34, 0.36), Color(0.75, 0.6, 0.15), true)       # mop bucket
+		shape_at("cylinder", rc + Vector3(-1.35, 0.8, 1.45), Vector3(0.03, 1.3, 0.03), Color(0.55, 0.42, 0.28), false, Vector3(8, 0, 6), "wood")
 	_radio = AudioStreamPlayer3D.new()
 	_radio.max_distance = 18.0
 	_radio.unit_size = 2.5
