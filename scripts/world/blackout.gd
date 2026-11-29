@@ -140,8 +140,9 @@ func _ground() -> void:
 	_fence(Vector3(34, 0, 6), Vector3(34, 0, NORTH - 2))
 	_fence(Vector3(-34, 0, NORTH - 2), Vector3(34, 0, NORTH - 2))
 	label(Vector3(-6.3, 2.3, 7.5), 180, "LARKSPUR LANE", 0.12, Color(0.85, 0.85, 0.8), false)
-	part("box", Vector3(-6.3, 2.3, 7.55), Vector3(1.6, 0.3, 0.04), Color(0.1, 0.3, 0.15))
-	part("cylinder", Vector3(-6.3, 1.2, 7.6), Vector3(0.06, 2.4, 0.06), Color(0.4, 0.4, 0.4))
+	if prop("street_sign", Vector3(-6.3, 0, 7.52), 180.0) == null:
+		part("box", Vector3(-6.3, 2.3, 7.55), Vector3(1.6, 0.3, 0.04), Color(0.1, 0.3, 0.15))
+		part("cylinder", Vector3(-6.3, 1.2, 7.6), Vector3(0.06, 2.4, 0.06), Color(0.4, 0.4, 0.4))
 	label(Vector3(-6.3, 1.85, 7.5), 180, "NO THROUGH ROAD", 0.06, Color(0.85, 0.2, 0.15), false)
 
 
@@ -281,7 +282,7 @@ func _houses() -> void:
 
 ## A streetlight. kind: "street" (goes out when you aren't looking), "yard" (same), "fixed" (stays as set).
 func _lamp(pos: Vector3, on := true, dead := false, kind := "street", r := 5.5) -> Dictionary:
-	var model: Node3D = prop("lamp_post", pos) if kind == "street" else null
+	var model: Node3D = prop("lamp_post", pos) if kind == "street" else prop("yard_lamp", pos)
 	if model == null:
 		var ph := 4.8 if kind == "street" else 2.6
 		shape_at("cylinder", pos + Vector3(0, ph * 0.5, 0), Vector3(0.1, ph, 0.1), Color(0.25, 0.25, 0.26), true, Vector3.ZERO, "metal")
@@ -473,8 +474,10 @@ func _house9() -> void:
 		func(): return "Unlock the padlock" if Game.has_flag("bo_key") else "Back door",
 		func(): _try_back_door(), func(): return _back_block != null)
 	# the living room: a sofa, a TV, family photos with the faces gone, a lamp
-	box(Vector3(13.4, 0.4, -40.2), Vector3(0.9, 0.8, 2.2), Color(0.35, 0.3, 0.45), true, 0.0, "fabric")
-	box(Vector3(16.2, 0.35, -39.4), Vector3(1.4, 0.7, 0.45), Color(0.1, 0.1, 0.1), true, 0.0, "wood")
+	if not furnish("sofa", Vector3(13.4, 0, -40.2), 90.0, Vector3(2.02, 0.9, 0.86), Vector3(0, 0.45, 0)):
+		box(Vector3(13.4, 0.4, -40.2), Vector3(0.9, 0.8, 2.2), Color(0.35, 0.3, 0.45), true, 0.0, "fabric")
+	if not furnish("tv_stand", Vector3(16.2, 0, -39.4), 180.0, Vector3(1.6, 0.6, 0.5), Vector3(0, 0.3, 0)):
+		box(Vector3(16.2, 0.35, -39.4), Vector3(1.4, 0.7, 0.45), Color(0.1, 0.1, 0.1), true, 0.0, "wood")
 	part("box", Vector3(16.2, 1.0, -39.45), Vector3(1.0, 0.6, 0.05), Color(0.02, 0.02, 0.03), null, Vector3.ZERO, 0.0, 0.1)
 	for k in 3:
 		var fp := Vector3(14.0 + k * 1.2, 1.6, z0 + 0.12)
@@ -483,8 +486,9 @@ func _house9() -> void:
 		for f in 2:
 			part("sphere", fp + Vector3(-0.08 + f * 0.16, 0.0, 0.03), Vector3(0.07, 0.08, 0.01), Color(0.02, 0.02, 0.02))
 	_living_light = _fixed_light(Vector3(15.0, 0, -41.5), 4.2, Color(1.0, 0.8, 0.55), 1.2)
-	shape_at("cylinder", Vector3(12.6, 0.75, -39.6), Vector3(0.05, 1.5, 0.05), Color(0.2, 0.2, 0.2))
-	shape_at("cone", Vector3(12.6, 1.6, -39.6), Vector3(0.4, 0.35, 0.4), Color(0.85, 0.8, 0.65))
+	if prop("floor_lamp", Vector3(12.6, 0, -39.6), 0.0) == null:
+		shape_at("cylinder", Vector3(12.6, 0.75, -39.6), Vector3(0.05, 1.5, 0.05), Color(0.2, 0.2, 0.2))
+		shape_at("cone", Vector3(12.6, 1.6, -39.6), Vector3(0.4, 0.35, 0.4), Color(0.85, 0.8, 0.65))
 	interactable(Vector3(12.6, 1.2, -39.6), Vector3(0.6, 1.0, 0.6), func(): return "Switch on the lamp" if not _living_light.on else "",
 		func():
 			_set_fixed(_living_light, true)
@@ -494,11 +498,14 @@ func _house9() -> void:
 			Game.hud.show_thought("The lamp works. The photos... they've all got their faces scratched out.", 3.5),
 		func(): return not _living_light.on)
 	# the kitchen: dark, a table, the fridge humming with no power
-	box(Vector3(20.8, 0.4, -39.8), Vector3(1.4, 0.8, 0.9), Color(0.45, 0.35, 0.25), true, 0.0, "wood")
-	box(Vector3(23.4, 0.95, -39.6), Vector3(0.7, 1.9, 0.8), Color(0.85, 0.85, 0.82), true, 0.0, "metal")
+	if not furnish("kitchen_table", Vector3(20.8, 0, -39.8), 0.0, Vector3(1.2, 0.76, 0.9), Vector3(0, 0.38, 0)):
+		box(Vector3(20.8, 0.4, -39.8), Vector3(1.4, 0.8, 0.9), Color(0.45, 0.35, 0.25), true, 0.0, "wood")
+	if not furnish("fridge", Vector3(23.4, 0, -39.6), 180.0, Vector3(0.7, 1.8, 0.73), Vector3(0, 0.9, 0)):
+		box(Vector3(23.4, 0.95, -39.6), Vector3(0.7, 1.9, 0.8), Color(0.85, 0.85, 0.82), true, 0.0, "metal")
 	ambient("hum", Vector3(23.4, 1.0, -39.6), true, -18.0, 6.0)
 	# the garage: a darkroom in the corner, a red bulb on a pull cord
-	box(Vector3(18, 0.45, -48.4), Vector3(3.0, 0.9, 0.8), Color(0.4, 0.33, 0.25), true, 0.0, "wood")
+	if not furnish("workbench", Vector3(18, 0, -48.4), 180.0, Vector3(3.0, 0.9, 0.8), Vector3(0, 0.45, 0)):
+		box(Vector3(18, 0.45, -48.4), Vector3(3.0, 0.9, 0.8), Color(0.4, 0.33, 0.25), true, 0.0, "wood")
 	for k in 4:
 		part("box", Vector3(16.8 + k * 0.8, 1.6, -48.9), Vector3(0.6, 0.45, 0.01), Color(0.85, 0.83, 0.78))   # prints, pegged up to dry
 		part("cylinder", Vector3(17.9, 1.85, -48.9), Vector3(0.008, 4.0, 0.008), Color(0.1, 0.1, 0.1), null, Vector3(0, 0, 90))
@@ -622,10 +629,12 @@ func _gardens() -> void:
 	for z in [-50.0, -62.0, -74.0, -86.0, -98.0, -109.0]:
 		_lamp(Vector3(30.0, 0, z), z > -55.0, false, "yard", 5.0)
 	# washing lines, a trampoline, a shed
-	box(Vector3(26, 1.1, -91), Vector3(2.2, 2.2, 3.0), Color(0.35, 0.3, 0.22), true, 0.0, "wood")
-	shape_at("cylinder", Vector3(31, 0.45, -80), Vector3(3.2, 0.06, 3.2), Color(0.08, 0.08, 0.1), false)
-	for k in 4:
-		part("cylinder", Vector3(31 + cos(k * TAU / 4.0) * 1.5, 0.22, -80 + sin(k * TAU / 4.0) * 1.5), Vector3(0.05, 0.45, 0.05), Color(0.3, 0.3, 0.3))
+	if not furnish("garden_shed", Vector3(26, 0, -91), 90.0, Vector3(2.2, 2.2, 3.0), Vector3(0, 1.1, 0)):
+		box(Vector3(26, 1.1, -91), Vector3(2.2, 2.2, 3.0), Color(0.35, 0.3, 0.22), true, 0.0, "wood")
+	if prop("trampoline", Vector3(31, 0, -80), 0.0) == null:
+		shape_at("cylinder", Vector3(31, 0.45, -80), Vector3(3.2, 0.06, 3.2), Color(0.08, 0.08, 0.1), false)
+		for k in 4:
+			part("cylinder", Vector3(31 + cos(k * TAU / 4.0) * 1.5, 0.22, -80 + sin(k * TAU / 4.0) * 1.5), Vector3(0.05, 0.45, 0.05), Color(0.3, 0.3, 0.3))
 	trigger(Vector3(30, 1.2, -60), Vector3(8, 2.4, 3), func():
 		Game.hud.show_thought("The gardens. All the way along. ...Somebody's left their swing going.", 3.0))
 
@@ -634,7 +643,8 @@ func _gardens() -> void:
 
 func _end_of_street() -> void:
 	# the junction box: green metal, a big lever
-	box(BOX + Vector3(0, 0.8, 0), Vector3(1.2, 1.6, 0.6), Color(0.15, 0.3, 0.2), true, 0.0, "metal")
+	if not furnish("junction_box", BOX, 0.0, Vector3(1.2, 1.6, 0.6), Vector3(0, 0.8, 0)):
+		box(BOX + Vector3(0, 0.8, 0), Vector3(1.2, 1.6, 0.6), Color(0.15, 0.3, 0.2), true, 0.0, "metal")
 	label(BOX + Vector3(0, 1.4, 0.31), 0, "DANGER\nLARKSPUR LANE\nSUPPLY", 0.05, Color(0.95, 0.85, 0.2), false)
 	part("box", BOX + Vector3(0.45, 1.0, 0.36), Vector3(0.06, 0.4, 0.06), Color(0.7, 0.15, 0.1), null, Vector3(-30, 0, 0), 0.0, "metal")
 	interactable(BOX + Vector3(0, 1.0, 0.5), Vector3(1.4, 1.4, 0.6), func(): return "Throw the switch" if not Game.has_flag("bo_power") else "",
@@ -645,14 +655,18 @@ func _end_of_street() -> void:
 		_lamp(Vector3(x, 0, -113.0), false, false, "yard", 5.5)
 	# the bus shelter, on the cross street
 	var sh := BUS_DOOR + Vector3(4.0, 0, -2.8)
-	box(sh + Vector3(0, 2.4, 0), Vector3(3.0, 0.1, 1.4), Color(0.2, 0.22, 0.25), true, 0.0, "metal")
-	box(sh + Vector3(0, 1.2, -0.65), Vector3(3.0, 2.4, 0.05), Color(0.6, 0.7, 0.75, 0.3), true, 0.0, "glass")
-	box(sh + Vector3(0, 0.45, -0.3), Vector3(2.4, 0.08, 0.45), Color(0.4, 0.3, 0.2), true, 0.0, "wood")
+	if prop("bus_shelter", sh + Vector3(0, 0, -0.25), -90.0) != null:
+		blocker(sh + Vector3(0, 1.2, -0.62), Vector3(4.3, 2.4, 0.1))
+	else:
+		box(sh + Vector3(0, 2.4, 0), Vector3(3.0, 0.1, 1.4), Color(0.2, 0.22, 0.25), true, 0.0, "metal")
+		box(sh + Vector3(0, 1.2, -0.65), Vector3(3.0, 2.4, 0.05), Color(0.6, 0.7, 0.75, 0.3), true, 0.0, "glass")
+		box(sh + Vector3(0, 0.45, -0.3), Vector3(2.4, 0.08, 0.45), Color(0.4, 0.3, 0.2), true, 0.0, "wood")
 	label(sh + Vector3(1.6, 2.2, 0.2), 0, "N2  NIGHT BUS", 0.07, Color(0.9, 0.9, 0.85), false)
 	# the street name at the junction
 	label(Vector3(-6.2, 2.3, NORTH + 2.0), 90, "LARKSPUR LANE", 0.12, Color(0.85, 0.85, 0.8), false)
-	part("box", Vector3(-6.25, 2.3, NORTH + 2.0), Vector3(0.04, 0.3, 1.6), Color(0.1, 0.3, 0.15))
-	part("cylinder", Vector3(-6.3, 1.2, NORTH + 2.0), Vector3(0.06, 2.4, 0.06), Color(0.4, 0.4, 0.4))
+	if prop("street_sign", Vector3(-6.23, 0, NORTH + 2.0), 90.0) == null:
+		part("box", Vector3(-6.25, 2.3, NORTH + 2.0), Vector3(0.04, 0.3, 1.6), Color(0.1, 0.3, 0.15))
+		part("cylinder", Vector3(-6.3, 1.2, NORTH + 2.0), Vector3(0.06, 2.4, 0.06), Color(0.4, 0.4, 0.4))
 
 
 func _power_on() -> void:
@@ -899,6 +913,8 @@ func _way_there() -> void:
 	for x in [ROAD_X0, ROAD_X1]:
 		blocker(Vector3(x, 1.0, ROAD_Z), Vector3(0.4, 2.0, 13.5))
 		for k in 3:
+			if prop("road_barrier", Vector3(x, 0, ROAD_Z - 2.5 + k * 2.5), 90.0) != null:
+				continue
 			box(Vector3(x, 0.55, ROAD_Z - 2.5 + k * 2.5), Vector3(0.15, 0.25, 2.2), Color(0.85, 0.2, 0.15) if k % 2 == 0 else Color(0.9, 0.9, 0.88), false)
 			box(Vector3(x, 0.3, ROAD_Z - 2.5 + k * 2.5), Vector3(0.1, 0.6, 0.1), Color(0.3, 0.3, 0.3), false, 0.0, "metal")
 		label(Vector3(x + (0.1 if x < 0 else -0.1), 1.0, ROAD_Z), 90.0 if x < 0 else -90.0, "ROAD CLOSED", 0.12, Color(0.9, 0.9, 0.85), false)
@@ -948,6 +964,8 @@ func _station() -> void:
 	for x in [-60.0, -54.0]:
 		box(Vector3(x, 0.12, cz), Vector3(1.2, 0.24, 3.4), Color(0.6, 0.6, 0.6), true, 0.0, "concrete")
 		for dz in [-1.0, 1.0]:
+			if furnish("fuel_pump", Vector3(x, 0.24, cz + dz), -90.0, Vector3(0.7, 1.55, 0.5), Vector3(0, 0.78, 0)):
+				continue
 			box(Vector3(x, 0.95, cz + dz), Vector3(0.7, 1.5, 0.5), Color(0.9, 0.9, 0.88), true, 0.0, "plain@0.35")
 			part("box", Vector3(x - 0.36, 1.3, cz + dz), Vector3(0.01, 0.25, 0.35), Color(0.2, 0.9, 0.4), null, Vector3.ZERO, 1.5)
 			box(Vector3(x - 0.38, 0.9, cz + dz + 0.15), Vector3(0.08, 0.3, 0.06), Color(0.1, 0.1, 0.1), false)
@@ -965,9 +983,11 @@ func _station() -> void:
 	# the shop: lit, open, empty
 	_station_shop()
 	# the generator, round the back, droning
-	box(Vector3(-56.0, 0.7, 45.0), Vector3(2.2, 1.4, 1.2), Color(0.3, 0.42, 0.3), true, 0.0, "metal")
+	if not furnish("generator", Vector3(-56.0, 0, 45.0), 0.0, Vector3(2.2, 1.4, 1.2), Vector3(0, 0.7, 0)):
+		box(Vector3(-56.0, 0.7, 45.0), Vector3(2.2, 1.4, 1.2), Color(0.3, 0.42, 0.3), true, 0.0, "metal")
 	ambient("hum", Vector3(-56.0, 1.0, 45.0), true, -6.0, 30.0)
-	box(Vector3(-44.0, 0.5, 37.0), Vector3(1.2, 1.0, 0.7), Color(0.9, 0.92, 0.95), true, 0.0, "metal")      # an ice chest
+	if not furnish("ice_chest", Vector3(-44.0, 0, 37.0), 180.0, Vector3(1.2, 1.0, 0.7), Vector3(0, 0.5, 0)):
+		box(Vector3(-44.0, 0.5, 37.0), Vector3(1.2, 1.0, 0.7), Color(0.9, 0.92, 0.95), true, 0.0, "metal")      # an ice chest
 	label(Vector3(-44.0, 0.75, 36.64), 180.0, "ICE", 0.12, Color(0.2, 0.45, 0.85), false)
 
 
@@ -988,12 +1008,16 @@ func _station_shop() -> void:
 	# shelves of snacks; fridges humming along the back
 	for k in 2:
 		var sz := z0 + 3.0 + k * 2.2
+		if furnish("shop_shelf", Vector3(-65.5, 0, sz), 180.0 * k, Vector3(5.0, 1.5, 0.7), Vector3(0, 0.75, 0)):
+			continue
 		box(Vector3(-65.5, 0.75, sz), Vector3(5.0, 1.5, 0.7), Color(0.85, 0.85, 0.85), true, 0.0, "metal")
 		for row in 3:
 			for c in 10:
 				var col: Color = [Color(0.85, 0.2, 0.15), Color(0.95, 0.75, 0.2), Color(0.2, 0.45, 0.85), Color(0.3, 0.7, 0.3)][(c + row + k) % 4]
 				box(Vector3(-67.7 + c * 0.48, 0.35 + row * 0.45, sz + (0.2 if row % 2 == 0 else -0.2)), Vector3(0.38, 0.28, 0.22), col, false)
 	for k in 3:
+		if furnish("drinks_fridge", Vector3(x0 + 1.0 + k * 0.8, 0, z1 - 0.42), 180.0, Vector3(0.7, 2.0, 0.65), Vector3(0, 1.0, 0)):
+			continue
 		if not prop("fridge", Vector3(x0 + 1.0 + k * 0.8, 0, z1 - 0.45), 180.0):
 			box(Vector3(x0 + 1.0 + k * 0.8, 0.9, z1 - 0.45), Vector3(0.7, 1.8, 0.6), Color(0.9, 0.92, 0.95), true)
 		part("box", Vector3(x0 + 1.0 + k * 0.8, 1.0, z1 - 0.76), Vector3(0.6, 1.4, 0.01), Color(0.85, 0.95, 1.0), null, Vector3.ZERO, 0.8)
@@ -1001,8 +1025,9 @@ func _station_shop() -> void:
 	# the counter, the till open, the television on a bracket showing the test card
 	if not furnish("counter", Vector3(x1 - 2.0, 0, z0 + 3.4), 90.0, Vector3(1.8, 0.92, 0.6), Vector3(0, 0.46, 0)):
 		box(Vector3(x1 - 2.0, 0.46, z0 + 3.4), Vector3(0.6, 0.92, 1.8), Color(0.55, 0.45, 0.35), true, 0.0, "wood")
-	box(Vector3(x1 - 2.0, 1.0, z0 + 3.0), Vector3(0.35, 0.16, 0.3), Color(0.2, 0.2, 0.2), false)
-	box(Vector3(x1 - 1.8, 0.96, z0 + 3.0), Vector3(0.1, 0.06, 0.28), Color(0.6, 0.55, 0.3), false)        # the drawer, open
+	if prop("cash_register", Vector3(x1 - 2.05, 0.92, z0 + 3.0), 90.0) == null:
+		box(Vector3(x1 - 2.0, 1.0, z0 + 3.0), Vector3(0.35, 0.16, 0.3), Color(0.2, 0.2, 0.2), false)
+		box(Vector3(x1 - 1.8, 0.96, z0 + 3.0), Vector3(0.1, 0.06, 0.28), Color(0.6, 0.55, 0.3), false)        # the drawer, open
 	var tv := Vector3(x1 - 0.5, 2.3, z0 + 3.0)
 	box(tv, Vector3(0.4, 0.5, 0.7), Color(0.1, 0.1, 0.1), false)
 	var bars := [Color(0.9, 0.9, 0.9), Color(0.9, 0.9, 0.1), Color(0.1, 0.9, 0.9), Color(0.1, 0.9, 0.1), Color(0.9, 0.1, 0.9), Color(0.9, 0.1, 0.1), Color(0.1, 0.1, 0.9)]
@@ -1049,7 +1074,8 @@ func _launderette() -> void:
 	ambient("motor", Vector3(x0 + 1.2 + 3 * 1.4, 0.5, z1 - 0.6), true, -16.0, 10.0)
 	for k in 4:
 		prop("chair_wood", Vector3(x0 + 1.5 + k * 0.7, 0, z0 + 1.2), 180.0)
-	box(Vector3(x1 - 1.5, 0.45, (z0 + z1) * 0.5), Vector3(1.0, 0.9, 2.4), Color(0.75, 0.75, 0.72), true, 0.0, "wood")
+	if not furnish("folding_table", Vector3(x1 - 1.5, 0, (z0 + z1) * 0.5), 90.0, Vector3(2.4, 0.9, 1.0), Vector3(0, 0.45, 0)):
+		box(Vector3(x1 - 1.5, 0.45, (z0 + z1) * 0.5), Vector3(1.0, 0.9, 2.4), Color(0.75, 0.75, 0.72), true, 0.0, "wood")
 	box(Vector3(x1 - 1.5, 0.95, (z0 + z1) * 0.5 - 0.4), Vector3(0.45, 0.1, 0.35), Color(0.9, 0.85, 0.6), false, 10.0, "fabric")   # folded washing
 	interactable(Vector3(x0 + 1.2 + 3 * 1.4, 0.6, z1 - 1.0), Vector3(0.8, 0.8, 0.5), func(): return "The drier",
 		func(): Game.hud.show_thought("A towel going round. Pink, with a duck on it. ...We had that towel. Mum had that towel.", 4.5))
