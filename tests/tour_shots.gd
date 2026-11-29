@@ -78,6 +78,10 @@ const SETS := {
 		["pattern", Vector3(-4.6, 0.05, -71.0), 90.0, 6.0, "p07_pillar"], ["pattern", Vector3(-8.6, 0.05, -76.0), 90.0, 10.0, "p08_column"],
 		["pattern", Vector3(0, 0.05, -86.0), 0.0, 10.0, "p09_board"], ["pattern", Vector3(0, 0.05, -106.0), 0.0, 4.0, "p10_core"],
 		["pattern", Vector3(1.0, 0.05, -57.4), -90.0, -2.0, "p11_closeup"]],
+	"stilllife2": [["stilllife", Vector3(-6.0, 0.05, 64.0), -20.0, 0.0, "s01_carpark"], ["stilllife", Vector3(-10.0, 0.05, 60.0), 160.0, 2.0, "s02_paymachine"],
+		["stilllife", Vector3(20.0, 0.05, 45.0), 90.0, 0.0, "s03_carpark2"], ["stilllife", Vector3(-28.0, 0.05, 40.0), 90.0, -6.0, "s04_town"],
+		["stilllife", Vector3(0, 0.05, 23.0), 0.0, 4.0, "s05_bridge"], ["stilllife", Vector3(0, 0.05, 4.0), 0.0, 2.0, "s06_doors"],
+		["stilllife", Vector3(0, 0.05, -6.0), 180.0, 2.0, "s07_locked"]],
 	"cave": [["seabed", Vector3(2, 0.05, -128.0), 0.0, 4.0, "cave_mouth"], ["seabed", Vector3(2.5, 0.05, -150.0), 0.0, 0.0, "cave_tunnel"],
 		["seabed", Vector3(2, 0.05, -172.0), 0.0, 3.0, "cave_chamber"]],
 }

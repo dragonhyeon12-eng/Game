@@ -55,6 +55,7 @@ const SHOP_SPECS := [
 
 ## Checkpoints (see Zone.checkpoint_at): keys in hand; the top of the escalator.
 const CHECKPOINTS := {
+	"arcade": [Vector3(0, 0.05, -3.0), 0.0, []],
 	"keys": [Vector3(-5.5, 0.05, -38.0), 180.0, ["sl_family", "sl_key"]],
 	"gallery": [Vector3(-1.6, STOREY + 0.05, GAL_Z0 - 1.5), 0.0, ["sl_family", "sl_key", "sl_escalator", "sl_level3"]],
 }
@@ -86,10 +87,16 @@ func sprint_speed() -> float: return 4.2
 
 
 func player_start() -> Transform3D:
-	return Transform3D(Basis(), Vector3(0, 0.05, -1.5))
+	# level 2 of the Emporium's car park, by the pay machine, facing the link bridge
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(-20.0)), Vector3(-6.0, 0.05, 64.0))
 
 
 # ------------------------------------------------------------------ build
+
+var _entry_block: StaticBody3D
+var _entry_leaves: Array[MeshInstance3D] = []
+var _locked_in := false
+
 
 func build() -> void:
 	_glass_mat = StandardMaterial3D.new()
@@ -104,6 +111,7 @@ func build() -> void:
 	_middle()
 	_escalators()
 	_gallery()
+	_car_park()
 	observer = Observer.new()
 	add_child(observer)
 	observer.hide_now()
@@ -139,7 +147,14 @@ func _arcade() -> void:
 	# the end walls; the entrance: glass doors (locked) onto the dark street
 	for s in [-1.0, 1.0]:
 		box(Vector3(s * (HALF + 2.5) * 0.5, 2.0, 0.6), Vector3(HALF - 2.5, 4.0, 0.15), Color(0.3, 0.35, 0.38), true, 0.0, "glass")
-	box(Vector3(0, 1.2, 0.65), Vector3(5, 2.4, 0.12), Color(0.25, 0.3, 0.32), true, 0.0, "glass")
+	# the doors: standing open (the link bridge comes in here) until you're in, then they lock behind you
+	_entry_block = solid_box(Vector3(0, 1.2, 0.65), Vector3(5.0, 2.4, 0.12), Color.WHITE)
+	(_entry_block.get_child(1) as MeshInstance3D).material_override = _glass_mat
+	_entry_block.get_child(0).disabled = true
+	for sd in [-1.0, 1.0]:
+		var leaf := part("box", Vector3(sd * 3.7, 1.2, 0.72), Vector3(2.4, 2.4, 0.05), Color.WHITE)
+		leaf.material_override = _glass_mat
+		_entry_leaves.append(leaf)
 	box(Vector3(0, 3.2, 0.6), Vector3(5, 1.6, 0.15), Color(0.3, 0.35, 0.38), true, 0.0, "glass")      # (over the doors)
 	# the side walls between the entrance and the first shops (the arcade's wider than it was)
 	for s in [-1.0, 1.0]:
@@ -694,13 +709,14 @@ func _process(delta: float) -> void:
 			l[0].light_energy = l[1] * 0.2
 		else:
 			l[0].light_energy = move_toward(l[0].light_energy, l[1], delta * 4.0)
-	if _hint == 0 and _t > 1.5:
+	if _hint == 0 and _t > 2.0:
 		_hint = 1
-		Sfx.play("thud", -2.0, 0.7)
-		Game.hud.show_thought("The doors - they've locked. Behind me. ...A shopping arcade. Every shop lit. At this time of night.", 4.0)
-	elif _hint == 1 and _t > 7.0:
-		_hint = 2
+		Game.hud.show_thought("A car park. Level 2. ...And over there, the Emporium, every window lit. At three in the morning.", 4.5)
+	elif _hint == 2 and _t > 7.0 and _locked_in:
+		_hint = 3
 		Game.hud.show_hint("They only move when you aren't looking.", 6.0)
+	if not _locked_in and p.z < -2.5:
+		_lock_in()
 	if not observer.visible and p.y > STOREY - 0.5:
 		_obs_t -= delta
 		if _obs_t <= 0.0:
@@ -723,3 +739,165 @@ func _update_signs(delta: float) -> void:
 		else:
 			lb.modulate.a = move_toward(lb.modulate.a, 1.0, delta * 6.0)
 			(s[1] as OmniLight3D).light_energy = move_toward((s[1] as OmniLight3D).light_energy, s[2], delta * 6.0)
+
+
+
+# ------------------------------------------------------------------ the way in: the car park, the link bridge
+# You come to the Emporium the way everybody does: level 2 of its multi-storey, at night. Columns and painted
+# bays and tube lights (some dead), a handful of cars left overnight, the pay machine with somebody at it - a
+# mannequin, standing there like it's finding change - and another by a car. The lift's out of order. Over the
+# parapet, the town, dark but for its street lamps. Then the glass link bridge to the Emporium's front, every
+# window lit; in through the doors, and they lock behind you.
+
+const PARK := Rect2(-30, 20, 60, 50)       # level 2: x -30..30, z 20..70
+const PARK_H := 2.8
+const BRIDGE_Z := 20.0                     # the link bridge: x -2.5..2.5, z 1..20
+
+
+func _car_park() -> void:
+	var concrete := Color(0.55, 0.55, 0.53)
+	var x0 := PARK.position.x
+	var x1 := PARK.end.x
+	var z0 := PARK.position.y
+	var z1 := PARK.end.y
+	box(Vector3(0, -0.15, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.3, z1 - z0), concrete.darkened(0.25), true, 0.0, "concrete")
+	box(Vector3(0, PARK_H + 0.15, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.3, z1 - z0), concrete.darkened(0.1), true, 0.0, "concrete")
+	# the sides: a parapet you can lean on, open above it to the night (and nothing over it: a wall you don't see)
+	wall_run(Vector3(x0, 0, z0 + 0.15), Vector3(x0, 0, z1 + 0.15), 1.1, [], concrete, "concrete", 0.3)
+	wall_run(Vector3(x1, 0, z0 + 0.15), Vector3(x1, 0, z1 + 0.15), 1.1, [], concrete, "concrete", 0.3)
+	wall_run(Vector3(x0 - 0.15, 0, z1), Vector3(x1 + 0.15, 0, z1), 1.1, [], concrete, "concrete", 0.3)
+	for b in [[Vector3(x0, 1.95, (z0 + z1) * 0.5), Vector3(0.3, 1.7, z1 - z0)], [Vector3(x1, 1.95, (z0 + z1) * 0.5), Vector3(0.3, 1.7, z1 - z0)],
+			[Vector3(0, 1.95, z1), Vector3(x1 - x0, 1.7, 0.3)]]:
+		blocker(b[0], b[1])
+	# the north wall, the Emporium's side: the bridge, and the lifts
+	wall_run(Vector3(x0 - 0.15, 0, z0), Vector3(x1 + 0.15, 0, z0), PARK_H, [[-2.35, 2.35, 2.6]], concrete, "concrete", 0.3)
+	label(Vector3(0, 2.55, z0 + 0.17), 180.0, "THE EMPORIUM  -  LINK BRIDGE", 0.09, Color(1.0, 0.75, 0.35), true)
+	# columns, the bays, the arrows on the floor
+	var x := x0 + 6.0
+	while x < x1 - 1.0:
+		var z := z0 + 6.0
+		while z < z1 - 1.0:
+			box(Vector3(x, PARK_H * 0.5, z), Vector3(0.6, PARK_H, 0.6), concrete, true, 0.0, "concrete")
+			box(Vector3(x, 0.5, z), Vector3(0.62, 1.0, 0.62), Color(0.85, 0.75, 0.2), false)      # yellow at the bottom
+			z += 8.0
+		x += 8.0
+	for row in [z0 + 3.0, z0 + 13.0, z0 + 27.0, z0 + 37.0]:
+		for k in 21:
+			var bx := x0 + 2.0 + k * 2.6
+			box(Vector3(bx, 0.004, row), Vector3(0.1, 0.008, 4.6), Color(0.9, 0.9, 0.86), false)
+	for z in [z0 + 8.5, z0 + 32.5, z0 + 46.0]:
+		for k in 4:
+			box(Vector3(-15.0 + k * 10.0, 0.004, z), Vector3(1.6, 0.008, 0.35), Color(0.9, 0.9, 0.86), false, 0.0)
+	label(Vector3(x0 + 6.31, 1.7, z0 + 14.0), 90.0, "P2", 0.5, Color(0.95, 0.85, 0.2), false)
+	label(Vector3(x1 - 6.31, 1.7, z0 + 30.0), -90.0, "P2", 0.5, Color(0.95, 0.85, 0.2), false)
+	# light: tubes in rows, a few dead, one that won't settle
+	for k in 6:
+		for j in 5:
+			var lp := Vector3(x0 + 5.0 + k * 10.0, PARK_H - 0.04, z0 + 5.0 + j * 10.0)
+			var dead := (k * 5 + j) % 7 == 3
+			part("box", lp, Vector3(0.15, 0.05, 1.4), Color(0.9, 1.0, 0.92) if not dead else Color(0.25, 0.25, 0.25), null, Vector3.ZERO, 2.2 if not dead else 0.0)
+	for lp in [Vector3(-15, 0, 30), Vector3(15, 0, 30), Vector3(-15, 0, 52), Vector3(15, 0, 52), Vector3(0, 0, 62), Vector3(0, 0, 24)]:
+		omni(Vector3(lp.x, PARK_H - 0.4, lp.z), Color(0.88, 1.0, 0.9), 0.9, 13.0, false)
+	ambient("hum", Vector3(0, PARK_H - 0.3, 45.0), true, -16.0, 30.0)
+	ambient("wind", Vector3(0, 1.5, z1), true, -18.0, 30.0)
+	# the cars left overnight
+	for c in [[Vector3(-22.0, 0, z0 + 3.0), 0.0, 0], [Vector3(-9.0, 0, z0 + 13.0), 180.0, 1], [Vector3(14.6, 0, z0 + 3.0), 0.0, 2],
+			[Vector3(22.4, 0, z0 + 27.0), 0.0, 3], [Vector3(-17.0, 0, z0 + 37.0), 180.0, 4], [Vector3(4.2, 0, z0 + 37.0), 180.0, 0]]:
+		if prop("car_%d" % c[2], c[0], c[1]) == null:
+			box(c[0] + Vector3(0, 0.7, 0), Vector3(1.8, 1.4, 4.2), Color(0.4, 0.4, 0.45), true, c[1], "metal")
+		blocker(c[0] + Vector3(0, 0.7, 0), Vector3(1.8, 1.4, 4.2))
+	# the pay machine, and somebody at it; somebody else by a car
+	var pay := Vector3(-8.0, 0, 66.6)
+	if not furnish("ticket_machine", pay, 180.0, Vector3(0.8, 1.7, 0.5), Vector3(0, 0.85, 0)):
+		box(pay + Vector3(0, 0.85, 0), Vector3(0.8, 1.7, 0.5), Color(0.2, 0.35, 0.55), true, 0.0, "metal")
+	label(pay + Vector3(0, 2.1, -0.3), 180.0, "PAY HERE", 0.07, Color(0.95, 0.85, 0.2), false)
+	_mannequin(pay + Vector3(0.0, 0, -0.75), 0.0, "point", false, 2)
+	_mannequin(Vector3(-15.6, 0, z0 + 37.4), 90.0, "stand", false, 1, Color(0.25, 0.22, 0.2))
+	interactable(pay + Vector3(0, 1.1, -0.4), Vector3(0.9, 1.0, 0.5), func(): return "The pay machine",
+		func(): Game.hud.show_thought("'PLEASE INSERT TICKET.' ...It's been asking that for a long time.", 3.5))
+	# the lifts, out of order
+	for k in 2:
+		part("box", Vector3(13.0 + k * 2.2, 1.1, z0 + 0.17), Vector3(1.6, 2.2, 0.04), Color(0.55, 0.57, 0.6), null, Vector3.ZERO, 0.0, "metal")
+	label(Vector3(14.1, 2.45, z0 + 0.19), 180.0, "OUT OF ORDER", 0.07, Color(0.85, 0.2, 0.15), false)
+	interactable(Vector3(14.1, 1.2, z0 + 0.5), Vector3(4.4, 2.2, 0.4), func(): return "The lifts",
+		func(): Game.hud.show_thought("Out of order. 'PLEASE USE THE LINK BRIDGE.' ...There's nowhere else to go but in.", 3.5))
+	# the ramp down: chained off
+	box(Vector3(26.0, -0.8, z0 + 40.0), Vector3(6.0, 0.2, 14.0), concrete.darkened(0.3), false, 0.0, "concrete")
+	shape_at("cylinder", Vector3(23.0, 1.0, z0 + 33.0), Vector3(0.1, 0.1, 6.0), Color(0.85, 0.2, 0.15), false, Vector3(0, 90, 90))
+	blocker(Vector3(26.0, 1.0, z0 + 33.0), Vector3(7.0, 2.0, 0.3))
+	label(Vector3(26.0, 2.4, z0 + 32.9), 0.0, "RAMP CLOSED", 0.08, Color(0.9, 0.9, 0.85), false)
+	trigger(Vector3(-8.0, 1.0, 66.0), Vector3(3, 2, 3), func():
+		Game.hud.show_thought("Somebody at the machine - ...a mannequin. In a coat. Standing there like it's looking for change.", 4.0), true)
+	_link_bridge()
+	_the_town()
+
+
+func _link_bridge() -> void:
+	# glass both sides, a roof, a carpet runner; the Emporium's front ahead, lit
+	var z0 := 1.0
+	var z1 := BRIDGE_Z
+	box(Vector3(0, -0.1, (z0 + z1) * 0.5), Vector3(5.0, 0.2, z1 - z0), Color(0.45, 0.45, 0.47), true, 0.0, "tiles_floor")
+	box(Vector3(0, 0.004, (z0 + z1) * 0.5), Vector3(2.0, 0.008, z1 - z0), Color(0.45, 0.12, 0.15), false, 0.0, "carpet")
+	box(Vector3(0, 3.05, (z0 + z1) * 0.5), Vector3(5.4, 0.1, z1 - z0), Color(0.3, 0.32, 0.34), true, 0.0, "metal")
+	for sx in [-2.55, 2.55]:
+		glass_pane(Vector3(sx, 1.5, (0.62 + z1) * 0.5), Vector3(0.03, 3.0, z1 - 0.62))      # (right up to the Emporium's front)
+		box(Vector3(sx, 0.08, (z0 + z1) * 0.5), Vector3(0.12, 0.16, z1 - z0), Color(0.3, 0.32, 0.34), false, 0.0, "metal")
+		var z := z0 + 2.0
+		while z < z1:
+			box(Vector3(sx, 1.5, z), Vector3(0.08, 3.0, 0.08), Color(0.3, 0.32, 0.34), false, 0.0, "metal")
+			z += 3.0
+	for z in [5.0, 11.0, 17.0]:
+		part("box", Vector3(0, 2.98, z), Vector3(0.8, 0.04, 0.3), Color(1.0, 0.95, 0.85), null, Vector3.ZERO, 2.0)
+		omni(Vector3(0, 2.6, z), Color(1.0, 0.92, 0.8), 0.7, 6.0, false)
+	label(Vector3(-2.4, 1.6, 9.0), 90.0, "THE EMPORIUM\nOPEN LATE", 0.09, Color(1.0, 0.75, 0.35), true)
+	# the Emporium's front, either side of the arcade's glass, up to its roofline
+	for sx in [-1.0, 1.0]:
+		box(Vector3(sx * 20.0, 6.0, 0.75), Vector3(20.0, 12.0, 0.3), Color(0.85, 0.83, 0.78), true, 0.0, "plaster")
+	box(Vector3(0, 10.5, 0.75), Vector3(20.0, 3.0, 0.3), Color(0.85, 0.83, 0.78), true, 0.0, "plaster")
+	for k in 8:
+		part("box", Vector3(-14.0 + k * 4.0, 11.6, 0.95), Vector3(0.3, 0.3, 0.05), Color(1.0, 0.8, 0.45), null, Vector3.ZERO, 3.0)
+	trigger(Vector3(0, 1.3, 15.0), Vector3(4.5, 2.6, 1.0), func():
+		Game.hud.show_thought("The Emporium. Every shop lit. The music playing. ...For nobody. At three in the morning.", 4.0))
+
+
+func _the_town() -> void:
+	# far below and away: the town, dark, but for rows of street lamps going off into the distance
+	box(Vector3(0, -12.0, 120.0), Vector3(600.0, 0.2, 600.0), Color(0.03, 0.03, 0.04), false)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Shapes.mesh("sphere")
+	var pts := []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	for row in 9:
+		var a := rng.randf() * PI
+		var start := Vector3(rng.randf_range(-200.0, 200.0), -11.5, rng.randf_range(90.0, 300.0))
+		var dir := Vector3(cos(a), 0, sin(a))
+		for k in 24:
+			pts.append(start + dir * (k * 9.0 - 100.0))
+	for k in 60:
+		pts.append(Vector3(rng.randf_range(-260.0, 260.0), rng.randf_range(-11.0, 4.0), rng.randf_range(80.0, 340.0)))      # a window lit here and there
+	mm.instance_count = pts.size()
+	for i in pts.size():
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.6), pts[i]))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.62, 0.25)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## In through the doors - and they slide shut, and lock.
+func _lock_in() -> void:
+	_locked_in = true
+	_hint = maxi(_hint, 2)
+	_entry_block.get_child(0).disabled = false
+	for k in _entry_leaves.size():
+		var leaf := _entry_leaves[k]
+		create_tween().tween_property(leaf, "position:x", -1.25 if k == 0 else 1.25, 0.8).set_trans(Tween.TRANS_SINE)
+	Sfx.play("thud", -2.0, 0.7)
+	checkpoint_at("arcade")
+	Game.hud.show_thought("The doors - they've shut. Locked. Behind me. ...Well. In, then.", 3.5)

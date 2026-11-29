@@ -876,9 +876,9 @@ static func clear_glass() -> StandardMaterial3D:
 	if _clear_glass_mat == null:
 		_clear_glass_mat = StandardMaterial3D.new()
 		_clear_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_clear_glass_mat.albedo_color = Color(0.75, 0.86, 0.92, 0.12)
-		_clear_glass_mat.roughness = 0.04
-		_clear_glass_mat.metallic_specular = 0.9
+		_clear_glass_mat.albedo_color = Color(0.6, 0.72, 0.78, 0.07)
+		_clear_glass_mat.roughness = 0.05
+		_clear_glass_mat.metallic_specular = 0.45
 		_clear_glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _clear_glass_mat
 

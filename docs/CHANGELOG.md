@@ -2,6 +2,14 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 9: "Pay and Display"
+STILL LIFE starts the way a trip to the shops does: in the car park.
+- **Level 2 of the Emporium's multi-storey, at night.** Concrete columns with yellow-painted bases, painted bays, and tube lights in rows with a few dead. A handful of cars have been left overnight.
+- **The pay machine has somebody at it.** It's a mannequin in a coat, standing there like it's looking for change. Another one stands by a car. They change their pose when you aren't looking.
+- **The lifts are out of order and the ramp down is chained off.** Over the parapet the town is dark, except for rows of street lamps going off into the distance.
+- **The glass link bridge.** It has a red carpet and a sign saying "OPEN LATE", and the Emporium's front ahead is lit in every window. In through the doors, and they slide shut and lock behind you.
+- The shared window glass is clearer now (less frosted).
+
 ## Update 8: "Pore Decisions"
 PATTERN, rebuilt. The hexagons and the six-door puzzle are gone. It's a walk now, and what makes it frightening is the holes.
 - **The holes are real holes.** Each one is a little cup: a dark wet throat inside a raised rim that catches the light. They come in every size, packed rim to rim on pale swellings growing out of the tiles. They breathe, slowly opening and closing, out of step with each other.
@@ -68,6 +76,6 @@ Each realm now has one general aim ("find a way out") and no checklists.
 - Everything is wider and more open, except COMPRESSION and the tenement, which are meant to be tight.
 
 ## Coming up
-- **"Way Too Many Maps"**: STILL LIFE, OPEN SPACE and THE QUIET get their long walks, and every realm in the game is a long walk.
+- **"Way Too Many Maps"**: OPEN SPACE and THE QUIET get their long walks, and every realm in the game is a long walk.
 - **"Really Graphic Update"**: the next pass on how everything looks.
 - **"Termination"**: bugs and lag hunted down and killed.
