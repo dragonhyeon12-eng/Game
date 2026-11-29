@@ -41,6 +41,7 @@ import realtree   # noqa: E402
 import remember   # noqa: E402
 import office     # noqa: E402
 import leisure    # noqa: E402
+import hotel      # noqa: E402
 
 CREATURES = {
     "leviathan": (leviathan.build, "models/creatures/leviathan.glb"),
@@ -66,6 +67,7 @@ CREATURES = {
     "remember": (remember.build, "models/props"),
     "office": (office.build, "models/props"),
     "leisure": (leisure.build, "models/props"),
+    "hotel": (hotel.build, "models/props"),
 }
 
 

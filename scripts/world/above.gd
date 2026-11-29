@@ -354,14 +354,17 @@ func _mast() -> void:
 func _props() -> void:
 	# roof A: water tank, vents, a satellite dish
 	var tank := Vector3(-3.5, 0, -4)
-	for x in [-0.8, 0.8]:
-		for z in [-0.8, 0.8]:
-			shape_at("cylinder", tank + Vector3(x, 0.7, z), Vector3(0.12, 1.4, 0.12), Color(0.3, 0.3, 0.3), true, Vector3.ZERO, "metal")
-	shape_at("cylinder", tank + Vector3(0, 2.5, 0), Vector3(2.2, 2.2, 2.2), Color(0.42, 0.33, 0.26), true, Vector3.ZERO, "wood")
-	shape_at("cone", tank + Vector3(0, 3.9, 0), Vector3(2.4, 0.6, 2.4), Color(0.3, 0.25, 0.2), false, Vector3.ZERO, "wood")
+	if not furnish("water_tank_wood", tank, 0.0, Vector3(2.3, 3.6, 2.3), Vector3(0, 1.8, 0)):
+		for x in [-0.8, 0.8]:
+			for z in [-0.8, 0.8]:
+				shape_at("cylinder", tank + Vector3(x, 0.7, z), Vector3(0.12, 1.4, 0.12), Color(0.3, 0.3, 0.3), true, Vector3.ZERO, "metal")
+		shape_at("cylinder", tank + Vector3(0, 2.5, 0), Vector3(2.2, 2.2, 2.2), Color(0.42, 0.33, 0.26), true, Vector3.ZERO, "wood")
+		shape_at("cone", tank + Vector3(0, 3.9, 0), Vector3(2.4, 0.6, 2.4), Color(0.3, 0.25, 0.2), false, Vector3.ZERO, "wood")
 	for p in [Vector3(4, 0.5, -4), Vector3(4.5, 0.5, 1.5)]:
-		box(p, Vector3(1.4, 1.0, 1.0), Color(0.55, 0.56, 0.58), true, 0.0, "metal")
-	shape_at("sphere", Vector3(-4.8, 1.2, 4.5), Vector3(1.2, 1.2, 0.3), Color(0.8, 0.8, 0.78), false, Vector3(20, 30, 0))
+		if not furnish("ac_unit", Vector3(p.x, 0, p.z), 90.0, Vector3(1.36, 1.1, 1.1), Vector3(0, 0.55, 0), 0.85):
+			box(p, Vector3(1.4, 1.0, 1.0), Color(0.55, 0.56, 0.58), true, 0.0, "metal")
+	if prop("satellite_dish", Vector3(-4.8, 0, 4.5), 30.0) == null:
+		shape_at("sphere", Vector3(-4.8, 1.2, 4.5), Vector3(1.2, 1.2, 0.3), Color(0.8, 0.8, 0.78), false, Vector3(20, 30, 0))
 	# roof B: pipes and an old antenna
 	for i in 3:
 		shape_at("cylinder", Vector3(27.5, 0.3 + i * 0.25, 2.0), Vector3(0.18, 5.0, 0.18), Color(0.3, 0.35, 0.33), true, Vector3(90, 0, 0), "metal")
@@ -930,9 +933,11 @@ func _construction() -> void:
 		for x in [28.0, 31.75, 35.5]:
 			box(Vector3(x, y, -106.75), Vector3(0.2, 0.35, 15.7), steel, false, 0.0, "metal")
 	# stacks of materials, a mixer, a work lamp
-	box(Vector3(32, top + 0.4, -100.5), Vector3(3.0, 0.8, 1.2), wood, true, 8.0, "wood")
+	if not furnish("pallet_stack", Vector3(32, top, -100.5), 8.0, Vector3(3.0, 0.8, 1.2), Vector3(0, 0.4, 0)):
+		box(Vector3(32, top + 0.4, -100.5), Vector3(3.0, 0.8, 1.2), wood, true, 8.0, "wood")
 	box(Vector3(33, top + 0.3, -112.0), Vector3(2.4, 0.6, 1.4), Color(0.6, 0.6, 0.58), true, -5.0, "concrete")
-	shape_at("cylinder", Vector3(28.5, top + 0.8, -112.5), Vector3(1.2, 1.4, 1.2), Color(0.85, 0.55, 0.15), true, Vector3(0, 0, 70), "metal")
+	if not furnish("cement_mixer", Vector3(28.5, top, -112.5), 70.0, Vector3(1.6, 1.4, 1.0), Vector3(0, 0.7, 0)):
+		shape_at("cylinder", Vector3(28.5, top + 0.8, -112.5), Vector3(1.2, 1.4, 1.2), Color(0.85, 0.55, 0.15), true, Vector3(0, 0, 70), "metal")
 	part("box", Vector3(27.5, top + 2.0, -99.0), Vector3(0.4, 0.3, 0.2), Color(1.0, 0.95, 0.8), null, Vector3(-30, 0, 0), 6.0)
 	spot(Vector3(27.5, top + 2.0, -99.2), Vector3(22, top, -110), Color(1.0, 0.93, 0.8), 3.0, 30.0, 45.0, true)
 	label(Vector3(24.0, top + 1.6, -98.32), 0, "DANGER - CONSTRUCTION SITE\nNO UNAUTHORISED PERSONS", 0.05, Color(0.9, 0.75, 0.1), false)
@@ -1283,7 +1288,8 @@ func _hotel_floor() -> void:
 			var d := door(Vector3(dx + 0.5, FL, wz), 0.0 if side < 0 else 180.0, Color(0.42, 0.28, 0.18), 0.92, 2.1)
 			label(Vector3(dx + 1.25, FL + 1.55, wz + (0.02 if side < 0 else -0.02)), 0.0 if side < 0 else 180.0, str(num), 0.06, Color(0.85, 0.72, 0.4), false)
 			if num % 5 == 2:     # DO NOT DISTURB
-				part("box", Vector3(dx + 0.9, FL + 0.95, wz + (0.06 if side < 0 else -0.06)), Vector3(0.09, 0.2, 0.005), Color(0.85, 0.15, 0.12))
+				if prop("dnd_hanger", Vector3(dx + 0.9, FL + 0.95, wz + (0.06 if side < 0 else -0.06)), 0.0 if side < 0 else 180.0) == null:
+					part("box", Vector3(dx + 0.9, FL + 0.95, wz + (0.06 if side < 0 else -0.06)), Vector3(0.09, 0.2, 0.005), Color(0.85, 0.15, 0.12))
 			interactable(Vector3(dx + 0.5, FL + 1.05, wz + (0.15 if side < 0 else -0.15)), Vector3(1.0, 2.0, 0.3), func(): return "Room %d" % num,
 				func():
 					Sfx.play_at("knock", self, Vector3(dx + 0.5, FL + 1.2, wz), -10.0, 10.0)
@@ -1292,25 +1298,31 @@ func _hotel_floor() -> void:
 	for k in 8:
 		var x := -6.0 + k * 3.0
 		for zz in [CORR_Z0 + 0.12, CORR_Z1 - 0.12]:
-			part("box", Vector3(x, FL + 1.9, zz), Vector3(0.18, 0.26, 0.06), Color(1.0, 0.85, 0.6), null, Vector3.ZERO, 1.8)
+			var south: bool = zz < 34.0
+			if not scatter_prop("wall_sconce", Vector3(x, FL + 1.9, zz + (-0.02 if south else 0.02)), 0.0 if south else 180.0, 1.0, false):
+				part("box", Vector3(x, FL + 1.9, zz), Vector3(0.18, 0.26, 0.06), Color(1.0, 0.85, 0.6), null, Vector3.ZERO, 1.8)
 		if k % 2 == 0:
 			var l := omni(Vector3(x, FL + 2.1, 34.0), Color(1.0, 0.82, 0.6), 0.55, 6.0, false)
 			_hotel_lamps.append(l)
 	var tray := Vector3(-1.2, FL, CORR_Z0 + 0.45)
-	box(tray + Vector3(0, 0.02, 0), Vector3(0.5, 0.03, 0.36), Color(0.75, 0.75, 0.76), false, 8.0, "metal")
-	shape_at("sphere", tray + Vector3(-0.08, 0.08, 0), Vector3(0.28, 0.16, 0.28), Color(0.85, 0.85, 0.86), false, Vector3.ZERO, "metal")
-	shape_at("cylinder", tray + Vector3(0.16, 0.08, 0.08), Vector3(0.07, 0.12, 0.07), Color(0.8, 0.3, 0.3), false)
+	if prop("room_service_tray", tray, 8.0) == null:
+		box(tray + Vector3(0, 0.02, 0), Vector3(0.5, 0.03, 0.36), Color(0.75, 0.75, 0.76), false, 8.0, "metal")
+		shape_at("sphere", tray + Vector3(-0.08, 0.08, 0), Vector3(0.28, 0.16, 0.28), Color(0.85, 0.85, 0.86), false, Vector3.ZERO, "metal")
+		shape_at("cylinder", tray + Vector3(0.16, 0.08, 0.08), Vector3(0.07, 0.12, 0.07), Color(0.8, 0.3, 0.3), false)
 	interactable(tray + Vector3(0, 0.15, 0), Vector3(0.6, 0.4, 0.5), func(): return "Room service tray",
 		func(): Game.hud.show_thought("Under the lid: a slice of birthday cake. One candle, never lit.", 3.5))
 	ambient("hum", Vector3(-11.0, FL + 1.0, 43.0), true, -12.0, 10.0)
 	label(Vector3(-11.0, FL + 2.0, 40.11), 0.0, "ICE", 0.1, Color(0.2, 0.25, 0.3), false)
-	box(Vector3(-11.0, FL + 0.7, 44.6), Vector3(0.9, 1.4, 0.7), Color(0.82, 0.83, 0.84), true, 0.0, "metal")
+	if not furnish("ice_machine", Vector3(-11.0, FL, 44.6), 180.0, Vector3(0.9, 1.4, 0.7), Vector3(0, 0.7, 0)):
+		box(Vector3(-11.0, FL + 0.7, 44.6), Vector3(0.9, 1.4, 0.7), Color(0.82, 0.83, 0.84), true, 0.0, "metal")
 	# the lift lobby: the doors you came out of, a table, a vase of flowers, the floor number
-	for side in [-1.0, 1.0]:
-		part("box", Vector3(x0 + 0.17, FL + 1.15, 34.0 + side * 0.55), Vector3(0.04, 2.3, 1.08), Color(0.6, 0.55, 0.45), null, Vector3.ZERO, 0.0, "metal")
-	box(Vector3(x0 + 0.17, FL + 2.45, 34.0), Vector3(0.05, 0.2, 2.4), Color(0.5, 0.42, 0.3), false, 0.0, "metal")
+	if prop("hotel_lift_doors", Vector3(x0 + 0.15, FL, 34.0), 90.0) == null:
+		for side in [-1.0, 1.0]:
+			part("box", Vector3(x0 + 0.17, FL + 1.15, 34.0 + side * 0.55), Vector3(0.04, 2.3, 1.08), Color(0.6, 0.55, 0.45), null, Vector3.ZERO, 0.0, "metal")
+		box(Vector3(x0 + 0.17, FL + 2.45, 34.0), Vector3(0.05, 0.2, 2.4), Color(0.5, 0.42, 0.3), false, 0.0, "metal")
 	label(Vector3(x0 + 0.21, FL + 2.75, 34.0), 90.0, "61", 0.16, Color(0.85, 0.72, 0.4), false)
-	box(Vector3(-8.6, FL + 0.4, 30.5), Vector3(0.45, 0.8, 1.6), Color(0.35, 0.22, 0.14), true, 0.0, "wood")
+	if not furnish("hall_console", Vector3(-8.6, FL, 30.5), -90.0, Vector3(1.6, 0.8, 0.45), Vector3(0, 0.4, 0)):
+		box(Vector3(-8.6, FL + 0.4, 30.5), Vector3(0.45, 0.8, 1.6), Color(0.35, 0.22, 0.14), true, 0.0, "wood")
 	prop("flower_vase", Vector3(-8.6, FL + 0.8, 30.5), 0.0)
 	prop("table_lamp", Vector3(-8.6, FL + 0.8, 31.0), 0.0)
 	omni(Vector3(-9.2, FL + 1.3, 31.0), Color(1.0, 0.8, 0.55), 0.6, 5.0, false)
@@ -1385,6 +1397,8 @@ func _hotel_roof() -> void:
 	wall_run(Vector3(x1 - 0.15, 0, z0 + 0.3), Vector3(x1 - 0.15, 0, z1 - 0.3), 1.1, [], par, "concrete", 0.3)
 	# water tanks on legs; the air-conditioning, droning
 	for tank in [Vector3(-10.5, 0, 25.5), Vector3(-6.5, 0, 25.5)]:
+		if furnish("water_tank", tank, 0.0, Vector3(2.3, 3.6, 2.3), Vector3(0, 1.8, 0)):
+			continue
 		for x in [-0.8, 0.8]:
 			for z in [-0.8, 0.8]:
 				shape_at("cylinder", tank + Vector3(x, 0.7, z), Vector3(0.12, 1.4, 0.12), Color(0.3, 0.3, 0.3), true, Vector3.ZERO, "metal")
@@ -1392,27 +1406,33 @@ func _hotel_roof() -> void:
 		shape_at("cone", tank + Vector3(0, 3.9, 0), Vector3(2.4, 0.6, 2.4), Color(0.45, 0.46, 0.48), false, Vector3.ZERO, "metal")
 	for k in 3:
 		var a := Vector3(-11.6, 0, 30.5 + k * 2.6)
+		if furnish("ac_unit", a, 0.0, Vector3(1.6, 1.25, 1.3), Vector3(0, 0.62, 0)):
+			continue
 		box(a + Vector3(0, 0.6, 0), Vector3(1.6, 1.2, 1.3), Color(0.62, 0.63, 0.64), true, 0.0, "metal")
 		shape_at("cylinder", a + Vector3(0, 1.22, 0), Vector3(0.9, 0.04, 0.9), Color(0.15, 0.15, 0.16), false, Vector3.ZERO, "metal")
 	ambient("hum", Vector3(-11.6, 1.0, 33.0), true, -10.0, 16.0)
-	shape_at("sphere", Vector3(8.0, 1.3, 24.2), Vector3(1.3, 1.3, 0.3), Color(0.82, 0.82, 0.8), false, Vector3(25, 200, 0))
-	shape_at("cylinder", Vector3(8.0, 0.5, 24.4), Vector3(0.08, 1.0, 0.08), Color(0.4, 0.4, 0.4), false, Vector3.ZERO, "metal")
+	if prop("satellite_dish", Vector3(8.0, 0, 24.4), 200.0) == null:
+		shape_at("sphere", Vector3(8.0, 1.3, 24.2), Vector3(1.3, 1.3, 0.3), Color(0.82, 0.82, 0.8), false, Vector3(25, 200, 0))
+		shape_at("cylinder", Vector3(8.0, 0.5, 24.4), Vector3(0.08, 1.0, 0.08), Color(0.4, 0.4, 0.4), false, Vector3.ZERO, "metal")
 	# the terrace bar: tables, chairs, strings of bulbs; two glasses, still with something in them
 	if not furnish("counter", Vector3(-9.5, 0, 45.2), 180.0, Vector3(1.8, 0.92, 0.6), Vector3(0, 0.46, 0)):
 		box(Vector3(-9.5, 0.46, 45.2), Vector3(1.8, 0.92, 0.6), Color(0.35, 0.25, 0.18), true, 0.0, "wood")
 	for t in [Vector3(-11.0, 0, 40.0), Vector3(-6.5, 0, 41.5), Vector3(-2.5, 0, 39.0), Vector3(-7.0, 0, 36.5)]:
-		shape_at("cylinder", t + Vector3(0, 0.72, 0), Vector3(0.8, 0.04, 0.8), Color(0.85, 0.85, 0.83), true, Vector3.ZERO, "metal")
-		shape_at("cylinder", t + Vector3(0, 0.36, 0), Vector3(0.06, 0.72, 0.06), Color(0.3, 0.3, 0.3), false, Vector3.ZERO, "metal")
+		if not furnish("bar_table", t, 0.0, Vector3(0.6, 0.75, 0.6), Vector3(0, 0.37, 0)):
+			shape_at("cylinder", t + Vector3(0, 0.72, 0), Vector3(0.8, 0.04, 0.8), Color(0.85, 0.85, 0.83), true, Vector3.ZERO, "metal")
+			shape_at("cylinder", t + Vector3(0, 0.36, 0), Vector3(0.06, 0.72, 0.06), Color(0.3, 0.3, 0.3), false, Vector3.ZERO, "metal")
 		for a in [0.0, 2.1, 4.2]:
 			prop("chair_wood", t + Vector3(cos(a) * 0.75, 0, sin(a) * 0.75), rad_to_deg(-a) - 90.0)
-	for g in [Vector3(-6.62, 0.74, 41.45), Vector3(-6.38, 0.74, 41.6)]:
-		part("cylinder", g + Vector3(0, 0.07, 0), Vector3(0.06, 0.14, 0.06), Color.WHITE).material_override = clear_glass()
-		part("cylinder", g + Vector3(0, 0.04, 0), Vector3(0.052, 0.07, 0.052), Color(0.85, 0.45, 0.2), null, Vector3.ZERO, 0.0, 0.2)
+	if prop("two_drinks", Vector3(-6.5, 0.756, 41.5), 10.0) == null:
+		for g in [Vector3(-6.62, 0.74, 41.45), Vector3(-6.38, 0.74, 41.6)]:
+			part("cylinder", g + Vector3(0, 0.07, 0), Vector3(0.06, 0.14, 0.06), Color.WHITE).material_override = clear_glass()
+			part("cylinder", g + Vector3(0, 0.04, 0), Vector3(0.052, 0.07, 0.052), Color(0.85, 0.45, 0.2), null, Vector3.ZERO, 0.0, 0.2)
 	interactable(Vector3(-6.5, 0.9, 41.5), Vector3(0.9, 0.5, 0.9), func(): return "Two glasses",
 		func(): Game.hud.show_thought("Two drinks. The ice hasn't melted. ...Somebody was sitting here a second ago.", 4.0))
 	var poles := [Vector3(-13.2, 0, 35.0), Vector3(-0.5, 0, 35.0), Vector3(-0.5, 0, 45.2), Vector3(-13.2, 0, 45.2)]
 	for p in poles:
-		shape_at("cylinder", p + Vector3(0, 1.4, 0), Vector3(0.06, 2.8, 0.06), Color(0.25, 0.25, 0.25), true, Vector3.ZERO, "metal")
+		if not furnish("festoon_pole", p, 0.0, Vector3(0.1, 2.8, 0.1), Vector3(0, 1.4, 0)):
+			shape_at("cylinder", p + Vector3(0, 1.4, 0), Vector3(0.06, 2.8, 0.06), Color(0.25, 0.25, 0.25), true, Vector3.ZERO, "metal")
 	for k in 4:
 		var a: Vector3 = poles[k] + Vector3(0, 2.7, 0)
 		var b: Vector3 = poles[(k + 1) % 4] + Vector3(0, 2.7, 0)
