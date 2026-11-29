@@ -282,6 +282,8 @@ func _main_pool() -> void:
 	# pool ladders
 	for p in [Vector3(5.6, 0, -6), Vector3(-21.6, 0, 6)]:
 		var dir := -1.0 if p.x > 0 else 1.0
+		if prop("pool_ladder", p, -90.0 if p.x > 0 else 90.0) != null:
+			continue
 		for side in [-0.25, 0.25]:
 			shape_at("cylinder", p + Vector3(0, -0.3, side), Vector3(0.05, 1.6, 0.05), Color(0.8, 0.82, 0.85), false, Vector3.ZERO, "metal")
 			shape_at("cylinder", p + Vector3(0.2 * -dir, 0.55, side), Vector3(0.05, 0.5, 0.05), Color(0.8, 0.82, 0.85), false, Vector3(0, 0, 45 * dir), "metal")
@@ -366,8 +368,12 @@ func _ocean() -> void:
 
 
 	# diving boards and a platform tower on the south side
-	box(Vector3(16, 0.6, 7.6), Vector3(0.6, 0.12, 3.0), Color(0.85, 0.85, 0.82), true)
-	box(Vector3(16, 0.3, 8.8), Vector3(0.4, 0.6, 0.4), CONCRETE, true, 0.0, "concrete")
+	if prop("diving_board", Vector3(16, 0, 8.1), 180.0) != null:
+		blocker(Vector3(16, 0.4, 8.8), Vector3(0.7, 0.8, 0.8))
+		blocker(Vector3(16, 0.83, 6.85), Vector3(0.5, 0.06, 4.5))
+	else:
+		box(Vector3(16, 0.6, 7.6), Vector3(0.6, 0.12, 3.0), Color(0.85, 0.85, 0.82), true)
+		box(Vector3(16, 0.3, 8.8), Vector3(0.4, 0.6, 0.4), CONCRETE, true, 0.0, "concrete")
 	box(Vector3(21, 2.5, 9.0), Vector3(2.0, 5.0, 2.0), CONCRETE, true, 0.0, "concrete")
 	box(Vector3(21, 5.05, 7.8), Vector3(2.0, 0.1, 3.2), CONCRETE, true, 0.0, "concrete")
 
@@ -384,13 +390,15 @@ func _pump_room() -> void:
 	for i in 3:
 		shape_at("cylinder", Vector3(39.4 - i * 0.4, 1.6, 0), Vector3(0.22, 3.2, 0.22), Color(0.3, 0.42, 0.38).darkened(i * 0.1), true, Vector3.ZERO, "metal")
 	shape_at("cylinder", Vector3(36, 2.7, -4.6), Vector3(0.25, 8.0, 0.25), Color(0.35, 0.36, 0.38), false, Vector3(0, 0, 90), "metal")
-	box(Vector3(38.5, 0.7, 3.5), Vector3(2.0, 1.4, 1.6), Color(0.25, 0.4, 0.35), true, 0.0, "metal")     # pump
-	shape_at("cylinder", Vector3(38.5, 1.5, 3.5), Vector3(0.8, 0.3, 0.8), Color(0.25, 0.4, 0.35), false, Vector3(90, 0, 0), "metal")
+	if not furnish("water_pump", Vector3(38.5, 0, 3.5), 0.0, Vector3(2.0, 1.45, 1.6), Vector3(0, 0.72, 0)):
+		box(Vector3(38.5, 0.7, 3.5), Vector3(2.0, 1.4, 1.6), Color(0.25, 0.4, 0.35), true, 0.0, "metal")     # pump
+		shape_at("cylinder", Vector3(38.5, 1.5, 3.5), Vector3(0.8, 0.3, 0.8), Color(0.25, 0.4, 0.35), false, Vector3(90, 0, 0), "metal")
 	# the sump you climb out of
 	box(Vector3(38, -0.02, -3), Vector3(1.6, 0.04, 1.6), Color(0.05, 0.1, 0.12), false)
 	_water(Rect2(37.3, -3.7, 1.4, 1.4), -0.05)
 	# the DRAIN lever, under the window
-	box(Vector3(33.0, 0.5, -2), Vector3(0.5, 1.0, 0.8), Color(0.3, 0.32, 0.34), true, 0.0, "metal")
+	if not furnish("control_cabinet", Vector3(33.0, 0, -2), 90.0, Vector3(0.8, 1.0, 0.5), Vector3(0, 0.5, 0)):
+		box(Vector3(33.0, 0.5, -2), Vector3(0.5, 1.0, 0.8), Color(0.3, 0.32, 0.34), true, 0.0, "metal")
 	label(Vector3(33.27, 1.15, -2), 90, "DRAIN", 0.12, Color(0.9, 0.85, 0.2), false)
 	_lever_arm = group(Vector3(33.0, 1.0, -2))
 	part("cylinder", Vector3(0, 0.22, 0), Vector3(0.04, 0.45, 0.04), Color(0.7, 0.1, 0.08), _lever_arm, Vector3.ZERO, 0.0, "metal")
@@ -430,12 +438,13 @@ func _props() -> void:
 		box(Vector3(-4, 0.25 + i * 0.5, -12.5 - i * 0.9), Vector3(30, 0.5 + i * 1.0, 0.9), CONCRETE.lightened(0.15), true, 0.0, "concrete")
 	# lifeguard chair
 	var lg := Vector3(-10, 0, 9.4)
-	for x in [-0.4, 0.4]:
-		for z in [-0.3, 0.3]:
-			shape_at("cylinder", lg + Vector3(x, 0.9, z), Vector3(0.06, 1.8, 0.06), Color(0.92, 0.92, 0.9), true)
-	box(lg + Vector3(0, 1.8, 0), Vector3(0.9, 0.08, 0.7), Color(0.92, 0.92, 0.9), true)
-	box(lg + Vector3(0, 2.2, 0.32), Vector3(0.9, 0.8, 0.06), Color(0.92, 0.92, 0.9), false)
-	box(lg + Vector3(0, 3.0, 0), Vector3(1.2, 0.05, 1.0), Color(0.85, 0.2, 0.15), false)
+	if not furnish("lifeguard_chair", lg, 180.0, Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0)):
+		for x in [-0.4, 0.4]:
+			for z in [-0.3, 0.3]:
+				shape_at("cylinder", lg + Vector3(x, 0.9, z), Vector3(0.06, 1.8, 0.06), Color(0.92, 0.92, 0.9), true)
+		box(lg + Vector3(0, 1.8, 0), Vector3(0.9, 0.08, 0.7), Color(0.92, 0.92, 0.9), true)
+		box(lg + Vector3(0, 2.2, 0.32), Vector3(0.9, 0.8, 0.06), Color(0.92, 0.92, 0.9), false)
+		box(lg + Vector3(0, 3.0, 0), Vector3(1.2, 0.05, 1.0), Color(0.85, 0.2, 0.15), false)
 	# lockers by the west wall
 	for i in 12:
 		if not furnish("locker", Vector3(-31.55, 0, -9 + i * 0.6), 90.0, Vector3(0.55, 2.0, 0.57).rotated(Vector3.UP, PI * 0.5).abs(), Vector3(0, 1.0, 0)):
@@ -797,11 +806,20 @@ func _objectives() -> void:
 		var length := ext.length()
 		var along := ext.normalized()
 		var sz := Vector3(maxf(absf(ext.x), 0.05), 1.3, maxf(absf(ext.z), 0.05))
-		box(c + Vector3(0, 1.3, 0), sz + Vector3(0, -1.26, 0), steel, false, 0.0, "metal")
-		box(c + Vector3(0, 0.65, 0), sz + Vector3(0, -1.27, 0), steel, false, 0.0, "metal")
-		var n := int(length / 0.18)
-		for k in n + 1:
-			box(c + along * (-length * 0.5 + k * length / n) + Vector3(0, 0.65, 0), Vector3(0.025, 1.3, 0.025), steel, false, 0.0, "metal")
+		var segs := maxi(1, roundi(length))
+		var yaw := atan2(-along.z, along.x)
+		var modelled := true
+		for i in segs:
+			var at: Vector3 = c + along * (-length * 0.5 + (i + 0.5) * length / segs)
+			if not scatter("bar_railing", Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(length / segs, 1, 1)), at), Color.WHITE, "", false, true):
+				modelled = false
+				break
+		if not modelled:
+			box(c + Vector3(0, 1.3, 0), sz + Vector3(0, -1.26, 0), steel, false, 0.0, "metal")
+			box(c + Vector3(0, 0.65, 0), sz + Vector3(0, -1.27, 0), steel, false, 0.0, "metal")
+			var n := int(length / 0.18)
+			for k in n + 1:
+				box(c + along * (-length * 0.5 + k * length / n) + Vector3(0, 0.65, 0), Vector3(0.025, 1.3, 0.025), steel, false, 0.0, "metal")
 		var cs := CollisionShape3D.new()
 		var b := BoxShape3D.new()
 		b.size = Vector3(maxf(absf(ext.x), 0.1), 2.4, maxf(absf(ext.z), 0.1))
@@ -819,12 +837,13 @@ func _objectives() -> void:
 	gcs.shape = gb
 	gcs.position = Vector3(0, 1.2, 0.7)
 	_gate.add_child(gcs)
-	part("box", Vector3(0, 1.3, 0.7), Vector3(0.04, 0.04, 1.4), steel, _gate, Vector3.ZERO, 0.0, "metal")
-	part("box", Vector3(0, 0.1, 0.7), Vector3(0.04, 0.04, 1.4), steel, _gate, Vector3.ZERO, 0.0, "metal")
-	for k in 8:
-		part("box", Vector3(0, 0.7, 0.05 + k * 0.185), Vector3(0.025, 1.25, 0.025), steel, _gate, Vector3.ZERO, 0.0, "metal")
-	part("box", Vector3(-0.06, 0.9, 1.3), Vector3(0.05, 0.08, 0.06), Color(0.75, 0.6, 0.25), _gate, Vector3.ZERO, 0.0, "metal")   # padlock
-	part("box", Vector3(-0.08, 0.95, 1.2), Vector3(0.02, 0.2, 0.12), Color(0.85, 0.82, 0.7), _gate, Vector3(0, 0, 10), 0.0, 0.8)   # tag
+	if prop("bar_gate", Vector3.ZERO, 0.0, 1.0, _gate) == null:
+		part("box", Vector3(0, 1.3, 0.7), Vector3(0.04, 0.04, 1.4), steel, _gate, Vector3.ZERO, 0.0, "metal")
+		part("box", Vector3(0, 0.1, 0.7), Vector3(0.04, 0.04, 1.4), steel, _gate, Vector3.ZERO, 0.0, "metal")
+		for k in 8:
+			part("box", Vector3(0, 0.7, 0.05 + k * 0.185), Vector3(0.025, 1.25, 0.025), steel, _gate, Vector3.ZERO, 0.0, "metal")
+		part("box", Vector3(-0.06, 0.9, 1.3), Vector3(0.05, 0.08, 0.06), Color(0.75, 0.6, 0.25), _gate, Vector3.ZERO, 0.0, "metal")   # padlock
+		part("box", Vector3(-0.08, 0.95, 1.2), Vector3(0.02, 0.2, 0.12), Color(0.85, 0.82, 0.7), _gate, Vector3(0, 0, 10), 0.0, 0.8)   # tag
 	interactable(GATE_POS + Vector3(0, 1.0, 0), Vector3(0.6, 2.0, 1.4),
 		func(): return "Open the gate" if Game.has_flag("deep_key") else "Gate",
 		func():
@@ -1055,11 +1074,13 @@ func _lobby_things() -> void:
 		box(Vector3(1.6, 0.55, 27.5), Vector3(0.7, 1.1, 3.0), Color(0.55, 0.5, 0.42), true, 0.0, "wood")
 	furnish("office_chair", Vector3(2.8, 0, 27.5), -80.0, Vector3(0.55, 0.95, 0.55), Vector3(0, 0.47, 0))
 	label(Vector3(3.84, 2.55, 27.5), -90.0, "RECEPTION", 0.12, Color(0.15, 0.3, 0.45), false)
-	box(Vector3(3.84, 2.2, 25.0), Vector3(0.03, 0.22, 0.5), Color(0.05, 0.05, 0.05), false)
+	if prop("led_clock", Vector3(3.855, 2.2, 25.0), -90.0) == null:
+		box(Vector3(3.84, 2.2, 25.0), Vector3(0.03, 0.22, 0.5), Color(0.05, 0.05, 0.05), false)
 	label(Vector3(3.82, 2.2, 25.0), -90.0, "03:12", 0.1, Color(1.0, 0.25, 0.15))
 	# the turnstiles into the changing rooms
 	for z in [24.0, 26.4]:
-		box(Vector3(-15.2, 0.5, z), Vector3(1.4, 1.0, 0.16), Color(0.78, 0.8, 0.82), true, 0.0, "metal")
+		if not furnish("turnstile", Vector3(-15.2, 0, z), 0.0, Vector3(1.4, 1.0, 0.16), Vector3(0, 0.5, 0)):
+			box(Vector3(-15.2, 0.5, z), Vector3(1.4, 1.0, 0.16), Color(0.78, 0.8, 0.82), true, 0.0, "metal")
 	var arm := group(Vector3(-15.0, 0.9, 24.15))
 	part("cylinder", Vector3(0, 0, 0.5), Vector3(0.04, 1.0, 0.04), Color(0.8, 0.82, 0.84), arm, Vector3(90, 0, 0), 0.0, "metal")
 	arm.rotation_degrees.y = -70.0      # (swung open: somebody left it like that)
@@ -1073,10 +1094,11 @@ func _lobby_furniture() -> void:
 	omni(Vector3(2.6, 1.3, 31.6), Color(0.9, 0.95, 1.0), 0.4, 3.5, false)
 	# the trophy cabinet
 	var tc := Vector3(3.55, 0, 21.0)
-	box(tc + Vector3(0, 0.45, 0), Vector3(0.5, 0.9, 2.2), Color(0.45, 0.32, 0.2), true, 0.0, "wood")
-	box(tc + Vector3(0, 1.45, 0), Vector3(0.5, 1.1, 2.2), Color(0.6, 0.72, 0.75), true, 0.0, "glass")
-	for k in 5:
-		shape_at("cylinder", tc + Vector3(0, 1.05 + (k % 2) * 0.45, -0.8 + k * 0.4), Vector3(0.1, 0.22, 0.1), Color(0.85, 0.68, 0.25), false, Vector3.ZERO, "metal")
+	if not furnish("trophy_cabinet", tc, -90.0, Vector3(2.2, 2.02, 0.5), Vector3(0, 1.01, 0)):
+		box(tc + Vector3(0, 0.45, 0), Vector3(0.5, 0.9, 2.2), Color(0.45, 0.32, 0.2), true, 0.0, "wood")
+		box(tc + Vector3(0, 1.45, 0), Vector3(0.5, 1.1, 2.2), Color(0.6, 0.72, 0.75), true, 0.0, "glass")
+		for k in 5:
+			shape_at("cylinder", tc + Vector3(0, 1.05 + (k % 2) * 0.45, -0.8 + k * 0.4), Vector3(0.1, 0.22, 0.1), Color(0.85, 0.68, 0.25), false, Vector3.ZERO, "metal")
 	interactable(tc + Vector3(-0.3, 1.2, 0), Vector3(0.4, 1.0, 2.2), func(): return "The trophy cabinet",
 		func(): Game.hud.show_thought("Junior gala, 1994. Relay, 1997. ...One of the little cups has my name on it. I never swam here.", 4.5))
 	_thing_chairs()
@@ -1111,6 +1133,8 @@ func _changing() -> void:
 			box(Vector3(x, 1.0, 33.55), Vector3(0.55, 2.0, 0.57), Color(0.3, 0.45, 0.55), true, 0.0, "metal")
 	for k in 3:
 		var bx := -36.0 + k * 6.0
+		if furnish("changing_bench", Vector3(bx, 0, 29.6), 0.0, Vector3(3.2, 0.45, 0.42), Vector3(0, 0.225, 0)):
+			continue
 		box(Vector3(bx, 0.43, 29.6), Vector3(3.2, 0.05, 0.42), Color(0.62, 0.46, 0.3), true, 0.0, "wood")
 		for lx in [-1.4, 1.4]:
 			box(Vector3(bx + lx, 0.21, 29.6), Vector3(0.06, 0.42, 0.36), Color(0.7, 0.72, 0.74), false, 0.0, "metal")
@@ -1119,11 +1143,18 @@ func _changing() -> void:
 	# cubicles along the north wall (the west end)
 	for k in 7:
 		var x := -45.6 + k * 1.3
-		box(Vector3(x, 1.1, HALL_Z + 0.85), Vector3(0.04, 1.8, 1.4), Color(0.85, 0.85, 0.88), true, 0.0, "plain")
+		if not furnish("cubicle_wall", Vector3(x, 0, HALL_Z + 0.85), 0.0, Vector3(0.04, 1.8, 1.4), Vector3(0, 1.1, 0)):
+			box(Vector3(x, 1.1, HALL_Z + 0.85), Vector3(0.04, 1.8, 1.4), Color(0.85, 0.85, 0.88), true, 0.0, "plain")
 		if k < 6:
 			var open := k == 2 or k == 5
-			box(Vector3(x + 0.65 + (0.35 if open else 0.0), 1.1, HALL_Z + 1.55 + (0.3 if open else 0.0)), Vector3(1.2 if not open else 0.04, 1.8, 0.04 if not open else 0.9),
-				Color(0.4, 0.62, 0.72), not open)
+			var placed := false
+			if open:
+				placed = prop("cubicle_door", Vector3(x + 1.25, 0, HALL_Z + 2.15), 90.0) != null       # swung out on its hinge
+			else:
+				placed = furnish("cubicle_door", Vector3(x + 0.65, 0, HALL_Z + 1.55), 0.0, Vector3(1.2, 1.8, 0.04), Vector3(0, 1.1, 0))
+			if not placed:
+				box(Vector3(x + 0.65 + (0.35 if open else 0.0), 1.1, HALL_Z + 1.55 + (0.3 if open else 0.0)), Vector3(1.2 if not open else 0.04, 1.8, 0.04 if not open else 0.9),
+					Color(0.4, 0.62, 0.72), not open)
 	# sinks and mirrors by the turnstiles
 	for k in 3:
 		var sx := -20.0 + k * 1.2
@@ -1226,7 +1257,8 @@ func _channel() -> void:
 		var z := z0 + 3.0 + k * 5.5
 		var c := Vector3(x0 + 0.16, 1.6, z)
 		part("sphere", c, Vector3(0.02, 0.62, 0.62), Color(0.55, 0.78, 1.0), null, Vector3.ZERO, 1.6)
-		part("cylinder", c + Vector3(0.01, 0, 0), Vector3(0.74, 0.05, 0.74), Color(0.75, 0.78, 0.8), null, Vector3(0, 0, 90), 0.0, "metal")
+		if prop("porthole", Vector3(x0 + 0.15, 1.6, z), 90.0) == null:
+			part("cylinder", c + Vector3(0.01, 0, 0), Vector3(0.74, 0.05, 0.74), Color(0.75, 0.78, 0.8), null, Vector3(0, 0, 90), 0.0, "metal")
 		if k % 2 == 0:
 			omni(c + Vector3(1.0, 0, 0), Color(0.75, 0.88, 1.0), 0.6, 4.0, false)
 	part("box", Vector3(PR2_X, PR2_H - 0.03, (z0 + z1) * 0.5), Vector3(0.5, 0.04, z1 - z0 - 1.0), DAY, null, Vector3.ZERO, 2.0)
