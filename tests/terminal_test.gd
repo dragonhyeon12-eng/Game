@@ -32,7 +32,8 @@ func _run() -> void:
 		loads[i].action.call()
 		await get_tree().create_timer(2.0).timeout
 		check(Game.zone_type == z and Game.mode == "game" and not get_tree().paused, "%s: started there, playing" % z)
-		check(Game.player.global_position.y > -2.0, "%s: on solid ground (y %.1f)" % [z, Game.player.global_position.y])
+		# (standing on a floor, not falling: some realms start below zero - ABOVE's hotel floor is at -3.6)
+		check(Game.player.is_on_floor() and Game.player.velocity.y > -2.0, "%s: on solid ground (y %.1f)" % [z, Game.player.global_position.y])
 		check(Game.has_checkpoint() and JSON.parse_string(FileAccess.get_file_as_string(Game.SAVE_PATH)).zone == z, "%s: the save starts from there" % z)
 		# back to the terminal for the next one (from the pause menu, the way a player would)
 		Game.hud._settings(func(): pass)
