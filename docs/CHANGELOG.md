@@ -2,6 +2,24 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 10: "Way Too Many Maps"
+Every realm is a long walk now. The last two:
+- **THE QUIET** starts outside the hospital at night, in the ambulance bay.
+  - The ambulance's blue lights turn, with no siren, its back doors open and the stretcher gone. The A&E sign glows red.
+  - The doors slide open by themselves as you come, onto main reception with nobody at it.
+  - Then the hospital street: a long corridor with coloured lines on the floor. Follow the green one to WARD 6. On the way:
+    - the café, its shutter half down and the chairs up on the tables, the coffee machine's light saying READY;
+    - the chapel, with nine candles lit not long ago;
+    - X-ray, the lightbox glowing with a film that has your name on it, dated tonight;
+    - the lifts standing open, both saying 6;
+    - a bed made up in the corridor, still warm.
+  - Then outpatients, and the waiting room. The visitors under sheets are still the one chase in the game, at the very end.
+- **OPEN SPACE** has nothing left that can strand you.
+  - Your car moves once at most, and still chirps.
+  - The gas station backs away for the first stretch, then lets you come.
+  - The plaza stairs move twice, then stay.
+  - The road has company now: a bus stop with no service, a level crossing whose barriers are down and lights flashing for a train that never comes, a lay-by with the burger van shut ("BACK IN 10 MINS"), and pylons striding over the road, humming.
+
 ## Update 9: "Pay and Display"
 STILL LIFE starts the way a trip to the shops does: in the car park.
 - **Level 2 of the Emporium's multi-storey, at night.** Concrete columns with yellow-painted bases, painted bays, and tube lights in rows with a few dead. A handful of cars have been left overnight.
@@ -76,6 +94,5 @@ Each realm now has one general aim ("find a way out") and no checklists.
 - Everything is wider and more open, except COMPRESSION and the tenement, which are meant to be tight.
 
 ## Coming up
-- **"Way Too Many Maps"**: OPEN SPACE and THE QUIET get their long walks, and every realm in the game is a long walk.
 - **"Really Graphic Update"**: the next pass on how everything looks.
 - **"Termination"**: bugs and lag hunted down and killed.

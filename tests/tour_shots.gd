@@ -85,6 +85,10 @@ const SETS := {
 	"openspace2": [["openspace", Vector3(-3.0, 0.05, -112.0), 160.0, 0.0, "o01_busstop"], ["openspace", Vector3(0, 0.05, -138.0), 0.0, 2.0, "o02_crossing"],
 		["openspace", Vector3(2.0, 0.05, -176.0), -20.0, 0.0, "o03_layby"], ["openspace", Vector3(0, 0.05, -205.0), 0.0, 18.0, "o04_pylons"],
 		["openspace", Vector3(0, 0.05, -60.0), 0.0, 2.0, "o05_road"]],
+	"quiet2": [["quiet", Vector3(0, 0.05, 92.0), 0.0, 4.0, "q01_bay"], ["quiet", Vector3(-6.0, 0.05, 90.0), -60.0, 2.0, "q02_ambulance"],
+		["quiet", Vector3(3.0, 0.05, 74.0), 30.0, 0.0, "q03_foyer"], ["quiet", Vector3(0, 0.05, 60.0), 0.0, -4.0, "q04_street"],
+		["quiet", Vector3(-1.0, 0.05, 16.0), -90.0, 0.0, "q05_cafe"], ["quiet", Vector3(-4.0, 0.05, 26.7), 90.0, 0.0, "q06_chapel"],
+		["quiet", Vector3(0.0, 0.05, 46.0), 90.0, 0.0, "q07_lifts"], ["quiet", Vector3(0, 0.05, 4.0), 0.0, 0.0, "q08_outpatients"]],
 	"cave": [["seabed", Vector3(2, 0.05, -128.0), 0.0, 4.0, "cave_mouth"], ["seabed", Vector3(2.5, 0.05, -150.0), 0.0, 0.0, "cave_tunnel"],
 		["seabed", Vector3(2, 0.05, -172.0), 0.0, 3.0, "cave_chamber"]],
 }

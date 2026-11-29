@@ -56,13 +56,15 @@ func sprint_speed() -> float: return 4.0
 
 
 func player_start() -> Transform3D:
-	return Transform3D(Basis(), Vector3(0, 0.05, -1.5))
+	# outside, under the ambulance canopy, at night, facing the doors
+	return Transform3D(Basis(), Vector3(0, 0.05, 92.0))
 
 
 # ------------------------------------------------------------------ build
 
 func build() -> void:
 	_waiting_room()
+	_way_in()
 	_corridor()
 	_records()
 	_nurses()
@@ -169,12 +171,14 @@ func _waiting_room() -> void:
 	_room(-8, 8, 0.5, CORR_Z0)
 	_wall_x(-8, 0.5, CORR_Z0, [])
 	_wall_x(8, 0.5, CORR_Z0, [])
-	_wall_z(0.5, -8, 8, [])
+	_wall_z(0.5, -8, 8, [[0.0, 2.4]])
 	_wall_z(CORR_Z0, -8, 8, [[0.0, CORR_X * 2.0]])
-	# the porthole door you came through, behind you: a ward door, now. WARD 6 on it.
-	if prop("ward_door", Vector3(0, 0, 0.38), 180.0) == null:
-		part("box", Vector3(0, 1.1, 0.38), Vector3(1.1, 2.2, 0.05), Color(0.85, 0.88, 0.9), null, Vector3.ZERO, 0.0, "metal")
-		part("cylinder", Vector3(0, 1.55, 0.34), Vector3(0.4, 0.02, 0.4), Color(0.05, 0.06, 0.08), null, Vector3(90, 0, 0), 0.0, 0.1)
+	# the doors in from the hospital street, standing open
+	for sd in [-1.0, 1.0]:
+		var dg := group(Vector3(sd * 1.2, 0, 0.5), sd * -100.0)
+		part("box", Vector3(-sd * 0.6, 1.1, 0), Vector3(1.15, 2.2, 0.05), Color(0.85, 0.88, 0.9), dg, Vector3.ZERO, 0.0, "metal")
+		part("cylinder", Vector3(-sd * 0.6, 1.5, 0.03), Vector3(0.3, 0.02, 0.3), Color(0.05, 0.06, 0.08), dg, Vector3(90, 0, 0), 0.0, 0.1)
+	label(Vector3(0, 2.75, 0.62), 180.0, "OUTPATIENTS  -  WARDS 1 - 6", 0.07, Color(0.2, 0.25, 0.3), false)
 	# rows of chairs, all facing a number display
 	for r in 3:
 		for gx in [-4.0, 0.0]:
@@ -630,7 +634,280 @@ func _process(delta: float) -> void:
 	_update_figures(delta, p)
 	if _hint == 0 and _t > 2.0:
 		_hint = 1
-		Game.hud.show_thought("A hospital. A waiting room. ...It's so quiet. The door I came through says WARD 6.", 4.0)
-	elif _hint == 1 and _t > 7.0:
-		_hint = 2
-		Game.hud.show_thought("Nobody at reception. There's a ticket machine.", 3.0)
+		Game.hud.show_thought("A hospital. At night. ...The ambulance's lights are going round. There's no siren.", 4.0)
+	_update_way_in(delta, p)
+
+
+# ------------------------------------------------------------------ the way in
+# You come to it from outside, like everybody: the ambulance bay at night (the ambulance's lights turning,
+# silent), the doors sliding open on their own as you come, main reception with nobody at it, and the hospital
+# street - a long corridor with coloured lines on the floor. Follow the green one: WARD 6. Past the cafe with
+# its chairs up on the tables, the chapel with its candles lit, X-ray's lightbox glowing, the lifts standing
+# open and empty, a bed parked against the wall. Then outpatients, and the waiting room.
+
+const STREET_Z0 := 0.5
+const STREET_Z1 := 62.0
+const STREET_X := 3.0
+const FOYER := Rect2(-10, 62, 20, 14)        # x -10..10, z 62..76
+const DOORS_Z := 76.0
+const OUT := Rect2(-12, 76, 24, 20)          # outside: x -12..12, z 76..96
+
+var _doors: Array[MeshInstance3D] = []
+var _door_block: StaticBody3D
+var _doors_open := 0.0
+var _beacons: Array = []                     # [light, bulb, phase]
+var _candles: Array[OmniLight3D] = []
+
+
+func _way_in() -> void:
+	var wall := Color(0.84, 0.86, 0.84)
+	# the hospital street: walls with openings for the cafe, the chapel, X-ray, the lifts
+	_room(-STREET_X, STREET_X, STREET_Z1, STREET_Z0, wall)
+	_wall_x(-STREET_X, STREET_Z0, STREET_Z1, [[26.7, 1.4], [46.0, 4.6]], wall)
+	_wall_x(STREET_X, STREET_Z0, STREET_Z1, [[16.0, 6.0], [38.0, 6.0]], wall)
+	# lines on the floor: green to WARD 6 all the way, yellow off to the chapel, blue off to X-ray
+	for ln in [[-0.5, Color(0.2, 0.65, 0.35), STREET_Z0, STREET_Z1], [0.0, Color(0.95, 0.8, 0.2), 26.7, STREET_Z1], [0.5, Color(0.25, 0.5, 0.9), 38.0, STREET_Z1]]:
+		box(Vector3(ln[0], 0.004, (ln[2] + ln[3]) * 0.5), Vector3(0.14, 0.008, ln[3] - ln[2]), ln[1], false)
+	box(Vector3(-1.5, 0.004, 26.7), Vector3(3.0, 0.008, 0.14), Color(0.95, 0.8, 0.2), false)
+	box(Vector3(1.75, 0.004, 38.0), Vector3(2.5, 0.008, 0.14), Color(0.25, 0.5, 0.9), false)
+	for k in 6:
+		var z := STREET_Z1 - 6.0 - k * 10.0
+		part("box", Vector3(0, 2.55, z), Vector3(2.6, 0.32, 0.04), Color(0.15, 0.3, 0.45), null, Vector3.ZERO, 0.0, "plain@0.4")
+		label(Vector3(0, 2.55, z - 0.03), 180.0, "WARD 6  ^      X-RAY  >      CHAPEL  <", 0.05, Color(0.95, 0.95, 0.92), false)
+		label(Vector3(0, 2.55, z + 0.03), 0.0, "WAY OUT  ^", 0.05, Color(0.95, 0.95, 0.92), false)
+	for k in 12:
+		_panel(Vector3(0, 0, STREET_Z0 + 3.0 + k * 5.0), 0.8, k == 7)
+	_hospital_street_things()
+	_cafe()
+	_chapel()
+	_xray()
+	_foyer()
+	_outside()
+	checkpoint_zone("waiting", Vector3(0, 1.3, 2.0), Vector3(2.4, 2.6, 1.0), Vector3(0, 0.05, 2.0), 0.0)
+	trigger(Vector3(0, 1.3, 1.2), Vector3(2.4, 2.6, 1.0), func():
+		Game.hud.show_thought("Outpatients. A waiting room. ...Nobody at reception. There's a ticket machine.", 3.5))
+
+
+func _hospital_street_things() -> void:
+	# a bed parked against the wall, sheet folded; a cleaning trolley; a wheelchair; the wet-floor sign
+	if not furnish("hospital_bed", Vector3(2.2, 0, 30.0), 0.0, Vector3(1.0, 0.7, 2.1), Vector3(0, 0.35, 0)):
+		box(Vector3(2.2, 0.35, 30.0), Vector3(1.0, 0.7, 2.1), Color(0.85, 0.86, 0.88), true, 0.0, "metal")
+	box(Vector3(2.2, 0.75, 30.6), Vector3(0.8, 0.12, 0.5), Color(0.95, 0.95, 0.95), false, 0.0, "fabric")
+	if not furnish("trolley", Vector3(-2.3, 0, 12.0), 90.0, Vector3(0.6, 1.0, 1.0), Vector3(0, 0.5, 0)):
+		box(Vector3(-2.3, 0.5, 12.0), Vector3(0.6, 1.0, 1.0), Color(0.3, 0.5, 0.75), true, 0.0, "metal")
+	prop("wheelchair", Vector3(2.3, 0, 52.0), -100.0)
+	prop("wet_floor_sign", Vector3(-1.2, 0, 20.0), 30.0)
+	for z in [8.0, 34.0, 56.0]:
+		box(Vector3(-STREET_X + 0.3, 0.45, z), Vector3(0.45, 0.06, 1.8), Color(0.25, 0.45, 0.55), true, 0.0, "plaster")
+	interactable(Vector3(2.2, 0.9, 30.0), Vector3(1.1, 0.6, 2.2), func(): return "A bed",
+		func(): Game.hud.show_thought("Made up, waiting in the corridor. The name card on it's blank. ...Still warm.", 3.5))
+	# the lifts, standing open, lit, empty
+	for k in 2:
+		var lz := 44.6 + k * 2.8
+		box(Vector3(-STREET_X - 1.3, 2.35, lz), Vector3(2.2, 0.1, 2.2), Color(0.7, 0.72, 0.74), false, 0.0, "metal")
+		part("box", Vector3(-STREET_X - 0.25, 2.55, lz), Vector3(0.04, 0.2, 0.5), Color(0.05, 0.05, 0.05))
+		label(Vector3(-STREET_X - 0.22, 2.55, lz), 90.0, "6", 0.12, Color(1.0, 0.6, 0.2))
+	box(Vector3(-STREET_X - 2.5, 1.5, 46.0), Vector3(0.2, 3.0, 4.6), Color(0.6, 0.62, 0.64), true, 0.0, "metal")
+	box(Vector3(-STREET_X - 1.3, 1.5, 46.0), Vector3(2.2, 3.0, 0.12), Color(0.6, 0.62, 0.64), true, 0.0, "metal")
+	for z in [43.75, 48.25]:
+		box(Vector3(-STREET_X - 1.3, 1.5, z), Vector3(2.2, 3.0, 0.12), Color(0.6, 0.62, 0.64), true, 0.0, "metal")
+	box(Vector3(-STREET_X - 1.3, -0.05, 46.0), Vector3(2.4, 0.1, 4.6), Color(0.5, 0.5, 0.52), true, 0.0, "metal")
+	omni(Vector3(-STREET_X - 1.0, 2.2, 46.0), Color(0.95, 0.95, 0.9), 0.7, 5.0, false)
+	ambient("hum", Vector3(-STREET_X - 1.0, 1.5, 46.0), true, -18.0, 8.0)
+	interactable(Vector3(-STREET_X - 0.3, 1.2, 46.0), Vector3(0.4, 2.2, 4.4), func(): return "The lifts",
+		func(): Game.hud.show_thought("Both open. Both lit. Both say 6. ...Neither of them goes anywhere when I press it.", 3.5))
+
+
+func _cafe() -> void:
+	# east, z 13..19: shutter half down, chairs up on the tables, the coffee machine's light still on
+	var x0 := STREET_X
+	var x1 := 15.0
+	var col := Color(0.9, 0.86, 0.8)
+	_room(x0, x1, 22.0, 10.0, col)
+	_wall_z(10.0, x0, x1, [], col)
+	_wall_z(22.0, x0, x1, [], col)
+	_wall_x(x1, 10.0, 22.0, [], col)
+	box(Vector3(STREET_X + 0.1, 2.4, 16.0), Vector3(0.08, 1.2, 6.0), Color(0.6, 0.62, 0.64), false, 0.0, "metal")      # the shutter, half down
+	label(Vector3(STREET_X - 0.04, 2.7, 16.0), -90.0, "THE CORNER CAFE", 0.1, Color(0.85, 0.35, 0.2), false)
+	for k in 6:
+		var t := Vector3(6.0 + (k % 3) * 3.0, 0, 12.5 + int(k / 3) * 5.0)
+		shape_at("cylinder", t + Vector3(0, 0.74, 0), Vector3(0.9, 0.04, 0.9), Color(0.9, 0.9, 0.88), true, Vector3.ZERO, "plain@0.3")
+		shape_at("cylinder", t + Vector3(0, 0.37, 0), Vector3(0.06, 0.74, 0.06), Color(0.3, 0.3, 0.3), false, Vector3.ZERO, "metal")
+		for a in [0.0, PI]:
+			var c := prop("chair_wood", t + Vector3(cos(a) * 0.22, 0.76 + 0.9, sin(a) * 0.22), rad_to_deg(a))
+			if c:
+				c.rotation_degrees.x = 180.0       # (up on the table, legs in the air)
+	if not furnish("counter", Vector3(13.6, 0, 16.0), -90.0, Vector3(1.8, 0.92, 0.6), Vector3(0, 0.46, 0)):
+		box(Vector3(13.6, 0.46, 16.0), Vector3(0.6, 0.92, 1.8), Color(0.45, 0.32, 0.22), true, 0.0, "wood")
+	box(Vector3(14.6, 1.3, 16.0), Vector3(0.5, 0.7, 0.5), Color(0.2, 0.2, 0.22), false, 0.0, "metal")
+	part("sphere", Vector3(14.33, 1.45, 16.0), Vector3.ONE * 0.04, Color(0.2, 1.0, 0.3), null, Vector3.ZERO, 3.0)
+	omni(Vector3(12.0, 2.4, 16.0), Color(1.0, 0.85, 0.65), 0.45, 8.0, false)
+	interactable(Vector3(14.0, 1.3, 16.0), Vector3(0.8, 0.8, 0.8), func(): return "The coffee machine",
+		func(): Game.hud.show_thought("Its little green light's on. READY. ...Ready for who.", 3.0))
+
+
+func _chapel() -> void:
+	# west, door at z 26.7: pews, candles lit, a window of coloured glass onto nothing
+	var x0 := -13.0
+	var x1 := -STREET_X
+	var col := Color(0.86, 0.84, 0.8)
+	_room(x0, x1, 32.0, 22.0, col)
+	_wall_z(22.0, x0, x1, [], col)
+	_wall_z(32.0, x0, x1, [], col)
+	_wall_x(x0, 22.0, 32.0, [], col)
+	label(Vector3(-STREET_X + 0.12, 2.5, 26.7), 90.0, "CHAPEL  -  QUIET ROOM", 0.07, Color(0.3, 0.25, 0.2), false)
+	for r in 3:
+		box(Vector3(-8.0, 0.25, 24.0 + r * 1.8), Vector3(4.0, 0.5, 0.5), Color(0.45, 0.3, 0.2), true, 0.0, "wood")
+		box(Vector3(-8.0, 0.75, 24.25 + r * 1.8), Vector3(4.0, 0.6, 0.08), Color(0.45, 0.3, 0.2), false, 0.0, "wood")
+	box(Vector3(-12.2, 0.5, 27.0), Vector3(0.8, 1.0, 2.2), Color(0.95, 0.94, 0.9), true, 0.0, "fabric")
+	for k in 9:
+		var cp := Vector3(-12.2, 1.02, 26.2 + k * 0.2)
+		part("cylinder", cp + Vector3(0, 0.06, 0), Vector3(0.04, 0.12, 0.04), Color(0.95, 0.93, 0.85))
+		part("sphere", cp + Vector3(0, 0.15, 0), Vector3(0.025, 0.05, 0.025), Color(1.0, 0.75, 0.3), null, Vector3.ZERO, 4.0)
+	for k in 2:
+		_candles.append(omni(Vector3(-11.8, 1.4, 26.6 + k * 0.9), Color(1.0, 0.7, 0.35), 0.8, 7.0, false))
+	for k in 3:
+		part("box", Vector3(x0 + 0.12, 1.9, 24.5 + k * 2.5), Vector3(0.02, 1.4, 0.8), [Color(0.3, 0.45, 0.9), Color(0.9, 0.3, 0.35), Color(0.95, 0.8, 0.3)][k], null, Vector3.ZERO, 0.8)
+	interactable(Vector3(-11.8, 1.1, 27.0), Vector3(0.9, 0.5, 2.2), func(): return "The candles",
+		func(): Game.hud.show_thought("Somebody lit these. Nine of them. ...Not long ago.", 3.0))
+
+
+func _xray() -> void:
+	# east, z 35..41: an alcove of chairs, the lightbox glowing with a film still on it
+	var x0 := STREET_X
+	var x1 := 11.0
+	_room(x0, x1, 42.0, 34.0)
+	_wall_z(34.0, x0, x1, [])
+	_wall_z(42.0, x0, x1, [])
+	_wall_x(x1, 34.0, 42.0, [])
+	label(Vector3(STREET_X - 0.12, 2.5, 38.0), -90.0, "X-RAY  &  IMAGING", 0.07, Color(0.2, 0.3, 0.5), false)
+	for k in 2:
+		if not furnish("waiting_chairs", Vector3(6.5, 0, 35.2 + k * 5.6), 0.0 if k == 0 else 180.0, Vector3(1.75, 0.5, 0.5), Vector3(0, 0.25, 0)):
+			box(Vector3(6.5, 0.42, 35.2 + k * 5.6), Vector3(1.75, 0.5, 0.5), Color(0.25, 0.45, 0.55), true)
+	if not prop("xray_lightbox", Vector3(x1 - 0.12, 1.6, 38.0), -90.0):
+		part("box", Vector3(x1 - 0.12, 1.6, 38.0), Vector3(0.05, 0.8, 1.2), Color(0.85, 0.92, 1.0), null, Vector3.ZERO, 1.8)
+	omni(Vector3(x1 - 0.8, 1.6, 38.0), Color(0.8, 0.9, 1.0), 0.6, 5.0, false)
+	interactable(Vector3(x1 - 0.4, 1.6, 38.0), Vector3(0.5, 1.0, 1.4), func(): return "The lightbox",
+		func(): Game.hud.show_thought("A chest X-ray. The name in the corner's mine. ...The date's tonight.", 3.5))
+
+
+func _foyer() -> void:
+	var r := FOYER
+	var wall := Color(0.86, 0.87, 0.85)
+	var hh := 4.0
+	box(Vector3(0, -0.1, r.position.y + r.size.y * 0.5), Vector3(r.size.x, 0.2, r.size.y), Color(0.7, 0.7, 0.68), true, 0.0, "tiles_floor")
+	box(Vector3(0, hh + 0.1, r.position.y + r.size.y * 0.5), Vector3(r.size.x, 0.2, r.size.y), Color(0.86, 0.86, 0.84), true, 0.0, "tiles_ceiling")
+	wall_run(Vector3(r.position.x - 0.15, 0, r.position.y), Vector3(r.end.x + 0.15, 0, r.position.y), hh, [[-STREET_X + 0.1, STREET_X - 0.1, H]], wall, "plaster")
+	wall_run(Vector3(r.position.x - 0.15, 0, r.end.y), Vector3(r.end.x + 0.15, 0, r.end.y), hh, [[-2.0, 2.0, 2.6], [-8.0, -3.0, 3.2, 0.4], [3.0, 8.0, 3.2, 0.4]], wall, "plaster")
+	wall_run(Vector3(r.position.x, 0, r.position.y + 0.15), Vector3(r.position.x, 0, r.end.y - 0.15), hh, [], wall, "plaster")
+	wall_run(Vector3(r.end.x, 0, r.position.y + 0.15), Vector3(r.end.x, 0, r.end.y - 0.15), hh, [], wall, "plaster")
+	for wx in [-5.5, 5.5]:
+		glass_pane(Vector3(wx, 1.8, r.end.y), Vector3(5.0, 2.8, 0.03))
+	# main reception, nobody at it; the board of departments; chairs; the vending machine
+	if not furnish("reception_desk", Vector3(-5.0, 0, 67.5), 180.0, Vector3(3.0, 1.1, 0.7), Vector3(0, 0.55, 0)):
+		box(Vector3(-5.0, 0.55, 67.5), Vector3(3.0, 1.1, 0.7), Color(0.6, 0.62, 0.6), true)
+	label(Vector3(-5.0, 2.9, r.position.y + 0.17), 180.0, "MAIN RECEPTION", 0.1, Color(0.2, 0.3, 0.45), false)
+	var bd := Vector3(r.end.x - 0.17, 2.0, 68.0)
+	part("box", bd, Vector3(0.04, 1.6, 2.4), Color(0.15, 0.3, 0.45), null, Vector3.ZERO, 0.0, "plain@0.4")
+	label(bd + Vector3(-0.03, 0, 0), -90.0, "OUTPATIENTS ........ ^\nX-RAY ..................... ^\nCHAPEL ................... ^\nCAFE ....................... ^\nWARD 6 ................... ^", 0.05, Color(0.95, 0.95, 0.92), false)
+	for k in 2:
+		if not furnish("waiting_chairs", Vector3(4.5, 0, 71.0 + k * 2.0), 0.0, Vector3(1.75, 0.5, 0.5), Vector3(0, 0.25, 0)):
+			box(Vector3(4.5, 0.42, 71.0 + k * 2.0), Vector3(1.75, 0.5, 0.5), Color(0.25, 0.45, 0.55), true)
+	furnish("vending_machine", Vector3(r.end.x - 0.5, 0, 72.5), -90.0, Vector3(0.8, 1.84, 0.9), Vector3(0, 0.92, 0))
+	prop("potted_plant", Vector3(r.position.x + 0.6, 0, 74.8), 20.0, 1.4)
+	for lp in [Vector3(-5, 0, 66), Vector3(5, 0, 66), Vector3(-5, 0, 72), Vector3(5, 0, 72)]:
+		part("box", Vector3(lp.x, hh - 0.03, lp.z), Vector3(1.2, 0.04, 0.5), Color(0.95, 1.0, 0.98), null, Vector3.ZERO, 2.2)
+	omni(Vector3(-4.0, hh - 0.5, 68.0), Color(0.9, 0.97, 1.0), 0.9, 11.0, false)
+	omni(Vector3(4.0, hh - 0.5, 72.0), Color(0.9, 0.97, 1.0), 0.9, 11.0, false)
+	ambient("hum", Vector3(0, 3.0, 69.0), true, -18.0, 16.0)
+	# the doors: they slide open as you come, by themselves
+	_door_block = solid_box(Vector3(0, 1.3, DOORS_Z), Vector3(4.0, 2.6, 0.1), Color.WHITE)
+	(_door_block.get_child(1) as MeshInstance3D).visible = false
+	for sd in [-1.0, 1.0]:
+		var leaf := part("box", Vector3(sd * 1.0, 1.3, DOORS_Z + 0.05), Vector3(2.0, 2.6, 0.04), Color.WHITE)
+		leaf.material_override = clear_glass()
+		_doors.append(leaf)
+	label(Vector3(0, 2.85, DOORS_Z + 0.2), 0.0, "MAIN ENTRANCE", 0.08, Color(0.95, 0.95, 0.92), false)
+
+
+func _outside() -> void:
+	var r := OUT
+	box(Vector3(0, -0.1, r.position.y + r.size.y * 0.5), Vector3(r.size.x, 0.2, r.size.y), Color(0.2, 0.2, 0.21), true, 0.0, "asphalt")
+	for k in 6:
+		box(Vector3(-10.0 + k * 4.0, 0.005, 92.0), Vector3(0.12, 0.01, 5.0), Color(0.85, 0.85, 0.8), false)
+	box(Vector3(0, 0.005, 80.5), Vector3(10.0, 0.01, 0.12), Color(0.95, 0.85, 0.2), false)
+	label(Vector3(0, 0.012, 82.0), 0.0, "AMBULANCES  ONLY", 0.25, Color(0.95, 0.85, 0.2), false).rotation_degrees = Vector3(-90, 0, 0)
+	# the canopy over the bay, on columns; the A&E sign glowing over the doors
+	box(Vector3(0, 4.6, 81.0), Vector3(22.0, 0.3, 10.0), Color(0.8, 0.8, 0.78), true, 0.0, "plain@0.5")
+	for x in [-10.0, 10.0]:
+		for z in [77.0, 85.0]:
+			shape_at("cylinder", Vector3(x, 2.3, z), Vector3(0.4, 4.6, 0.4), Color(0.75, 0.75, 0.73), true, Vector3.ZERO, "plain@0.4")
+	for lp in [Vector3(-5, 0, 81), Vector3(5, 0, 81)]:
+		part("box", Vector3(lp.x, 4.43, lp.z), Vector3(1.2, 0.04, 0.5), Color(0.95, 1.0, 0.98), null, Vector3.ZERO, 2.2)
+		omni(Vector3(lp.x, 4.0, lp.z), Color(0.9, 0.97, 1.0), 1.0, 10.0, false)
+	box(Vector3(0, 3.4, DOORS_Z + 0.2), Vector3(6.0, 0.9, 0.12), Color(0.85, 0.1, 0.1), false)
+	label(Vector3(0, 3.4, DOORS_Z + 0.27), 0.0, "A & E", 0.4, Color(1, 1, 1), true)
+	omni(Vector3(0, 3.4, DOORS_Z + 1.2), Color(1.0, 0.3, 0.25), 0.8, 7.0, false)
+	# the ambulance, its beacons turning, no siren, nobody in it
+	var am := Vector3(5.5, 0, 86.0)
+	box(am + Vector3(0, 1.45, 0.6), Vector3(2.3, 2.5, 4.4), Color(0.95, 0.95, 0.92), true, 0.0, "plain@0.4")
+	box(am + Vector3(0, 1.05, -2.3), Vector3(2.2, 1.7, 1.6), Color(0.95, 0.95, 0.92), true, 0.0, "plain@0.4")
+	part("box", am + Vector3(0, 1.5, -3.11), Vector3(1.9, 0.6, 0.02), Color(0.1, 0.12, 0.15), null, Vector3.ZERO, 0.0, 0.1)
+	for k in 8:
+		for sd in [-1.0, 1.0]:
+			part("box", am + Vector3(sd * 1.16, 0.85, -1.0 + k * 0.55), Vector3(0.02, 0.28, 0.55), Color(0.95, 0.85, 0.1) if k % 2 == 0 else Color(0.1, 0.55, 0.3))
+	for cw in [Vector3(-1.0, 0.4, -2.0), Vector3(1.0, 0.4, -2.0), Vector3(-1.0, 0.4, 1.8), Vector3(1.0, 0.4, 1.8)]:
+		part("cylinder", am + cw, Vector3(0.75, 0.3, 0.75), Color(0.06, 0.06, 0.06), null, Vector3(0, 0, 90))
+	for sd in [-0.6, 0.6]:
+		var bulb := part("sphere", am + Vector3(sd, 2.78, -1.4), Vector3(0.22, 0.14, 0.22), Color(0.1, 0.2, 0.8))
+		var l := omni(am + Vector3(sd, 3.0, -1.4), Color(0.2, 0.35, 1.0), 0.0, 14.0, false)
+		_beacons.append([l, bulb, sd])
+	interactable(am + Vector3(-1.2, 1.4, 0.6), Vector3(0.3, 2.0, 4.0), func(): return "The ambulance",
+		func(): Game.hud.show_thought("Back doors open. The stretcher's gone. The lights are going round and round and there's no sound at all.", 4.5))
+	# (the bay is wider than the building: railings either side of its front, so nobody goes round)
+	for sx in [-1.0, 1.0]:
+		blocker(Vector3(sx * 11.1, 1.0, DOORS_Z + 0.1), Vector3(2.0, 2.0, 0.3))
+		box(Vector3(sx * 11.1, 1.0, DOORS_Z + 0.1), Vector3(2.0, 0.06, 0.06), Color(0.55, 0.57, 0.6), false, 0.0, "metal")
+	# a shelter, a bin, and the dark car park beyond the railings
+	box(Vector3(-9.0, 2.4, 92.0), Vector3(3.0, 0.1, 2.0), Color(0.3, 0.32, 0.34), false, 0.0, "metal")
+	for x in [-10.4, -7.6]:
+		box(Vector3(x, 1.2, 92.9), Vector3(0.08, 2.4, 0.08), Color(0.3, 0.32, 0.34), false, 0.0, "metal")
+	prop("bin", Vector3(-7.0, 0, 90.5))
+	for b in [[Vector3(r.position.x, 1.0, r.position.y + r.size.y * 0.5), Vector3(0.3, 2.0, r.size.y)],
+			[Vector3(r.end.x, 1.0, r.position.y + r.size.y * 0.5), Vector3(0.3, 2.0, r.size.y)],
+			[Vector3(0, 1.0, r.end.y), Vector3(r.size.x, 2.0, 0.3)]]:
+		blocker(b[0], b[1])
+		box(b[0] + Vector3(0, 0.0, 0), Vector3(b[1].x, 0.06, b[1].z), Color(0.55, 0.57, 0.6), false, 0.0, "metal")
+	for k in 13:
+		for side in [Vector3(r.position.x, 0, r.position.y + k * 1.6), Vector3(r.end.x, 0, r.position.y + k * 1.6), Vector3(r.position.x + k * 2.0, 0, r.end.y)]:
+			box(side + Vector3(0, 0.5, 0), Vector3(0.06, 1.0, 0.06), Color(0.55, 0.57, 0.6), false, 0.0, "metal")
+	# the car park out there, dark, the odd lamp
+	box(Vector3(0, -0.12, 160.0), Vector3(200.0, 0.1, 130.0), Color(0.12, 0.12, 0.13), false, 0.0, "asphalt")
+	for k in 5:
+		var lp := Vector3(-40.0 + k * 20.0, 0, 120.0 + (k % 2) * 18.0)
+		shape_at("cylinder", lp + Vector3(0, 3.5, 0), Vector3(0.12, 7.0, 0.12), Color(0.3, 0.3, 0.3), false, Vector3.ZERO, "metal")
+		part("sphere", lp + Vector3(0, 7.0, 0), Vector3(0.4, 0.2, 0.4), Color(1.0, 0.7, 0.35), null, Vector3.ZERO, 3.0)
+		omni(lp + Vector3(0, 6.5, 0), Color(1.0, 0.65, 0.3), 1.2, 16.0, false)
+	ambient("wind", Vector3(0, 2.0, 92.0), true, -20.0, 30.0)
+
+
+func _update_way_in(delta: float, p: Vector3) -> void:
+	# the doors open for you (only from outside: once in, you're in)
+	var near: bool = Vector2(p.x, p.z - DOORS_Z).length() < 4.5 and p.z > DOORS_Z - 3.0 and not Game.has_flag("q_inside")
+	_doors_open = move_toward(_doors_open, 1.0 if near else 0.0, delta * 1.6)
+	for k in _doors.size():
+		var sd := -1.0 if k == 0 else 1.0
+		_doors[k].position.x = sd * (1.0 + _doors_open * 1.9)
+	_door_block.get_child(0).disabled = _doors_open > 0.6
+	if p.z < DOORS_Z - 2.5 and not Game.has_flag("q_inside"):
+		Game.set_flag("q_inside")
+		Sfx.play("thud", -10.0, 1.3)
+		Game.hud.show_thought("They shut behind me. ...Main reception. Nobody here either. Follow the signs.", 3.5)
+	# the beacons, turning
+	var ph := _t * 3.0
+	for b in _beacons:
+		var on: bool = sin(ph + float(b[2]) * 3.0) > 0.0 if Settings.flashing_ok() else true
+		(b[0] as OmniLight3D).light_energy = 2.2 if on else 0.2
+		(b[1] as MeshInstance3D).material_override = Shapes.material(Color(0.25, 0.4, 1.0), 0.3, 4.0) if on else Shapes.material(Color(0.1, 0.15, 0.5))
+	for c in _candles:
+		c.light_energy = 0.7 + 0.15 * sin(_t * 9.0 + c.position.z * 3.0) + randf_range(-0.05, 0.05)
