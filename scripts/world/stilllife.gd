@@ -264,32 +264,52 @@ func _stock(kind: String, s: float, fx: float, bx: float, zc: float, neon: Color
 				_rack(Vector3(mid + s * (r - 1) * 2.2, 0, zc + (r - 1) * 2.5), 90.0, neon)
 		"beauty":
 			for r in 3:
-				box(Vector3(mid + s * 1.5, 0.5, zc - 3.0 + r * 3.0), Vector3(1.0, 1.0, 1.8), Color(0.95, 0.95, 0.97), true, 0.0, "glass")
+				if not furnish("display_case", Vector3(mid + s * 1.5, 0, zc - 3.0 + r * 3.0), 90.0, Vector3(1.8, 1.0, 1.0), Vector3(0, 0.5, 0)):
+					box(Vector3(mid + s * 1.5, 0.5, zc - 3.0 + r * 3.0), Vector3(1.0, 1.0, 1.8), Color(0.95, 0.95, 0.97), true, 0.0, "glass")
 				for h in 4:   # heads on stands: a row of faces
 					var hp := Vector3(mid + s * 1.5, 1.2, zc - 3.6 + r * 3.0 + h * 0.4)
+					if scatter_prop("head_stand", Vector3(hp.x, 1.02, hp.z), -90.0 * s, 1.0, true):
+						continue
 					shape_at("cylinder", hp, Vector3(0.04, 0.2, 0.04), Color(0.2, 0.2, 0.2))
 					part("sphere", hp + Vector3(0, 0.22, 0), Vector3(0.17, 0.24, 0.19), Color(0.9, 0.82, 0.75), null, Vector3.ZERO, 0.0, 0.25)
 		"tailor":
 			for r in 4:   # dress forms: torsos on poles, no heads
 				var tp := Vector3(mid + s * ((r % 2) * 2.0 - 1.0), 0, zc - 3.0 + r * 2.0)
+				if prop("dress_form", tp, -90.0 * s + randf_range(-25, 25)) != null:
+					continue
 				shape_at("cylinder", tp + Vector3(0, 0.6, 0), Vector3(0.04, 1.2, 0.04), Color(0.2, 0.15, 0.1))
 				part("capsule", tp + Vector3(0, 1.45, 0), Vector3(0.36, 0.28, 0.24), Color(0.85, 0.8, 0.7), null, Vector3.ZERO, 0.0, "fabric")
 		"mirrors":
 			for r in 5:
+				if prop("tall_mirror", Vector3(bx - s * 0.1, 0, zc - 4.0 + r * 2.0), -90.0 * s) != null:
+					continue
 				part("box", Vector3(bx - s * 0.12, 1.4, zc - 4.0 + r * 2.0), Vector3(0.04, 2.0, 1.2), Color(0.85, 0.9, 0.95), null, Vector3.ZERO, 0.0, "glass")
 		"shoes", "gifts", "photo":
 			for r in 4:
+				if furnish("shoe_shelf", Vector3(bx - s * 0.4, 0, zc - 4.5 + r * 3.0), -90.0 * s, Vector3(2.2, 2.0, 0.6), Vector3(0, 1.0, 0)):
+					continue
 				box(Vector3(bx - s * 0.4, 1.0, zc - 4.5 + r * 3.0), Vector3(0.6, 2.0, 2.2), Color(0.85, 0.82, 0.78), true, 0.0, "wood")
 				for h in 4:
 					part("box", Vector3(bx - s * 0.5, 0.45 + h * 0.45, zc - 4.5 + r * 3.0), Vector3(0.3, 0.15, 0.5), neon.lerp(Color(0.9, 0.9, 0.9), 0.5), null, Vector3.ZERO, 0.0)
 		"home":
 			for spec in [[Vector3(mid - s * 2.5, 0, zc + 3.6), 0.0], [Vector3(mid + s * 2.0, 0, zc + 4.0), 0.0]]:
 				var c: Vector3 = spec[0]
+				if furnish("sofa", c, spec[1], Vector3(2.02, 0.9, 0.86), Vector3(0, 0.45, 0)):
+					continue
 				box(c + Vector3(0, 0.45, 0), Vector3(2.4, 0.5, 0.9), Color(0.55, 0.5, 0.45), true, spec[1], "fabric")
 				box(c + Vector3(0, 0.85, -0.4), Vector3(2.4, 0.5, 0.2), Color(0.5, 0.45, 0.4), true, spec[1], "fabric")
 
 
 func _rack(at: Vector3, yaw: float, neon: Color) -> void:
+	if scatter_prop("clothes_rack", at, yaw, 1.0, true):
+		var b := Basis(Vector3.UP, deg_to_rad(yaw))
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(1.56, 1.46, 0.5)
+		cs.shape = bs
+		cs.transform = Transform3D(b, at + Vector3(0, 0.73, 0))
+		_body.add_child(cs)
+		return
 	shape_at("cylinder", at + Vector3(0, 1.4, 0), Vector3(0.03, 0.03, 1.6), Color(0.6, 0.6, 0.62), false, Vector3(90, yaw, 0), "metal")
 	for e in [-0.75, 0.75]:
 		var p := at + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, e)
@@ -303,26 +323,29 @@ func _rack(at: Vector3, yaw: float, neon: Color) -> void:
 func _middle() -> void:
 	for z in [-12.0, -30.0, -64.0, -76.0]:
 		for x in [-3.6, 3.6]:
-			shape_at("cylinder", Vector3(x, 0.35, z), Vector3(1.3, 0.7, 1.3), Color(0.3, 0.28, 0.26), true, Vector3.ZERO, "concrete")
+			if not furnish("planter_round", Vector3(x, 0, z), 0.0, Vector3(1.2, 0.7, 1.2), Vector3(0, 0.35, 0)):
+				shape_at("cylinder", Vector3(x, 0.35, z), Vector3(1.3, 0.7, 1.3), Color(0.3, 0.28, 0.26), true, Vector3.ZERO, "concrete")
 			if not prop("tree_young", Vector3(x, 0.7, z), randf() * 360.0, 0.55):
 				shape_at("cone", Vector3(x, 2.2, z), Vector3(1.6, 2.4, 1.6), Color(0.2, 0.4, 0.2), false)
 		if prop("bench", Vector3(0, 0, z + 2.5), 90.0) != null:
 			blocker(Vector3(0, 0.45, z + 2.5), Vector3(0.6, 0.9, 1.9))
 	# the directory, by the doors
 	var dir_at := Vector3(-4.2, 0, -3.0)
-	box(dir_at + Vector3(0, 1.1, 0), Vector3(1.2, 2.2, 0.15), Color(0.08, 0.08, 0.1), true, 0.0, "metal")
+	if not furnish("mall_directory", dir_at, 0.0, Vector3(1.2, 2.2, 0.15), Vector3(0, 1.1, 0)):
+		box(dir_at + Vector3(0, 1.1, 0), Vector3(1.2, 2.2, 0.15), Color(0.08, 0.08, 0.1), true, 0.0, "metal")
 	label(dir_at + Vector3(0, 1.45, 0.09), 0, "THE EMPORIUM\n\nLEFT:   EVERYBODY . SMILE . HOME & FAMILY\n        FOREVER YOUNG . LOST & FOUND\nRIGHT:  FUN . PERFECT FIT . MIRRORS . TOYS\n\nSECURITY: CENTRE COURT\nGALLERY + STAFF EXIT: UPPER LEVEL\n\nYOU ARE HERE  (STAY THERE)", 0.032, Color(0.9, 0.88, 0.8), true)
 	interactable(dir_at + Vector3(0, 1.2, 0.35), Vector3(1.2, 1.4, 0.5), func(): return "Read the directory",
 		func():
 			Game.set_flag("sl_directory")
 			Game.hud.show_thought("Staff exit: the upper level, past the gallery. Up the escalators at the end. ...'Stay there.'", 4.0))
 	# the security kiosk: an island, a chair, monitors full of the arcade - and nobody
-	box(KIOSK + Vector3(0, 0.55, 0), Vector3(3.2, 1.1, 2.0), Color(0.12, 0.13, 0.16), true, 0.0, "metal")
-	box(KIOSK + Vector3(0, 1.12, 0), Vector3(3.4, 0.05, 2.2), Color(0.75, 0.72, 0.68), false, 0.0, "wood")
-	for k in 3:
-		var mp := KIOSK + Vector3(-0.9 + k * 0.9, 1.45, -0.4)
-		part("box", mp, Vector3(0.7, 0.45, 0.06), Color(0.05, 0.05, 0.06), null, Vector3(0, 0, 0), 0.0, "metal")
-		part("box", mp + Vector3(0, 0, 0.035), Vector3(0.62, 0.38, 0.01), Color(0.3, 0.45, 0.4), null, Vector3.ZERO, 1.2)
+	if not furnish("security_kiosk", KIOSK, 0.0, Vector3(3.2, 1.15, 2.0), Vector3(0, 0.57, 0)):
+		box(KIOSK + Vector3(0, 0.55, 0), Vector3(3.2, 1.1, 2.0), Color(0.12, 0.13, 0.16), true, 0.0, "metal")
+		box(KIOSK + Vector3(0, 1.12, 0), Vector3(3.4, 0.05, 2.2), Color(0.75, 0.72, 0.68), false, 0.0, "wood")
+		for k in 3:
+			var mp := KIOSK + Vector3(-0.9 + k * 0.9, 1.45, -0.4)
+			part("box", mp, Vector3(0.7, 0.45, 0.06), Color(0.05, 0.05, 0.06), null, Vector3(0, 0, 0), 0.0, "metal")
+			part("box", mp + Vector3(0, 0, 0.035), Vector3(0.62, 0.38, 0.01), Color(0.3, 0.45, 0.4), null, Vector3.ZERO, 1.2)
 	label(KIOSK + Vector3(0, 2.5, 1.12), 0, "SECURITY", 0.12, Color(0.85, 0.85, 0.9), true)
 	label(KIOSK + Vector3(0, 1.16, 0.6), -90, "BACK SOON\nAT DINNER\n(HOME & FAMILY)", 0.03, Color(0.15, 0.15, 0.2), false).rotation_degrees = Vector3(-90, 0, 0)
 	part("box", KIOSK + Vector3(0, 1.15, 0.6), Vector3(0.3, 0.005, 0.22), Color(1.0, 0.97, 0.7))
@@ -347,12 +370,13 @@ func _middle() -> void:
 ## THE PERFECT FAMILY at dinner, in Home & Family. The guard at the head of the table.
 func _family_table() -> void:
 	var t := FAMILY
-	box(t + Vector3(0, 0.75, 0), Vector3(1.2, 0.06, 2.4), Color(0.45, 0.3, 0.2), true, 0.0, "wood")
-	box(t + Vector3(0, 0.37, 0), Vector3(0.2, 0.74, 0.2), Color(0.35, 0.25, 0.15), false, 0.0, "wood")
-	for k in 4:
-		shape_at("cylinder", t + Vector3(0, 0.79, -0.9 + k * 0.6), Vector3(0.28, 0.02, 0.28), Color(0.95, 0.95, 0.92))
-	for k in 3:
-		part("sphere", t + Vector3(0.0, 0.85, -0.9 + k * 0.6), Vector3(0.12, 0.08, 0.12), Color(0.45, 0.3, 0.15))   # plastic food
+	if not furnish("dining_table_long", t, 180.0, Vector3(1.2, 0.78, 2.4), Vector3(0, 0.39, 0)):
+		box(t + Vector3(0, 0.75, 0), Vector3(1.2, 0.06, 2.4), Color(0.45, 0.3, 0.2), true, 0.0, "wood")
+		box(t + Vector3(0, 0.37, 0), Vector3(0.2, 0.74, 0.2), Color(0.35, 0.25, 0.15), false, 0.0, "wood")
+		for k in 4:
+			shape_at("cylinder", t + Vector3(0, 0.79, -0.9 + k * 0.6), Vector3(0.28, 0.02, 0.28), Color(0.95, 0.95, 0.92))
+		for k in 3:
+			part("sphere", t + Vector3(0.0, 0.85, -0.9 + k * 0.6), Vector3(0.12, 0.08, 0.12), Color(0.45, 0.3, 0.15))   # plastic food
 	label(t + Vector3(-3.0, 2.6, 0), 90, "THE PERFECT FAMILY", 0.14, Color(0.6, 0.15, 0.12), false)
 	# the guard (in uniform), the mother, the child; the fourth chair empty, by the aisle
 	var seats := [[t + Vector3(-1.4, 0, -0.6), 90.0, 1.0, Color(0.12, 0.14, 0.25), 1], [t + Vector3(-1.4, 0, 0.6), 90.0, 0.95, Color(0.88, 0.8, 0.74), 2],
@@ -377,6 +401,8 @@ func _family_table() -> void:
 
 
 func _chair(at: Vector3, yaw: float) -> void:
+	if furnish("chair_wood", at, yaw, Vector3(0.45, 0.5, 0.45), Vector3(0, 0.25, 0)):
+		return
 	box(at + Vector3(0, 0.45, 0), Vector3(0.5, 0.06, 0.5), Color(0.5, 0.35, 0.22), true, yaw, "wood")
 	var back := at + Vector3(0, 0.75, 0) + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, -0.24)
 	box(back, Vector3(0.5, 0.6, 0.05), Color(0.5, 0.35, 0.22), false, yaw, "wood")
@@ -824,6 +850,9 @@ func _car_park() -> void:
 		func(): Game.hud.show_thought("'PLEASE INSERT TICKET.' ...It's been asking that for a long time.", 3.5))
 	# the lifts, out of order
 	for k in 2:
+		if prop("lift_door", Vector3(13.0 + k * 2.2 - 0.4, 0, z0 + 0.17), 180.0) != null:
+			prop("lift_door", Vector3(13.0 + k * 2.2 + 0.4, 0, z0 + 0.17), 180.0)
+			continue
 		part("box", Vector3(13.0 + k * 2.2, 1.1, z0 + 0.17), Vector3(1.6, 2.2, 0.04), Color(0.55, 0.57, 0.6), null, Vector3.ZERO, 0.0, "metal")
 	label(Vector3(14.1, 2.45, z0 + 0.19), 180.0, "OUT OF ORDER", 0.07, Color(0.85, 0.2, 0.15), false)
 	interactable(Vector3(14.1, 1.2, z0 + 0.5), Vector3(4.4, 2.2, 0.4), func(): return "The lifts",

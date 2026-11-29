@@ -321,8 +321,9 @@ func _road() -> void:
 	var says := [250, 250, 300, 150, 250, 400, 250]
 	for k in says.size():
 		var at := Vector3(ROAD_X - 5.0, 0, -110 - k * 50.0)
-		part("cylinder", at + Vector3(0, 0.6, 0), Vector3(0.08, 1.2, 0.08), Color(0.9, 0.9, 0.9))
-		part("box", at + Vector3(0, 1.35, 0), Vector3(0.6, 0.35, 0.04), Color(0.1, 0.35, 0.15))
+		if prop("road_sign_small", at, 0.0) == null:
+			part("cylinder", at + Vector3(0, 0.6, 0), Vector3(0.08, 1.2, 0.08), Color(0.9, 0.9, 0.9))
+			part("box", at + Vector3(0, 1.35, 0), Vector3(0.6, 0.35, 0.04), Color(0.1, 0.35, 0.15))
 		label(at + Vector3(0, 1.35, 0.03), 0, "GAS  %d m" % says[k], 0.06, Color(1, 1, 1), false)
 	# telephone poles down the road: some of them leaning, every one the same distance apart except the ones that aren't
 	for k in 30:
@@ -461,7 +462,9 @@ func _station_build() -> void:
 	solid_box(Vector3(0, 5.0, 0), Vector3(12, 0.5, 10), Color(0.9, 0.9, 0.88), st, "metal")
 	part("box", Vector3(0, 5.0, 5.02), Vector3(12, 0.5, 0.05), Color(0.85, 0.15, 0.12), st, Vector3.ZERO, 0.6)
 	for x in [-2.0, 2.0]:
-		solid_box(Vector3(x, 0.8, 0), Vector3(0.7, 1.6, 0.5), Color(0.85, 0.2, 0.15), st, "metal")
+		var pb := solid_box(Vector3(x, 0.8, 0), Vector3(0.7, 1.6, 0.5), Color(0.85, 0.2, 0.15), st, "metal")
+		if prop("fuel_pump", Vector3(x, 0, 0), 0.0, 1.0, st) != null:
+			pb.get_child(1).visible = false
 	var cl := OmniLight3D.new()
 	cl.light_color = Color(1.0, 0.95, 0.85)
 	cl.light_energy = 1.4
@@ -789,9 +792,12 @@ func _roadside() -> void:
 		box(Vector3(ROAD_X - 150.0 + k * 3.8, 0.03, lc), Vector3(0.25, 0.06, 2.4), Color(0.3, 0.25, 0.2), false, 0.0, "wood")
 	for sd in [-1.0, 1.0]:
 		var post := Vector3(ROAD_X + sd * 5.2, 0, lc + sd * 2.8)
-		box(post + Vector3(0, 1.4, 0), Vector3(0.18, 2.8, 0.18), Color(0.9, 0.9, 0.88), true, 0.0, "metal")
-		for k in 4:
-			box(post + Vector3(-sd * (0.6 + k * 1.0), 0.95, 0), Vector3(1.0, 0.12, 0.08), Color(0.9, 0.15, 0.12) if k % 2 == 0 else Color(0.95, 0.95, 0.92), false)
+		if furnish("crossing_barrier", post, 0.0 if sd > 0 else 180.0, Vector3(0.4, 2.8, 0.4), Vector3(0, 1.4, 0)):
+			pass
+		else:
+			box(post + Vector3(0, 1.4, 0), Vector3(0.18, 2.8, 0.18), Color(0.9, 0.9, 0.88), true, 0.0, "metal")
+			for k in 4:
+				box(post + Vector3(-sd * (0.6 + k * 1.0), 0.95, 0), Vector3(1.0, 0.12, 0.08), Color(0.9, 0.15, 0.12) if k % 2 == 0 else Color(0.95, 0.95, 0.92), false)
 		for lx in [-0.25, 0.25]:
 			var bulb := part("sphere", post + Vector3(lx, 2.4, -sd * 0.12), Vector3.ONE * 0.16, Color(0.3, 0.05, 0.04))
 			var l := omni(post + Vector3(lx, 2.4, -sd * 0.5), Color(1.0, 0.15, 0.1), 0.0, 9.0, false)
@@ -802,12 +808,14 @@ func _roadside() -> void:
 	# a lay-by: the burger van, shut; a picnic bench; a bin
 	var lb := Vector3(ROAD_X + 9.5, 0, -188.0)
 	box(lb + Vector3(0, -0.02, 0), Vector3(6.0, 0.06, 20.0), Color(0.24, 0.24, 0.25), false, 0.0, "asphalt")
-	box(lb + Vector3(1.0, 1.4, 0), Vector3(2.2, 2.4, 4.6), Color(0.92, 0.92, 0.9), true, 0.0, "metal")
-	box(lb + Vector3(-0.12, 1.6, 0), Vector3(0.05, 0.9, 2.6), Color(0.55, 0.57, 0.6), false, 0.0, "metal")      # the hatch, down
+	var van := furnish("burger_van", lb + Vector3(1.0, 0, 0), 0.0, Vector3(2.2, 2.5, 4.6), Vector3(0, 1.25, 0))
+	if not van:
+		box(lb + Vector3(1.0, 1.4, 0), Vector3(2.2, 2.4, 4.6), Color(0.92, 0.92, 0.9), true, 0.0, "metal")
+		box(lb + Vector3(-0.12, 1.6, 0), Vector3(0.05, 0.9, 2.6), Color(0.55, 0.57, 0.6), false, 0.0, "metal")      # the hatch, down
+		for wz in [-1.4, 1.4]:
+			part("cylinder", lb + Vector3(1.0, 0.35, wz), Vector3(0.6, 0.2, 0.6), Color(0.08, 0.08, 0.08), null, Vector3(90, 0, 0))
 	label(lb + Vector3(-0.16, 1.6, 0), -90.0, "BACK IN 10 MINS", 0.06, Color(0.85, 0.15, 0.12), false)
-	label(lb + Vector3(-0.1, 2.6, 0), -90.0, "HOT FOOD  -  TEAS", 0.1, Color(0.85, 0.3, 0.1), false)
-	for wz in [-1.4, 1.4]:
-		part("cylinder", lb + Vector3(1.0, 0.35, wz), Vector3(0.6, 0.2, 0.6), Color(0.08, 0.08, 0.08), null, Vector3(90, 0, 0))
+	label(lb + Vector3(-0.14 if van else -0.1, 2.25 if van else 2.6, 0.3 if van else 0.0), -90.0, "HOT FOOD  -  TEAS", 0.1, Color(0.85, 0.3, 0.1), false)
 	if not prop("bench", lb + Vector3(0.5, 0, 6.0), 90.0):
 		box(lb + Vector3(0.5, 0.45, 6.0), Vector3(0.6, 0.9, 1.8), Color(0.45, 0.32, 0.2), true, 0.0, "wood")
 	prop("bin", lb + Vector3(-1.5, 0, -5.0))
