@@ -40,6 +40,15 @@ func _run() -> void:
 				Game.player.dread.set_values(0.0, 100.0)
 				for i in 3:
 					await RenderingServer.frame_post_draw
+				if Game.zone_type != z or Game.in_sequence:
+					# this spot is a way out (the realm ended, or a sequence began): skip it, come back
+					Game._cancel_sequences()
+					Game.hud.close_menu()
+					Game.enter_zone(z)
+					Game.set_mode("game")
+					Game.hud.set_fade(0.0)
+					await get_tree().create_timer(1.0).timeout
+					break
 				var d := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 				var o := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
 				var t := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)

@@ -9,7 +9,7 @@ Bugs and lag, hunted down. Every realm was measured: the heaviest view from ten 
   - Buildings are batched in bigger blocks, and the park's trees and the lawns finally have a draw distance.
   - Each mannequin was fifty-odd separate pieces. Its body is now one shape per pose, shared by every mannequin, with its own detail levels. The head stays a separate piece, so it still turns.
   - On High, the sun's shadow is drawn in two bands instead of four.
-  - Heaviest views, draw calls before -> after. On High: the city 2,180 -> 1,000, the park 1,090 -> 550, OPEN SPACE's road 1,040 -> 500, the Emporium 660 -> 310, the abyss 570 -> 110. On Low (the browser's default): the city 650 -> 500, the Emporium 340 -> 270.
+  - Heaviest views, draw calls before -> after. On High: the city 2,180 -> 1,000, the park 1,090 -> 550, OPEN SPACE's road 1,040 -> 500, the Emporium 660 -> 310. On Low (the browser's default): the city 650 -> 500, the Emporium 340 -> 270.
 - **No more flickering floors.** Wherever two surfaces sat at exactly the same height, the screen couldn't tell which was in front, and they shimmered in stripes. Examples: a block sunk flush into a floor, a wall built twice, a pool edge level with the deck. The worst was the whole floor of the Emporium's top-floor gallery. Fixed everywhere at once: the smaller surface now sits a centimetre back.
 - **The clothes rails** in the Emporium hang their clothes across the rail, not flat along it, all through each other.
 - **Quitting no longer crashes the desktop version.** The Korean font and translation are handed back before the engine shuts down.
