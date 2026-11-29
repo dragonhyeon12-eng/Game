@@ -48,6 +48,7 @@ import roadside   # noqa: E402
 import quiet2     # noqa: E402
 import station    # noqa: E402
 import basement   # noqa: E402
+import stairwell  # noqa: E402
 
 CREATURES = {
     "leviathan": (leviathan.build, "models/creatures/leviathan.glb"),
@@ -80,6 +81,7 @@ CREATURES = {
     "quiet2": (quiet2.build, "models/props"),
     "station": (station.build, "models/props"),
     "basement": (basement.build, "models/props"),
+    "stairwell": (stairwell.build, "models/props"),
 }
 
 

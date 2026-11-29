@@ -423,20 +423,26 @@ func _stairwell() -> void:
 		box(Vector3(O.x, y - 0.1, O.z - 0.8), Vector3(4.2, 0.2, 1.6), col, true, 0.0, "concrete")
 		box(Vector3(O.x, y + 1.5, O.z - 5.4), Vector3(4.2, 0.2, 1.6), col, true, 0.0, "concrete")
 		# flights: A (west) up toward -Z, B (east) up toward +Z
-		for i in 10:
-			box(Vector3(O.x - 1.0, y + 0.08 + i * 0.16, O.z - 1.6 - 0.15 - i * 0.3), Vector3(2.0, 0.16, 0.3), col.lightened(0.04), false, 0.0, "concrete")
-			box(Vector3(O.x + 1.0, y + 1.6 + 0.08 + i * 0.16, O.z - 4.6 + 0.15 + i * 0.3), Vector3(2.0, 0.16, 0.3), col.lightened(0.04), false, 0.0, "concrete")
-		for f in [[-1.0, ang, 0.8], [1.0, -ang, 2.4]]:   # the sloped slab under each flight
-			var sx: float = f[0]
-			var sa: float = f[1]
-			var sy: float = f[2]
-			add_shape("box", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(sa)) * Basis.from_scale(Vector3(2.0, 0.14, 3.42)),
-				Vector3(O.x + sx, y + sy - 0.2, O.z - 3.1)), col.darkened(0.2), false, "concrete")
+		var flights := scatter_prop("stair_flight", Vector3(O.x - 1.0, y, O.z - 1.6), 0.0) \
+			and scatter_prop("stair_flight", Vector3(O.x + 1.0, y + 1.6, O.z - 4.6), 180.0)
+		if not flights:
+			for i in 10:
+				box(Vector3(O.x - 1.0, y + 0.08 + i * 0.16, O.z - 1.6 - 0.15 - i * 0.3), Vector3(2.0, 0.16, 0.3), col.lightened(0.04), false, 0.0, "concrete")
+				box(Vector3(O.x + 1.0, y + 1.6 + 0.08 + i * 0.16, O.z - 4.6 + 0.15 + i * 0.3), Vector3(2.0, 0.16, 0.3), col.lightened(0.04), false, 0.0, "concrete")
+			for f in [[-1.0, ang, 0.8], [1.0, -ang, 2.4]]:   # the sloped slab under each flight
+				var sx: float = f[0]
+				var sa: float = f[1]
+				var sy: float = f[2]
+				add_shape("box", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(sa)) * Basis.from_scale(Vector3(2.0, 0.14, 3.42)),
+					Vector3(O.x + sx, y + sy - 0.2, O.z - 3.1)), col.darkened(0.2), false, "concrete")
 		_ramp(Vector3(O.x - 1.0, y + 0.8 - 0.05, O.z - 3.1), Vector3(2.0, 0.1, 3.42), ang)
 		_ramp(Vector3(O.x + 1.0, y + 2.4 - 0.05, O.z - 3.1), Vector3(2.0, 0.1, 3.42), -ang)
 		# the divider, a handrail on it
 		box(Vector3(O.x, y + 1.6, O.z - 3.1), Vector3(0.12, 3.2, 3.0), col.darkened(0.1), true, 0.0, "concrete")
-		part("box", Vector3(O.x - 0.08, y + 1.75, O.z - 3.1), Vector3(0.04, 0.05, 3.4), Color(0.25, 0.3, 0.25), null, Vector3(-ang, 0, 0), 0.0, "metal")
+		if not scatter_prop("stair_rail", Vector3(O.x - 0.06, y + 1.72, O.z - 3.1), 0.0):
+			part("box", Vector3(O.x - 0.08, y + 1.75, O.z - 3.1), Vector3(0.04, 0.05, 3.4), Color(0.25, 0.3, 0.25), null, Vector3(-ang, 0, 0), 0.0, "metal")
+		else:
+			scatter_prop("stair_rail", Vector3(O.x + 0.06, y + 3.32, O.z - 3.1), 180.0)
 		# walls
 		var north_gaps := []
 		var east_gaps := []
@@ -448,8 +454,9 @@ func _stairwell() -> void:
 		_wall(Vector2(O.x - 2.1, O.z), Vector2(O.x - 2.1, O.z - 6.3), STOREY, col, "concrete", [], y)
 		_wall(Vector2(O.x - 2.1, O.z - 6.3), Vector2(O.x + 2.1, O.z - 6.3), STOREY, col, "concrete", [], y)
 		if k != 0:
-			for i in 6:
-				part("box", Vector3(O.x - 1.0, y + 0.25 + i * 0.16, O.z - 0.07), Vector3(0.7, 0.04, 0.02), Color(0.5, 0.5, 0.48), null, Vector3.ZERO, 0.0, "metal")
+			if not scatter_prop("radiator", Vector3(O.x - 1.0, y, O.z - 0.06), 180.0):
+				for i in 6:
+					part("box", Vector3(O.x - 1.0, y + 0.25 + i * 0.16, O.z - 0.07), Vector3(0.7, 0.04, 0.02), Color(0.5, 0.5, 0.48), null, Vector3.ZERO, 0.0, "metal")
 		# floor number, painted on the wall
 		var lb := label(Vector3(O.x + 0.9, y + 1.9, O.z - 0.08), 180, "", 0.45, Color(0.85, 0.82, 0.7), false)
 		_labels[k] = lb
