@@ -400,8 +400,8 @@ func _house() -> void:
 	if prop("floor_lamp", Vector3(1.9, G, 1.85), 0.0) == null:
 		shape_at("cylinder", Vector3(1.9, G + 0.75, 1.85), Vector3(0.05, 1.5, 0.05), Color(0.2, 0.2, 0.2))
 	omni(Vector3(1.9, G + 1.45, 1.85), Color(1.0, 0.72, 0.45), 0.9, 4.5, false)
-	if not furnish("armchair", Vector3(-1.75, G, 0.5), 110.0, Vector3(0.85, 0.9, 0.85), Vector3(0, 0.45, 0)):
-		box(Vector3(-1.75, G + 0.4, 0.5), Vector3(0.85, 0.8, 0.85), Color(0.3, 0.28, 0.25), true, 0.0, "fabric")
+	if not furnish("armchair", Vector3(-1.95, G, -0.7), 70.0, Vector3(0.85, 0.9, 0.85), Vector3(0, 0.45, 0)):
+		box(Vector3(-1.95, G + 0.4, -0.7), Vector3(0.85, 0.8, 0.85), Color(0.3, 0.28, 0.25), true, 0.0, "fabric")
 	if not furnish("bookshelf_books", Vector3(2.45, G, -0.4), -90.0, Vector3(1.0, 1.9, 0.35), Vector3(0, 0.95, 0)):
 		box(Vector3(2.45, G + 0.95, -0.4), Vector3(0.35, 1.9, 1.0), WOOD, true, 0.0, "wood")
 	furnish("side_table", Vector3(1.35, G, 1.85), 0.0)

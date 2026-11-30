@@ -113,7 +113,7 @@ func _run() -> void:
 	calm()
 	var hp: Vector3 = Game.player.global_position
 	check(hp.y < -2.5, "you start downstairs, by the couch (%s)" % hp.snapped(Vector3.ONE * 0.1))
-	var walked_up := await run_to([Vector3(-1.0, 0, 1.0), Vector3(-3.0, 0, 1.8), Vector3(-4.9, 0, 1.8), Vector3(-4.9, 0, 2.9),
+	var walked_up := await run_to([Vector3(-0.7, 0, 0.95), Vector3(-1.5, 0, 1.6), Vector3(-3.0, 0, 1.8), Vector3(-4.9, 0, 1.8), Vector3(-4.9, 0, 2.9),
 		Vector3(-3.9, 0, 2.9), Vector3(0.3, 0, 2.9), Vector3(1.5, 0, 2.9), Vector3(1.5, 0, 1.5), Vector3(0.0, 0, 0.0)], false, 40.0)
 	var up: Vector3 = Game.player.global_position
 	check(walked_up and up.y > -0.3 and up.z < 2.1, "up the stairs and into the bedroom (%s)" % up.snapped(Vector3.ONE * 0.1))
