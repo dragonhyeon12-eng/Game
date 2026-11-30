@@ -32,7 +32,7 @@ func _ready() -> void:
 
 func watching() -> bool:
 	return enabled and Game.mode == "game" and not Game.in_sequence and not Game.title_preview \
-		and Game.zone != null and Game.zone_type != "disobedience" and Game.zone_type != "" \
+		and Game.zone != null and not Game.zone_type in ["disobedience", "destination", "bedroom_morning", "fall", ""] \
 		and Game.player != null and not Game.player.controls_locked
 
 

@@ -364,7 +364,7 @@ func play_at(name: String, parent: Node, position: Vector3, volume_db := 0.0, ma
 
 
 static func _looping(st: AudioStream) -> AudioStream:
-	if st is AudioStreamMP3 and not st.loop:
+	if (st is AudioStreamMP3 or st is AudioStreamOggVorbis) and not st.loop:
 		st = st.duplicate()
 		st.loop = true
 	return st
@@ -493,8 +493,14 @@ const RECORDED := {
 	"horror_swell": "res://assets/audio/horror_swell.mp3",       # reveals: the family at the table, the chart in Ward 6
 	"dark_soundscape": "res://assets/audio/dark_soundscape.mp3", # the hive; the plaza
 	"underwater_deep": "res://assets/audio/underwater_deep.mp3", # THE DEEP's seabed and abyss (loops)
+	"keytype": "res://assets/audio/keytype.ogg",                 # (tools/audio/ending_music.py) TO BE CONTINUED, typed
+	"birds": "res://assets/audio/birds.ogg",                     # the morning, after (loops)
 }
-const RECORDED_MUSIC := {"suspense": "res://assets/audio/suspense_cue.mp3"}
+const RECORDED_MUSIC := {"suspense": "res://assets/audio/suspense_cue.mp3",
+	"destination": "res://assets/audio/destination.ogg",         # THE DESTINATION (tools/audio/ending_music.py)
+	"ascension": "res://assets/audio/ascension.ogg"}             # REMEMBER: the fall
+## Where a recorded track loops back to after its first time through (its build-up is heard once); -1: it doesn't loop.
+const MUSIC_LOOP_FROM := {"destination": 32.0, "ascension": -1.0}
 
 
 func _load_recorded() -> void:
@@ -507,6 +513,12 @@ func _load_recorded() -> void:
 		if m is AudioStreamMP3:
 			m = m.duplicate()
 			m.loop = true
+			music[k] = m
+		elif m is AudioStreamOggVorbis:
+			m = m.duplicate()
+			var from: float = MUSIC_LOOP_FROM.get(k, 0.0)
+			m.loop = from >= 0.0
+			m.loop_offset = maxf(from, 0.0)
 			music[k] = m
 
 

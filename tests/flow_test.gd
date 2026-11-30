@@ -496,17 +496,21 @@ func _run() -> void:
 		check(Journal.is_unlocked(e), "journal entry %s unlocked" % e)
 	for k in 40:
 		await wait(0.5)
-		if Game.title_preview and Game.hud.menu_open():
+		if Game.zone_type == "destination" and not Game.in_sequence:
 			break
 	check(Journal.is_unlocked("quiet"), "journal entry THE QUIET unlocked")
-	check(Game.title_preview and Game.hud.menu_open(), "the end of the build: back to the title")
+	check(Game.zone_type == "destination" and Game.mode == "game", "out of THE QUIET: THE DESTINATION (%s)" % Game.zone_type)
 	for e in ["video", "summer", "maze"]:
 		check(Journal.is_unlocked(e), "journal entry %s unlocked" % e)
 
 	print("== continue from checkpoint")
-	Game.continue_game()
+	Game.return_to_title()
 	await wait(1.0)
-	check(Game.zone_type == "quiet", "continue restores THE QUIET checkpoint")
+	Game.continue_game()
+	await wait(1.5)
+	check(Game.zone_type == "destination", "continue restores THE DESTINATION checkpoint (%s)" % Game.zone_type)
+	Game.start_at("quiet")
+	await wait(1.5)
 	await _deaths()
 
 	if failures.is_empty():

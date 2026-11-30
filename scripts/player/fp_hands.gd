@@ -28,6 +28,7 @@ var _thumb := {1.0: 15.0, -1.0: 15.0}
 var _spread := {1.0: 4.0, -1.0: 4.0}
 var _sway := Vector2.ZERO
 var _reach := 0.0
+var extend := 0.0         # 0..1: the right hand held out, open, reaching for something (cutscenes)
 var _t := 0.0
 var _swim := 0.0          # 0..1 blend into the breaststroke
 var _stroke := 0.0        # stroke cycle position
@@ -300,7 +301,8 @@ func _process(delta: float) -> void:
 				for j in 3:
 					# fingers curl a bit more toward the pinky, like a real resting hand
 					var extra := f * 3.0 if pose == "relaxed" else 0.0
-					joints[j].rotation_degrees = Vector3(-(_curl[side][j] + extra), spread_deg if j == 0 else 0.0, 0)
+					var open := extend if side > 0.0 else 0.0
+					joints[j].rotation_degrees = Vector3(-(_curl[side][j] + extra) * (1.0 - 0.8 * open), (spread_deg + 6.0 * open * (f - 1.5)) if j == 0 else 0.0, 0)
 			var thumb: Array = hand.thumb
 			thumb[1].rotation_degrees.x = -_thumb[side] * 0.6
 			thumb[2].rotation_degrees.x = -_thumb[side]
@@ -312,6 +314,8 @@ func _process(delta: float) -> void:
 		var offset := bob + breathe + Vector3(-_sway.x, _sway.y, 0)
 		if side > 0.0 and _reach > 0.0:
 			offset += Vector3(-0.04, 0.05, -0.1) * sin(_reach * PI)
+		if side > 0.0 and extend > 0.0:
+			offset += Vector3(-0.13, 0.16, -0.38) * extend + Vector3(sin(_t * 23.0), sin(_t * 19.0), 0) * 0.0025 * extend
 		var lift := Vector3.ZERO
 		var tremble := Vector3.ZERO
 		if conjuring:
@@ -325,6 +329,8 @@ func _process(delta: float) -> void:
 			swim_rot = st[1] * side * _swim
 		root.position = root.position.lerp(rest.origin + offset + lift + tremble, clampf(delta * 14.0, 0.0, 1.0))
 		var target_rot := rest.basis.get_euler() + Vector3(0, 0, deg_to_rad(swim_rot))
+		if side > 0.0 and extend > 0.0:
+			target_rot += Vector3(deg_to_rad(55), deg_to_rad(-10), deg_to_rad(12)) * extend     # palm forward, fingers up
 		if conjuring:
 			target_rot += Vector3(deg_to_rad(15), 0, deg_to_rad(30 * side))
 		root.rotation = root.rotation.lerp(target_rot, clampf(delta * 10.0, 0.0, 1.0))

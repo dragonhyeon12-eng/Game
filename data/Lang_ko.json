@@ -967,7 +967,18 @@
 		"The back door's padlocked. Find the key somewhere in the house": "뒷문에 자물쇠가 걸려 있다. 집 안 어딘가에서 열쇠 찾기",
 		"Go back": "돌아가기",
 		"Read the clipboard": "클립보드 읽기",
-		"Key board": "열쇠 보관함"
+		"Key board": "열쇠 보관함",
+		"FORGET": "잊는다",
+		"REMEMBER": "기억한다",
+		"Turn away. Wake up.": "돌아선다. 깨어난다.",
+		"Open the door.": "문을 연다.",
+		"Look into the memory": "기억을 들여다본다",
+		"...It's so quiet.": "...너무 조용해.",
+		"Everywhere I've been. All of it, in glass.": "내가 지나온 모든 곳. 전부 유리 안에.",
+		"A door. Of course there's a door. There was always going to be a door.": "문. 당연히 문이 있지. 언제나 문이 있을 거였어.",
+		"Every step closer, it gets quieter.": "한 걸음 다가갈 때마다 더 조용해진다.",
+		"So this is where it ends.": "여기서 끝나는구나.",
+		"If I go through, I don't think I come back.\nIf I turn around... I wake up. I think.": "저 문을 지나가면, 돌아오지 못할 것 같아.\n돌아서면... 깨어나겠지. 아마도."
 	},
 	"patterns": [
 		[

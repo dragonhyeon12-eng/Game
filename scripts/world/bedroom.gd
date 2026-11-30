@@ -8,6 +8,11 @@ extends Zone
 ##   -X wall: desk + computer   +X wall: bed and wardrobe   -Z wall: window   +Z wall: door
 
 var waking := false
+## The morning after (FORGET): the same house in daylight, the street outside, and on the desk, the notebook -
+## open. Only ever seen in its cutscene (scripts/world/endings.gd).
+var morning := false
+var front_door: Node3D
+var birds: Node
 var egg_chance := 0.1        # (the monitor after you die: one time in ten...)
 ## The dream copy of the room (THE CITY's first stage): morning, the street outside in sunshine,
 ## and a clock that can't keep its story straight. The reality check happens here.
@@ -39,6 +44,8 @@ func _house_on() -> bool:
 
 
 func player_start() -> Transform3D:
+	if morning:
+		return Transform3D(Basis(), Vector3(2.0, 0.6, -1.4))         # (in bed: the cutscene has the camera)
 	if _house_on():
 		# just up off the couch downstairs, the TV still on
 		return Transform3D(Basis.from_euler(Vector3(deg_to_rad(-4), deg_to_rad(180), 0)), Vector3(0.0, G + 0.05, 0.75))
@@ -54,7 +61,11 @@ func build() -> void:
 	_room()
 	_furniture()
 	_lighting()
-	_interactables()
+	if morning:
+		_outside()
+		_morning_things()
+	else:
+		_interactables()
 	ambient("room_tone", Vector3(-2.2, 0.8, -0.8), false, -10.0 if not waking else -16.0)
 	if dreaming:
 		ambient("city", Vector3(0.6, 1.4, -3.0), true, -10.0, 12.0)
@@ -67,7 +78,15 @@ func build() -> void:
 func _room() -> void:
 	box(Vector3(0, -0.1, 0), Vector3(5.6, 0.2, 4.8), FLOOR, true, 0.0, "wood")
 	box(Vector3(0, 2.7, 0), Vector3(5.6, 0.2, 4.8), CEILING, true, 0.0, "plaster")
-	box(Vector3(-2.7, 1.3, 0), Vector3(0.2, 2.6, 4.8), WALL, true, 0.0, "wallpaper")
+	if morning:      # a window over the desk, west, over the kitchen's flat roof
+		wall_run(Vector3(-2.7, 0, -2.4), Vector3(-2.7, 0, 2.4), 2.6, [[-0.5, 0.8, 2.0, 0.95]], WALL, "wallpaper", 0.2)
+		for zz in [-0.52, 0.82]:
+			box(Vector3(-2.7, 1.475, zz), Vector3(0.24, 1.09, 0.05), TRIM, false)
+		for yy in [0.93, 2.02]:
+			box(Vector3(-2.7, yy, 0.15), Vector3(0.24, 0.05, 1.4), TRIM, false)
+		box(Vector3(-2.62, 0.92, 0.15), Vector3(0.16, 0.04, 1.4), TRIM, false)
+	else:
+		box(Vector3(-2.7, 1.3, 0), Vector3(0.2, 2.6, 4.8), WALL, true, 0.0, "wallpaper")
 	box(Vector3(2.7, 1.3, 0), Vector3(0.2, 2.6, 4.8), WALL, true, 0.0, "wallpaper")
 	if _house_on():   # the door stands open onto the landing
 		box(Vector3(-0.88, 1.3, 2.3), Vector3(3.84, 2.6, 0.2), WALL, true, 0.0, "wallpaper")
@@ -95,7 +114,7 @@ func _room() -> void:
 	if not furnish("curtain", Vector3(1.52, 0.82, -2.14), 0.0, Vector3.ZERO, Vector3.ZERO, 0.95):
 		box(Vector3(1.5, 1.5, -2.14), Vector3(0.3, 1.3, 0.06), Color(0.25, 0.12, 0.15), false, 0.0, "fabric")
 	# outside: night sky, rooftops, one lit window across the road, the moon
-	var day := dreaming
+	var day := dreaming or morning
 	box(Vector3(0.6, 3.0, -16), Vector3(40, 24, 0.2), Color(0.55, 0.75, 0.98) if day else Color(0.012, 0.017, 0.045), false)
 	box(Vector3(-2.0, 0.0, -9), Vector3(5, 5, 3), Color(0.85, 0.7, 0.55) if day else Color(0.02, 0.02, 0.025), false, 0.0, "plaster")
 	box(Vector3(4.0, -0.5, -10), Vector3(4, 6, 3), Color(0.8, 0.6, 0.55) if day else Color(0.025, 0.02, 0.02), false, 0.0, "plaster")
@@ -140,6 +159,8 @@ func _furniture() -> void:
 		# ...one time in ten, the monitor isn't showing nothing.
 		part("box", Vector3(-2.398, 1.13, -0.8), Vector3(0.01, 0.33, 0.58), Color(0.02, 0.02, 0.02), null, Vector3.ZERO, 0.0)
 		_egg_screen()
+	elif morning:
+		part("box", Vector3(-2.398, 1.13, -0.8), Vector3(0.01, 0.33, 0.58), Color(0.02, 0.02, 0.025), null, Vector3.ZERO, 0.0, 0.1)   # off
 	elif waking:
 		# the monitor is on, showing nothing
 		part("box", Vector3(-2.398, 1.13, -0.8), Vector3(0.01, 0.33, 0.58), Color(0.25, 0.3, 0.4), null, Vector3.ZERO, 1.0)
@@ -190,6 +211,9 @@ func _furniture() -> void:
 
 
 func _lighting() -> void:
+	if morning:
+		_morning_light()
+		return
 	if dreaming:
 		# morning sun pouring through the window: the dream starts warm and safe
 		var envd := make_env(Color(0.9, 0.85, 0.75), 0.55)
@@ -256,6 +280,9 @@ func _interactables() -> void:
 
 
 func on_player_entered(from_save: bool) -> void:
+	if morning:
+		_desk_notebook.visible = false
+		return
 	_desk_notebook.visible = waking or (not dreaming and not Game.has_flag("has_notebook"))
 	if _house_on() and not from_save and not Game.has_flag("tutorial_done"):
 		Game.hud.show_thought("...Fell asleep on the couch again. Three in the morning.\nThat video I saved. Upstairs - my room.", 5.0)
@@ -344,7 +371,12 @@ func _house() -> void:
 	_hw(Vector3(-1.9, G + 1.35, -2.3), Vector3(9.4, 2.7, 0.2))
 	_hw(Vector3(-6.5, G + 1.35, 1.2), Vector3(0.2, 2.7, 7.2))
 	_hw(Vector3(2.7, G + 1.35, 0.0), Vector3(0.2, 2.7, 4.8))
-	_hw(Vector3(-5.05, G + 1.35, 4.7), Vector3(3.1, 2.7, 0.2), HALL_WALL)
+	if morning:      # (the front door opens, in the morning)
+		_hw(Vector3(-6.03, G + 1.35, 4.7), Vector3(1.14, 2.7, 0.2), HALL_WALL)
+		_hw(Vector3(-4.02, G + 1.35, 4.7), Vector3(1.04, 2.7, 0.2), HALL_WALL)
+		_hw(Vector3(-5.0, G + 2.375, 4.7), Vector3(0.92, 0.65, 0.2), HALL_WALL)
+	else:
+		_hw(Vector3(-5.05, G + 1.35, 4.7), Vector3(3.1, 2.7, 0.2), HALL_WALL)
 	_hw(Vector3(-3.5, G + 1.35, 4.05), Vector3(0.2, 2.7, 1.3), HALL_WALL)
 	# living room / hall wall, a doorway through it
 	_hw(Vector3(-5.95, G + 1.35, 2.3), Vector3(1.1, 2.7, 0.2))
@@ -378,10 +410,6 @@ func _house() -> void:
 	var ra := Vector3(x0 + 0.3, G + 0.95 + 0.3 * tan(ang), 3.36)
 	var rb := Vector3(0.6, 0.95, 3.36)
 	part("box", (ra + rb) * 0.5, Vector3((rb - ra).length(), 0.045, 0.045), Color(0.3, 0.2, 0.12), null, Vector3(0, 0, rad_to_deg(ang)), 0.0, "wood")
-	# landing: a banister along the stairwell's edge
-	part("box", Vector3(0.62, 0.95, 2.9), Vector3(0.05, 0.05, 1.0), Color(0.3, 0.2, 0.12), null, Vector3.ZERO, 0.0, "wood")
-	for k in 6:
-		part("box", Vector3(0.62, 0.47, 2.48 + k * 0.17), Vector3(0.035, 0.94, 0.035), Color(0.85, 0.84, 0.8), null, Vector3.ZERO, 0.0, "wood")
 	# --- the living room: the couch, the TV still on, a coffee table, the floor lamp
 	if not furnish("sofa", Vector3(0.0, G, 1.55), 180.0, Vector3(2.02, 0.9, 0.86), Vector3(0, 0.45, 0)):
 		box(Vector3(0.0, G + 0.4, 1.55), Vector3(2.2, 0.8, 0.9), Color(0.35, 0.3, 0.45), true, 0.0, "fabric")
@@ -397,6 +425,10 @@ func _house() -> void:
 		box(Vector3(0.0, G + 0.9, -1.98), Vector3(0.7, 0.55, 0.5), PLASTIC)
 	_tv_screen = part("box", Vector3(0.0, G + 0.92, -1.69), Vector3(0.5, 0.38, 0.01), Color(0.5, 0.6, 0.8), null, Vector3.ZERO, 1.6)
 	_tv_light = omni(Vector3(0.0, G + 1.0, -1.2), Color(0.55, 0.65, 1.0), 1.0, 5.5, false)
+	if morning:
+		_tv_on = false
+		_tv_light.visible = false
+		_tv_screen.visible = false
 	if prop("floor_lamp", Vector3(1.9, G, 1.85), 0.0) == null:
 		shape_at("cylinder", Vector3(1.9, G + 0.75, 1.85), Vector3(0.05, 1.5, 0.05), Color(0.2, 0.2, 0.2))
 	omni(Vector3(1.9, G + 1.45, 1.85), Color(1.0, 0.72, 0.45), 0.9, 4.5, false)
@@ -432,7 +464,7 @@ func _house() -> void:
 	omni(Vector3(-4.8, G + 1.6, -1.95), Color(1.0, 0.85, 0.6), 0.5, 3.5, false)       # the cooker hood light, left on
 	part("box", Vector3(-2.35, G + 0.95, -2.18), Vector3(0.12, 0.04, 0.01), Color(0.2, 1.0, 0.4), null, Vector3.ZERO, 2.0)   # the oven clock
 	# --- the hall: the front door, coats, shoes, a night light by the stairs
-	door(Vector3(-5.0, G, 4.6), 0, Color(0.35, 0.22, 0.15))
+	front_door = door(Vector3(-5.0, G, 4.7) if morning else Vector3(-5.0, G, 4.6), 0, Color(0.35, 0.22, 0.15))
 	furnish("coat_rack", Vector3(-6.1, G, 4.2), 90.0)
 	furnish("shoe_rack", Vector3(-4.0, G, 4.35), 180.0)
 	omni(Vector3(-4.2, G + 0.35, 2.6), Color(1.0, 0.75, 0.45), 0.45, 3.0, false)
@@ -475,6 +507,180 @@ func _house_process(delta: float) -> void:
 		return
 	_tv_t += delta
 	_tv_light.light_energy = 0.75 + 0.25 * sin(_tv_t * 7.0) * sin(_tv_t * 2.3 + 1.0) + randf_range(-0.12, 0.12)
+
+
+# ------------------------------------------------------------------ the morning after (FORGET)
+
+func _morning_light() -> void:
+	var env := make_env(Color(0.95, 0.9, 0.82), 0.55)
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = load("res://scripts/world/sky.gdshader")
+	for kv in [["zenith", Color(0.3, 0.53, 0.9)], ["horizon", Color(0.82, 0.88, 0.95)], ["ground", Color(0.45, 0.47, 0.42)],
+			["sun_color", Color(1.0, 0.95, 0.85)], ["cloud_light", Color(1.0, 0.99, 0.96)], ["cloud_shadow", Color(0.68, 0.72, 0.8)]]:
+		sky_mat.set_shader_parameter(kv[0], kv[1])
+	sky_mat.set_shader_parameter("cloud_cover", 0.32)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.glow_intensity = 0.55
+	environment(env)
+	var sun := DirectionalLight3D.new()
+	sun.light_color = Color(1.0, 0.93, 0.8)
+	sun.light_energy = 1.6
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 60.0
+	add_child(sun)
+	sun.look_at_from_position(Vector3(9, 10, 15), Vector3.ZERO, Vector3.UP)
+	# daylight through the windows, inside
+	spot(Vector3(0.6, 3.0, -4.4), Vector3(0.8, 0, 0.4), Color(0.9, 0.95, 1.0), 2.5, 8.0, 26.0)
+	omni(Vector3(0.0, 2.2, 0.0), Color(1.0, 0.95, 0.88), 0.7, 6.5, false)
+	omni(Vector3(-2.0, 1.4, 0.15), Color(0.95, 0.97, 1.0), 0.25, 3.0, false)      # (on the desk, from the west window)
+
+
+func _morning_things() -> void:
+	# the clock by the bed: not 3:12
+	var cl := label(Vector3(2.25, 0.62, 0.3), 90, "8:47", 0.07, Color(1.0, 0.25, 0.2))
+	if not furnish("alarm_clock", Vector3(2.25, 0.56, 0.3), -90.0):
+		box(Vector3(2.25, 0.62, 0.3), Vector3(0.12, 0.1, 0.22), PLASTIC, false)
+	cl.position.x -= 0.065
+	# the notebook, open on the desk, its pages to the window
+	var pages := StandardMaterial3D.new()
+	pages.albedo_texture = load("res://models/decals/notebook_open.png")
+	pages.albedo_color = Color(0.82, 0.81, 0.78)
+	pages.roughness = 0.95
+	var q := QuadMesh.new()
+	q.size = Vector2(0.44, 0.301)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = pages
+	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-90)) * Basis(Vector3.RIGHT, deg_to_rad(-90)), Vector3(-2.13, 0.778, -0.2))
+	add_child(mi)
+	box(Vector3(-2.13, 0.765, -0.2), Vector3(0.315, 0.012, 0.455), Color(0.42, 0.06, 0.06), false)          # its cover under the pages
+	box(Vector3(-2.13, 0.769, -0.2), Vector3(0.302, 0.006, 0.44), Color(0.9, 0.88, 0.82), false)          # the page block's edges
+	part("cylinder", Vector3(-2.02, 0.775, -0.05), Vector3(0.008, 0.14, 0.008), Color(0.1, 0.12, 0.3), null, Vector3(90, 30, 0), 0.0)   # a pen
+
+
+func open_front_door() -> void:
+	open_door(front_door, -95.0, 1.8)
+
+
+## Outside: our house from the street - its walls and roof - the front path, the pavement and road, the houses
+## opposite and either side, trees, lamp posts, a couple of parked cars, birds.
+func _outside() -> void:
+	box(Vector3(0, G - 0.12, 8.0), Vector3(260, 0.2, 260), Color(0.3, 0.45, 0.2), true, 0.0, "grass")
+	box(Vector3(-5.0, G + 0.012, 7.8), Vector3(1.3, 0.04, 6.0), Color(0.62, 0.6, 0.56), false, 0.0, "pavers")
+	box(Vector3(0, G + 0.05, 12.0), Vector3(260, 0.12, 2.6), Color(0.64, 0.63, 0.6), true, 0.0, "concrete")
+	box(Vector3(0, G - 0.005, 17.8), Vector3(260, 0.05, 9.4), Color(0.2, 0.2, 0.21), true, 0.0, "asphalt")
+	for x in range(-120, 121, 7):
+		box(Vector3(x, G + 0.024, 17.8), Vector3(3.2, 0.01, 0.14), Color(0.9, 0.9, 0.84), false)
+	box(Vector3(0, G + 0.05, 23.7), Vector3(260, 0.12, 2.6), Color(0.64, 0.63, 0.6), true, 0.0, "concrete")
+	for z in [13.3, 22.4]:
+		box(Vector3(0, G + 0.07, z), Vector3(260, 0.16, 0.18), Color(0.7, 0.7, 0.68), false, 0.0, "concrete")
+	_shell()
+	# a low hedge along the front, a gap for the path; the garden either side
+	for seg in [[-14.0, -5.75], [-4.25, 9.0]]:
+		box(Vector3((seg[0] + seg[1]) * 0.5, G + 0.45, 10.4), Vector3(seg[1] - seg[0], 0.9, 0.7), Color(0.16, 0.3, 0.12), true, 0.0, "grass")
+	prop("mailbox", Vector3(-6.0, G, 10.0), 180.0)
+	prop("tree_oak", Vector3(1.6, G, 7.4), 40.0, 0.75)
+	prop("bush", Vector3(-1.5, G, 5.4), 0.0)
+	prop("flower_round", Vector3(-6.3, G, 6.0), 0.0)
+	# the neighbours: either side of us, and across the road
+	prop("house_a", Vector3(-20.0, G, 1.0), -90.0)
+	prop("house_b", Vector3(16.0, G, 1.0), -90.0)
+	for k in 6:
+		prop("house_b" if k % 2 else "house_a", Vector3(-42.0 + k * 16.5, G, 32.0), 90.0)
+		prop(["tree_lime", "tree_maple", "tree_elm"][k % 3], Vector3(-34.0 + k * 16.5, G, 25.6), k * 50.0, 0.8)
+	for x in [-30.0, -6.0, 18.0, 42.0]:
+		prop("lamp_post", Vector3(x, G, 11.4), 180.0)
+	prop("car_1", Vector3(9.0, G, 15.6), 90.0)
+	prop("car_3", Vector3(-24.0, G, 20.2), -90.0)
+	birds = ambient("birds", Vector3(-5.0, G + 3.0, 12.0), false, -22.0)
+
+
+## Our house from outside: render on every outside wall, glass in the windows, flat roofs on the single storey,
+## a pitched roof over the bedroom and the stairs.
+func _shell() -> void:
+	var render := Color(0.84, 0.78, 0.68)
+	var t := 0.06
+	# ground floor
+	wall_run(Vector3(-6.66, G, -2.43), Vector3(2.86, G, -2.43), 2.9, [], render, "plaster", t)
+	wall_run(Vector3(-6.63, G, -2.46), Vector3(-6.63, G, 4.86), 2.9, [], render, "plaster", t)
+	wall_run(Vector3(-6.66, G, 4.83), Vector3(-3.37, G, 4.83), 2.9, [[-5.46, -4.54, 2.05]], render, "plaster", t)
+	wall_run(Vector3(-3.37, G, 3.57), Vector3(-3.37, G, 4.86), 2.9, [], render, "plaster", t)
+	# two storeys: the east side, the stairwell's front
+	wall_run(Vector3(2.83, G, -2.46), Vector3(2.83, G, 3.66), 5.7, [], render, "plaster", t)
+	wall_run(Vector3(-3.83, G, 3.63), Vector3(2.86, G, 3.63), 5.7, [], render, "plaster", t)
+	# the upper floor's other sides: the bedroom's north and west (with their windows), the stairwell's west
+	wall_run(Vector3(-2.86, 0, -2.43), Vector3(2.86, 0, -2.43), 2.8, [[-0.1, 1.3, 2.0, 0.9]], render, "plaster", t)
+	wall_run(Vector3(-2.83, 0, -2.46), Vector3(-2.83, 0, 2.2), 2.8, [[-0.5, 0.8, 2.0, 0.95]], render, "plaster", t)
+	wall_run(Vector3(-3.86, 0, 2.17), Vector3(-2.8, 0, 2.17), 2.8, [], render, "plaster", t)
+	wall_run(Vector3(-3.83, 0, 2.14), Vector3(-3.83, 0, 3.66), 2.8, [], render, "plaster", t)
+	# a plinth round the bottom
+	box(Vector3(-1.9, G + 0.15, -2.47), Vector3(9.6, 0.3, 0.03), Color(0.45, 0.42, 0.4), false, 0.0, "concrete")
+	box(Vector3(-5.05, G + 0.15, 4.87), Vector3(3.3, 0.3, 0.03), Color(0.45, 0.42, 0.4), false, 0.0, "concrete")
+	# flat roofs: the kitchen end and the hall
+	box(Vector3(-4.75, 0.07, 0.0), Vector3(3.9, 0.14, 4.95), Color(0.3, 0.3, 0.3), true, 0.0, "concrete")
+	box(Vector3(-5.05, 0.07, 3.6), Vector3(3.3, 0.14, 2.6), Color(0.3, 0.3, 0.3), true, 0.0, "concrete")
+	for e in [[Vector3(-4.75, 0.2, -2.45), Vector3(3.95, 0.26, 0.1)], [Vector3(-6.64, 0.2, 1.2), Vector3(0.1, 0.26, 7.3)],
+			[Vector3(-5.05, 0.2, 4.86), Vector3(3.35, 0.26, 0.1)]]:
+		box(e[0], e[1], Color(0.55, 0.53, 0.5), false, 0.0, "concrete")
+	# the pitched roof: eaves at 2.8, the ridge along x
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var x0 := -4.15
+	var x1 := 3.15
+	var z0 := -2.75
+	var z1 := 3.95
+	var zr := (z0 + z1) * 0.5
+	var y0 := 2.78
+	var y1 := 4.5
+	var quads := [[Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, zr), Vector3(x0, y1, zr)],
+		[Vector3(x1, y0, z1), Vector3(x0, y0, z1), Vector3(x0, y1, zr), Vector3(x1, y1, zr)]]
+	for qd in quads:
+		var n: Vector3 = (qd[1] - qd[0]).cross(qd[3] - qd[0]).normalized()
+		if n.y < 0:
+			n = -n
+		for idx in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(n)
+			st.set_uv(Vector2((qd[idx] as Vector3).x, (qd[idx] as Vector3).distance_to(Vector3((qd[idx] as Vector3).x, y1, zr))) * 2.0)
+			st.add_vertex(qd[idx])
+	for gx in [x0 + 0.3, x1 - 0.3]:
+		var tri := [Vector3(gx, y0, z0 + 0.3), Vector3(gx, y0, z1 - 0.3), Vector3(gx, y1 - 0.1, zr)]
+		var gn := Vector3(signf(gx), 0, 0)
+		var order := [0, 2, 1] if gx > 0 else [0, 1, 2]
+		for idx in order:
+			st.set_normal(gn)
+			st.set_uv(Vector2((tri[idx] as Vector3).z, (tri[idx] as Vector3).y))
+			st.add_vertex(tri[idx])
+	var roof := MeshInstance3D.new()
+	roof.mesh = st.commit()
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(0.36, 0.2, 0.16)
+	rm.roughness = 0.85
+	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	roof.material_override = rm
+	add_child(roof)
+	# glass in the windows that have none from outside: the living room, the landing, the east bedroom wall
+	var pane := StandardMaterial3D.new()
+	pane.albedo_color = Color(0.25, 0.32, 0.4)
+	pane.roughness = 0.05
+	pane.metallic = 0.7
+	for w in [[Vector3(-1.2, G + 1.5, -2.47), Vector3(1.1, 1.2, 0.02)], [Vector3(1.4, G + 1.5, -2.47), Vector3(1.1, 1.2, 0.02)],
+			[Vector3(-1.0, 1.4, 3.67), Vector3(1.0, 1.2, 0.02)], [Vector3(2.87, 1.4, -0.6), Vector3(0.02, 1.2, 1.1)],
+			[Vector3(2.87, G + 1.5, 0.6), Vector3(0.02, 1.2, 1.4)], [Vector3(-6.67, G + 1.5, -0.6), Vector3(0.02, 1.1, 1.2)]]:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = w[1]
+		mi.mesh = bm
+		mi.material_override = pane
+		mi.position = w[0]
+		add_child(mi)
+		var sz: Vector3 = w[1]
+		box(w[0], Vector3(maxf(sz.x, 0.06) + 0.1, sz.y + 0.1, maxf(sz.z, 0.06) + 0.1) * Vector3(1 if sz.x > 0.1 else 0.6, 1, 1 if sz.z > 0.1 else 0.6), Color(0.92, 0.9, 0.86), false)
+		mi.position += (Vector3(0, 0, -0.03) if sz.z < 0.1 and w[0].z < 0 else (Vector3(0, 0, 0.03) if sz.z < 0.1 else (Vector3(0.03, 0, 0) if w[0].x > 0 else Vector3(-0.03, 0, 0))))
 
 
 # ---- the easter egg: a 40-frame clip, 8 x 5 frames to a sheet, 20 frames a second

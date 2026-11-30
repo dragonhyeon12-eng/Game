@@ -187,11 +187,11 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 16
-const UPDATE_NAME := "Rummage"
+const UPDATE_NUMBER := 17
+const UPDATE_NAME := "The Destination"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
-	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3"]
+	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3", "destination"]
 ## The resting places, and where each one's doorway leads: [zone, title card, subtitle].
 const RESTS := {
 	"rest1": ["compression", "COMPRESSION", ""],
@@ -253,6 +253,14 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 			zone = rz
 		"disobedience":
 			zone = DisobedienceZone.new()
+		"destination":
+			zone = DestinationZone.new()
+		"bedroom_morning":
+			var bm := BedroomZone.new()
+			bm.morning = true
+			zone = bm
+		"fall":
+			zone = FallZone.new()
 		"shifting":
 			zone = ShiftZone.new()       # (prototype: not part of the story, never saved)
 		_:
@@ -280,7 +288,7 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 	if title_preview:
 		print("Entered zone: ", type, " (title)")
 		return
-	if type != "shifting" and type != "disobedience":
+	if not type in ["shifting", "disobedience", "destination", "bedroom_morning", "fall"]:
 		PlushEgg.place_in(zone, type)
 	if zone.allows_manifestation() and zone.flashlight_scale() < 1.0:
 		_light_hint(type)
@@ -295,6 +303,7 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 			Sfx.music_gain = 0.5
 		"maze": Sfx.play_music("maze", 6.0)
 		"disobedience": Sfx.play_music("solitary", 4.0)
+		"destination": Sfx.play_music("destination", 3.0)
 		"deep": Sfx.play_music("deep", 8.0)
 		"seabed": Sfx.play_music("deep", 4.0)
 		"abyss":
@@ -931,14 +940,21 @@ func on_quiet_exit() -> void:
 	player.set_drone(0.0)
 	player.dread.set_profile(false, 0.0, 0.0, 10.0)
 	player.set_physics_process(false)
-	hud.set_fade(1.0)
+	hud.set_fade(1.0, Color(0.95, 0.95, 0.92))
+	if not await _wait(3.0, t): return
+	hud.fade_to(1.0, 2.0)
 	if not await _wait(2.5, t): return
-	hud.show_card("THE DESTINATION", "End of the current build. The last part of the dream is still being written. Thank you for playing.", 2.0)
-	if not await _wait(7.5, t): return
+	hud.show_card("THE DESTINATION", "", 2.0)
+	if not await _wait(4.5, t): return
 	hud.hide_card(1.5)
-	if not await _wait(2.0, t): return
+	if not await _wait(1.5, t): return
 	player.set_physics_process(true)
-	return_to_title()
+	player.reset_presentation()
+	enter_zone("destination")
+	save_checkpoint()
+	hud.fade_to(0.0, 4.0)
+	in_sequence = false
+	set_mode("game")
 
 
 # ------------------------------------------------------------------ death

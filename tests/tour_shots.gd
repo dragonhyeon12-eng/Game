@@ -1,6 +1,14 @@
 extends Node3D
 ## Screenshots of places: zone, position, yaw, pitch.   xvfb-run godot --path . res://tests/tour_shots.tscn -- outdir set
 const SETS := {
+	"memories": [["city", Vector3(0, 0.2, 24.0), 0.0, 6.0, "mem_city", "fountain_on"], ["remember", Vector3(0, 0.05, -106.0), 0.0, 4.0, "mem_remember"],
+		["maze", Vector3(0, 0.05, 0), 45.0, 0.0, "mem_maze"], ["deep", Vector3(-48.5, 0.05, 28.0), 90.0, -4.0, "mem_deep"],
+		["seabed", Vector3(0, 0.05, -40.0), 0.0, 4.0, "mem_seabed"], ["abyss", Vector3(0, 0.05, -72.5), 0.0, 2.0, "mem_abyss"],
+		["compression", Vector3(0.5, 0.05, -17.0), 0.0, 0.0, "mem_compression"], ["tenement", Vector3(-1.8, 0.05, -9.0), 80.0, -6.0, "mem_tenement"],
+		["above", Vector3(24, 0.05, -66.5), 0.0, 4.0, "mem_above"], ["blackout", Vector3(0, 0.05, -6.0), 0.0, 2.0, "mem_blackout"],
+		["stilllife", Vector3(0, 0.05, -70.0), 0.0, 4.0, "mem_stilllife"], ["openspace", Vector3(0, 0.05, -150.0), 70.0, 4.0, "mem_openspace"],
+		["pattern", Vector3(0, 0.05, -20.0), 0.0, 0.0, "mem_pattern"], ["quiet", Vector3(0, 0.05, -14.0), 0.0, 0.0, "mem_quiet"],
+		["bedroom", Vector3(0.3, 0.05, 1.8), 0.0, -12.0, "mem_bedroom"], ["rest1", Vector3(0, 0.05, 2.0), 0.0, 0.0, "mem_rest"]],
 	"mall": [["stilllife", Vector3(0, 0.05, -1.5), 0.0, -2.0, "mall_entrance"], ["stilllife", Vector3(-3.5, 0.05, -20.0), 70.0, -4.0, "mall_windows"],
 		["stilllife", Vector3(-4.6, 0.05, -14.5), 90.0, -6.0, "mall_window_close"], ["stilllife", Vector3(-5.0, 0.05, -36.5), 90.0, -8.0, "mall_family"],
 		["stilllife", Vector3(0, 0.05, -70.0), 0.0, 4.0, "mall_escalators"], ["stilllife", Vector3(0, 5.05, -96.5), 0.0, -3.0, "mall_gallery"]],
@@ -173,6 +181,11 @@ func _run() -> void:
 		pl.dread.set_values(0.0, 100.0)
 		await get_tree().create_timer(0.8).timeout
 		Game.hud.clear_text()
+		if OS.get_cmdline_user_args().has("--clean"):      # (no HUD, no hands: just the place)
+			Game.hud.visible = false
+			Game.player.hands.visible = false
+			for i in 3:
+				await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out + "/" + spec[4] + ".png")
 	get_tree().quit()

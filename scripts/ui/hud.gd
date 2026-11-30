@@ -757,6 +757,56 @@ func _terminal(back: Callable) -> void:
 
 # ------------------------------------------------------------------ overlays
 
+## A choice that matters (the end of the dream): big options side by side, each with a line under it.
+## on_pick gets the option's index. Click, tap, or arrows and Enter.
+func show_choice(options: Array, on_pick: Callable) -> void:
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.get_parent().add_child(holder)
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	row.offset_left = -430
+	row.offset_right = 430
+	row.offset_top = -230
+	row.offset_bottom = -90
+	row.add_theme_constant_override("separation", 40)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	holder.add_child(row)
+	var buttons := []
+	for i in options.size():
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(380, 120)
+		b.text = Loc.t(String(options[i][0])) + "\n" + Loc.t(String(options[i][1]))
+		b.add_theme_font_size_override("font_size", 26)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0, 0, 0, 0.35)
+		sb.border_color = Color(1, 1, 1, 0.35)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(2)
+		var hv := sb.duplicate() as StyleBoxFlat
+		hv.bg_color = Color(1, 1, 1, 0.12)
+		hv.border_color = Color(1, 0.95, 0.85, 0.9)
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", hv)
+		b.add_theme_stylebox_override("focus", hv)
+		b.add_theme_stylebox_override("pressed", hv)
+		b.add_theme_color_override("font_color", Color(0.92, 0.92, 0.95))
+		var idx := i
+		b.pressed.connect(func():
+			for x in buttons:
+				(x as Button).disabled = true
+			var tw := holder.create_tween()
+			tw.tween_property(holder, "modulate:a", 0.0, 0.6)
+			tw.tween_callback(holder.queue_free)
+			on_pick.call(idx))
+		row.add_child(b)
+		buttons.append(b)
+	holder.modulate.a = 0.0
+	holder.create_tween().tween_property(holder, "modulate:a", 1.0, 1.2)
+	(buttons[0] as Button).grab_focus.call_deferred()
+
+
 ## A "Disconnected" box over everything (solitary's kick): a title, why, and one button.
 func show_kick(reason: String, on_leave: Callable) -> void:
 	var dim := _full(ColorRect.new())
