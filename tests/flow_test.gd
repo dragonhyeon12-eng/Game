@@ -429,7 +429,7 @@ func _run() -> void:
 			out = true
 			c.interact()
 	check(out, "the glowing doorway")
-	check(objective_done("Find the way out"), "seabed objective done")
+	check(objective_done("Step through the glowing doorway"), "seabed objective done")
 	await wait(2.5)
 	await _abyss()
 	await wait(12.5)
