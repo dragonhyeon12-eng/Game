@@ -968,6 +968,24 @@ static func _soft_dot() -> Texture2D:
 	return _dot
 
 
+## A door here into a wing of rooms to search (scripts/world/search_wing.gd), built far off at `wing_at`.
+## door_yaw: the door's -Z points into the room you're standing in. Returns the wing.
+func search_wing(door_pos: Vector3, door_yaw: float, style: Dictionary, item: Dictionary, wing_at := Vector3(600, 120, 0)) -> SearchWing:
+	var w := SearchWing.new()
+	w.name = "SearchWing"
+	add_child(w)
+	var rot := Basis(Vector3.UP, deg_to_rad(door_yaw))
+	var back := Transform3D(rot, door_pos + rot * Vector3(0, 0.05, -0.8))
+	w.build(self, wing_at, style, item, back, Game.maze_seed + hash(zone_id()))
+	door(door_pos, door_yaw, style.get("door", Color(0.5, 0.5, 0.5)))
+	var across := absf(sin(deg_to_rad(door_yaw))) > 0.5
+	interactable(door_pos + rot * Vector3(0, 1.0, -0.15), Vector3(0.3, 2.0, 1.0) if across else Vector3(1.0, 2.0, 0.3),
+		func(): return "Open the door: " + String(style.get("name", "STORES")).capitalize(),
+		func(): SearchWing.go(w.entry_xf()))
+	label(door_pos + rot * Vector3(0, 2.3, -0.08), door_yaw + 180.0, String(style.get("name", "STORES")), 0.07, Color(0.12, 0.12, 0.12), false)
+	return w
+
+
 ## Open-world progression: what the old puzzles made you hunt for (keys, handles, fuses) is simply in hand,
 ## so a door is a door and a lever is a lever. Set as the zone is entered.
 func give(flags: Array) -> void:

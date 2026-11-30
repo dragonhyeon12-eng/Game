@@ -86,6 +86,39 @@ func wait(s: float) -> void:
 	await get_tree().create_timer(s, true).timeout
 
 
+
+## Through the door into this realm's wing of rooms, open the right room, search until it turns up, come back.
+func hunt_wing(flag: String) -> bool:
+	var w := Game.zone.get_node_or_null("SearchWing") as SearchWing
+	if w == null:
+		return false
+	var door: Interactable = null
+	for c in Game.zone.get_children():
+		if c is Interactable and c.get_prompt().begins_with("Open the door:"):
+			door = c
+	if door == null:
+		return false
+	door.interact()
+	await get_tree().create_timer(1.0, true).timeout
+	if Game.player.global_position.distance_to(w.origin) > 4.0:
+		print("    not in the wing: ", Game.player.global_position)
+		return false
+	var searched := 0
+	for c in w._containers:
+		if c.holds == "item":
+			for ia in Game.zone.get_children():           # open its room's door first (if it has one shut)
+				if ia is Interactable and ia.get_prompt() == "Open %d" % (101 + int(c.room)):
+					ia.interact()
+			w._search(c)
+			searched += 1
+	await get_tree().create_timer(1.0, true).timeout
+	for c in Game.zone.get_children():
+		if c is Interactable and c.get_prompt() == "Go back":
+			c.interact()
+	await get_tree().create_timer(1.0, true).timeout
+	print("    searched %d, back at %s" % [searched, Game.player.global_position.snapped(Vector3.ONE * 0.1)])
+	return Game.has_flag(flag) and Game.player.global_position.distance_to(w.origin) > 50.0
+
 func use(prompt: String, near := Vector3.INF) -> bool:
 	var best: Interactable = null
 	var bd := INF
@@ -142,8 +175,9 @@ func _blackout() -> void:
 	check(use("Switch on the lamp"), "the living-room lamp")
 	check(use("Pull the cord"), "the red bulb")
 	await wait(0.2)
-	check(z._key.visible and not Game.has_flag("bo_key"), "under the red light: a key on the hook")
-	check(use("Take the key") and Game.has_flag("bo_key"), "took the padlock key")
+	check(not Game.has_flag("bo_key"), "no key on the hook")
+	check(await hunt_wing("bo_key"), "found the padlock key upstairs, and came back")
+	place(Vector3(23.0, 0.05, -41.5), 90.0)
 	check(use("Unlock the padlock") and Game.has_flag("bo_backyard"), "out the back door")
 	print("== BLACKOUT: the gardens")
 	check(use("Open the gate"), "the garden gate")
@@ -370,7 +404,7 @@ func _quiet() -> void:
 	check(use("Read the Ward 6 file") and Game.has_flag("q_records"), "the Ward 6 file")
 	print("== THE QUIET: the nurses' station")
 	place(Vector3(5.0, 0.05, -25.0), -90.0)
-	check(use("Take the key to Ward 6") and Game.has_flag("q_key"), "the key")
+	check(await hunt_wing("q_key"), "the key, from the stores behind the nurses' station")
 	check(z._figures_awake, "...and the visitors in the corridor wake")
 	z.no_figures = true
 	print("== THE QUIET: Ward 6")

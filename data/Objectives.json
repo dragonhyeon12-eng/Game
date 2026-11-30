@@ -53,7 +53,7 @@
 	"deep": [
 		{
 			"flag": "deep_handle",
-			"text": "The DRAIN lever's handle is missing. Find it",
+			"text": "The DRAIN lever's handle is missing. Search PLANT & STORAGE",
 			"after": "deep_saw_lever"
 		},
 		{
@@ -155,7 +155,7 @@
 	"blackout": [
 		{
 			"flag": "bo_key",
-			"text": "The back door's padlocked. Find the key",
+			"text": "The back door's padlocked. Find the key somewhere in the house",
 			"after": "bo_inside"
 		},
 		{
@@ -189,7 +189,7 @@
 	"quiet": [
 		{
 			"flag": "q_key",
-			"text": "Get the key to Ward 6 from the nurses' station"
+			"text": "Find the key to Ward 6 (the stores behind the nurses' station)"
 		},
 		{
 			"flag": "q_gatekey",

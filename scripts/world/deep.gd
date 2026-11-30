@@ -135,6 +135,7 @@ func build() -> void:
 	_pump_room()
 	_props()
 	_objectives()
+	_stores()
 	_sea_life()
 	_lighting()
 	_register_anomalies()
@@ -668,9 +669,9 @@ func _through_tunnel() -> void:
 
 func _hints() -> void:
 	if not _gate_hint and Game.has_flag("deep_saw_lever") and not Game.has_flag("deep_handle") and _t > 30.0 \
-			and Game.player.global_position.distance_to(Vector3(-4, 0, -5)) < 12.0:
+			and Game.player.global_position.distance_to(Vector3(35.5, 0, -3.0)) < 6.0:
 		_gate_hint = true
-		Game.hud.show_thought("Something red is lying at the bottom of the pool.", 3.5)
+		Game.hud.show_thought("PLANT & STORAGE. If they kept the handle anywhere, it's through there.", 3.5)
 	if _hint == 0 and _t > 2.0:
 		Game.hud.show_thought("A leisure centre. At night. ...It smells of chlorine.", 4.5)
 		_hint = 1
@@ -714,6 +715,29 @@ func _update_observers(delta: float) -> void:
 		reflection.global_position.y = _main_water.position.y
 
 
+# ------------------------------------------------------------------ the stores: where the handle is now
+
+## Through a door in the pump room: fourteen rooms of the leisure centre's back-of-house, and the DRAIN lever's
+## snapped-off handle in a drawer or a locker in one of them.
+func _stores() -> void:
+	search_wing(Vector3(35.5, 0, -5.0), 180.0, {
+		"name": "PLANT & STORAGE",
+		"wall": Color(0.78, 0.86, 0.88), "wall_s": "tiles_pool", "floor": Color(0.5, 0.52, 0.52), "floor_s": "concrete",
+		"ceil": Color(0.82, 0.84, 0.84), "light": Color(0.88, 0.96, 1.0), "door": Color(0.45, 0.55, 0.6),
+		"containers": [["locker", "locker", Vector3(0.85, 2.0, 0.56)], ["tall_cabinet", "cabinet", Vector3(1.2, 2.0, 0.55)],
+			["filing_cabinet", "filing cabinet", Vector3(0.48, 1.32, 0.63)], ["metal_desk", "desk", Vector3(1.6, 0.8, 0.9)],
+			["crate", "crate", Vector3(0.84, 0.8, 0.84)], ["kitchen_cabinet", "cupboard", Vector3(1.24, 1.13, 0.64)],
+			["bin", "bin", Vector3(0.6, 1.06, 0.6)], ["trolley", "trolley", Vector3(0.72, 1.0, 0.6)]],
+		"decor": [["mop_bucket", Vector3(0.42, 1.45, 0.42)], ["washing_machine", Vector3(0.6, 0.86, 0.64)],
+			["shelf_white", Vector3(1.2, 1.6, 0.32)], ["oxygen_tank", Vector3(0.24, 1.16, 0.24)]],
+		"junk": ["Chlorine tablets. My eyes sting just looking at them.", "A lost-property box: goggles, one flip-flop, a swimming certificate. 25 metres.",
+			"Float boards, chewed at the corners.", "A padlock. No key.", "A towel. Damp. Still warm.", "A logbook. Every entry: 'Pool closed.'",
+			"Spare whistles. Dozens. Nobody to blow them."],
+		"rooms": ["STORE", "PLANT", "CHEMICALS", "LOST PROPERTY", "STAFF", "FILTERS", "LINEN"],
+	}, {"flag": "deep_handle", "name": "DRAIN LEVER HANDLE",
+		"found": "A lever handle. Red. Snapped clean off. ...It was in here all along. Back to the DRAIN lever."})
+
+
 # ------------------------------------------------------------------ objectives: handle, locker 13, gate
 
 func _objectives() -> void:
@@ -736,6 +760,7 @@ func _objectives() -> void:
 			Game.hud.show_thought("A lever handle. Snapped clean off. Like someone wanted it down here.", 4.0),
 		func(): return _handle_pickup.visible)
 	take.name = "HandlePickup"
+	_handle_pickup.visible = false        # (it isn't on the bottom of the pool any more: it's in the stores)
 
 	# locker 13 (there were twelve)
 	var lz := -9.0 + 12 * 0.6

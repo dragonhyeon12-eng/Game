@@ -36,6 +36,39 @@ func wait(seconds: float) -> void:
 
 
 ## Use the interactable in the current zone with this prompt (the nearest one to `near`, if given).
+
+## Through the door into this realm's wing of rooms, open the right room, search until it turns up, come back.
+func hunt_wing(flag: String) -> bool:
+	var w := Game.zone.get_node_or_null("SearchWing") as SearchWing
+	if w == null:
+		return false
+	var door: Interactable = null
+	for c in Game.zone.get_children():
+		if c is Interactable and c.get_prompt().begins_with("Open the door:"):
+			door = c
+	if door == null:
+		return false
+	door.interact()
+	await get_tree().create_timer(1.0, true).timeout
+	if Game.player.global_position.distance_to(w.origin) > 4.0:
+		print("    not in the wing: ", Game.player.global_position)
+		return false
+	var searched := 0
+	for c in w._containers:
+		if c.holds == "item":
+			for ia in Game.zone.get_children():           # open its room's door first (if it has one shut)
+				if ia is Interactable and ia.get_prompt() == "Open %d" % (101 + int(c.room)):
+					ia.interact()
+			w._search(c)
+			searched += 1
+	await get_tree().create_timer(1.0, true).timeout
+	for c in Game.zone.get_children():
+		if c is Interactable and c.get_prompt() == "Go back":
+			c.interact()
+	await get_tree().create_timer(1.0, true).timeout
+	print("    searched %d, back at %s" % [searched, Game.player.global_position.snapped(Vector3.ONE * 0.1)])
+	return Game.has_flag(flag) and Game.player.global_position.distance_to(w.origin) > 50.0
+
 func use(prompt: String, near := Vector3.INF) -> bool:
 	var best: Interactable = null
 	var bd := INF
@@ -342,7 +375,7 @@ func _run() -> void:
 	print("== the drain")
 	check(Game.has_flag("deep_in_pump"), "got into the pump room")
 	check(use("DRAIN lever (no handle)") and Game.has_flag("deep_saw_lever"), "the lever's handle is missing")
-	check(use("Take the lever handle") and Game.has_flag("deep_handle"), "took the handle off the bottom of the pool")
+	check(await hunt_wing("deep_handle"), "found the handle in PLANT & STORAGE, and came back")
 	check(use("Fit the handle"), "fitted the handle")
 	check(use("Pull the DRAIN lever") and deep.lever_pulled, "pulled the drain lever")
 	deep.drain_rate_override = 12.0

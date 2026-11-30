@@ -89,6 +89,7 @@ func build() -> void:
 	_lane_lamps()
 	_tree()
 	_house9()
+	_rest_of_the_house()
 	_gardens()
 	_end_of_street()
 	_shadow_people()
@@ -481,6 +482,29 @@ func _update_wires(delta: float) -> void:
 		Sfx.play_at("static_burst", self, (w[1] as Node3D).global_position, -10.0, 20.0)
 
 
+# ------------------------------------------------------------------ the rest of number 9
+
+## A door in number 9's kitchen that shouldn't be there: the rest of the house - fourteen rooms of it, bigger
+## inside than the house is - and the padlock key in a drawer in one of them. It's lit (the dark can't get you).
+func _rest_of_the_house() -> void:
+	var w := search_wing(Vector3(19.0, 0, -39.0), 0.0, {
+		"name": "UPSTAIRS",
+		"wall": Color(0.55, 0.5, 0.44), "wall_s": "wallpaper", "floor": Color(0.35, 0.26, 0.18), "floor_s": "wood",
+		"ceil": Color(0.75, 0.73, 0.68), "light": Color(1.0, 0.78, 0.5), "door": Color(0.45, 0.32, 0.22),
+		"containers": [["wardrobe", "wardrobe", Vector3(1.34, 2.02, 0.78)], ["nightstand", "bedside table", Vector3(0.52, 0.56, 0.48)],
+			["bedside_locker", "chest of drawers", Vector3(0.52, 0.89, 0.52)], ["desk_wood", "desk", Vector3(1.5, 0.74, 0.72)],
+			["toy_box", "toy box", Vector3(0.94, 0.58, 0.54)], ["kitchen_cabinet", "cupboard", Vector3(1.24, 1.13, 0.64)],
+			["laundry_basket", "laundry basket", Vector3(0.44, 0.62, 0.44)]],
+		"decor": [["armchair_old", Vector3(0.9, 1.0, 0.81)], ["chair_wood", Vector3(0.42, 0.92, 0.4)], ["bookshelf_low", Vector3(1.1, 0.95, 0.32)],
+			["tv_stand", Vector3(1.6, 0.6, 0.52)], ["sink_basin", Vector3(0.55, 0.97, 0.42)]],
+		"junk": ["Family photos. The faces scratched out of every one.", "Dead batteries.", "Birthday candles. Nine of them, burnt right down.",
+			"A torch. No bulb in it.", "Christmas lights, in one big knot.", "A child's drawing of this house. Someone's in every window.",
+			"Spare keys! ...To a car. Not the padlock."],
+		"rooms": ["BEDROOM", "SPARE ROOM", "NURSERY", "STUDY", "BOX ROOM", "BATHROOM", "AIRING CUPBOARD"],
+	}, {"flag": "bo_key", "name": "PADLOCK KEY (BACK DOOR)", "found": "A padlock key, on a bit of string. The back door. ...Get out of these rooms."})
+	_sources.append({"pos": w.origin + Vector3(0, 0, -18.0), "r": 60.0, "on": true})
+
+
 # ------------------------------------------------------------------ number 9
 
 func _house9() -> void:
@@ -560,7 +584,7 @@ func _house9() -> void:
 	interactable(Vector3(18.0, 1.5, -46.5), Vector3(0.4, 0.6, 0.4), func(): return "Pull the cord" if not _red_light.on else "",
 		func(): _red_on(), func(): return not _red_light.on)
 	# only there under the red: writing, and the key on its hook
-	var words := label(Vector3(21.5, 1.6, -48.88), 0, "THE BOX AT THE END OF THE STREET.\nPUT THE LIGHTS ON.\nTHEN RUN FOR THE BUS.\nDON'T LOOK BACK.", 0.1, Color(1.0, 0.25, 0.15), true)
+	var words := label(Vector3(21.5, 1.6, -48.88), 0, "THE KEY IS UPSTAIRS.\nTHE BOX AT THE END OF THE STREET.\nPUT THE LIGHTS ON.\nTHEN RUN FOR THE BUS.\nDON'T LOOK BACK.", 0.1, Color(1.0, 0.25, 0.15), true)
 	words.visible = false
 	_red_only.append(words)
 	_key = group(Vector3(14.2, 1.5, -48.85))
@@ -570,8 +594,7 @@ func _house9() -> void:
 	else:
 		part("box", Vector3.ZERO, Vector3(0.03, 0.08, 0.02), Color(0.7, 0.6, 0.3), _key, Vector3.ZERO, 0.0, "metal")
 		part("sphere", Vector3(0, 0.06, 0), Vector3(0.05, 0.05, 0.01), Color(0.7, 0.6, 0.3), _key, Vector3.ZERO, 0.0, "metal")
-	_key.visible = false
-	_red_only.append(_key)
+	_key.visible = false        # (not on the hook any more: somewhere in the rest of the house)
 	interactable(Vector3(14.2, 1.5, -48.7), Vector3(0.5, 0.5, 0.4), func(): return "Take the key",
 		func():
 			_key.visible = false

@@ -2,6 +2,14 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 16: "Rummage"
+Forty-two rooms to turn over.
+- **Wings of rooms to search.** Three realms now have a door that leads somewhere much bigger than the building it's in: a long corridor, fourteen rooms off it behind shut doors, and in every room drawers, cabinets, lockers, desks, crates, toy boxes and laundry baskets to go through one by one. What you need is in one of them - a different one every dream. The rest is rubbish ("A towel. Damp. Still warm."), and now and then something worth keeping: pills, or a music box. A couple of doors are locked. Some lights flicker; some rooms are dark.
+  - THE DEEP: **PLANT & STORAGE**, through a door in the pump room. The DRAIN lever's snapped-off handle is in there now, not on the bottom of the pool. Stores, plant rooms, chemicals, lost property, filters, linen.
+  - THE QUIET: **STAFF ONLY**, at the back of the nurses' station. The Ward 6 key's hook is empty; the key is somewhere in the stores, linen rooms, records, offices, sluices, pharmacy and on-call rooms.
+  - BLACKOUT: **UPSTAIRS**, a door in number 9's kitchen that shouldn't be there. Bedrooms, spare rooms, a nursery, a study, box rooms, bathrooms - and the back door's padlock key in one of them. (Under the red bulb, the wall now says THE KEY IS UPSTAIRS.)
+- **A clipboard by each wing's door** gives you half a clue: whether the room number is odd or even.
+
 ## Update 15: "Fetch Quest"
 Something to do in every realm again. Not the old checklists - but no more strolling in one end and out the other.
 - **The things you have to find are back**, instead of already being in your hand:

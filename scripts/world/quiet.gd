@@ -68,6 +68,7 @@ func build() -> void:
 	_corridor()
 	_records()
 	_nurses()
+	_stores()
 	_ward6()
 	_garden()
 	observer = Observer.new()
@@ -373,7 +374,7 @@ func _records() -> void:
 		func():
 			Game.set_flag("q_records")
 			Sfx.play("page", -4.0, 0.8)
-			Game.hud.show_thought("WARD 6. The name's been scratched out, hard, through the paper. 'Admitted 3:12 AM. One visitor, every night. Key: nurses' station.'", 6.0),
+			Game.hud.show_thought("WARD 6. The name's been scratched out, hard, through the paper. 'Admitted 3:12 AM. One visitor, every night. Key: nurses' station.' Someone's added: 'NOT ON THE HOOK. STORES.'", 6.0),
 		func(): return Game.has_flag("q_book"))
 
 
@@ -394,7 +395,6 @@ func _nurses() -> void:
 			part("cylinder", Vector3(6.32, 1.75 - (k / 3) * 0.3, -25.3 + (k % 3) * 0.3), Vector3(0.015, 0.06, 0.015), Color(0.7, 0.7, 0.7), null, Vector3(0, 0, 90), 0.0, "metal")
 	prop("med_cabinet", Vector3(4.5, 1.2, -27.4), 0.0)
 	furnish("trolley", Vector3(5.6, 0, -23.2), 90.0, Vector3(0.5, 0.9, 0.8), Vector3(0, 0.45, 0))
-	prop("sharps_bin", Vector3(6.4, 1.1, -26.4), -90.0)
 	_key = group(Vector3(6.3, 1.68, -25.0))
 	var hung := prop("key", Vector3.ZERO, 90.0, 1.0, _key)
 	if hung:
@@ -410,6 +410,31 @@ func _nurses() -> void:
 			Game.hud.show_thought("WARD 6. ...Behind me, in the water - did something move?", 3.5)
 			_figures_awake = true,
 		func(): return _key.visible and Game.has_flag("q_records"))
+	_key.visible = false        # (the hook's empty: the key's somewhere in the stores behind the station)
+	interactable(Vector3(6.1, 1.6, -25.0), Vector3(0.6, 0.6, 1.0), func(): return "Key board" if not Game.has_flag("q_key") else "",
+		func(): Game.hud.show_thought("Every hook's empty. Under one: WARD 6, and in biro - 'stores'.", 3.5),
+		func(): return not Game.has_flag("q_key"))
+
+
+## Through the door at the back of the nurses' station: the hospital's back corridors, fourteen rooms of them.
+func _stores() -> void:
+	prop("sharps_bin", Vector3(6.4, 1.1, -23.7), -90.0)
+	search_wing(Vector3(6.5, 0, -26.6), 90.0, {
+		"name": "STAFF ONLY",
+		"wall": Color(0.8, 0.84, 0.82), "wall_s": "plaster", "floor": Color(0.62, 0.66, 0.64), "floor_s": "tiles_floor",
+		"ceil": Color(0.86, 0.87, 0.86), "light": Color(0.85, 0.95, 1.0), "door": Color(0.75, 0.78, 0.8),
+		"containers": [["filing_cabinet", "filing cabinet", Vector3(0.48, 1.32, 0.63)], ["records_shelf", "records shelf", Vector3(1.2, 1.5, 0.6)],
+			["metal_desk", "desk", Vector3(1.6, 0.8, 0.9)], ["bedside_locker", "bedside locker", Vector3(0.52, 0.89, 0.52)],
+			["tall_cabinet", "cabinet", Vector3(1.2, 2.0, 0.55)], ["trolley", "trolley", Vector3(0.72, 1.0, 0.6)],
+			["locker", "locker", Vector3(0.85, 2.0, 0.56)]],
+		"decor": [["wheelchair", Vector3(0.63, 0.98, 0.81)], ["office_chair", Vector3(0.6, 1.06, 0.63)],
+			["oxygen_tank", Vector3(0.24, 1.16, 0.24)], ["sink_basin", Vector3(0.55, 0.97, 0.42)], ["shelf_white", Vector3(1.2, 1.6, 0.32)]],
+		"junk": ["Patient files. Every name scratched out.", "Gloves. A box of them, all left-handed.", "A visitor's badge. 3:12 AM.",
+			"Get-well cards, all addressed to Ward 6. All unopened.", "Bandages, rolled very neatly. Hundreds of them.",
+			"A pager. It's still buzzing, very faintly.", "A name tag. Mine. ...No. Just a name like mine."],
+		"rooms": ["STORES", "LINEN", "RECORDS", "OFFICE", "SLUICE", "PHARMACY", "ON-CALL"],
+	}, {"flag": "q_key", "name": "WARD 6 KEY", "found": "WARD 6. On a ring of its own. ...Did something move, back down the corridor?",
+		"take": func(): _figures_awake = true})
 
 
 # ------------------------------------------------------------------ Ward 6

@@ -961,7 +961,13 @@
 		"Disconnected": "연결 끊김",
 		"You were kicked from this dream.": "이 꿈에서 추방되었습니다.",
 		"Reason:": "사유:",
-		"Leave": "나가기"
+		"Leave": "나가기",
+		"The DRAIN lever's handle is missing. Search PLANT & STORAGE": "DRAIN 레버 손잡이가 없다. PLANT & STORAGE를 뒤져보기",
+		"Find the key to Ward 6 (the stores behind the nurses' station)": "6병동 열쇠 찾기 (간호사실 뒤 창고)",
+		"The back door's padlocked. Find the key somewhere in the house": "뒷문에 자물쇠가 걸려 있다. 집 안 어딘가에서 열쇠 찾기",
+		"Go back": "돌아가기",
+		"Read the clipboard": "클립보드 읽기",
+		"Key board": "열쇠 보관함"
 	},
 	"patterns": [
 		[
