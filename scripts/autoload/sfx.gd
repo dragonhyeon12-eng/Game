@@ -102,7 +102,7 @@ func _process(delta: float) -> void:
 			_music_players[i].stop()
 
 
-const TRACKS := ["title", "city", "maze", "deep", "chase", "muzak", "home"]
+const TRACKS := ["title", "city", "maze", "deep", "chase", "muzak", "home", "hunt"]
 var _stop_building := false    # quitting: the music thread stops between tracks
 
 
@@ -112,6 +112,7 @@ func _track_data(track: String) -> PackedFloat32Array:
 		"city": return _track_city()
 		"maze": return _track_maze()
 		"chase": return _track_chase()
+		"hunt": return _track_hunt()
 		"muzak": return _track_muzak()
 		"home": return _track_home()
 	return _track_deep()
@@ -1358,6 +1359,132 @@ func _track_chase() -> PackedFloat32Array:
 					buf[k0 + i] += voice[i] * 0.55
 	for i in n:
 		buf[i] = clampf(tanh(buf[i] * 1.3), -1.0, 1.0)
+	return buf
+
+
+## THE BACKROOMS, with it loose in them: breakcore, dark. A breakbeat at 175 chopped up and rearranged bar by
+## bar, snare rolls stuttering into every fourth bar, a distorted reese bass growling under a low drone, a siren
+## wailing in and out, and the whole thing cracking: bursts of crushed static, the last moment caught and
+## repeated, as if the recording itself were breaking. (Original: synthesised here, sample by sample.)
+func _track_hunt() -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6660
+	var beat := 60.0 / 175.0
+	var s16 := beat * 0.25
+	var bars := 16
+	var n := int(beat * 4.0 * bars * RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	# the break, one bar of 16ths: K kick, S snare, g ghost snare, . rest
+	var brk := "K.K.S..g.gK.S..gK.K.S..g.gS.S.Sg"
+	# each bar plays the break's 16ths in its own order (chopped); bar 0 straight
+	var chop := []
+	for bar in bars:
+		var order := []
+		for k in 16:
+			order.append(k + (16 if bar % 2 == 1 else 0))
+		if bar % 4 != 0:
+			for k in 5:
+				var a := rng.randi_range(0, 15)
+				var b2 := rng.randi_range(0, 15)
+				var tmp = order[a]
+				order[a] = order[b2]
+				order[b2] = tmp
+		chop.append(order)
+	var bass := [28, 28, 29, 27, 28, 31, 29, 26]          # E1, E1, F1, D#1 ...: one per two bars
+	var bph := [0.0, 0.0]
+	var blp := 0.0
+	var dr_ph := 0.0
+	var sir_ph := 0.0
+	var hat_prev := 0.0
+	var hat_hp := 0.0
+	var sn_bp := 0.0
+	var sn_lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var step := int(t / s16)
+		var bar := step / 16
+		var pos := step % 16
+		var lt := t - step * s16
+		var src: int = chop[bar][pos]
+		var ev := brk[src % brk.length()]
+		# a snare roll into every fourth bar: 32nds, then 64ths
+		if bar % 4 == 3 and pos >= 12:
+			var sub := s16 * (0.5 if pos < 14 else 0.25)
+			lt = fmod(t - step * s16, sub)
+			ev = "S"
+		var x := rng.randf() * 2.0 - 1.0
+		var v := 0.0
+		var kick_env := 0.0
+		if ev == "K":
+			kick_env = exp(-lt * 10.0)
+			v += sin(TAU * (45.0 * lt + 120.0 * (1.0 - exp(-lt * 35.0)) / 35.0)) * kick_env * 1.1
+			v += x * exp(-lt * 300.0) * 0.3
+		elif ev == "S" or ev == "g":
+			sn_bp += (x - sn_bp) * 0.35
+			sn_lp += (sn_bp - sn_lp) * 0.2
+			var sg := 0.75 if ev == "S" else 0.25
+			v += (tanh((sn_bp - sn_lp) * 4.0) * 0.8 + sin(TAU * 185.0 * lt) * 0.35) * exp(-lt * (18.0 if ev == "S" else 30.0)) * sg
+		# hats: every 16th, a ride-like wash on the off-beats
+		var hi := x - hat_prev
+		hat_prev = x
+		hat_hp += (hi - hat_hp) * 0.75
+		v += hat_hp * exp(-lt * (60.0 if pos % 2 == 0 else 22.0)) * 0.14
+		# reese bass: two detuned saws, a filter that breathes, distorted, ducking under the kick
+		var note: int = bass[(bar / 2) % bass.size()]
+		var f := _hz(note)
+		var bv := 0.0
+		for k in 2:
+			bph[k] = fmod(bph[k] + f * (1.0 + (k * 2 - 1) * 0.012) / RATE, 1.0)
+			bv += bph[k] * 2.0 - 1.0
+		blp += (bv * 0.5 - blp) * (0.025 + 0.02 * sin(TAU * t / (beat * 2.0)))
+		v += tanh(blp * 3.5) * 0.36 * (1.0 - 0.8 * kick_env)
+		# the drone underneath: a low fifth, slowly beating
+		dr_ph += 41.2 / RATE
+		v += (sin(TAU * dr_ph) + 0.5 * sin(TAU * dr_ph * 1.498 + sin(TAU * t * 0.11))) * 0.09
+		# the siren: wails up and down through bars 4-7 and 12-15
+		if bar % 8 >= 4:
+			var sw := 0.5 - 0.5 * cos(TAU * t / (beat * 8.0))
+			sir_ph = fmod(sir_ph + (520.0 + 640.0 * sw) / RATE, 1.0)
+			var siren := sin(TAU * sir_ph) + 0.3 * sin(TAU * sir_ph * 2.0)
+			v += tanh(siren * 1.6) * 0.07 * (0.5 + 0.5 * sw)
+		buf[i] = v
+	# the cracks: crushed static, and the last instant stuttered, two to four times a bar
+	var s16n := int(s16 * RATE)
+	for bar in bars:
+		for k in rng.randi_range(2, 4):
+			var at := int((bar * 16 + rng.randi_range(0, 15)) * s16 * RATE)
+			var kind := rng.randi_range(0, 2)
+			if kind == 0:              # a burst of crushed static: sample-and-hold noise, 4-bit
+				var span := rng.randi_range(s16n / 2, s16n * 2)
+				var hold := 0.0
+				for j in span:
+					if at + j >= n:
+						break
+					if j % rng.randi_range(6, 30) == 0:
+						hold = snappedf(rng.randf() * 2.0 - 1.0, 0.25)
+					buf[at + j] = buf[at + j] * 0.3 + hold * 0.55 * (1.0 - float(j) / span)
+			elif kind == 1:            # the last 30-60 ms caught and repeated
+				var seg := rng.randi_range(int(0.03 * RATE), int(0.06 * RATE))
+				var reps := rng.randi_range(3, 6)
+				if at - seg < 0:
+					continue
+				for r in reps:
+					for j in seg:
+						var d := at + r * seg + j
+						if d < n:
+							buf[d] = buf[at - seg + j] * (1.0 - 0.1 * r)
+			else:                      # the bit depth collapses for a beat
+				var span := int(beat * RATE)
+				var hold := 0.0
+				for j in span:
+					if at + j >= n:
+						break
+					if j % 7 == 0:
+						hold = snappedf(buf[at + j], 0.18)
+					buf[at + j] = hold
+	for i in n:
+		buf[i] = clampf(tanh(buf[i] * 1.4) * 0.8, -1.0, 1.0)
 	return buf
 
 

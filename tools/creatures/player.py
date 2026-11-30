@@ -30,8 +30,8 @@ STALKER = False   # set by build_stalker(): the Backrooms entity shares this rig
 def _skeleton():
     pts = {}
     edges = []
-    zs = 1.33 if STALKER else 1.0
-    rs = 0.7 if STALKER else 1.0
+    zs = 1.5 if STALKER else 1.0          # the stalker: 2.6 m, starved thin
+    rs = 0.84 if STALKER else 1.0
 
     def p(n, xyz, r):
         x, y, z = xyz
@@ -40,14 +40,14 @@ def _skeleton():
     def _un(v):
         return Vector((v.x, v.y, v.z / zs))
 
-    p("pelvis", (0, 0.0, 0.97), 0.135)
-    p("waist", (0, 0.005, 1.12), 0.12)
+    p("pelvis", (0, 0.0, 0.97), 0.135 if not STALKER else 0.11)
+    p("waist", (0, 0.005 if not STALKER else -0.02, 1.12), 0.12 if not STALKER else 0.085)   # (its belly caved in)
     p("chest", (0, 0.015, 1.31), 0.15)
     p("upper", (0, 0.0, 1.45), 0.13)
     p("neck", (0, 0.01, 1.54), 0.052)
     p("head", (0, 0.02, 1.63), 0.105)
     p("crown", (0, -0.005, 1.715), 0.092)
-    p("chin", (0, 0.07, 1.575), 0.05)
+    p("chin", (0, 0.07, 1.575) if not STALKER else (0, 0.075, 1.555), 0.05 if not STALKER else 0.042)   # (a long slack jaw)
     for a, b in (("pelvis", "waist"), ("waist", "chest"), ("chest", "upper"), ("upper", "neck"), ("neck", "head"),
                  ("head", "crown"), ("head", "chin")):
         edges.append((a, b))
@@ -55,22 +55,23 @@ def _skeleton():
     for side, s in ((-1, "L"), (1, "R")):
         sh = Vector((side * 0.195, 0.0, 1.455))
         d = Vector((math.sin(a) * side, 0.0, -math.cos(a)))
-        arm = 1.55 if STALKER else 1.0
-        sh = Vector((sh.x, sh.y, sh.z * (1.33 if STALKER else 1.0))) / (1.33 if STALKER else 1.0)
-        p("sh" + s, sh, 0.064)
-        p("elb" + s, sh + d * 0.29 * arm, 0.046)
-        p("wri" + s, sh + d * 0.55 * arm, 0.032)
-        p("pal" + s, sh + d * 0.62 * arm, 0.036)
+        arm = 1.8 if STALKER else 1.0
+        knob = 1.55 if STALKER else 1.0       # its joints: knuckles of bone on sticks
+        sh = Vector((sh.x, sh.y, sh.z * zs)) / zs
+        p("sh" + s, sh, 0.064 * (1.2 if STALKER else 1.0))
+        p("elb" + s, sh + d * 0.29 * arm, 0.046 * knob)
+        p("wri" + s, sh + d * 0.55 * arm, 0.032 * knob)
+        p("pal" + s, sh + d * 0.62 * arm, 0.036 * (1.35 if STALKER else 1.0))
         for a2, b2 in (("upper", "sh" + s), ("sh" + s, "elb" + s), ("elb" + s, "wri" + s), ("wri" + s, "pal" + s)):
             edges.append((a2, b2))
         fwd = Vector((0, 1, 0))
         for f in range(4):
-            spread = (f - 1.5) * 0.019
-            ln = (0.075, 0.085, 0.08, 0.065)[f] * (2.3 if STALKER else 1.0)
+            spread = (f - 1.5) * (0.019 if not STALKER else 0.034)
+            ln = (0.075, 0.085, 0.08, 0.065)[f] * (2.7 if STALKER else 1.0)
             base = _un(pts["pal" + s][0]) + fwd * spread
             k1, k2 = f"k{f}{s}", f"t{f}{s}"
-            p(k1, base + d * 0.03, 0.0115)
-            p(k2, base + d * (0.03 + ln), 0.009)
+            p(k1, base + d * 0.03, 0.0115 * (1.15 if STALKER else 1.0))
+            p(k2, base + d * (0.03 + ln), 0.009 * (1.1 if STALKER else 1.0))
             edges.append(("pal" + s, k1))
             edges.append((k1, k2))
         base = _un(pts["pal" + s][0])
@@ -79,7 +80,7 @@ def _skeleton():
         edges.append(("pal" + s, "th1" + s))
         edges.append(("th1" + s, "th2" + s))
         p("hip" + s, (side * 0.1, 0.0, 0.91), 0.085)
-        p("knee" + s, (side * 0.1, 0.012, 0.5), 0.056)
+        p("knee" + s, (side * 0.1, 0.012, 0.5), 0.056 * (1.45 if STALKER else 1.0))
         p("ank" + s, (side * 0.1, -0.01, 0.085), 0.04)
         p("heel" + s, (side * 0.1, -0.045, 0.035), 0.035)
         p("ball" + s, (side * 0.105, 0.13, 0.025), 0.038)
@@ -168,16 +169,30 @@ def build(out_path, stalker=False):
     bm = bmesh.new()
     bm.from_mesh(body.data)
     bm.normal_update()
+    zw, zu = pts["waist"][0].z, pts["upper"][0].z
+    hc, hr = pts["head"][0], pts["head"][1]
     for v in bm.verts:
         co = v.co
         d = 0.002 * geo.fbm(co * 18.0, 2)
+        if STALKER:
+            if zw < co.z < zu and abs(co.x) < 0.16 and co.y > -0.06:      # every rib, under skin like paper
+                f = (co.z - zw) / (zu - zw)
+                d += 0.009 * max(0.0, math.sin(f * math.pi * 10.0)) ** 2 * min(1.0, f * 3.0)
+            if co.y < -0.02 and abs(co.x) < 0.035 and pts["pelvis"][0].z < co.z < zu:   # the spine, knuckle by knuckle
+                d += 0.008 * max(0.0, math.sin(co.z * 55.0))
+            for ex in (-0.038, 0.038):                                        # the eye sockets: deep
+                e = Vector((ex, hc.y + hr * 0.85, hc.z + 0.01))
+                d -= 0.022 * math.exp(-((co - e).length / 0.022) ** 2)
+            m = Vector((0, hc.y + hr * 0.8, hc.z - 0.07))                     # the mouth: a sunken dark slit
+            dm = Vector((co.x - m.x, (co.y - m.y) * 0.5, (co.z - m.z) * 3.0)).length
+            d -= 0.014 * math.exp(-(dm / 0.03) ** 2)
         if not STALKER and co.z < 0.95 and co.z > 0.1:   # trouser folds, mostly around the knees and ankles
             d += 0.004 * math.sin(co.z * 70.0 + geo.fbm(co * 4.0, 2) * 3.0) * (0.5 + 0.5 * math.cos((co.z - 0.5) * 6))
         v.co = co + v.normal * d
     bm.to_mesh(body.data)
     bm.free()
     dec = body.modifiers.new("Decimate", 'DECIMATE')
-    dec.ratio = 0.55
+    dec.ratio = 0.55 if not STALKER else 0.85
     scene.apply_modifiers(body)
 
     bones = _bones(pts)
@@ -200,12 +215,23 @@ def build(out_path, stalker=False):
         T["skin_n"] = tex.to_image("stalker_skin_n", tex.normal_from_height(mott * 0.5 - veins * 0.6, 2.0), non_color=True)
         T["shirt"], T["pants"], T["hair"] = T["skin"], T["skin"], T["skin"]
         T["shirt_n"], T["pants_n"], T["hair_n"] = T["skin_n"], T["skin_n"], T["skin_n"]
+        # its hands and forearms: soaked, dried dark in the creases, fresh at the fingertips
+        splat = np.clip((tex.fbm(n, n, 10, 10, 43) - 0.35) * 3.0, 0, 1)
+        drip = np.clip(np.abs(np.sin(np.arange(n)[None, :] * 0.35 + tex.fbm(n, n, 4, 4, 44) * 6.0)) ** 8 * 1.5, 0, 1)
+        mask = np.clip(splat + drip * 0.6, 0, 1)[..., None]
+        blood = np.array([0.32, 0.02, 0.02]) * (0.6 + 0.6 * tex.fbm(n, n, 24, 24, 45)[..., None])
+        T["blood"] = tex.to_image("stalker_blood", alb * (1 - mask) + blood * mask)
     M = {
         "skin": scene.material("player_skin", T["skin"], normal_tex=T["skin_n"], normal_strength=0.4, roughness=0.6),
         "shirt": scene.material("player_shirt", T["shirt"], normal_tex=T["shirt_n"], normal_strength=0.8, roughness=0.92),
         "pants": scene.material("player_pants", T["pants"], normal_tex=T["pants_n"], normal_strength=0.8, roughness=0.88),
         "hair": scene.material("player_hair", T["hair"], normal_tex=T["hair_n"], normal_strength=1.0, roughness=0.7),
     }
+    if stalker:
+        M["blood"] = scene.material("stalker_blood", T["blood"], normal_tex=T["skin_n"], normal_strength=0.5, roughness=0.35)
+        M["claw"] = scene.material("stalker_claw", base_color=(0.16, 0.03, 0.02), roughness=0.25)
+        M["mouth"] = scene.material("stalker_mouth", base_color=(0.03, 0.005, 0.005), roughness=0.9)
+        M["eye"] = scene.material("stalker_eye", base_color=(0.9, 0.9, 0.85), emission_color=(0.9, 0.95, 1.0), emission_strength=2.5, roughness=0.2)
     me = body.data
     verts = [v.co.copy() for v in me.vertices]
     vbone = []
@@ -231,6 +257,17 @@ def build(out_path, stalker=False):
 
     def mat_for(face_center, bone):
         z = face_center.z
+        if stalker:
+            if bone.startswith("hand"):
+                return "blood"
+            if bone.startswith("forearm"):
+                h, t, _ = seg[bone]
+                return "blood" if _seg_dist(face_center, h, t)[1] > 0.45 else "skin"
+            if bone == "head":
+                m = Vector((0, hc.y + hr * 0.8, hc.z - 0.07))
+                if abs(face_center.x) < 0.03 and abs(face_center.z - m.z) < 0.012 and face_center.y > hc.y:
+                    return "mouth"
+            return "skin"
         if bone == "head":
             if z > 1.66 or (z > 1.6 and face_center.y < -0.01):
                 return "hair"
@@ -270,6 +307,39 @@ def build(out_path, stalker=False):
             uvs.append((ang / math.tau * 2.0, rel.dot(axis) * 3.0))
         mb.add_face(ids, uvs, mat_for(c, fb), True)
     bpy.data.objects.remove(body)
+    if stalker:
+        for s in ("L", "R"):
+            w = [("hand." + s, 1.0)]
+            tips = [(f"k{f}{s}", f"t{f}{s}") for f in range(4)] + [("th1" + s, "th2" + s)]
+            for k, t in tips:          # a claw past every fingertip: hooked, long, bloody
+                a0, a1 = pts[k][0], pts[t][0]
+                dv = (a1 - a0).normalized()
+                side_v = dv.cross(Vector((0, 0, 1)))
+                side_v = side_v.normalized() if side_v.length > 1e-4 else Vector((1, 0, 0))
+                up_v = dv.cross(side_v).normalized()
+                path = [a1 - dv * 0.01, a1 + dv * 0.035, a1 + dv * 0.07 + up_v * 0.012, a1 + dv * 0.095 + up_v * 0.03]
+                rad = [0.008, 0.007, 0.004, 0.0008]
+                mb = builders["PlayerArms"]
+                rings = []
+                for pc, rc in zip(path, rad):
+                    rings.append([mb.add_vert(pc + (side_v * math.cos(a) + up_v * math.sin(a)) * rc, w) for a in [i * math.tau / 6 for i in range(6)]])
+                for i in range(len(rings) - 1):
+                    for j in range(6):
+                        mb.add_face([rings[i][j], rings[i][(j + 1) % 6], rings[i + 1][(j + 1) % 6], rings[i + 1][j]], [(0, 0), (1, 0), (1, 1), (0, 1)], "claw", True)
+                tip = mb.add_vert(path[-1] + dv * 0.006, w)
+                for j in range(6):
+                    mb.add_face([rings[-1][j], rings[-1][(j + 1) % 6], tip], [(0, 0), (1, 0), (0.5, 1)], "claw", True)
+        for ex in (-0.038, 0.038):     # pale pinprick eyes, far back in the sockets
+            c = Vector((ex, hc.y + hr * 0.85 - 0.012, hc.z + 0.01))
+            mb = builders["PlayerHead"]
+            w = [("head", 1.0)]
+            ring_n = 8
+            top = mb.add_vert(c + Vector((0, 0, 0.007)), w)
+            bot = mb.add_vert(c - Vector((0, 0, 0.007)), w)
+            ring = [mb.add_vert(c + Vector((math.cos(a) * 0.007, math.sin(a) * 0.007, 0)), w) for a in [i * math.tau / ring_n for i in range(ring_n)]]
+            for j in range(ring_n):
+                mb.add_face([top, ring[j], ring[(j + 1) % ring_n]], [(0, 0), (1, 0), (0.5, 1)], "eye", True)
+                mb.add_face([bot, ring[(j + 1) % ring_n], ring[j]], [(0, 0), (1, 0), (0.5, 1)], "eye", True)
 
     arm = scene.armature("PlayerRig", bones)
     objs = [arm]

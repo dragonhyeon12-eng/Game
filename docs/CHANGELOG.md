@@ -2,6 +2,15 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 12: "No Salvation"
+The Backrooms, made frightening again.
+- **Writing on the walls.** Someone was here before you. Black marker, scrawled in wild uneven strokes, letters every size, the ink dripping: ITS WATCHING US. NO SALVATION. DONT LOOK BACK. IT KNOWS YOUR NAME. A grinning face. Eyes. Tally marks, and DAY ???. Thickest near the way in. (Drawn from a hand-built shaky alphabet, tools/textures/graffiti.py.)
+- **Dimmer.** The tubes are tired: less light, and one in six already dead.
+- **When the power comes on, every light dies.** Then the red emergency lamps come on in their place, and the glass breaks.
+- **It's loose.** Not a chase: it stalks you, following where you've been, through the red rooms, all the way back to the lift. Look at it and it stops dead and stares back; stare too long and it slinks away somewhere you can't see it. Turn your back on it when it's close, and it runs at you. Die, and you're back where you came into the rooms with it loose.
+- **What it is now:** two and a half metres of starved grey skin, every rib and knuckle of spine showing, knobbed joints, arms past its knees, long hooked claws, and blood soaked up its hands to the elbow. Deep empty eye sockets with a pale pinprick at the back of each, and a slack dark mouth.
+- **A new theme while it's loose:** breakcore, dark. A breakbeat chopped up and rearranged bar by bar, snare rolls stuttering, a distorted bass under a low drone, a siren, and the whole thing cracking and glitching. It gets louder the closer it is.
+
 ## Update 11: "Termination"
 Bugs and lag, hunted down. Every realm was measured: the heaviest view from ten spots each, looking four ways.
 - **Far less to draw.** The engine draws everything in front of the camera, even behind walls: a mannequin two shops away, a sign you can't read yet, the far side of the park.

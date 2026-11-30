@@ -165,6 +165,7 @@ func build() -> void:
 	_generate()
 	_geometry()
 	_build_lights()
+	_graffiti()
 	_props()
 	_exit()
 	_expedition()
@@ -329,7 +330,7 @@ func _geometry() -> void:
 		if not (_exit_dir == 0 and (_exit_cell.y == z or _side_cell.y == z)):
 			_wall(Vector3((W - 0.5) * CELL, 0, z * CELL), true, length, WALL_A)
 
-	var env := make_env(Color(0.9, 0.82, 0.55), 0.25)
+	var env := make_env(Color(0.9, 0.82, 0.55), 0.17)
 	_env = env
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.05, 0.045, 0.02)
@@ -358,9 +359,11 @@ func _build_lights() -> void:
 	for x in range(0, W, 2):
 		for z in range(0, H, 2):
 			var c := cell_center(x, z)
-			var panel := part("box", c + Vector3(0, WALL_H - 0.02, 0), Vector3(1.2, 0.03, 0.6), PANEL, null, Vector3.ZERO, 3.0)
-			var l := omni(c + Vector3(0, WALL_H - 0.3, 0), LIGHT, 1.6, 8.0, false)
-			_lights.append({"light": l, "panel": panel, "base": 1.6, "dip": 0.0, "level": 1.0, "dead": false})
+			# dim, tired tubes; one in six already dead
+			var dead := (x * 7 + z * 13 + seed_value) % 6 == 0 and Vector2i(x, z) != Vector2i(0, 0)
+			var panel := part("box", c + Vector3(0, WALL_H - 0.02, 0), Vector3(1.2, 0.03, 0.6), PANEL if not dead else Color(0.35, 0.34, 0.3), null, Vector3.ZERO, 2.0 if not dead else 0.0)
+			var l := omni(c + Vector3(0, WALL_H - 0.3, 0), LIGHT, 1.0, 7.0, false)
+			_lights.append({"light": l, "panel": panel, "base": 1.0, "dip": 0.0, "level": 1.0, "dead": dead})
 
 
 func _props() -> void:
@@ -512,11 +515,7 @@ func _restore_chase() -> void:
 	_main_switch.rotation_degrees.z = 160.0
 	for b in _breakers:
 		_set_breaker(b, true)
-	for l in _lights:
-		l.light.light_color = Color(1.0, 0.35, 0.25)
-		l.base = 1.2
-	for wl in _wing_lights:
-		wl[0].light_color = Color(1.0, 0.3, 0.2)
+	_emergency_red()
 	for w in _dynamic:
 		_set_dynamic(w, not w.open)
 	_lift_light.light_energy = 1.5
@@ -530,8 +529,10 @@ func _restore_chase() -> void:
 	for t in cp.get("trail", []):
 		_trail.append(Vector3(float(t[0]), 0.0, float(t[1])))
 	_hunting = true
-	_stalker.scramble = true
-	Game.hud.show_thought("Again. It's right behind me. RUN.", 2.5)
+	_stalk_on = true
+	_stalk_grace = 4.0
+	Sfx.play_music("hunt", 2.0)
+	Game.hud.show_thought("Again. ...It's in here somewhere. Don't let it get close.", 3.0)
 
 
 func _process(delta: float) -> void:
@@ -553,6 +554,10 @@ func _process(delta: float) -> void:
 		if _trail.is_empty() or _trail[-1].distance_to(pp) > 0.7:
 			_trail.append(Vector3(pp.x, 0.0, pp.z))
 	_hunt(delta)
+	if _stalk_on and _stalker and Game.player:
+		# the music: there all the time it's loose, loudest when it's nearest
+		var dd := _stalker.global_position.distance_to(Game.player.global_position)
+		Sfx.music_gain = lerpf(0.3, 1.15, clampf(1.0 - (dd - 4.0) / 30.0, 0.0, 1.0))
 	if Game.in_sequence:
 		return
 	if _hint == 0 and _t > 2.5:
@@ -923,12 +928,11 @@ func _power_on() -> void:
 	Sfx.play("switch", 0.0, 0.7)
 	Sfx.stinger("braam", 0.0)
 	Game.player.jolt(Vector3(-4, 2, 0))
-	# the lights go red. the walls shift. the lift lights up. and the glass breaks.
-	for l in _lights:
-		l.light.light_color = Color(1.0, 0.35, 0.25)
-		l.base = 1.2
-	for wl in _wing_lights:
-		wl[0].light_color = Color(1.0, 0.3, 0.2)
+	# every light dies. then the red ones. the walls shift. the lift lights up. and the glass breaks.
+	_lights_out()
+	get_tree().create_timer(1.8, false).timeout.connect(func():
+		if is_inside_tree():
+			_emergency_red())
 	for w in _dynamic:
 		_set_dynamic(w, not w.open)
 	_lift_light.light_energy = 1.5
@@ -940,12 +944,7 @@ func _power_on() -> void:
 	await get_tree().create_timer(3.0, false).timeout
 	if not is_inside_tree():
 		return
-	# behind the glass, it comes up to the glass. It puts its hand on it. It watches you go. That's all.
-	_stalker.global_position = _wing_xf * Vector3(9.3, 0, -2.0)
-	Sfx.play_at("thud", self, _stalker.global_position + Vector3(0, 1.5, 0), 0.0, 30.0, 0.7)
-	Game.player.dread.add_fear(8.0, "at the glass")
-	Game.hud.show_thought("It's at the glass. ...It's just watching me. Go. Just go.", 3.5)
-	_watching = true
+	_release()
 
 
 ## After the power comes on, two doorways no longer lead where they did.
@@ -1023,6 +1022,10 @@ func _hunt(delta: float) -> void:
 			_trail.pop_front()
 	var dist := me.distance_to(p)
 	var spd := 3.35 if dist > 4.0 else 3.7
+	if _stalk_on:
+		spd = _stalk_speed(dist, delta)
+		if _stalk_back > 0.0 and both_in:
+			target = _retreat_point(me, p)
 	if _chase_on:
 		# it never falls far behind, and right behind you it's short of your sprint (about 4):
 		# any hesitation - a wrong turn, a crawl, a stumble - and it has you
@@ -1030,14 +1033,19 @@ func _hunt(delta: float) -> void:
 	var ml := _wing_xf.affine_inverse() * me
 	if in_wing and ml.z < -1.2 and ml.z > -5.4 and ml.x > 7.0 and ml.x < 11.5:
 		target = _wing_xf * Vector3(9.25, 0, 0)       # (out of the room behind the glass, into the corridor)
-	_stalker.move_to(target if dist > 1.6 else p, spd, delta)
+	if spd > 0.0:
+		_stalker.move_to(target if dist > 1.6 else p, spd, delta)
+	else:
+		_stalker.speed = 0.0
+		_stalker.face(p, delta)
 	if _trail.size() > 400:
 		_trail = _trail.slice(-400)
-	if dist < 1.1:
+	if dist < 1.25:
 		_hunting = false
-		if _chase_on:
+		if _chase_on or _stalk_on:
 			_chase_on = false
 			Sfx.stop_music(0.05)
+			Sfx.music_gain = 1.0
 		_stalker.scramble = false
 		Game.entity_death("stalker", _stalker)
 
@@ -2698,6 +2706,8 @@ var _lift_called := false
 func _way_back() -> void:
 	_way_on = true
 	_seal_entry()
+	if _stalk_on and not Game.has_flag("maze_chase"):
+		_save_chase_checkpoint()
 	var start := cell_at(Game.player.global_position)
 	_way_path = _route_cells(start, Vector2i(0, 0))
 	# the way stays open: any shifting wall on it is open, and stays so
@@ -2731,4 +2741,209 @@ func _update_way_back(delta: float) -> void:
 		(wl[0] as OmniLight3D).light_energy = 1.2 + 0.5 * sin(wl[1])
 	if not _lift_called and cell_at(Game.player.global_position) == Vector2i(0, 0):
 		_lift_called = true
+		if _stalk_on:          # the lift: it stays out there in the red
+			_stalk_on = false
+			_hunting = false
+			_stalker.speed = 0.0
+			Sfx.play_music("", 3.0)
+			Sfx.music_gain = 1.0
 		_lift_arrives()
+
+
+# ------------------------------------------------------------------ the writing on the walls
+# Black marker, scrawled by someone who was here before you (models/decals, tools/textures/graffiti.py):
+# words in wild uneven strokes, a grinning face, eyes, tally marks. Thickest near the way in.
+
+const GRAFFITI := [["watching", 0.6], ["smile", 1.25], ["salvation", 0.62], ["dont_look", 0.8], ["eyes", 0.5],
+	["knows", 0.85], ["no_exit", 0.5], ["help", 0.72], ["tally", 0.62], ["wake", 0.5], ["quiet", 0.78],
+	["walls", 0.5], ["sorry", 0.34]]
+static var _graffiti_mats := {}
+
+
+func _graffiti() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 66
+	var near := []
+	var far := []
+	for x in W:
+		for z in H:
+			for d in 4:
+				if not _in(x + DX[d], z + DZ[d]) or _get_edge(x, z, d) != Edge.WALL:
+					continue
+				var dist := absi(x - ENTRY_CELL.x) + absi(z - ENTRY_CELL.y)
+				(near if dist <= 3 else far).append([x, z, d])
+	for list in [near, far]:
+		for i in range(list.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp = list[i]
+			list[i] = list[j]
+			list[j] = tmp
+	var faces: Array = near.slice(0, 7) + far
+	var used := {}
+	var placed := 0
+	for f in faces:
+		if placed >= 42:
+			break
+		var key := "%d,%d,%d" % f
+		if used.has(key):
+			continue
+		used[key] = true
+		var spec: Array = GRAFFITI[placed] if placed < GRAFFITI.size() else GRAFFITI[rng.randi_range(0, GRAFFITI.size() - 1)]
+		var mat := _graffiti_mat(spec[0])
+		if mat == null:
+			continue
+		var tex: Texture2D = mat.albedo_texture
+		var h: float = spec[1] * rng.randf_range(0.85, 1.25)
+		var w := h * tex.get_width() / float(tex.get_height())
+		var avail := CELL - PILLAR - 0.4
+		if w > avail:
+			h *= avail / w
+			w = avail
+		var dir := Vector3(DX[f[2]], 0, DZ[f[2]])
+		var along := Vector3(-dir.z, 0, dir.x)
+		var c := cell_center(f[0], f[1]) + dir * (CELL * 0.5 - THICK * 0.5 - 0.008)
+		c += along * rng.randf_range(-(avail - w) * 0.5, (avail - w) * 0.5)
+		c.y = clampf(rng.randf_range(0.9, 1.9), h * 0.5 + 0.2, WALL_H - h * 0.5 - 0.12)
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(w, h)
+		mi.mesh = q
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 32.0
+		add_child(mi)
+		mi.position = c
+		mi.rotation = Vector3(0, atan2(-dir.x, -dir.z), rng.randf_range(-0.13, 0.13))
+		placed += 1
+
+
+static func _graffiti_mat(name: String) -> StandardMaterial3D:
+	if not _graffiti_mats.has(name):
+		var tex := load("res://models/decals/graffiti_%s.png" % name) as Texture2D
+		var m: StandardMaterial3D = null
+		if tex:
+			m = StandardMaterial3D.new()
+			m.albedo_texture = tex
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.55            # (marker ink has a little shine)
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_graffiti_mats[name] = m
+	return _graffiti_mats[name]
+
+
+# ------------------------------------------------------------------ the hunt
+# With the power on, every light dies; red emergency lamps come on in their place. The glass breaks. It's
+# loose in the rooms - not chasing: stalking. It follows where you've been. Look at it and it stops, and
+# stares back; stare long enough and it slinks off out of sight. Turn your back on it close by, and it runs.
+
+var _stalk_on := false
+var _stalk_grace := 0.0      # it stands where it broke out, twitching, before it starts after you
+var _stalk_seen := 0.0       # how long you've been looking at it
+var _stalk_back := 0.0       # slinking away out of sight
+var _retreat_cell := Vector2i(-1, -1)
+var _lunging := false
+
+
+func _lights_out() -> void:
+	for l in _lights:
+		l.base = 0.0
+		l.light.light_energy = 0.0
+		l.panel.material_override = Shapes.material(Color(0.2, 0.2, 0.19), 0.8)
+	for wl in _wing_lights:
+		wl[0].visible = false
+	Sfx.play("hit", -8.0, 0.6)
+	Sfx.play("glitch", -10.0)
+
+
+## The red emergency lamps: where every tube was, a dim red glow, and the tube itself dark red.
+func _emergency_red() -> void:
+	for l in _lights:
+		l.dead = false
+		l.base = 0.8
+		l.light.light_color = Color(1.0, 0.1, 0.06)
+		l.light.omni_range = 6.5
+		l.panel.material_override = Shapes.material(Color(0.55, 0.05, 0.03), 0.6, 1.4)
+	for wl in _wing_lights:
+		wl[0].visible = true
+		wl[0].light_color = Color(1.0, 0.12, 0.08)
+		wl[0].light_energy = 0.6
+	if _env:
+		var tw := create_tween().set_parallel()
+		tw.tween_property(_env, "ambient_light_color", Color(0.45, 0.12, 0.1), 1.0)
+		tw.tween_property(_env, "fog_light_color", Color(0.3, 0.05, 0.04), 1.0)
+	Sfx.play("switch", -6.0, 0.6)
+
+
+## The glass breaks. It's out.
+func _release() -> void:
+	var at := _wing_xf * Vector3(9.3, 1.5, -1.6)
+	if is_instance_valid(_glass):
+		_glass.queue_free()
+	Sfx.play_at("hit", self, at, 6.0, 40.0, 0.7)
+	Sfx.play_at("metal_screech", self, at, 0.0, 40.0, 1.4)
+	Sfx.stinger("screech", -2.0)
+	Game.player.jolt(Vector3(-6, 3, 2))
+	Game.player.dread.add_fear(15.0, "it's out")
+	Game.hud.show_thought("The glass - ...It's out. It's in here with me.\nDon't let it get close. Get to the lift.", 5.0)
+	_stalker.scramble = false
+	_hunting = true
+	_stalk_on = true
+	_stalk_grace = 7.0
+	Game.set_flag("maze_hunted")
+	Sfx.play_music("hunt", 3.0)
+
+
+## How fast it comes, given how far it is and whether you're looking at it.
+func _stalk_speed(dist: float, delta: float) -> float:
+	var me := _stalker.global_position
+	var eye: Vector3 = Game.player.global_position + Vector3(0, 1.6, 0)
+	var seen := Observation.is_observed(me + Vector3(0, 2.1, 0), 0.35) or Observation.is_observed(me + Vector3(0, 1.1, 0), 0.4)
+	if _stalk_grace > 0.0:
+		_stalk_grace -= delta
+		_stalker.watch(eye)
+		return 0.0
+	if _stalk_back > 0.0:
+		_stalk_back -= delta
+		_lunging = false
+		_stalker.scramble = false
+		return 2.3
+	if seen and dist > 1.8:
+		# looked at, it stops dead and stares back. Too long, and it slinks away somewhere you can't see it.
+		_stalk_seen += delta
+		_lunging = false
+		_stalker.scramble = false
+		_stalker.watch(eye)
+		Game.player.dread.add_fear(delta * (6.0 if dist < 8.0 else 2.0), "it's watching")
+		if _stalk_seen > (2.6 if dist > 5.0 else 4.5):
+			_stalk_seen = 0.0
+			_stalk_back = randf_range(3.0, 5.5)
+			_retreat_cell = Vector2i(-1, -1)
+		return 0.25 if dist > 6.0 else 0.0
+	_stalk_seen = maxf(0.0, _stalk_seen - delta)
+	if dist < 5.5:
+		# close, and you've turned your back: it runs at you, low, on its hands
+		if not _lunging:
+			_lunging = true
+			Sfx.play_at("screech", self, me + Vector3(0, 1.8, 0), -4.0, 25.0, 1.3)
+		_stalker.scramble = true
+		return 5.6
+	_lunging = false
+	_stalker.scramble = false
+	return 2.4 if dist > 14.0 else 1.8
+
+
+## Slinking off: to the neighbouring room furthest from you.
+func _retreat_point(me: Vector3, p: Vector3) -> Vector3:
+	var c := cell_at(me)
+	if _retreat_cell.x < 0 or cell_at(me) == _retreat_cell:
+		var best := c
+		var bd := -1.0
+		for d in 4:
+			if passable(c.x, c.y, d):
+				var nc := Vector2i(c.x + DX[d], c.y + DZ[d])
+				var dd := cell_center(nc.x, nc.y).distance_to(p)
+				if dd > bd:
+					bd = dd
+					best = nc
+		_retreat_cell = best
+	return cell_center(_retreat_cell.x, _retreat_cell.y)

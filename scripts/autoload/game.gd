@@ -183,8 +183,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 11
-const UPDATE_NAME := "Termination"
+const UPDATE_NUMBER := 12
+const UPDATE_NAME := "No Salvation"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3"]
@@ -918,7 +918,7 @@ func entity_death(kind: String, who: Node3D = null) -> void:
 	match kind:
 		"stalker":
 			# it is right behind you. you turn. it is already closer than that.
-			var head := who.global_position + Vector3(0, 2.1, 0)
+			var head := who.global_position + Vector3(0, 2.4, 0)
 			look_toward(head, 0.25)
 			Sfx.stinger("screech", 2.0)
 			if not await _wait(0.3, t): return
@@ -929,7 +929,7 @@ func entity_death(kind: String, who: Node3D = null) -> void:
 			var tw := create_tween()
 			tw.tween_property(who, "global_position", Vector3(cam.x, player.global_position.y, cam.z) + fwd * 0.55, 0.18)
 			if not await _wait(0.2, t): return
-			look_toward(who.global_position + Vector3(0, 2.25, 0), 0.35)
+			look_toward(who.global_position + Vector3(0, 2.4, 0), 0.35)
 			Sfx.play("hit", 4.0, 0.8)
 			player.jolt(Vector3(-12, 6, 8))
 			hud.set_post(1.0, 0.6, 1.0, 1.0)
