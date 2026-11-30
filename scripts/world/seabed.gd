@@ -241,6 +241,8 @@ func _process(delta: float) -> void:
 			_safe = true
 			Game.set_flag("seabed_cave")
 			Game.hud.show_thought("A doorway. Glowing. Down here.", 3.0)
+	if _safe and p.z > CLIFF_Z + 3.0:
+		Game.disobey("left the cave")         # you were let in. You went back out.
 
 
 func _hints() -> void:

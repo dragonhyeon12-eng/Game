@@ -40,6 +40,7 @@ func _ready() -> void:
 
 
 var items: Items
+var procedure: Procedure
 
 
 func boot(main_node: Node3D) -> void:
@@ -54,6 +55,9 @@ func boot(main_node: Node3D) -> void:
 	hud = HUD.new()
 	main.add_child(hud)
 	main.add_child(TouchControls.new())
+	procedure = Procedure.new()
+	procedure.name = "Procedure"
+	main.add_child(procedure)
 	show_title()
 
 
@@ -183,8 +187,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 13
-const UPDATE_NAME := "Forgotten Face"
+const UPDATE_NUMBER := 14
+const UPDATE_NAME := "Disobedience"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3"]
@@ -247,6 +251,8 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 			var rz := RestZone.new()
 			rz.index = int(type.right(1))
 			zone = rz
+		"disobedience":
+			zone = DisobedienceZone.new()
 		"shifting":
 			zone = ShiftZone.new()       # (prototype: not part of the story, never saved)
 		_:
@@ -274,7 +280,7 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 	if title_preview:
 		print("Entered zone: ", type, " (title)")
 		return
-	if type != "shifting":
+	if type != "shifting" and type != "disobedience":
 		PlushEgg.place_in(zone, type)
 	if zone.allows_manifestation() and zone.flashlight_scale() < 1.0:
 		_light_hint(type)
@@ -288,6 +294,7 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 			Sfx.play_music("city", 6.0)
 			Sfx.music_gain = 0.5
 		"maze": Sfx.play_music("maze", 6.0)
+		"disobedience": Sfx.play_music("solitary", 4.0)
 		"deep": Sfx.play_music("deep", 8.0)
 		"seabed": Sfx.play_music("deep", 4.0)
 		"abyss":
@@ -806,6 +813,67 @@ func _realm_transition(flag: String, next: String, title: String, subtitle: Stri
 	hud.fade_to(0.0, 3.0)
 	in_sequence = false
 	set_mode("game")
+
+
+# ------------------------------------------------------------------ disobedience
+
+## You didn't follow procedure. Taken away - no death, no checkpoint: your save stays where it was.
+func disobey(reason: String) -> void:
+	if in_sequence or zone_type == "disobedience" or title_preview:
+		return
+	print("Disobedience: ", reason)
+	in_sequence = true
+	var t := _seq
+	counters["disobeyed"] = int(counters.get("disobeyed", 0)) + 1
+	set_mode("cinematic")
+	Sfx.stinger("glitch", -4.0)
+	Sfx.play("static_burst", -6.0)
+	hud.fade_to(1.0, 0.6, Color.WHITE)
+	if not await _wait(1.0, t): return
+	Sfx.stop_music(0.01)
+	_leave_zone()
+	player.set_drone(0.0)
+	player.dread.set_profile(false, 0.0, 0.0, 10.0)
+	player.set_physics_process(false)
+	hud.fade_to(1.0, 0.01, Color.BLACK)
+	if not await _wait(1.2, t): return
+	hud.show_card("DISOBEDIENCE", "You did not follow procedure.", 2.0)
+	if not await _wait(4.5, t): return
+	hud.hide_card(1.5)
+	if not await _wait(1.5, t): return
+	player.set_physics_process(true)
+	player.reset_presentation()
+	enter_zone("disobedience")
+	player.dread.set_values(0.0, 100.0)
+	hud.fade_to(0.0, 3.0, Color.WHITE)
+	in_sequence = false
+	set_mode("game")
+
+
+## A thousand stairs climbed: you're let back to where you were (your last checkpoint).
+func on_disobedience_served() -> void:
+	if in_sequence:
+		return
+	in_sequence = true
+	var t := _seq
+	set_mode("cinematic")
+	Sfx.play("chime", -2.0, 0.8)
+	hud.fade_to(1.0, 2.5, Color.WHITE)
+	if not await _wait(3.0, t): return
+	Sfx.stop_music(0.5)
+	_leave_zone()
+	hud.fade_to(1.0, 0.01, Color.BLACK)
+	if not await _wait(1.0, t): return
+	hud.show_card("PROCEDURE RESUMED", "Please follow procedure.", 2.0)
+	if not await _wait(4.0, t): return
+	hud.hide_card(1.5)
+	if not await _wait(1.5, t): return
+	in_sequence = false
+	if not _restore_checkpoint():
+		start_new_game()
+		return
+	set_mode("game")
+	hud.fade_to(0.0, 2.0)
 
 
 func on_above_exit() -> void:

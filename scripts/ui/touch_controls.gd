@@ -64,6 +64,11 @@ func _define_buttons() -> void:
 		{"id": "drop", "label": "DROP", "action": "throw_item", "kind": "tap", "r": 40.0, "modes": ["game"], "holding": true},
 		{"id": "menu", "label": "MENU", "action": "pause", "kind": "tap", "r": 34.0, "modes": ["game", "dialogue", "cinematic"]},
 		{"id": "notes", "label": "NOTES", "action": "notebook", "kind": "tap", "r": 34.0, "modes": ["game", "overlay"]},
+		# what you're carrying from the resting places: tap to use
+		{"id": "pills", "label": "PILLS", "item": "pills", "kind": "call", "r": 38.0, "modes": ["game"],
+			"show": func(): return Game.items != null and Game.items.count("pills") > 0},
+		{"id": "music_box", "label": "MUSIC BOX", "item": "music_box", "kind": "call", "r": 38.0, "modes": ["game"],
+			"show": func(): return Game.items != null and Game.items.count("music_box") > 0},
 	]
 
 
@@ -76,6 +81,7 @@ func _layout() -> void:
 		"prev": Vector2(s.x - 478, s.y - 168), "next": Vector2(s.x - 402, s.y - 168),
 		"bite": Vector2(s.x - 560, s.y - 100), "drop": Vector2(s.x - 540, s.y - 200),
 		"menu": Vector2(s.x * 0.5 + 50, 56), "notes": Vector2(s.x * 0.5 - 50, 56),
+		"pills": Vector2(s.x - 70, 150), "music_box": Vector2(s.x - 70, 245),
 	}
 	for b in _buttons:
 		b["pos"] = spots[b.id]
@@ -216,6 +222,10 @@ func _tap_world(pos: Vector2) -> void:
 
 func _press_button(b: Dictionary, down: bool) -> void:
 	match b.kind:
+		"call":
+			b["on"] = down
+			if down and Game.items:
+				Game.items.use(b.item)
 		"tap", "hold":
 			_send(b.action, down)
 			b["on"] = down
@@ -293,6 +303,9 @@ func _draw_pad() -> void:
 			text = "SKIP"
 		text = Loc.t(text)
 		_pad.draw_string(font, b.pos + Vector2(-b.r, fs * 0.35), text, HORIZONTAL_ALIGNMENT_CENTER, b.r * 2, fs, ink)
+		if b.has("item") and Game.items:
+			_pad.draw_string(font, b.pos + Vector2(-40, b.r + 16), "x%d" % Game.items.count(b.item),
+				HORIZONTAL_ALIGNMENT_CENTER, 80, 13, Color(1, 1, 1, 0.6))
 		if b.id == "picture" and Game.player and Game.player.manifestation.unlocked.size() > 0:
 			_pad.draw_string(font, b.pos + Vector2(-70, b.r + 16), Loc.t(Game.player.manifestation.selected_name()),
 				HORIZONTAL_ALIGNMENT_CENTER, 140, 12, Color(1, 1, 1, 0.55))

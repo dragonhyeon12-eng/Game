@@ -440,7 +440,7 @@ func _pose_model() -> void:
 		_sk.set_bone_pose_rotation(b, xf.basis.get_rotation_quaternion())
 		_sk.set_bone_pose_scale(b, xf.basis.get_scale())
 	if _jaw_bone >= 0:
-		_sk.set_bone_pose_rotation(_jaw_bone, _jaw_rest * Quaternion(Vector3.RIGHT, _jaw_open))
+		_sk.set_bone_pose_rotation(_jaw_bone, _jaw_rest * Quaternion(Vector3.RIGHT, -_jaw_open))   # (down: open)
 
 
 func _orbit_point() -> Vector3:

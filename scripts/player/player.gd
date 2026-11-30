@@ -327,6 +327,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = maxf(velocity.y, -Game.zone.max_fall_at(global_position))
 	elif Input.is_action_just_pressed("jump") and not controls_locked and not _crouched:
 		velocity.y = jump_speed
+		if Game.procedure:
+			Game.procedure.note_jump()
 		if jump_boost > 0.0 and dir.length() > 0.1:
 			velocity += dir.normalized() * jump_boost
 	else:

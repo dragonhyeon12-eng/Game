@@ -102,7 +102,7 @@ func _process(delta: float) -> void:
 			_music_players[i].stop()
 
 
-const TRACKS := ["title", "city", "maze", "deep", "chase", "muzak", "home", "hunt"]
+const TRACKS := ["title", "city", "maze", "deep", "chase", "muzak", "home", "hunt", "solitary"]
 var _stop_building := false    # quitting: the music thread stops between tracks
 
 
@@ -115,6 +115,7 @@ func _track_data(track: String) -> PackedFloat32Array:
 		"hunt": return _track_hunt()
 		"muzak": return _track_muzak()
 		"home": return _track_home()
+		"solitary": return _track_solitary()
 	return _track_deep()
 
 
@@ -225,6 +226,42 @@ func _track_home() -> PackedFloat32Array:
 		[20, 72], [22.5, 69], [24, 67], [26, 71], [28, 74], [30, 72]]
 	for m in melody:
 		_bell(buf, m[0], m[1], 0.05, 4.0)
+	return buf
+
+
+## DISOBEDIENCE: white tiles, still water, the sky through the windows. Bright, airy chords that never resolve,
+## a glassy tune echoing in a big tiled room, water dripping into pools, a low hum somewhere in the building.
+func _track_solitary() -> PackedFloat32Array:
+	var length := 48.0
+	var n := int(length * RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	_pad(buf, [[64, 68, 71, 75, 78], [62, 66, 69, 73, 76], [61, 64, 68, 71, 75], [59, 63, 66, 71, 73]], 12.0, 0.0065)
+	# the hum and the air: a soft low tone, breathy noise like water far off
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		lp += (_noise() - lp) * 0.02
+		lp2 += (lp - lp2) * 0.05
+		buf[i] += sin(TAU * 55.0 * t) * 0.018 * (0.8 + 0.2 * sin(TAU * t / 12.0)) + lp2 * 0.25
+	# a slow, high tune with long echoes off the tiles
+	var tune := [[0.0, 83], [3.0, 80], [4.5, 78], [9.0, 76], [12.0, 81], [15.0, 80], [16.5, 76], [21.0, 75],
+		[24.0, 83], [27.0, 85], [28.5, 83], [33.0, 80], [36.0, 78], [39.0, 76], [40.5, 75], [45.0, 71]]
+	for m in tune:
+		for e in 4:
+			_bell(buf, fmod(float(m[0]) + e * 0.75, length), m[1], 0.045 * pow(0.45, e), 4.0)
+	# drips into the pools
+	var r := RandomNumberGenerator.new()
+	r.seed = 404
+	for k in 22:
+		var t0 := r.randf_range(0.0, length)
+		var f0 := r.randf_range(1400.0, 2600.0)
+		var i0 := int(t0 * RATE)
+		for i in int(0.12 * RATE):
+			var t := float(i) / RATE
+			var idx := (i0 + i) % n
+			buf[idx] += sin(TAU * (f0 + 2500.0 * t) * t) * exp(-t * 45.0) * 0.05
 	return buf
 
 

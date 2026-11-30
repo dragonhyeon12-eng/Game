@@ -2,6 +2,14 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 14: "Disobedience"
+The dream has a procedure. Somebody is watching whether you follow it.
+- **Don't misbehave.** Stand still doing nothing for five minutes. Throw things about, over and over. Spin on the spot. Jump like a maniac. You get one warning - PLEASE FOLLOW PROCEDURE - and if you do it again, you're taken away. Some things you aren't warned about: backing out of the sea cave once you've been let in, or crawling back into the vent once you've reached the stairs.
+- **DISOBEDIENCE.** Solitary. A spiral of white-tiled stairs round an open well, climbing forever. Pale water in a pool on every landing, the sky and its clouds through tall windows, no one else at all. The number of stairs you've climbed is on each landing's wall. Climb a thousand, and you're let back to where you were. (It isn't saved: quit, and you'll continue from your last checkpoint.)
+- **A new theme for it:** bright chords that never resolve, a slow glassy tune echoing off the tiles, water dripping into the pools, a hum somewhere in the building.
+- **The leviathan has its lower jaw back.** The hinge was turned the wrong way, so every time it opened its mouth the jaw swung up through its own skull. Now it drops open, teeth and all.
+- **Using your items on a phone.** The pills and the music box now have their own buttons on the touch screen (top right, with how many you have). Before, the only way to use them was a bar hidden under the movement stick.
+
 ## Update 13: "Forgotten Face"
 You, and the house you live in.
 - **You have no face.** Your body is rebuilt: proper shoulders and a neck, muscle in the arms and legs (shoulders, biceps, forearms, quads, calves, kneecaps), a chest and shoulder blades, a seat, cloth standing off the skin with clean hems at the neckline, sleeves, waist and cuffs. And the head is bald and smooth: the shape of a brow, cheekbones and a chin under the skin, ears - and nothing else. You've forgotten what you looked like.

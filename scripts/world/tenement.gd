@@ -410,6 +410,10 @@ func _duct() -> void:
 		Game.hud.show_thought("Don't stop. Don't stop. If I stop I'll never--", 2.5))
 	trigger(Vector3(-53.0, 0.6, -21.0), Vector3(1.0, 1.2, 1.0), func():
 		Game.hud.show_thought("Light. Light ahead.", 2.0))
+	# out at the stairs - and back into the vent: that isn't procedure
+	trigger(Vector3(-53.0, 0.6, -19.0), Vector3(1.0, 1.2, 1.5), func():
+		if Game.has_flag("ten_stairs"):
+			Game.disobey("back into the vent"), false)
 
 
 # ---- 5: the impossible stairwell -------------------------------------------------------

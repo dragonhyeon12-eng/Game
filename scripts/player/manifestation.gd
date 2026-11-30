@@ -111,6 +111,8 @@ func throw_held() -> void:
 	var fwd: Vector3 = -Game.player.camera.global_transform.basis.z
 	held.release(fwd * 4.2 + Vector3.UP * 1.2)
 	held = null
+	if Game.procedure:
+		Game.procedure.note_throw()
 
 
 func cycle(dir: int) -> void:
