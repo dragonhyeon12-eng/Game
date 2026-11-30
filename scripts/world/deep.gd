@@ -576,17 +576,12 @@ func _update_drain(delta: float) -> void:
 # ------------------------------------------------------------------ runtime
 
 func on_player_entered(from_save: bool) -> void:
-	give(["deep_handle", "deep_key"])
-	if _lever_arm:
-		_lever_arm.visible = true
-	if _handle_pickup:
-		_handle_pickup.visible = false
 	_t = 0.0
 	_hint = 2 if from_save else 0
 	if not from_save:
 		Notebook.reveal_on_next_open("deep_watch")
 	lever_pulled = Game.has_flag("deep_lever")
-	_lever_arm.visible = true      # (the handle is already on it)
+	_lever_arm.visible = lever_pulled
 	if Game.has_flag("deep_handle"):
 		_handle_pickup.visible = false
 	if Game.has_flag("deep_key"):

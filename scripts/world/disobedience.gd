@@ -15,6 +15,7 @@ const R_IN := 1.3            # the well's parapet
 const R_OUT := 4.1           # the outer wall's face
 const TURNS := [-3, -2, -1, 0, 1, 2, 3, 4]
 const GOAL := 1000
+const KICK_BELOW := 5        # this many stairs back down from the highest you've been, and you're kicked
 const TILE := Color(0.93, 0.95, 0.96)
 const GROUT := Color(0.8, 0.86, 0.9)
 const POOL := Color(0.62, 0.84, 0.92)
@@ -251,6 +252,10 @@ func _physics_process(_delta: float) -> void:
 	if climbed > _best:
 		_best = climbed
 		_milestones()
+	elif climbed < _best - KICK_BELOW and not Game.in_sequence:
+		_done = true
+		Game.kick()                   # back down the stairs: no.
+		return
 	if _best >= GOAL and not _done:
 		_done = true
 		Game.hud.show_hint("1000.", 3.0)

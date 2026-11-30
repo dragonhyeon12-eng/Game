@@ -81,5 +81,12 @@ func _run() -> void:
 		await wait(0.25)
 		t += 0.25
 	check(Game.zone_type == "disobedience", "out of the cave: taken (%.1f s)" % t)
+	print("== back down the stairs: kicked")
+	await wait(4.0)
+	var dz: DisobedienceZone = Game.zone
+	var pl2 := Game.player
+	pl2.global_position.y -= 1.4
+	await wait(0.5)
+	check(Game.mode == "menu" and Game.in_sequence and dz._done, "walking down gets you kicked (mode %s)" % Game.mode)
 	print("DISOBEDIENCE TEST " + ("PASSED" if failures.is_empty() else "FAILED: " + str(failures)))
 	get_tree().quit()

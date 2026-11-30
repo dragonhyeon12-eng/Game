@@ -611,7 +611,6 @@ func _garden() -> void:
 # ------------------------------------------------------------------ runtime
 
 func on_player_entered(from_save: bool) -> void:
-	give(["q_key", "q_gatekey"])
 	_t = 0.0
 	_hint = 2 if from_save else 0
 	Game.counters["files"] = 0

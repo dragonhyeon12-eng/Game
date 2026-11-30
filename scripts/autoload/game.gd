@@ -187,8 +187,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 14
-const UPDATE_NAME := "Disobedience"
+const UPDATE_NUMBER := 15
+const UPDATE_NAME := "Fetch Quest"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3"]
@@ -848,6 +848,26 @@ func disobey(reason: String) -> void:
 	hud.fade_to(0.0, 3.0, Color.WHITE)
 	in_sequence = false
 	set_mode("game")
+
+
+## Back down the stairs in solitary? Kicked. Off to the title screen, with a reason.
+const KICK_REASONS := ["ur fat", "bozo", "sun of a beach", "skill issue", "L + ratio", "you went the wrong way, genius",
+	"stairs go UP", "imagine walking down", "touch grass (there is no grass)", "no."]
+
+
+func kick() -> void:
+	if in_sequence:
+		return
+	in_sequence = true
+	Sfx.stop_music(0.05)
+	Sfx.play("ding", -2.0, 0.45)
+	player.set_physics_process(false)
+	set_mode("menu")
+	hud.show_kick(KICK_REASONS[randi() % KICK_REASONS.size()], func():
+		in_sequence = false
+		player.set_physics_process(true)
+		_leave_zone()
+		return_to_title())
 
 
 ## A thousand stairs climbed: you're let back to where you were (your last checkpoint).

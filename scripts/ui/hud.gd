@@ -757,6 +757,39 @@ func _terminal(back: Callable) -> void:
 
 # ------------------------------------------------------------------ overlays
 
+## A "Disconnected" box over everything (solitary's kick): a title, why, and one button.
+func show_kick(reason: String, on_leave: Callable) -> void:
+	var dim := _full(ColorRect.new())
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_fade.get_parent().add_child(dim)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UIStyle.panel_style(Color(0.12, 0.12, 0.13, 0.97), 26))
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.custom_minimum_size = Vector2(460, 0)
+	box.position = Vector2(-230, -110)
+	dim.add_child(box)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	box.add_child(v)
+	var title := UIStyle.label(Loc.t("Disconnected"), 24)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(title)
+	v.add_child(HSeparator.new())
+	var body := UIStyle.label(Loc.t("You were kicked from this dream.") + "\n" + Loc.t("Reason:") + " " + reason + "\n(Error Code: 267)", 17,
+		Color(0.85, 0.85, 0.85))
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(body)
+	var b := UIStyle.flat_button(Loc.t("Leave"), 18)
+	b.custom_minimum_size = Vector2(0, 46)
+	b.pressed.connect(func():
+		dim.queue_free()
+		on_leave.call())
+	v.add_child(b)
+	b.grab_focus.call_deferred()
+
+
 func overlay_open() -> bool:
 	return _overlay_open
 

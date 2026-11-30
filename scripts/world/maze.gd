@@ -788,13 +788,13 @@ func _wing(door_center: Vector3, out: Vector3, along: Vector3) -> void:
 	_main_switch = group(_wing_xf * Vector3(21.78, 1.1, 0.95))
 	part("box", Vector3(0, 0.15, 0), Vector3(0.07, 0.3, 0.07), Color(0.6, 0.08, 0.05), _main_switch)
 	interactable(_wing_xf * Vector3(21.7, 1.2, 0.95), Vector3(0.3, 0.5, 0.4),
-		func(): return "MAIN SUPPLY",
+		func(): return "MAIN SUPPLY" if _flipped.size() == 4 else "Main supply (breakers down)",
 		func():
-			for b in _breakers:
-				if not b.up:
-					b.up = true
-					_set_breaker(b, true)
-			_power_on(),
+			if _flipped.size() < 4:
+				Sfx.play("switch", -8.0, 0.7)
+				Game.hud.show_thought("Nothing. The four breakers have to be up first.", 2.5)
+			else:
+				_power_on(),
 		func(): return not Game.has_flag("maze_power"))
 	# a tape recorder (optional)
 	_wbox(Vector3(17.2, 0.45, -2.5), Vector3(0.6, 0.9, 0.8), Color(0.35, 0.3, 0.25), true, "wood")
@@ -901,7 +901,7 @@ func _flip(b: Dictionary) -> void:
 	Sfx.play("switch", -4.0)
 	_flipped.append(b.letter)
 	var i := _flipped.size() - 1
-	if _flipped[i] != _order[i]:
+	if ORDERED_BREAKERS and _flipped[i] != _order[i]:
 		# wrong: everything trips. bang. the lights die for a moment.
 		await get_tree().create_timer(0.35, false).timeout
 		Sfx.play("hit", -6.0, 1.3)
@@ -919,6 +919,8 @@ func _flip(b: Dictionary) -> void:
 			wl[0].visible = true
 	elif _flipped.size() == 4:
 		Game.hud.show_thought("All four. Now the main supply.", 2.5)
+	else:
+		Game.hud.show_thought("%d of 4." % _flipped.size(), 1.5)
 
 
 func _power_on() -> void:
@@ -2758,6 +2760,7 @@ const GRAFFITI := [["watching", 0.6], ["cut_help", 0.95], ["smile", 1.25], ["sal
 	["cut_behind", 0.9], ["eyes", 0.5], ["knows", 0.85], ["cut_found", 1.1], ["no_exit", 0.5], ["help", 0.72],
 	["cut_run", 0.8], ["tally", 0.62], ["wake", 0.5], ["quiet", 0.78], ["walls", 0.5], ["sorry", 0.34]]
 static var _graffiti_mats := {}
+const ORDERED_BREAKERS := false    # (any order: the notes' order was one hunt too many)
 
 
 func _graffiti() -> void:

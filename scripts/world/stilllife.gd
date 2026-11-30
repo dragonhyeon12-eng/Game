@@ -709,7 +709,6 @@ func _update_climax(delta: float) -> void:
 # ------------------------------------------------------------------ runtime
 
 func on_player_entered(from_save: bool) -> void:
-	give(["sl_key"])
 	_t = 0.0
 	_hint = 2 if from_save else 0
 	# back from a checkpoint: you've had dinner, you have the keys; maybe the grille's up

@@ -2,6 +2,20 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 15: "Fetch Quest"
+Something to do in every realm again. Not the old checklists - but no more strolling in one end and out the other.
+- **The things you have to find are back**, instead of already being in your hand:
+  - THE DEEP: the DRAIN lever's handle has been snapped off. It's on the bottom of the main pool. Then the gate key - in locker 13.
+  - COMPRESSION: three fuses for the freight elevator, one in the press room, one in the vent, one under the sheets in the drying room.
+  - ABOVE: the key at the end of the plank, for the bridge controls.
+  - BLACKOUT: the back door of number 9 is padlocked. The key's in the darkroom - you'll only see it under the red light.
+  - STILL LIFE: the escalator grille is locked, and the guard who has the keys is at dinner.
+  - THE QUIET: the key to Ward 6 is at the nurses' station, and the garden gate's key is with the man on the bench.
+- **The Backrooms' breakers matter again.** All four have to be up before the MAIN SUPPLY does anything - in any order (the old order puzzle stays gone).
+- **THE DEEP's abyss: both valve wheels** have to be turned to open the flooded bulkhead.
+- **Solitary: no going back down.** Walk back down the stairs and you're kicked - "Disconnected. You were kicked from this dream. Reason: bozo" (or ur fat, or sun of a beach, or worse) - and dumped on the title screen.
+- **Objectives** show a few steps per realm - what you've got to find, as you find out you need it - instead of one line.
+
 ## Update 14: "Disobedience"
 The dream has a procedure. Somebody is watching whether you follow it.
 - **Don't misbehave.** Stand still doing nothing for five minutes. Throw things about, over and over. Spin on the spot. Jump like a maniac. You get one warning - PLEASE FOLLOW PROCEDURE - and if you do it again, you're taken away. Some things you aren't warned about: backing out of the sea cave once you've been let in, or crawling back into the vent once you've reached the stairs.

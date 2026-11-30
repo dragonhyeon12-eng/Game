@@ -1,9 +1,19 @@
 {
-	"_doc": "Objectives shown in the top-left corner, per zone. An objective is done when its flag is set. 'after' hides it until that flag is set (unless it is already done). {name} is replaced by Game.counters[name]. One general aim per realm: no checklists (open-world progression).",
+	"_doc": "Objectives shown in the top-left corner, per zone. An objective is done when its flag is set. 'after' hides it until that flag is set (unless it is already done). {name} is replaced by Game.counters[name]. A few steps per realm: the things you have to find (a key, a handle, fuses), not a checklist of everything there is to do.",
 	"bedroom": [
 		{
+			"flag": "tutorial_done",
+			"text": "Watch the video on the PC, upstairs in your room"
+		},
+		{
+			"flag": "has_notebook",
+			"text": "Take the notebook from the desk",
+			"after": "tutorial_done"
+		},
+		{
 			"flag": "_sleep",
-			"text": "Get some sleep"
+			"text": "Go to bed",
+			"after": "has_notebook"
 		}
 	],
 	"shifting": [
@@ -26,11 +36,36 @@
 	],
 	"maze": [
 		{
+			"flag": "maze_found_wing",
+			"text": "Find a way out of the yellow rooms"
+		},
+		{
+			"flag": "maze_power",
+			"text": "Get the power on: all four breakers up, then the MAIN SUPPLY",
+			"after": "maze_found_wing"
+		},
+		{
 			"flag": "maze_escaped",
-			"text": "Find a way out"
+			"text": "Get back to the lift you came in by",
+			"after": "maze_power"
 		}
 	],
 	"deep": [
+		{
+			"flag": "deep_handle",
+			"text": "The DRAIN lever's handle is missing. Find it",
+			"after": "deep_saw_lever"
+		},
+		{
+			"flag": "deep_drained",
+			"text": "Drain the deep pool",
+			"after": "deep_handle"
+		},
+		{
+			"flag": "deep_key",
+			"text": "Find the key to the gate round the deep pool",
+			"after": "deep_drained"
+		},
 		{
 			"flag": "deep_grabbed",
 			"text": "Find a way down"
@@ -38,17 +73,47 @@
 	],
 	"seabed": [
 		{
+			"flag": "seabed_cave",
+			"text": "Follow the glowing stones to the sea cave. Don't stray"
+		},
+		{
 			"flag": "deep_doorway",
-			"text": "Find the way out"
+			"text": "Step through the glowing doorway",
+			"after": "seabed_cave"
 		}
 	],
 	"compression": [
 		{
-			"flag": "comp_elevator",
+			"flag": "comp_saw_box",
 			"text": "Find a way out"
+		},
+		{
+			"flag": "comp_fuses",
+			"text": "Find 3 fuses for the freight elevator ({fuses}/3)",
+			"after": "comp_saw_box"
+		},
+		{
+			"flag": "comp_power",
+			"text": "Put the fuses in the fuse box",
+			"after": "comp_fuses"
+		},
+		{
+			"flag": "comp_elevator",
+			"text": "Take the freight elevator up",
+			"after": "comp_power"
 		}
 	],
 	"above": [
+		{
+			"flag": "above_key",
+			"text": "Get the key at the end of the plank",
+			"after": "above_cross"
+		},
+		{
+			"flag": "above_bridge",
+			"text": "Use the key on the bridge controls",
+			"after": "above_key"
+		},
 		{
 			"flag": "above_escaped",
 			"text": "Find a way down from here"
@@ -62,23 +127,48 @@
 	],
 	"abyss": [
 		{
+			"flag": "abyss_valves",
+			"text": "Open the flooded bulkhead: turn both valve wheels ({valves}/2)"
+		},
+		{
 			"flag": "deep_escaped",
-			"text": "Keep going"
+			"text": "Keep going",
+			"after": "abyss_valves"
 		}
 	],
 	"tenement": [
 		{
+			"flag": "ten_stairs",
+			"text": "Find a way through the apartment"
+		},
+		{
+			"flag": "ten_floor7",
+			"text": "Get to floor 7 (now: {floor})",
+			"after": "ten_stairs"
+		},
+		{
 			"flag": "comp_escaped",
-			"text": "Find a way up"
+			"text": "Find a way up",
+			"after": "ten_floor7"
 		}
 	],
 	"blackout": [
+		{
+			"flag": "bo_key",
+			"text": "The back door's padlocked. Find the key",
+			"after": "bo_inside"
+		},
 		{
 			"flag": "bo_escaped",
 			"text": "Find a way out of Larkspur Lane"
 		}
 	],
 	"stilllife": [
+		{
+			"flag": "sl_key",
+			"text": "The escalator's locked. Find whoever has the keys",
+			"after": "sl_note"
+		},
 		{
 			"flag": "sl_escaped",
 			"text": "Find a way out of the arcade"
@@ -98,8 +188,18 @@
 	],
 	"quiet": [
 		{
+			"flag": "q_key",
+			"text": "Get the key to Ward 6 from the nurses' station"
+		},
+		{
+			"flag": "q_gatekey",
+			"text": "The gate's locked. Ask the man on the bench",
+			"after": "q_garden"
+		},
+		{
 			"flag": "q_escaped",
-			"text": "Find a way out"
+			"text": "Find a way out",
+			"after": "q_key"
 		}
 	]
 }

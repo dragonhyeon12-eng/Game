@@ -183,7 +183,7 @@ func _maze(rock: Color) -> void:
 				create_tween().tween_property(wheel, "rotation:z", wheel.rotation.z + TAU * 1.5, 2.2).set_trans(Tween.TRANS_SINE)
 				Sfx.play("metal_screech", -6.0, 0.8)
 				Sfx.play("bubbles", -2.0)
-				if _valves.size() >= 1:
+				if _valves.size() >= 2:
 					Game.set_flag("abyss_valves")
 					_open_bulkhead()
 				else:

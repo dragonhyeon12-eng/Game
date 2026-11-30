@@ -852,7 +852,6 @@ func _update_shadows(delta: float, p: Vector3) -> void:
 # ------------------------------------------------------------------ runtime
 
 func on_player_entered(from_save: bool) -> void:
-	give(["bo_key"])
 	_t = 0.0
 	_hint = 2 if from_save else 0
 	_dark_t = 0.0
