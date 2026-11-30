@@ -341,7 +341,10 @@ func _run() -> void:
 
 	print("== the drain")
 	check(Game.has_flag("deep_in_pump"), "got into the pump room")
-	check(use("Pull the DRAIN lever") and deep.lever_pulled, "the handle's already on: pulled the drain lever")
+	check(use("DRAIN lever (no handle)") and Game.has_flag("deep_saw_lever"), "the lever's handle is missing")
+	check(use("Take the lever handle") and Game.has_flag("deep_handle"), "took the handle off the bottom of the pool")
+	check(use("Fit the handle"), "fitted the handle")
+	check(use("Pull the DRAIN lever") and deep.lever_pulled, "pulled the drain lever")
 	deep.drain_rate_override = 12.0
 	Game.player.teleport(Transform3D(Basis(), Vector3(33.6, 0.05, -2)))
 	look_at_point(Vector3(38, 1.4, 2))
@@ -360,6 +363,7 @@ func _run() -> void:
 	check(not deep._pump_door.visible, "the pump room door opens from inside")
 
 	print("== the gate")
+	check(use("Locker 13") and Game.has_flag("deep_key"), "the key from locker 13")
 	check(use("Open the gate") and Game.has_flag("deep_gate"), "opened the gate")
 
 	print("== down the well, into the sea")
@@ -547,7 +551,13 @@ func _compression() -> void:
 	Game.player.teleport(Transform3D(Basis(), Vector3(2.5, 0.05, -20.5)))
 	await wait(0.3)
 	print("== the freight elevator")
-	check(Game.has_flag("comp_power"), "the elevator already has power (no fuses to hunt for)")
+	var taken := 0
+	while use("Take the fuse"):
+		taken += 1
+	check(taken == 3 and Game.has_flag("comp_fuses"), "found the three fuses (%d)" % taken)
+	check(use("Put the fuses in"), "fuses in the fuse box")
+	await wait(1.0)
+	check(Game.has_flag("comp_power"), "the elevator has power")
 	check(use("Call the elevator"), "called it")
 	await wait(1.8)
 	Game.player.teleport(Transform3D(Basis(), Vector3(1.0, 0.05, -23.2)))
@@ -581,7 +591,7 @@ func _above() -> void:
 	await wait(0.6)
 	check(Game.player.global_position.y > -0.5, "the plank holds you")
 	await shot("the_plank")
-	check(Game.has_flag("above_key"), "the key's already in your pocket")
+	check(use("Take the key") and Game.has_flag("above_key"), "the key at the end of the plank")
 	print("== the beam and the wind")
 	az._gust_phase = 2
 	az._gust_t = 5.0

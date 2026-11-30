@@ -268,6 +268,7 @@ func _run() -> void:
 	check(tz._floor_num == fl + 1, "down two flights: the number goes UP (%d -> %d)" % [fl, tz._floor_num])
 	print("== COMPRESSION: the duct")
 	tz._grille_block.queue_free()
+	Game.clear_flag("ten_stairs")                  # (the stairs above were climbed first: crawling back in would be disobedience)
 	place(Vector3(-39.0, 0.05, -9.0), 90.0)
 	Game.player._set_crouch(true)
 	calm()
