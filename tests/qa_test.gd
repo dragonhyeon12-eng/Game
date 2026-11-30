@@ -108,6 +108,16 @@ func _run() -> void:
 	var raw := Game.objectives().filter(func(o): return String(o[0]).contains("{"))
 	check(raw.is_empty(), "city objectives filled in (%s)" % str(raw))
 
+	print("== HOUSE: off the couch, through the hall, up the stairs, into the bedroom")
+	await zone("bedroom")
+	calm()
+	var hp: Vector3 = Game.player.global_position
+	check(hp.y < -2.5, "you start downstairs, by the couch (%s)" % hp.snapped(Vector3.ONE * 0.1))
+	var walked_up := await run_to([Vector3(-1.0, 0, 1.0), Vector3(-3.0, 0, 1.8), Vector3(-4.9, 0, 1.8), Vector3(-4.9, 0, 2.9),
+		Vector3(-3.9, 0, 2.9), Vector3(0.3, 0, 2.9), Vector3(1.5, 0, 2.9), Vector3(1.5, 0, 1.5), Vector3(0.0, 0, 0.0)], false, 40.0)
+	var up: Vector3 = Game.player.global_position
+	check(walked_up and up.y > -0.3 and up.z < 2.1, "up the stairs and into the bedroom (%s)" % up.snapped(Vector3.ONE * 0.1))
+
 	print("== saved counters read back as whole numbers")
 	await zone("tenement")
 	Game.counters["floor"] = 5
@@ -119,7 +129,7 @@ func _run() -> void:
 		txt += String(o[0]) + " | "
 	check(not txt.contains(".0"), "no '5.0' after loading (%s)" % txt)
 
-	print("== BACKROOMS: the power comes on - and it stays behind the glass")
+	print("== BACKROOMS: the power comes on - the lights die, the red ones come up, and it gets out")
 	await zone("maze")
 	var mz: MazeZone = Game.zone
 	mz._open_maint()
@@ -129,13 +139,14 @@ func _run() -> void:
 	calm()
 	mz._power_on()
 	await wait(3.6)
-	check(mz._watching and not mz._hunting and is_instance_valid(mz._glass), "it comes to the glass - and stays behind it, watching")
+	check(mz._hunting and mz._stalk_on and not is_instance_valid(mz._glass), "the glass breaks - it's loose in the rooms")
+	mz._stalk_grace = 9999.0                          # (hold it still while the route is walked)
 	var route := [wx * Vector3(20.2, 0, 1.6 * sd), wx * Vector3(20.2, 0, 4.4 * sd), wx * Vector3(20.2, 0, 6.5 * sd),
 		wx * Vector3(1.0, 0, 6.5 * sd), wx * Vector3(-2.0, 0, 6.5 * sd)]
 	var ok := await run_to(route)
 	check(ok and not Game.in_sequence and mz._in_grid(Game.player.global_position), "through the shutter and the service passage, back into the rooms")
 	await wait(0.3)
-	check(mz._way_on and mz._way_path.size() > 1 and not mz._hunting and not mz._chase_on, "red lamps and EXIT signs lead back to the lift (%d rooms) - and nothing comes after you" % mz._way_path.size())
+	check(mz._way_on and mz._way_path.size() > 1 and not mz._chase_on, "red lamps and EXIT signs lead back to the lift (%d rooms) - it stalks, it doesn't chase" % mz._way_path.size())
 	var pts := mz._way_path.map(func(c): return mz.cell_center(c.x, c.y))
 	var made_it := await run_to(pts, true, 150.0)
 	var tw := 0.0

@@ -51,6 +51,7 @@ import basement   # noqa: E402
 import stairwell  # noqa: E402
 import seafloor   # noqa: E402
 import abyss2     # noqa: E402
+import plush      # noqa: E402
 import paths      # noqa: E402
 import bedroom2   # noqa: E402
 import lattice    # noqa: E402
@@ -89,6 +90,7 @@ CREATURES = {
     "stairwell": (stairwell.build, "models/props"),
     "seafloor": (seafloor.build, "models/props"),
     "abyss2": (abyss2.build, "models/props"),
+    "plush": (plush.build, "models/props"),
     "paths": (paths.build, "models/props"),
     "bedroom2": (bedroom2.build, "models/props"),
     "lattice": (lattice.build, "models/props"),
@@ -105,8 +107,10 @@ PREVIEWS = {   # label, camera, target, lens (Blender coords: +Y forward, +Z up)
     "mannequin": [("face", (0.25, -0.9, 0.3), (0, 0, 0.2), 60)],
     "cave": [("inside", (2, 160, 1.5), (2, 175, 1.5), 30)],
     "stalker": [("front", (0, 7, 1.5), (0, 0, 1.4), 45), ("side34", (4.5, 4.5, 1.8), (0, 0, 1.4), 45), ("hand", (1.4, 1.6, 1.0), (0.9, 0, 0.75), 40)],
+    "plush": [("front", (0, -1.3, 0.3), (0, 0, 0.21), 40), ("side34", (0.9, -0.9, 0.45), (0, 0, 0.21), 40),
+              ("back", (-0.5, 1.2, 0.45), (0, 0, 0.21), 40)],
     "player": [("front", (0, 5, 1.0), (0, 0, 0.9), 45), ("side34", (3.2, 3.2, 1.3), (0, 0, 0.9), 45),
-               ("back", (0, -5, 1.0), (0, 0, 0.9), 45)],
+               ("back", (0, -5, 1.0), (0, 0, 0.9), 45), ("face", (0.25, 0.75, 1.66), (0, 0.05, 1.62), 70)],
 }
 
 

@@ -34,7 +34,14 @@ func walk_speed() -> float: return 2.0
 func sprint_speed() -> float: return 2.8
 
 
+func _house_on() -> bool:
+	return not waking and not dreaming
+
+
 func player_start() -> Transform3D:
+	if _house_on():
+		# just up off the couch downstairs, the TV still on
+		return Transform3D(Basis.from_euler(Vector3(deg_to_rad(-4), deg_to_rad(180), 0)), Vector3(0.0, G + 0.05, 0.75))
 	if waking or dreaming:
 		# sitting up at the edge of the bed, facing the dark monitor
 		return Transform3D(Basis.from_euler(Vector3(deg_to_rad(-8), deg_to_rad(90), 0)), Vector3(1.2, 0.05, -0.9))
@@ -42,6 +49,8 @@ func player_start() -> Transform3D:
 
 
 func build() -> void:
+	if _house_on():
+		_house()
 	_room()
 	_furniture()
 	_lighting()
@@ -60,7 +69,12 @@ func _room() -> void:
 	box(Vector3(0, 2.7, 0), Vector3(5.6, 0.2, 4.8), CEILING, true, 0.0, "plaster")
 	box(Vector3(-2.7, 1.3, 0), Vector3(0.2, 2.6, 4.8), WALL, true, 0.0, "wallpaper")
 	box(Vector3(2.7, 1.3, 0), Vector3(0.2, 2.6, 4.8), WALL, true, 0.0, "wallpaper")
-	box(Vector3(0, 1.3, 2.3), Vector3(5.6, 2.6, 0.2), WALL, true, 0.0, "wallpaper")
+	if _house_on():   # the door stands open onto the landing
+		box(Vector3(-0.88, 1.3, 2.3), Vector3(3.84, 2.6, 0.2), WALL, true, 0.0, "wallpaper")
+		box(Vector3(2.38, 1.3, 2.3), Vector3(0.84, 2.6, 0.2), WALL, true, 0.0, "wallpaper")
+		box(Vector3(1.5, 2.33, 2.3), Vector3(0.92, 0.55, 0.2), WALL, true, 0.0, "wallpaper")
+	else:
+		box(Vector3(0, 1.3, 2.3), Vector3(5.6, 2.6, 0.2), WALL, true, 0.0, "wallpaper")
 	# -Z wall with a window opening (X -0.1..1.3, Y 0.9..2.0)
 	box(Vector3(-1.45, 1.3, -2.3), Vector3(2.7, 2.6, 0.2), WALL, true, 0.0, "wallpaper")
 	box(Vector3(2.05, 1.3, -2.3), Vector3(1.5, 2.6, 0.2), WALL, true, 0.0, "wallpaper")
@@ -100,7 +114,11 @@ func _room() -> void:
 	if prop("poster_hills", Vector3(2.6, 1.7, 0.9), -90.0) == null:
 		box(Vector3(2.585, 1.7, 0.9), Vector3(0.02, 0.4, 0.55), Color(0.5, 0.6, 0.45), false)
 	# door on +Z wall
-	door(Vector3(1.5, 0, 2.17), 180, Color(0.62, 0.56, 0.5))
+	var bd := door(Vector3(1.5, 0, 2.3) if _house_on() else Vector3(1.5, 0, 2.17), 180, Color(0.62, 0.56, 0.5))
+	if _house_on():
+		var leaf := bd.get_node_or_null("Leaf") as Node3D
+		if leaf:
+			leaf.rotation_degrees.y = 95.0
 
 
 func _furniture() -> void:
@@ -232,16 +250,15 @@ func _interactables() -> void:
 	interactable(Vector3(1.9, 1.25, 1.4), Vector3(0.16, 0.96, 0.68),
 		func(): return "Wardrobe mirror",
 		func(): Game.hud.show_thought("There's a towel hanging over the mirror. You leave it there.", 3.5))
-	interactable(Vector3(1.5, 1.0, 2.14), Vector3(0.92, 2.0, 0.16),
-		func(): return "Door",
-		func(): Game.hud.show_thought("It's late. Everyone's asleep.", 2.5))
 	interactable(Vector3(0.6, 1.45, -2.22), Vector3(1.4, 1.1, 0.16),
 		func(): return "Window",
 		func(): Game.hud.show_thought("Quiet street. Somebody left a light on across the road.", 3.0))
 
 
-func on_player_entered(_from_save: bool) -> void:
+func on_player_entered(from_save: bool) -> void:
 	_desk_notebook.visible = waking or (not dreaming and not Game.has_flag("has_notebook"))
+	if _house_on() and not from_save and not Game.has_flag("tutorial_done"):
+		Game.hud.show_thought("...Fell asleep on the couch again. Three in the morning.\nThat video I saved. Upstairs - my room.", 5.0)
 	if dreaming:
 		_desk_notebook.visible = false
 		Game.hud.show_thought("...Morning? No. I was asleep a minute ago.", 4.0)
@@ -277,6 +294,7 @@ func _dream_interactables() -> void:
 
 func _process(delta: float) -> void:
 	_egg_frame(delta)
+	_house_process(delta)
 	if not dreaming or _clock_label == null:
 		return
 	# the clock only changes while nobody is reading it
@@ -291,6 +309,172 @@ func _process(delta: float) -> void:
 	elif _clock_read == 2 and Game.has_flag("city_realitycheck"):
 		if not Observation.is_observed(_clock_label.global_position, 0.15) and randf() < delta * 0.5:
 			_clock_label.text = "%d:%02d" % [randi_range(1, 99), randi_range(0, 99)]
+
+
+# ------------------------------------------------------------------ the house: downstairs, and the stairs up
+# Ground floor 2.9 m below the bedroom (floor at G). Living room and open kitchen under the bedroom and west
+# of it (x -6.4..2.6, z -2.2..2.2); the hall (x -6.4..-3.6, z 2.4..4.6) with the front door; the stairs climb
+# east from the hall (z 2.4..3.4) to the landing outside the bedroom door (x 0.6..2.6).
+
+const G := -2.9
+const STEP_R := 2.9 / 16.0
+const STEP_G := 0.26
+const HOUSE_WALL := Color(0.62, 0.58, 0.5)
+const HALL_WALL := Color(0.55, 0.52, 0.46)
+var _tv_light: OmniLight3D
+var _tv_screen: MeshInstance3D
+var _tv_on := true
+var _tv_t := 0.0
+
+
+func _hw(c: Vector3, size: Vector3, col := HOUSE_WALL) -> void:
+	box(c, size, col, true, 0.0, "wallpaper")
+
+
+func _house() -> void:
+	var c := Color(0.75, 0.74, 0.7)
+	# floors and ceilings
+	box(Vector3(-1.9, G - 0.1, 1.2), Vector3(9.4, 0.2, 7.2), FLOOR, true, 0.0, "wood")
+	box(Vector3(-4.7, -0.1, 0.0), Vector3(3.8, 0.2, 4.8), CEILING, true, 0.0, "plaster")     # over the kitchen end
+	box(Vector3(0.0, -0.225, 0.0), Vector3(5.6, 0.05, 4.8), CEILING, false, 0.0, "plaster")  # under the bedroom's floorboards
+	box(Vector3(-5.1, -0.1, 3.6), Vector3(3.0, 0.2, 2.4), CEILING, true, 0.0, "plaster")     # over the hall
+	box(Vector3(1.7, -0.1, 2.95), Vector3(2.2, 0.2, 1.1), FLOOR, true, 0.0, "wood")          # the landing
+	box(Vector3(-0.45, 2.7, 2.95), Vector3(6.5, 0.2, 1.3), c, true, 0.0, "plaster")          # the stairwell's ceiling
+	# outer walls, downstairs
+	_hw(Vector3(-1.9, G + 1.35, -2.3), Vector3(9.4, 2.7, 0.2))
+	_hw(Vector3(-6.5, G + 1.35, 1.2), Vector3(0.2, 2.7, 7.2))
+	_hw(Vector3(2.7, G + 1.35, 0.0), Vector3(0.2, 2.7, 4.8))
+	_hw(Vector3(-5.05, G + 1.35, 4.7), Vector3(3.1, 2.7, 0.2), HALL_WALL)
+	_hw(Vector3(-3.5, G + 1.35, 4.05), Vector3(0.2, 2.7, 1.3), HALL_WALL)
+	# living room / hall wall, a doorway through it
+	_hw(Vector3(-5.95, G + 1.35, 2.3), Vector3(1.1, 2.7, 0.2))
+	_hw(Vector3(-0.75, G + 1.35, 2.3), Vector3(7.1, 2.7, 0.2))
+	_hw(Vector3(-4.9, G + 2.4, 2.3), Vector3(1.0, 0.6, 0.2))
+	# the stairwell: both storeys high
+	_hw(Vector3(-0.4, (G + 2.7) * 0.5, 3.5), Vector3(6.4, 2.7 - G, 0.2), HALL_WALL)
+	_hw(Vector3(2.7, (G + 2.7) * 0.5, 2.95), Vector3(0.2, 2.7 - G, 1.3), HALL_WALL)
+	_hw(Vector3(-3.7, 1.25, 2.9), Vector3(0.2, 2.9, 1.2), HALL_WALL)
+	_hw(Vector3(-3.25, 1.25, 2.3), Vector3(0.9, 2.9, 0.2), WALL)
+	# the stairs: drawn as steps, walked as a ramp
+	var xs := 0.6 - 15.0 * STEP_G
+	for i in 15:
+		var top := G + (i + 1) * STEP_R
+		box(Vector3(xs + (i + 0.5) * STEP_G, (G + top) * 0.5, 2.9), Vector3(STEP_G, top - G, 1.0), Color(0.36, 0.24, 0.15), false, 0.0, "wood")
+		box(Vector3(xs + i * STEP_G + 0.02, top + 0.01, 2.9), Vector3(0.06, 0.02, 1.0), Color(0.3, 0.2, 0.12), false, 0.0, "wood")
+	var x0 := xs - STEP_G
+	var run := 0.6 - x0
+	var ang := atan2(-G, run)
+	var nrm := Vector3(-sin(ang), cos(ang), 0)
+	var ramp := StaticBody3D.new()
+	ramp.position = Vector3((x0 + 0.6) * 0.5, G * 0.5, 2.9) - nrm * 0.05
+	ramp.rotation.z = ang
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(run / cos(ang), 0.1, 1.0)
+	cs.shape = bs
+	ramp.add_child(cs)
+	add_child(ramp)
+	# a handrail up the outer wall
+	var ra := Vector3(x0 + 0.3, G + 0.95 + 0.3 * tan(ang), 3.36)
+	var rb := Vector3(0.6, 0.95, 3.36)
+	part("box", (ra + rb) * 0.5, Vector3((rb - ra).length(), 0.045, 0.045), Color(0.3, 0.2, 0.12), null, Vector3(0, 0, rad_to_deg(ang)), 0.0, "wood")
+	# landing: a banister along the stairwell's edge
+	part("box", Vector3(0.62, 0.95, 2.9), Vector3(0.05, 0.05, 1.0), Color(0.3, 0.2, 0.12), null, Vector3.ZERO, 0.0, "wood")
+	for k in 6:
+		part("box", Vector3(0.62, 0.47, 2.48 + k * 0.17), Vector3(0.035, 0.94, 0.035), Color(0.85, 0.84, 0.8), null, Vector3.ZERO, 0.0, "wood")
+	# --- the living room: the couch, the TV still on, a coffee table, the floor lamp
+	if not furnish("sofa", Vector3(0.0, G, 1.55), 180.0, Vector3(2.02, 0.9, 0.86), Vector3(0, 0.45, 0)):
+		box(Vector3(0.0, G + 0.4, 1.55), Vector3(2.2, 0.8, 0.9), Color(0.35, 0.3, 0.45), true, 0.0, "fabric")
+	part("box", Vector3(0.55, G + 0.52, 1.45), Vector3(0.5, 0.1, 0.45), Color(0.55, 0.42, 0.35), null, Vector3(0, 20, 6), 0.0, "fabric")   # a thrown-off blanket
+	if prop("rug_rect", Vector3(0.0, G, 0.2), 0.0, 1.4) == null:
+		box(Vector3(0.0, G + 0.006, 0.2), Vector3(2.4, 0.012, 1.8), Color(0.38, 0.16, 0.14), false, 0.0, "carpet")
+	if not furnish("coffee_table", Vector3(0.0, G, 0.15), 0.0, Vector3(1.1, 0.45, 0.6), Vector3(0, 0.22, 0)):
+		box(Vector3(0.0, G + 0.22, 0.15), Vector3(1.1, 0.45, 0.6), WOOD, true, 0.0, "wood")
+	furnish("mug", Vector3(0.25, G + 0.45, 0.1), 40.0)
+	if not furnish("tv_stand", Vector3(0.0, G, -1.95), 0.0, Vector3(1.6, 0.6, 0.5), Vector3(0, 0.3, 0)):
+		box(Vector3(0.0, G + 0.3, -1.95), Vector3(1.6, 0.6, 0.45), DARK_WOOD, true, 0.0, "wood")
+	if prop("tv_crt", Vector3(0.0, G + 0.6, -1.95), 0.0) == null:
+		box(Vector3(0.0, G + 0.9, -1.98), Vector3(0.7, 0.55, 0.5), PLASTIC)
+	_tv_screen = part("box", Vector3(0.0, G + 0.92, -1.69), Vector3(0.5, 0.38, 0.01), Color(0.5, 0.6, 0.8), null, Vector3.ZERO, 1.6)
+	_tv_light = omni(Vector3(0.0, G + 1.0, -1.2), Color(0.55, 0.65, 1.0), 1.0, 5.5, false)
+	if prop("floor_lamp", Vector3(1.9, G, 1.85), 0.0) == null:
+		shape_at("cylinder", Vector3(1.9, G + 0.75, 1.85), Vector3(0.05, 1.5, 0.05), Color(0.2, 0.2, 0.2))
+	omni(Vector3(1.9, G + 1.45, 1.85), Color(1.0, 0.72, 0.45), 0.9, 4.5, false)
+	if not furnish("armchair", Vector3(-1.75, G, 0.5), 110.0, Vector3(0.85, 0.9, 0.85), Vector3(0, 0.45, 0)):
+		box(Vector3(-1.75, G + 0.4, 0.5), Vector3(0.85, 0.8, 0.85), Color(0.3, 0.28, 0.25), true, 0.0, "fabric")
+	if not furnish("bookshelf_books", Vector3(2.45, G, -0.4), -90.0, Vector3(1.0, 1.9, 0.35), Vector3(0, 0.95, 0)):
+		box(Vector3(2.45, G + 0.95, -0.4), Vector3(0.35, 1.9, 1.0), WOOD, true, 0.0, "wood")
+	furnish("side_table", Vector3(1.35, G, 1.85), 0.0)
+	for k in 3:              # family photos on the wall: nobody's face is in them
+		var fp := Vector3(-0.9 + k * 0.6, G + 1.65, 2.19)
+		part("box", fp, Vector3(0.36, 0.44, 0.03), Color(0.3, 0.22, 0.15))
+		part("box", fp + Vector3(0, 0, -0.02), Vector3(0.3, 0.38, 0.01), Color(0.6, 0.56, 0.5))
+		part("sphere", fp + Vector3(0, 0.04, -0.03), Vector3(0.09, 0.11, 0.01), Color(0.78, 0.66, 0.56))
+	for wx in [-1.2, 1.4]:   # windows onto the street, dark
+		part("box", Vector3(wx, G + 1.5, -2.19), Vector3(1.1, 1.2, 0.02), Color(0.03, 0.04, 0.08), null, Vector3.ZERO, 0.4)
+		box(Vector3(wx, G + 0.88, -2.15), Vector3(1.25, 0.05, 0.12), TRIM, false)
+		for side in [-1, 1]:
+			box(Vector3(wx + side * 0.6, G + 1.5, -2.18), Vector3(0.05, 1.25, 0.04), TRIM, false)
+		box(Vector3(wx, G + 2.12, -2.18), Vector3(1.25, 0.05, 0.04), TRIM, false)
+	# --- the kitchen, open to the room at its west end
+	for k in 3:
+		if not furnish("kitchen_cabinet", Vector3(-6.0 + k * 1.22, G, -1.9), 0.0, Vector3(1.2, 0.9, 0.6), Vector3(0, 0.45, 0)):
+			box(Vector3(-6.0 + k * 1.22, G + 0.45, -1.9), Vector3(1.2, 0.9, 0.6), Color(0.85, 0.85, 0.82), true, 0.0, "wood")
+	if not furnish("stove", Vector3(-2.35, G, -1.9), 0.0, Vector3(0.6, 0.9, 0.6), Vector3(0, 0.45, 0)):
+		box(Vector3(-2.35, G + 0.45, -1.9), Vector3(0.6, 0.9, 0.6), Color(0.2, 0.2, 0.2), true, 0.0, "metal")
+	if not furnish("fridge", Vector3(-6.0, G, 0.4), 90.0, Vector3(0.7, 1.8, 0.73), Vector3(0, 0.9, 0)):
+		box(Vector3(-6.0, G + 0.95, 0.4), Vector3(0.8, 1.9, 0.7), Color(0.85, 0.85, 0.82), true, 0.0, "metal")
+	ambient("hum", Vector3(-6.0, G + 1.0, 0.4), true, -20.0, 5.0)
+	if not furnish("kitchen_table", Vector3(-4.6, G, 0.6), 0.0, Vector3(1.2, 0.76, 0.9), Vector3(0, 0.38, 0)):
+		box(Vector3(-4.6, G + 0.38, 0.6), Vector3(1.2, 0.76, 0.9), WOOD, true, 0.0, "wood")
+	for k in 2:
+		furnish("chair_wood", Vector3(-4.6 + (k * 2 - 1) * 0.35, G, 0.6 + (k * 2 - 1) * 0.6), 180.0 * k, Vector3(0.45, 0.9, 0.45), Vector3(0, 0.45, 0))
+	omni(Vector3(-4.8, G + 1.6, -1.95), Color(1.0, 0.85, 0.6), 0.5, 3.5, false)       # the cooker hood light, left on
+	part("box", Vector3(-2.35, G + 0.95, -2.18), Vector3(0.12, 0.04, 0.01), Color(0.2, 1.0, 0.4), null, Vector3.ZERO, 2.0)   # the oven clock
+	# --- the hall: the front door, coats, shoes, a night light by the stairs
+	door(Vector3(-5.0, G, 4.6), 0, Color(0.35, 0.22, 0.15))
+	furnish("coat_rack", Vector3(-6.1, G, 4.2), 90.0)
+	furnish("shoe_rack", Vector3(-4.0, G, 4.35), 180.0)
+	omni(Vector3(-4.2, G + 0.35, 2.6), Color(1.0, 0.75, 0.45), 0.45, 3.0, false)
+	part("box", Vector3(-4.2, G + 0.3, 2.42), Vector3(0.06, 0.08, 0.03), Color(1.0, 0.8, 0.5), null, Vector3.ZERO, 3.0)
+	# upstairs: the landing light, left on for you
+	omni(Vector3(1.8, 2.3, 2.95), Color(1.0, 0.8, 0.55), 0.7, 5.0, false)
+	omni(Vector3(-1.6, 1.2, 2.95), Color(1.0, 0.8, 0.55), 0.35, 4.5, false)
+	part("sphere", Vector3(1.8, 2.55, 2.95), Vector3(0.18, 0.12, 0.18), Color(1.0, 0.92, 0.8), null, Vector3.ZERO, 2.0)
+	# things to look at
+	interactable(Vector3(0.0, G + 0.92, -1.75), Vector3(0.7, 0.55, 0.2),
+		func(): return "Turn off the TV" if _tv_on else "TV",
+		func():
+			if _tv_on:
+				_tv_on = false
+				_tv_light.visible = false
+				_tv_screen.visible = false
+				Sfx.play("switch", -6.0)
+				Game.hud.show_thought("Off. ...It's so quiet.", 2.5)
+			else:
+				Game.hud.show_thought("Leave it.", 1.5))
+	interactable(Vector3(0.0, G + 0.5, 1.55), Vector3(2.0, 0.6, 0.8),
+		func(): return "Couch",
+		func(): Game.hud.show_thought("No. Bed. A proper bed, for once.", 2.5))
+	interactable(Vector3(-5.0, G + 1.0, 4.55), Vector3(0.92, 2.0, 0.2),
+		func(): return "Front door",
+		func(): Game.hud.show_thought("Locked. Chain on. It's the middle of the night.", 3.0))
+	interactable(Vector3(-5.6, G + 1.0, 0.4), Vector3(0.75, 1.8, 0.75),
+		func(): return "Fridge",
+		func(): Game.hud.show_thought("Milk, ketchup, half a lemon. Nothing I want.", 3.0))
+	interactable(Vector3(-0.3, G + 1.65, 2.16), Vector3(1.8, 0.5, 0.1),
+		func(): return "Photos",
+		func(): Game.hud.show_thought("Family photos. ...Why can't I picture my own face?", 3.5))
+	trigger(Vector3(-2.0, G + 1.0, 2.9), Vector3(1.5, 2.0, 1.0), func():
+		if not Game.has_flag("tutorial_done"):
+			Game.hud.show_thought("Up to my room.", 2.0))
+
+
+func _house_process(delta: float) -> void:
+	if not _tv_on or _tv_light == null:
+		return
+	_tv_t += delta
+	_tv_light.light_energy = 0.75 + 0.25 * sin(_tv_t * 7.0) * sin(_tv_t * 2.3 + 1.0) + randf_range(-0.12, 0.12)
 
 
 # ---- the easter egg: a 40-frame clip, 8 x 5 frames to a sheet, 20 frames a second

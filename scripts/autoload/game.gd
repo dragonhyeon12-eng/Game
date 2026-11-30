@@ -183,8 +183,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 12
-const UPDATE_NAME := "No Salvation"
+const UPDATE_NUMBER := 13
+const UPDATE_NAME := "Forgotten Face"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3"]
@@ -274,6 +274,8 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 	if title_preview:
 		print("Entered zone: ", type, " (title)")
 		return
+	if type != "shifting":
+		PlushEgg.place_in(zone, type)
 	if zone.allows_manifestation() and zone.flashlight_scale() < 1.0:
 		_light_hint(type)
 	Sfx.music_gain = 1.0

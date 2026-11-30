@@ -2754,9 +2754,9 @@ func _update_way_back(delta: float) -> void:
 # Black marker, scrawled by someone who was here before you (models/decals, tools/textures/graffiti.py):
 # words in wild uneven strokes, a grinning face, eyes, tally marks. Thickest near the way in.
 
-const GRAFFITI := [["watching", 0.6], ["smile", 1.25], ["salvation", 0.62], ["dont_look", 0.8], ["eyes", 0.5],
-	["knows", 0.85], ["no_exit", 0.5], ["help", 0.72], ["tally", 0.62], ["wake", 0.5], ["quiet", 0.78],
-	["walls", 0.5], ["sorry", 0.34]]
+const GRAFFITI := [["watching", 0.6], ["cut_help", 0.95], ["smile", 1.25], ["salvation", 0.62], ["dont_look", 0.8],
+	["cut_behind", 0.9], ["eyes", 0.5], ["knows", 0.85], ["cut_found", 1.1], ["no_exit", 0.5], ["help", 0.72],
+	["cut_run", 0.8], ["tally", 0.62], ["wake", 0.5], ["quiet", 0.78], ["walls", 0.5], ["sorry", 0.34]]
 static var _graffiti_mats := {}
 
 

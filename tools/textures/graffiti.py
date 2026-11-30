@@ -51,7 +51,7 @@ class Marker:
         self.d = ImageDraw.Draw(self.img)
         self.r = random.Random(seed)
 
-    def line(self, pts, width, alpha=235):
+    def line(self, pts, width, alpha=235, col=(12, 10, 10)):
         """One marker pass along a polyline: jittered, swelling and thinning, a little blob where it stopped."""
         r = self.r
         pts = [(x + r.gauss(0, width * 0.25), y + r.gauss(0, width * 0.25)) for x, y in pts]
@@ -68,8 +68,8 @@ class Marker:
             w = width * (0.8 + 0.3 * math.sin(i * 0.05 + ph) + r.gauss(0, 0.03))
             if i:
                 px, py = fine[i - 1]
-                self.d.line((px, py, x, y), fill=(12, 10, 10, a), width=max(1, int(w)))
-            self.d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=(12, 10, 10, a))
+                self.d.line((px, py, x, y), fill=col + (a,), width=max(1, int(w)))
+            self.d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=col + (a,))
         if r.random() < 0.5:                                      # the pen rested here
             x, y = fine[-1]
             self.d.ellipse((x - width * 0.7, y - width * 0.7, x + width * 0.7, y + width * 0.7), fill=(8, 6, 6, alpha))
@@ -101,11 +101,13 @@ class Marker:
             dy = r.gauss(0, size * 0.08) + slope * x
             for st in strokes:
                 pts = []
+                self.last = None
                 for px, py in st:
                     lx, ly = (px - 0.5) * wd, (py - 0.5) * sz
                     rx, ry = lx * math.cos(tilt) - ly * math.sin(tilt), lx * math.sin(tilt) + ly * math.cos(tilt)
                     pts.append((x + wd * 0.5 + rx, y + sz * 0.5 + ry + dy))
                 fine = self.line(pts, width)
+                self.end = fine[-1]
                 if r.random() < 0.35:
                     self.line(pts, width * 0.8, 200)             # gone over again, hard
                 if r.random() < 0.22:
@@ -129,6 +131,58 @@ def words(name, lines, seed, size=120, slope=0.0):
         x = 40 + m.r.uniform(0, size * 0.8)
         m.text(ln, x, y, size * m.r.uniform(0.85, 1.2), slope=slope + m.r.gauss(0, 0.03))
         y += size * 1.45
+    m.save(name)
+
+
+def blood(m, x, y, size):
+    """A spatter: a burst where it hit, droplets flung outward, streaks, and runs down the wall."""
+    r = m.r
+    def red():
+        k = r.uniform(0.6, 1.0)
+        return (int(95 * k), int(4 * k), int(4 * k))
+    pts = []
+    for i in range(18):                                            # the burst: a ragged blob
+        a = i * math.tau / 18
+        rr = size * r.uniform(0.35, 0.75)
+        pts.append((x + math.cos(a) * rr, y + math.sin(a) * rr * 0.85))
+    m.d.polygon(pts, fill=red() + (235,))
+    for k in range(70):                                            # flung droplets, smaller further out
+        a = r.uniform(0, math.tau)
+        dd = size * (0.6 + r.expovariate(1.4))
+        rad = max(2.0, size * 0.16 * r.uniform(0.3, 1.0) / (1 + dd / size))
+        px, py = x + math.cos(a) * dd, y + math.sin(a) * dd
+        m.d.ellipse((px - rad, py - rad, px + rad, py + rad), fill=red() + (230,))
+        if r.random() < 0.25:                                      # a streak toward it
+            m.line([(px, py), (px - math.cos(a) * rad * 4, py - math.sin(a) * rad * 4)], rad * 1.2, 220, red())
+    for k in range(r.randint(4, 7)):                               # runs down the wall
+        dx = r.uniform(-size * 0.5, size * 0.5)
+        sx, sy = x + dx, y + r.uniform(0, size * 0.4)
+        ln = r.uniform(size * 0.8, size * 3.2)
+        w = r.uniform(size * 0.05, size * 0.11)
+        cx = sx
+        for i in range(int(ln)):
+            cx += r.gauss(0, 0.3)
+            ww = w * (1 - 0.4 * i / ln)
+            m.d.ellipse((cx - ww, sy + i - ww, cx + ww, sy + i + ww), fill=(80, 3, 3, 230))
+        m.d.ellipse((cx - w * 1.2, sy + ln - w, cx + w * 1.2, sy + ln + w * 1.6), fill=(70, 2, 2, 240))
+
+
+def cut(name, lines, seed, size=120):
+    """Writing that stops mid-word: the marker drags off down the wall, and then there's blood."""
+    m = Marker(2600, 900 + len(lines) * size * 2, seed)
+    y = 40
+    for ln in lines:
+        m.text(ln, 40 + m.r.uniform(0, size * 0.6), y, size * m.r.uniform(0.9, 1.15))
+        y += size * 1.45
+    ex, ey = m.end
+    r = m.r
+    drag = [(ex, ey)]                                              # the hand pulled away, pen still on the wall
+    for k in range(9):
+        ex += r.uniform(size * 0.05, size * 0.3)
+        ey += r.uniform(size * 0.25, size * 0.55)
+        drag.append((ex + r.gauss(0, size * 0.08), ey))
+    m.line(drag, size * 0.09, 220)
+    blood(m, drag[3][0] + size * 0.6, drag[3][1] - size * 0.3, size * 1.3)
     m.save(name)
 
 
@@ -197,6 +251,10 @@ if __name__ == "__main__":
     words("quiet", ["BE QUIET", "IT HEARS"], 8, 130)
     words("walls", ["THE WALLS MOVE"], 9, 120, 0.025)
     words("sorry", ["IM SORRY IM SORRY"], 10, 95, -0.01)
+    cut("cut_help", ["HELP ME HEL"], 21, 125)
+    cut("cut_behind", ["ITS BEHIND M"], 22, 120)
+    cut("cut_run", ["DONT LET IT SEE Y"], 23, 105)
+    cut("cut_found", ["IT FOUND ME", "TELL MY MOT"], 24, 110)
     smiley("smile", 11)
     eyes("eyes", 12)
     tally("tally", 13)

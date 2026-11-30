@@ -2,6 +2,13 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 13: "Forgotten Face"
+You, and the house you live in.
+- **You have no face.** Your body is rebuilt: proper shoulders and a neck, muscle in the arms and legs (shoulders, biceps, forearms, quads, calves, kneecaps), a chest and shoulder blades, a seat, cloth standing off the skin with clean hems at the neckline, sleeves, waist and cuffs. And the head is bald and smooth: the shape of a brow, cheekbones and a chin under the skin, ears - and nothing else. You've forgotten what you looked like.
+- **You start downstairs.** You wake on the couch in the living room at three in the morning, the TV still on. Find your way up to bed: the living room and its open kitchen, the hall with the front door, the stairs, the landing, your room. The family photos on the wall have nobody's faces in them.
+- **Unfinished writing in the Backrooms.** Some of the scrawls stop mid-word - HELP ME HEL, ITS BEHIND M, DONT LET IT SEE Y, IT FOUND ME / TELL MY MOT - the marker dragged off down the wall, and then blood: a spatter, flung droplets, runs down the paper.
+- **A secret in every level.** Somewhere near where you come in, sat in a corner, there's a little plush of a guy with a red headband, a hood, a katana on his back and a profoundly bored face. Get close and he flips you off. Squeeze him and he ascends into the sky in a shaft of light, screaming. Count how many you've set free.
+
 ## Update 12: "No Salvation"
 The Backrooms, made frightening again.
 - **Writing on the walls.** Someone was here before you. Black marker, scrawled in wild uneven strokes, letters every size, the ink dripping: ITS WATCHING US. NO SALVATION. DONT LOOK BACK. IT KNOWS YOUR NAME. A grinning face. Eyes. Tally marks, and DAY ???. Thickest near the way in. (Drawn from a hand-built shaky alphabet, tools/textures/graffiti.py.)
