@@ -1,12 +1,17 @@
 extends Node
 ## Draw distance: range-based rendering, for slow devices.
 ##
-## Past the draw distance, things stop being drawn: every mesh, sign and particle in the area gets a visibility
-## range of (draw distance + its own size), lamps fade out (each lamp is another pass over everything it touches),
-## and the fog thickens just enough to hide where the world stops (about three-quarters fog at the edge).
-## What's left: anything big (ground, terrain, the long walls, a whole skyline - they're few draws and they're the
-## shape of the place), anything with a will of its own (the Observer, the stalker, the leviathan), things that glow
-## (they're drawn twice as far), and areas that ask not to be cut (THE DESTINATION and the fall: they're vistas).
+## The fog closes in at the draw distance, and anything lying wholly beyond the point where the fog is solid isn't
+## drawn: every mesh, batch, sign and particle in the area gets a visibility range of (that distance + its own
+## radius), so it goes only once all of it is past the edge - which makes the cut invisible, even for whole
+## buildings. Lamps fade out there too (each lamp is another pass over everything it touches).
+##
+## The fog, by area:
+##   light haze (THE CITY, OPEN SPACE, ABOVE...)  depth fog instead: clear close up, closing in to solid at the edge
+##   already thick (BLACKOUT, the abyss...)       their own fog, at most a little thicker; the cut is where it's ~97%
+##   none at all                                  depth fog in the colour of the background (or of the sky)
+## Never cut: the things with a will of their own (the Observer, the stalker, the leviathan), and the areas that are
+## vistas (THE DESTINATION, the fall).
 ##
 ## Settings.draw_distance: 0 AUTO, 1 NEAR, 2 MEDIUM, 3 FAR, 4 FULL (off). AUTO watches the frame rate: when it
 ## drops, the world draws in closer; when there's room to spare, it goes back out, all the way to FULL.
@@ -15,17 +20,23 @@ const PRESETS := [0.0, 45.0, 80.0, 140.0, INF]      # metres, by setting (AUTO's
 const NAMES := ["AUTO", "NEAR", "MEDIUM", "FAR", "FULL"]
 const AUTO_MIN := 35.0
 const AUTO_MAX := 220.0          # past this, AUTO stops cutting at all
-const FOG_K := 1.4               # fog at least 1 - e^-1.4 (75%) thick at the draw distance
+const THICK := 1.5               # an area's own fog counts as thick enough when density x distance is at least this
+const THICKEN := 2.2             # ...and is raised to this (89% at the distance) if it's less
+const SOLID := 3.5               # ...and things are cut where it reaches 97%
+const CURVE := 2.5               # depth fog's ease: 2% a third of the way out, 18% halfway, solid at the edge
 const SLOW_FPS := 26.0
 const FAST_FPS := 50.0
 const WINDOW := 2.0              # seconds per frame-rate reading
+const FOG_KEYS := ["fog_enabled", "fog_mode", "fog_density", "fog_depth_begin", "fog_depth_end", "fog_depth_curve",
+	"fog_light_color", "fog_sky_affect", "fog_aerial_perspective"]
 
-var distance := INF              # what's in force now (INF: everything drawn)
+var distance := INF              # the draw distance in force (INF: everything drawn)
+var cull := INF                  # where things are cut: the distance, or further where an area's own fog is thinner
 var _zone: Node
-var _items: Array = []           # [GeometryInstance3D, its own range end, radius, glows]
+var _items: Array = []           # [GeometryInstance3D, its own range end, radius]
 var _lights: Array = []          # [Light3D, fade on, fade begin, fade length, light range]
 var _pending: Array = []
-var _fog := {}                   # Environment -> [the area's own density, what we last wrote]
+var _fog := {}                   # Environment -> {base: the area's own fog, wrote: what it was after we'd been}
 var _settle := 0.0
 var _win_t := 0
 var _win_frames := 0
@@ -72,6 +83,7 @@ func on_zone(z: Node) -> void:
 	_win_frames = 0
 	_win_t = Time.get_ticks_msec()
 	distance = target() if _cuttable() else INF
+	cull = distance
 	for n in z.find_children("*", "GeometryInstance3D", true, false):
 		_register(n)
 	for n in z.find_children("*", "Light3D", true, false):
@@ -86,7 +98,9 @@ func _refresh() -> void:
 	var d := target() if _cuttable() else INF
 	if d != distance:
 		distance = d
+		cull = d
 		_apply_all()
+		_keep_fog()
 
 
 func _on_node_added(n: Node) -> void:
@@ -111,12 +125,7 @@ func _register(n: Node) -> void:
 	if _creature(g):
 		return
 	var box := g.global_transform * g.get_aabb()
-	var glows := false
-	if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
-		glows = Zone._glows(g as MeshInstance3D)
-	elif g is Label3D:
-		glows = not (g as Label3D).shaded
-	var e := [g, g.visibility_range_end, box.size.length() * 0.5, glows]
+	var e := [g, g.visibility_range_end, box.size.length() * 0.5]
 	_items.append(e)
 	_apply_item(e)
 
@@ -138,16 +147,16 @@ func _register_light(n: Node) -> void:
 	_apply_light(e)
 
 
+## (The engine measures a visibility range to the middle of a thing's bounds: past cull + radius, all of it is.)
 func _apply_item(e: Array) -> void:
 	var g: GeometryInstance3D = e[0]
 	if not is_instance_valid(g):
 		return
 	var own: float = e[1]
-	var r: float = e[2]
-	if is_inf(distance) or r * 2.0 > distance * 0.75:
-		g.visibility_range_end = own                  # big things stay: they're the shape of the place
+	if is_inf(cull):
+		g.visibility_range_end = own
 		return
-	var end := distance * (2.0 if e[3] else 1.0) + r
+	var end := cull + float(e[2])
 	g.visibility_range_end = end if own <= 0.0 else minf(own, end)
 	if g.visibility_range_end_margin <= 0.0:
 		g.visibility_range_end_margin = 2.0
@@ -157,17 +166,17 @@ func _apply_light(e: Array) -> void:
 	var l: Light3D = e[0]
 	if not is_instance_valid(l):
 		return
-	if is_inf(distance) or float(e[4]) > distance * 0.6:
+	if is_inf(cull) or float(e[4]) > cull * 0.6:
 		l.distance_fade_enabled = e[1]
 		l.distance_fade_begin = e[2]
 		l.distance_fade_length = e[3]
 		return
-	var begin := distance * 0.8
+	var begin := cull * 0.8
 	if e[1]:
 		begin = minf(begin, float(e[2]))
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = begin
-	l.distance_fade_length = maxf(distance * 0.15, 4.0)
+	l.distance_fade_length = maxf(cull * 0.15, 4.0)
 
 
 func _apply_all() -> void:
@@ -177,29 +186,84 @@ func _apply_all() -> void:
 		_apply_light(e)
 
 
-## Thicken the fog of whatever environment is showing, so the edge of the world is lost in it. (Areas that change
-## their own fog as you go are followed: their value is the floor, ours only ever raises it.)
-func _keep_fog() -> void:
+# ------------------------------------------------------------------ the fog
+
+func _active_env() -> Environment:
 	var vp := get_viewport()
-	if vp == null or vp.world_3d == null:
-		return
-	var envs: Array = [vp.world_3d.environment]
+	if vp == null:
+		return null
 	var cam := vp.get_camera_3d()
 	if cam and cam.environment:
-		envs.append(cam.environment)
-	var floor_d := 0.0 if is_inf(distance) else FOG_K / distance
-	for env in envs:
-		var e := env as Environment
-		if e == null or not e.fog_enabled:
-			continue
-		var st: Array = _fog.get(e, [])
-		if st.is_empty() or not is_equal_approx(e.fog_density, float(st[1])):
-			st = [e.fog_density, e.fog_density]          # (the area set its own)
-		var want := maxf(float(st[0]), floor_d)
-		if not is_equal_approx(e.fog_density, want):
-			e.fog_density = want
-		st[1] = e.fog_density
-		_fog[e] = st
+		return cam.environment
+	return vp.world_3d.environment if vp.world_3d else null
+
+
+func _snapshot(e: Environment) -> Dictionary:
+	var d := {}
+	for k in FOG_KEYS:
+		d[k] = e.get(k)
+	return d
+
+
+## What the fog should be at this distance, given the area's own; and where that puts the cut.
+func _wanted(base: Dictionary, e: Environment) -> Array:
+	if is_inf(distance):
+		return [base, INF]
+	var w := base.duplicate()
+	if base.fog_enabled and base.fog_mode == Environment.FOG_MODE_EXPONENTIAL and base.fog_density * distance >= THICK:
+		w.fog_density = maxf(base.fog_density, THICKEN / distance)
+		return [w, minf(SOLID / w.fog_density, distance * 1.6)]
+	if base.fog_enabled and base.fog_mode == Environment.FOG_MODE_DEPTH:
+		var end: float = base.fog_depth_end
+		w.fog_depth_end = distance if end <= 0.0 else minf(end, distance)
+		w.fog_depth_begin = minf(base.fog_depth_begin, w.fog_depth_end * 0.5)
+		w.fog_density = 1.0
+		return [w, distance]
+	w.fog_enabled = true
+	w.fog_mode = Environment.FOG_MODE_DEPTH
+	w.fog_depth_begin = 0.0
+	w.fog_depth_end = distance
+	w.fog_depth_curve = CURVE
+	w.fog_density = 1.0
+	if not base.fog_enabled:
+		w.fog_sky_affect = 0.0
+		match e.background_mode:
+			Environment.BG_COLOR:
+				w.fog_light_color = e.background_color
+				w.fog_aerial_perspective = 0.0
+			Environment.BG_CLEAR_COLOR:
+				w.fog_light_color = RenderingServer.get_default_clear_color()
+				w.fog_aerial_perspective = 0.0
+			_:
+				w.fog_aerial_perspective = 1.0       # (the colour of the sky behind)
+	return [w, distance]
+
+
+## Each frame: whatever environment is showing gets the fog it needs. An area that changes its own fog as you go
+## (the park thickens toward the far end; the Backrooms go red) is followed - what it sets is the new base.
+func _keep_fog() -> void:
+	var e := _active_env()
+	if e == null:
+		return
+	var now := _snapshot(e)
+	var st: Dictionary = _fog.get(e, {})
+	if st.is_empty():
+		st = {"base": now, "wrote": now}
+	elif now != st.wrote:
+		for k in FOG_KEYS:
+			if now[k] != st.wrote[k]:
+				st.base[k] = now[k]
+	var r := _wanted(st.base, e)
+	var w: Dictionary = r[0]
+	for k in FOG_KEYS:
+		if e.get(k) != w[k]:
+			e.set(k, w[k])
+	st.wrote = _snapshot(e)
+	_fog[e] = st
+	var c: float = r[1]
+	if (is_inf(c) != is_inf(cull)) or (not is_inf(c) and absf(c - cull) > 1.0):
+		cull = c
+		_apply_all()
 
 
 func _process(delta: float) -> void:
