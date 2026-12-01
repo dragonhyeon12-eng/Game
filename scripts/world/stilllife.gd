@@ -122,6 +122,7 @@ func build() -> void:
 		Game.player.dread.add_dread(observer.spot_dread))
 	observer.vanished.connect(func(): _obs_t = randf_range(30.0, 60.0))
 	var env := make_env(Color(0.7, 0.68, 0.78), 0.18)
+	_env = env
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.01, 0.01, 0.03)
 	env.glow_intensity = 0.9
@@ -168,7 +169,7 @@ func _arcade() -> void:
 	for k in 8:
 		var z := -6.0 - k * 11.5
 		part("cylinder", Vector3(0, (CEIL + 6.6) * 0.5, z), Vector3(0.02, CEIL - 6.6, 0.02), TRIM)
-		part("sphere", Vector3(0, 6.4, z), Vector3.ONE * 0.55, Color(1.0, 0.95, 0.85), null, Vector3.ZERO, 3.0)
+		_globes.append(part("sphere", Vector3(0, 6.4, z), Vector3.ONE * 0.55, Color(1.0, 0.95, 0.85), null, Vector3.ZERO, 3.0))
 		var l := omni(Vector3(0, 6.0, z), Color(1.0, 0.92, 0.8), 1.2, 16.0, false)
 		_pendants.append([l, 1.2])
 	# banners from the ceiling
@@ -633,7 +634,7 @@ func _wake(flag: String) -> void:
 func _update_figures(delta: float, p: Vector3) -> void:
 	_creak_t -= delta
 	for m in _figures:
-		if not m.visible or m.pose == "sit":
+		if not m.visible or m.pose == "sit" or m in _chasers:
 			continue
 		var head := m.head_position()
 		var seen := Observation.is_observed(head + Vector3(0, -0.5, 0), 0.6) and _lit_at(m.global_position)
@@ -671,7 +672,7 @@ func _clear_step(from: Vector3, dir: Vector3, step: float) -> Vector3:
 
 func _lit_at(pos: Vector3) -> bool:
 	if pos.y < STOREY - 0.5:
-		return true
+		return _power > 0.5
 	for s in _sections:
 		if absf(pos.z - s.z) < 3.0:
 			return s.on
@@ -704,6 +705,9 @@ func _update_climax(delta: float) -> void:
 			for p in s.panels:
 				p.material_override = Shapes.material(Color(0.2, 0.2, 0.2))
 			Sfx.play("switch", -2.0, 0.6)
+	# and it really is darker: the ambient goes with them, section by section
+	var on := _sections.filter(func(x): return x.on).size()
+	_gallery_dark = 1.0 - float(on) / maxf(float(_sections.size()), 1.0)
 
 
 # ------------------------------------------------------------------ runtime
@@ -739,11 +743,12 @@ func _process(delta: float) -> void:
 	if look_dt > 0.0:
 		_update_figures(look_dt, p)
 	_update_climax(delta)
+	_update_power(delta, p)
 	for l in _pendants:
 		if l[0].visible and randf() < 0.003 and Settings.flashing_ok():
-			l[0].light_energy = l[1] * 0.2
+			l[0].light_energy = l[1] * 0.2 * _power
 		else:
-			l[0].light_energy = move_toward(l[0].light_energy, l[1], delta * 4.0)
+			l[0].light_energy = move_toward(l[0].light_energy, l[1] * _power, delta * 8.0)
 	if _hint == 0 and _t > 2.0:
 		_hint = 1
 		Game.hud.show_thought("A car park. Level 2. ...And over there, the Emporium, every window lit. At three in the morning.", 4.5)
@@ -768,12 +773,12 @@ func _update_signs(delta: float, look_dt: float) -> void:
 			var seen := Observation.is_observed(lb.global_position, 1.5)
 			if not seen and randf() < look_dt * 0.3:
 				lb.text = s[4] if lb.text == s[5] else s[5]
-		if Settings.flashing_ok() and randf() < delta * 0.15:
+		if Settings.flashing_ok() and randf() < delta * 0.15 and _power > 0.5:
 			lb.modulate.a = 0.35
 			(s[1] as OmniLight3D).light_energy = s[2] * 0.3
 		else:
-			lb.modulate.a = move_toward(lb.modulate.a, 1.0, delta * 6.0)
-			(s[1] as OmniLight3D).light_energy = move_toward((s[1] as OmniLight3D).light_energy, s[2], delta * 6.0)
+			lb.modulate.a = move_toward(lb.modulate.a, lerpf(0.04, 1.0, _power), delta * 6.0)
+			(s[1] as OmniLight3D).light_energy = move_toward((s[1] as OmniLight3D).light_energy, s[2] * _power, delta * 6.0)
 
 
 
@@ -939,3 +944,157 @@ func _lock_in() -> void:
 	Sfx.play("thud", -2.0, 0.7)
 	checkpoint_at("arcade")
 	Game.hud.show_thought("The doors - they've shut. Locked. Behind me. ...Well. In, then.", 3.5)
+
+
+# ------------------------------------------------------------------ the power
+# Every lamp, sign and glowing globe on the shop floor, and the light in the air itself, follows the power. Once
+# you're locked in, every so often it goes: a flicker, a thunk, the music dies - and in the dark, with only the
+# green EXIT lights, the nearest of them step down off their plinths and come for you. You'll hear them: plastic
+# on tile, quick. In the dark you can't hold them with your eyes unless they're right in front of you. Then the
+# power comes back, and they're wherever they'd got to.
+
+var _env: Environment
+var _globes: Array[MeshInstance3D] = []
+var _floor_lights: Array = []        # [Light3D, base energy]: everything on the shop floor that isn't a pendant/sign
+var _power := 1.0                    # 1 lit, 0 dark
+var _power_to := 1.0
+var _gallery_dark := 0.0             # the finale: how much of the gallery has gone dark
+var _blackout_t := -1.0              # seconds of dark left (< 0: none)
+var _next_blackout := 55.0
+var _flicker := 0.0
+var _blackouts := 0
+var _chasers: Array[Mannequin] = []
+var _emergency: Array[OmniLight3D] = []
+var _step_t := 0.0
+var no_blackouts := false            # (tests)
+
+
+func _collect_floor_lights() -> void:
+	var skip := {}
+	for l in _pendants:
+		skip[l[0]] = true
+	for s in _signs:
+		skip[s[1]] = true
+	for s in _sections:
+		for l in s.lights:
+			skip[l] = true
+	for n in find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		if l is DirectionalLight3D or skip.has(l):
+			continue
+		var at := l.global_position
+		if at.y < STOREY - 0.5 and at.z < 1.0:          # the shop floor (not the car park, not the gallery)
+			_floor_lights.append([l, l.light_energy])
+	# the emergency lights: dim green, over the shop doors, on only in the dark
+	for k in 5:
+		var e := omni(Vector3(-HALF + 0.6 if k % 2 == 0 else HALF - 0.6, 3.2, FIRST - 6.0 - k * 17.0), Color(0.3, 1.0, 0.45), 0.0, 7.0, false)
+		_emergency.append(e)
+
+
+func _update_power(delta: float, p: Vector3) -> void:
+	if _floor_lights.is_empty() and _emergency.is_empty():
+		_collect_floor_lights()
+	# when it goes, and for how long
+	var downstairs := p.y < STOREY - 0.5
+	if _blackout_t < 0.0:
+		if _locked_in and downstairs and not no_blackouts and _climax_t < 0.0 and not Game.in_sequence:
+			_next_blackout -= delta
+			if _next_blackout <= 0.0:
+				_start_blackout(p)
+	else:
+		_blackout_t -= delta
+		_update_chase(delta, p)
+		if _blackout_t <= 0.0 or not downstairs:
+			_end_blackout()
+	# the flicker either side of it
+	if _flicker > 0.0:
+		_flicker -= delta
+		_power = randf_range(0.05, 0.9) if Settings.flashing_ok() else lerpf(_power, _power_to, 0.5)
+		if _flicker <= 0.0:
+			_power = _power_to
+	else:
+		_power = move_toward(_power, _power_to, delta * 3.0)
+	# apply it
+	for e in _floor_lights:
+		(e[0] as Light3D).light_energy = float(e[1]) * _power
+	for g in _globes:
+		g.visible = _power > 0.35
+	for e in _emergency:
+		e.light_energy = 0.32 * (1.0 - _power)
+	if _env:
+		var gallery := 1.0 if downstairs else lerpf(1.0, 0.08, _gallery_dark)
+		_env.ambient_light_energy = lerpf(0.012, 0.18, _power) * gallery
+
+
+func _start_blackout(p: Vector3) -> void:
+	_blackouts += 1
+	_blackout_t = randf_range(9.0, 13.0)
+	_power_to = 0.0
+	_flicker = 0.9
+	Sfx.play("switch", 2.0, 0.5)
+	Sfx.play("sub_drop", -2.0)
+	Sfx.stop_music(0.1)
+	Game.player.dread.add_fear(10.0, "the power")
+	if _blackouts == 1:
+		Game.hud.show_thought("The power - ...no. No no no. Something's moving. Plastic. On the tiles.", 4.0)
+	# the nearest ones, not yet out of their windows... all of them, eventually
+	var hunting_now := Game.has_flag("sl_family")
+	var cands := _figures.filter(func(m): return m.visible and m.pose != "sit" and not m in _family \
+		and m.global_position.y < STOREY - 0.5 and m.global_position.distance_to(p) < 26.0)
+	cands.sort_custom(func(a, b): return a.global_position.distance_to(p) < b.global_position.distance_to(p))
+	_chasers.clear()
+	for m in cands.slice(0, 5 if hunting_now else 3):
+		_chasers.append(m)
+		m.hunting = true
+		if m.global_position.y > m.level_y + 0.05:
+			m.global_position.y = m.level_y        # off the plinth
+	_step_t = 0.0
+
+
+func _end_blackout() -> void:
+	_blackout_t = -1.0
+	_power_to = 1.0
+	_flicker = 0.7
+	_next_blackout = randf_range(50.0, 85.0)
+	Sfx.play("switch", 0.0, 0.9)
+	Sfx.play_music("muzak", 1.5)
+	for m in _chasers:
+		m.set_pose(["reach", "lunge", "twist", "broken"].pick_random())
+		m.face_toward(Game.player.global_position)
+		m.unseen_t = 0.0
+	if _blackouts == 1 and not _chasers.is_empty():
+		Game.hud.show_thought("...They're out. They're not in the windows any more. They're HERE.", 3.5)
+	_chasers.clear()
+
+
+## In the dark: they come. Stop-motion - a snap from stride to stride - and only a glimpse holds them: one right in
+## front of you (in the green light, close enough to see) stops dead.
+func _update_chase(delta: float, p: Vector3) -> void:
+	_step_t -= delta
+	var snap := _step_t <= 0.0
+	if snap:
+		_step_t = randf_range(0.14, 0.22)
+	for m in _chasers:
+		var d := m.global_position.distance_to(p)
+		var seen := d < 3.5 and Observation.is_observed(m.head_position() + Vector3(0, -0.4, 0), 0.6)
+		if seen:
+			continue
+		var to := p - m.global_position
+		to.y = 0.0
+		if to.length() < 0.05:
+			continue
+		var spd := lerpf(2.4, 3.3, clampf(1.0 - _blackout_t / 12.0, 0.0, 1.0))
+		var len := minf(spd * delta, maxf(d - 0.6, 0.0))
+		var step := _clear_step(m.global_position, to.normalized(), len)
+		if step == Vector3.ZERO:
+			step = to.normalized() * len         # (boxed in - a window, a counter: in the dark, it just comes through)
+		m.global_position += step
+		m.face_toward(p)
+		if snap:
+			m.set_pose("crawl" if d < 3.0 and randf() < 0.5 else ("run_b" if m.pose == "run_a" else "run_a"))
+			if d < 18.0:
+				Sfx.play_at("knock", self, m.global_position + Vector3(0, 0.1, 0), -14.0 + (18.0 - d) * 0.5, 22.0, randf_range(1.5, 1.9))
+		if d < 1.1 and not Game.in_sequence:
+			_end_blackout()
+			Game.entity_death("mannequin", m)
+			return

@@ -106,12 +106,28 @@ var _held := 0.0          # a stutter: the pose freezes for a moment while it ke
 var _hold_t := 3.0
 var _look_target := Vector3.ZERO
 var _look_w := 0.0
+## Crouched in a corner, face to the wall, rocking, hands up on both walls (behind the glass; or when it can't get
+## to you). Getting up is slow and comes in jerks.
+var crouch := false
+var _crouch_w := 0.0
+var _lb := 0.0            # 0 facing the corner, 1 head turned right round to look at you
+var _lb_want := 0.0
+var _rise_hold := 0.0
+var _tilt := 0.0          # stared at: the head lolls over sideways, slowly, much too far
+var _tilt_side := 1.0
 
 
 ## Where its head turns to (the player, usually). Its body doesn't have to agree.
 func watch(point: Vector3) -> void:
 	_look_target = point
 	_look_w = 1.0
+
+
+## Crouched in the corner: turn the head right round to look at `point` (on) - or back to the wall (off).
+func look_back(on: bool, point := Vector3.ZERO) -> void:
+	_lb_want = 1.0 if on else 0.0
+	if on:
+		_look_target = point
 
 
 func _process(delta: float) -> void:
@@ -127,6 +143,20 @@ func _process(delta: float) -> void:
 		_hold_t = randf_range(1.8, 4.5)
 		_held = randf_range(0.08, 0.22)
 	_R.clear()
+	_lb = move_toward(_lb, _lb_want, delta * (5.5 if _lb_want > _lb else 0.9))     # snaps round; turns back slowly
+	if crouch or _crouch_w > 0.0:
+		if crouch:
+			_crouch_w = move_toward(_crouch_w, 1.0, delta * 3.0)
+		else:
+			# getting up: in jerks - a heave, a stop, a heave
+			_rise_hold -= delta
+			if _rise_hold <= 0.0:
+				_crouch_w = move_toward(_crouch_w, 0.0, delta * 2.6)
+				if randf() < delta * 5.0:
+					_rise_hold = randf_range(0.12, 0.3)
+		if _crouch_w > 0.001:
+			_pose_crouch(_crouch_w)
+			return
 	if grab_bars:
 		_pose_bars()
 		_apply(0.0)
@@ -199,6 +229,16 @@ func _process(delta: float) -> void:
 	_rot("head", X, lean * 0.3)
 	_rot("head", Z, _twitch * (0.25 if moving else 0.8))
 	_rot("head", Y, _twitch * 0.3)
+	# watching you (being watched): the head goes over, slowly, to lie almost on its shoulder; fingers working
+	_look_w = maxf(_look_w - delta * 1.5, 0.0)
+	if _look_w > 0.5 and absf(_tilt) < 1.0:
+		_tilt_side = -1.0 if randf() < 0.5 else 1.0
+	_tilt = move_toward(_tilt, 68.0 * _tilt_side if _look_w > 0.5 else 0.0, delta * (22.0 if _look_w > 0.5 else 60.0))
+	_rot("neck", Z, _tilt * 0.45)
+	_rot("head", Z, _tilt * 0.55)
+	if absf(_tilt) > 5.0:
+		for side in ["L", "R"]:
+			_rot("hand." + side, X, sin(_t * 9.0 + (0.0 if side == "L" else 1.7)) * 22.0)
 	if not moving:
 		# standing: barely swaying, breathing, the head creeping round
 		var br := sin(_t * 1.1)
@@ -315,3 +355,44 @@ func _pose_bars() -> void:
 	_rot("neck", X, 12.0)
 	_rot("head", Z, _twitch * 0.8)
 	_rot("head", Vector3.UP, _twitch * 0.3)
+
+
+## Squatting in the corner, face in it, rocking; long fingers up on both walls, scratching. When it looks back at
+## you, the head comes round further than a head should - over its shoulder and on round - tilted, twitching.
+func _pose_crouch(k: float) -> void:
+	var X := Vector3.RIGHT
+	var Z := Vector3.BACK
+	var Y := Vector3.UP
+	var rock := sin(_t * 1.7) * 5.0 + sin(_t * 4.3) * 1.2
+	_rot("hips", X, -16.0 * k)
+	_rot("spine", X, (-26.0 - rock) * k)
+	_rot("chest", X, (-20.0 - rock * 0.6) * k)
+	for side in [-1, 1]:
+		var nm := "L" if side < 0 else "R"
+		var sg := 1.0 if side < 0 else -1.0
+		_rot("thigh." + nm, X, 112.0 * k)
+		_rot("thigh." + nm, Z, side * -10.0 * k)
+		_rot("shin." + nm, X, -142.0 * k)
+		_rot("foot." + nm, X, 34.0 * k)
+		var scratch := sin(_t * (5.0 + side * 0.7) + side) * 7.0 * (1.0 - _lb * 0.6)
+		_rot("upperarm." + nm, Z, sg * (ARM_REST_DEG - 1.0 - 58.0 * k))
+		_rot("upperarm." + nm, X, (148.0 + scratch) * k)
+		_rot("forearm." + nm, X, (62.0 - scratch * 1.5) * k)
+		_rot("hand." + nm, X, -40.0 * k)
+	# the look back
+	_twitch_t -= get_process_delta_time()
+	if _twitch_t <= 0.0:
+		_twitch_t = randf_range(0.08, 0.5) if _lb > 0.5 else randf_range(0.8, 2.5)
+		_twitch = randf_range(-14.0, 14.0)
+	var yaw := 0.0
+	if _lb > 0.0:
+		var lt := global_transform.basis.inverse() * (_look_target - (global_position + Vector3(0, 1.0, 0)))
+		yaw = clampf(rad_to_deg(atan2(-lt.x, -lt.z)), -172.0, 172.0)
+	var lb := _lb * _lb * (3.0 - 2.0 * _lb)
+	_rot("neck", X, (-20.0 * (1.0 - lb) + 6.0 * lb) * k)
+	_rot("head", X, -10.0 * k)
+	_rot("chest", Y, yaw * 0.12 * lb)
+	_rot("neck", Y, yaw * 0.48 * lb)
+	_rot("head", Y, (yaw * 0.40 + _twitch * 0.4) * lb)
+	_rot("head", Z, (24.0 * signf(yaw) + _twitch) * lb + _twitch * 0.15 * (1.0 - lb))
+	_apply(-0.92 * k, 0.12 * k)

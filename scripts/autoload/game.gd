@@ -187,8 +187,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 17
-const UPDATE_NAME := "The Destination"
+const UPDATE_NUMBER := 18
+const UPDATE_NAME := "Lights Out"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3", "destination"]
@@ -1158,6 +1158,19 @@ func entity_death(kind: String, who: Node3D = null) -> void:
 			Sfx.play("sub_drop", 0.0)
 			if not await _wait(1.2, t): return
 		"shadow":
+			# one of them: you turn, and it's there, bent down into your face, red eyes an inch from yours
+			if who:
+				look_toward(who.global_position + Vector3(0, 1.7, 0), 0.15)
+				var cam := player.camera.global_position
+				var fwd := -player.camera.global_transform.basis.z
+				fwd.y = 0.0
+				who.global_position = Vector3(cam.x, player.global_position.y, cam.z) + fwd.normalized() * 0.55
+				(who as ShadowPerson).pose = ShadowPerson.REACH
+				(who as ShadowPerson).face(cam)
+				Sfx.play("bone_crack", 4.0, 0.9)
+				Sfx.stinger("screech", 0.0)
+				player.jolt(Vector3(-8, 0, 4))
+				if not await _wait(0.7, t): return
 			# the dark closes in from the edges. something cold over your eyes.
 			Sfx.play("whisper", 6.0, 0.8)
 			Sfx.stinger("sub_drop", 2.0)

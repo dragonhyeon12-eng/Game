@@ -528,9 +528,10 @@ func _restore_chase() -> void:
 	_trail.clear()
 	for t in cp.get("trail", []):
 		_trail.append(Vector3(float(t[0]), 0.0, float(t[1])))
+	_stalker.crouch = false
 	_hunting = true
 	_stalk_on = true
-	_stalk_grace = 4.0
+	_stalk_grace = 2.0
 	Sfx.play_music("hunt", 2.0)
 	Game.hud.show_thought("Again. ...It's in here somewhere. Don't let it get close.", 3.0)
 
@@ -553,6 +554,7 @@ func _process(delta: float) -> void:
 		var pp: Vector3 = Game.player.global_position
 		if _trail.is_empty() or _trail[-1].distance_to(pp) > 0.7:
 			_trail.append(Vector3(pp.x, 0.0, pp.z))
+	_crouched_watch(delta)
 	_hunt(delta)
 	if _stalk_on and _stalker and Game.player:
 		# the music: there all the time it's loose, loudest when it's nearest
@@ -719,12 +721,15 @@ func _wing(door_center: Vector3, out: Vector3, along: Vector3) -> void:
 	_stalker = Stalker.new()
 	add_child(_stalker)
 	_stalker.planted.connect(_on_stalker_planted)
-	_stalker.global_position = _wing_xf * Vector3(9.25, 0, -4.2)
-	_stalker.rotation.y = atan2(z_axis.x, z_axis.z) + PI
+	# crouched in the far corner, face in it, hands up the walls; turn round only when you've looked a while
+	_stalker.global_position = _wing_xf * Vector3(10.45, 0, -4.4)
+	var into := _wing_xf.basis * Vector3(0.55, 0, -0.55)
+	_stalker.rotation.y = atan2(into.x, into.z) + PI
+	_stalker.crouch = true
 	trigger(_wing_xf * Vector3(8.6, 1.2, 0), Vector3(1.4, 2.4, 3.0), func():
 		Game.set_flag("maze_saw_it")
 		scare("braam", 8.0, -2.0)
-		Game.hud.show_thought("There's someone in there. Standing. Not moving. Don't look at it. Keep going.", 4.0))
+		Game.hud.show_thought("There's someone in there. Crouched in the corner, face to the wall. Don't look at it. Keep going.", 4.0))
 	trigger(_wing_xf * Vector3(1.5, 1.2, 0), Vector3(2.0, 2.4, 3.0), func():
 		Game.set_flag("maze_found_wing")
 		Game.hud.show_thought("Concrete. Pipes. A real building, behind the yellow. Somebody maintains this place.", 4.0))
@@ -1035,7 +1040,10 @@ func _hunt(delta: float) -> void:
 	var ml := _wing_xf.affine_inverse() * me
 	if in_wing and ml.z < -1.2 and ml.z > -5.4 and ml.x > 7.0 and ml.x < 11.5:
 		target = _wing_xf * Vector3(9.25, 0, 0)       # (out of the room behind the glass, into the corridor)
-	if spd > 0.0:
+	var cowering := both_in and _stalk_on and _cower(delta, me, p, dist, spd)
+	if cowering:
+		pass                     # (tucked into a corner, watching you)
+	elif spd > 0.0:
 		_stalker.move_to(target if dist > 1.6 else p, spd, delta)
 	else:
 		_stalker.speed = 0.0
@@ -2889,9 +2897,11 @@ func _release() -> void:
 	Game.player.dread.add_fear(15.0, "it's out")
 	Game.hud.show_thought("The glass - ...It's out. It's in here with me.\nDon't let it get close. Get to the lift.", 5.0)
 	_stalker.scramble = false
+	_stalker.crouch = false          # it gets up - in jerks
+	_stalker.look_back(false)
 	_hunting = true
 	_stalk_on = true
-	_stalk_grace = 7.0
+	_stalk_grace = 3.0
 	Game.set_flag("maze_hunted")
 	Sfx.play_music("hunt", 3.0)
 
@@ -2901,6 +2911,8 @@ func _stalk_speed(dist: float, delta: float) -> float:
 	var me := _stalker.global_position
 	var eye: Vector3 = Game.player.global_position + Vector3(0, 1.6, 0)
 	var seen := Observation.is_observed(me + Vector3(0, 2.1, 0), 0.35) or Observation.is_observed(me + Vector3(0, 1.1, 0), 0.4)
+	if _cower_t > 0.0:
+		return 0.0               # (in a corner: see _cower)
 	if _stalk_grace > 0.0:
 		_stalk_grace -= delta
 		_stalker.watch(eye)
@@ -2909,30 +2921,31 @@ func _stalk_speed(dist: float, delta: float) -> float:
 		_stalk_back -= delta
 		_lunging = false
 		_stalker.scramble = false
-		return 2.3
-	if seen and dist > 1.8:
-		# looked at, it stops dead and stares back. Too long, and it slinks away somewhere you can't see it.
+		return 2.6
+	if seen and dist > 3.0:
+		# looked at, it slows to a creep and stares back - it doesn't stop. Stare it out long enough and it slinks
+		# off, but not for long.
 		_stalk_seen += delta
 		_lunging = false
 		_stalker.scramble = false
 		_stalker.watch(eye)
-		Game.player.dread.add_fear(delta * (6.0 if dist < 8.0 else 2.0), "it's watching")
-		if _stalk_seen > (2.6 if dist > 5.0 else 4.5):
+		Game.player.dread.add_fear(delta * (7.0 if dist < 8.0 else 2.5), "it's watching")
+		if _stalk_seen > (5.0 if dist > 6.0 else 7.0):
 			_stalk_seen = 0.0
-			_stalk_back = randf_range(3.0, 5.5)
+			_stalk_back = randf_range(1.5, 2.5)
 			_retreat_cell = Vector2i(-1, -1)
-		return 0.25 if dist > 6.0 else 0.0
+		return 0.7 if dist > 4.5 else 0.35
 	_stalk_seen = maxf(0.0, _stalk_seen - delta)
-	if dist < 5.5:
-		# close, and you've turned your back: it runs at you, low, on its hands
+	if dist < 8.0:
+		# close and you've turned your back - or so close your eyes won't hold it: it runs at you, low, on its hands
 		if not _lunging:
 			_lunging = true
 			Sfx.play_at("screech", self, me + Vector3(0, 1.8, 0), -4.0, 25.0, 1.3)
 		_stalker.scramble = true
-		return 5.6
+		return 5.9
 	_lunging = false
 	_stalker.scramble = false
-	return 2.4 if dist > 14.0 else 1.8
+	return 3.1 if dist > 14.0 else 2.6
 
 
 ## Slinking off: to the neighbouring room furthest from you.
@@ -2950,3 +2963,81 @@ func _retreat_point(me: Vector3, p: Vector3) -> Vector3:
 					best = nc
 		_retreat_cell = best
 	return cell_center(_retreat_cell.x, _retreat_cell.y)
+
+
+# ------------------------------------------------------------------ crouched in the corner
+# Behind the glass it squats in the far corner, face to the wall, rocking. Look at it long enough and its head comes
+# round - right round, over its shoulder, with a sound like knuckles - and stays on you until you look away.
+# In the hunt, if it's stuck (snagged on a corner, or you're somewhere it can't get to), it does the same: tucks
+# itself into the nearest corner of the room and watches you - until you come close enough.
+
+var _crouch_seen := 0.0
+var _crouch_looking := false
+var _stuck_t := 0.0
+var _stuck_at := Vector3.ZERO
+var _cower_t := 0.0
+
+
+func _crouched_watch(delta: float) -> void:
+	if _stalker == null or not _stalker.crouch or _hunting or Game.player == null:
+		return
+	var eye: Vector3 = Game.player.global_position + Vector3(0, 1.6, 0)
+	var d := _stalker.global_position.distance_to(Game.player.global_position)
+	var see_through: Array = [_glass] if is_instance_valid(_glass) else []      # (you see it through the glass)
+	var seen := d < 10.0 and Observation.is_observed(_stalker.global_position + Vector3(0, 1.0, 0), 0.5, see_through)
+	_crouch_seen = minf(_crouch_seen + delta, 4.0) if seen else maxf(_crouch_seen - delta * 0.6, 0.0)
+	if not _crouch_looking and _crouch_seen > 1.6:
+		_crouch_looking = true
+		_stalker.look_back(true, eye)
+		Sfx.play_at("bone_crack", self, _stalker.global_position + Vector3(0, 1.3, 0), 2.0, 16.0)
+		Game.player.dread.add_fear(9.0, "it looked round")
+		Game.player.jolt(Vector3(-2, 0, 0))
+	elif _crouch_looking:
+		_stalker.look_back(true, eye)
+		if _crouch_seen < 0.3 or d > 12.0:
+			_crouch_looking = false
+			_stalker.look_back(false)
+
+
+## In the hunt: true while it's tucked into a corner (the caller skips moving it).
+func _cower(delta: float, me: Vector3, p: Vector3, dist: float, spd: float) -> bool:
+	if _cower_t > 0.0:
+		_cower_t -= delta
+		_stalker.speed = 0.0
+		_stalker.look_back(dist < 12.0, p + Vector3(0, 1.6, 0))
+		if _cower_t <= 0.0 or dist < 3.5:
+			# done - or you came too close: up, and at you
+			_cower_t = 0.0
+			_stalker.crouch = false
+			_stalker.look_back(false)
+			_stuck_t = 0.0
+			_stuck_at = me
+			_path_t = 0.0
+			return false
+		return true
+	if spd < 0.5 or _chase_on:
+		_stuck_t = 0.0
+		_stuck_at = me
+		return false
+	if me.distance_to(_stuck_at) > 0.6:
+		_stuck_at = me
+		_stuck_t = 0.0
+		return false
+	_stuck_t += delta
+	if _stuck_t < 2.5:
+		return false
+	# stuck: into the nearest corner of this room, face to the wall
+	_stuck_t = 0.0
+	var c := cell_at(me)
+	var cc := cell_center(c.x, c.y)
+	var half := CELL * 0.5 - 0.75
+	var corner := cc + Vector3(half * signf(me.x - cc.x + 0.001), 0, half * signf(me.z - cc.z + 0.001))
+	_stalker.global_position = Vector3(corner.x, me.y, corner.z)
+	var into := Vector3(signf(corner.x - cc.x), 0, signf(corner.z - cc.z))
+	_stalker.rotation.y = atan2(into.x, into.z) + PI
+	_stalker.crouch = true
+	_stalker.scramble = false
+	_lunging = false
+	_cower_t = randf_range(3.0, 5.0)
+	Sfx.play_at("bone_crack", self, corner + Vector3(0, 1.0, 0), -2.0, 14.0, 0.8)
+	return true

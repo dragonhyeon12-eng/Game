@@ -451,6 +451,7 @@ func _build_all() -> void:
 	streams["grind"] = _to_wav(_grind(2.0), true)
 	streams["breath"] = _to_wav(_breath(4.0), true)
 	streams["creak"] = _to_wav(_creak(), false)
+	streams["bone_crack"] = _to_wav(_bone_crack(), false)
 	# horror cues and events
 	streams["screech"] = _to_wav(_screech(), false)
 	streams["jumpscare"] = _to_wav(_jumpscare(), false)
@@ -956,6 +957,31 @@ func _creak() -> PackedFloat32Array:
 		ph += f / RATE
 		var pulse := 1.0 if fmod(ph, 1.0) < 0.08 else 0.0
 		s[i] = (pulse * 0.5 + _noise() * 0.05) * sin(PI * t / 0.9)
+	return s
+
+
+## A neck turning further than it should: a run of sharp, dry cracks over a low gristly creak.
+func _bone_crack() -> PackedFloat32Array:
+	var n := int(0.85 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var cracks: Array[int] = []
+	var at := int(0.03 * RATE)
+	while at < n - int(0.1 * RATE):
+		cracks.append(at)
+		at += int(_rng.randf_range(0.035, 0.14) * RATE)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		# the gristle: low filtered noise, swelling and fading
+		lp += (_noise() - lp) * 0.05
+		var v := lp * 0.5 * sin(PI * t / 0.85)
+		for c in cracks:
+			var d := i - c
+			if d >= 0 and d < int(0.012 * RATE):
+				var e := exp(-float(d) / (0.0018 * RATE))
+				v += (_noise() * 0.8 + (1.0 if d < 3 else 0.0)) * e * 0.9
+		s[i] = clampf(v, -1.0, 1.0)
 	return s
 
 

@@ -13,6 +13,13 @@ const POSES := {
 	"lunge": {"sh": [100, 60], "el": [30, 50], "hip": [-30, 35], "kn": [50, 10], "neck": 25, "spread": [15, 20]},
 	"sit": {"sh": [30, 30], "el": [60, 60], "hip": [88, 88], "kn": [-88, -88], "neck": 0, "spread": [8, 8]},
 	"crouch": {"sh": [60, 50], "el": [80, 70], "hip": [100, 95], "kn": [-130, -125], "neck": 30, "spread": [15, 15]},
+	# the chase, in stop-motion: two strides, pitched forward, arms out for you
+	"run_a": {"sh": [-35, 95], "el": [60, 20], "hip": [50, -25], "kn": [-25, -95], "neck": -20, "spread": [12, 12], "lean": 24, "yaw": 0, "roll": 6},
+	"run_b": {"sh": [95, -35], "el": [20, 60], "hip": [-25, 50], "kn": [-95, -25], "neck": -20, "spread": [12, 12], "lean": 24, "yaw": 0, "roll": -6},
+	"crawl": {"sh": [20, 35], "el": [10, 25], "hip": [85, 70], "kn": [-110, -95], "neck": -60, "spread": [22, 22], "lean": 72, "drop": 0.55, "yaw": 0, "roll": 12},
+	# found like this when the lights come back
+	"twist": {"sh": [8, 8], "el": [10, 10], "hip": [0, 0], "kn": [0, 0], "neck": 6, "spread": [10, 10], "yaw": 172, "roll": 18},
+	"broken": {"sh": [8, -70], "el": [10, -75], "hip": [0, -6], "kn": [0, 38], "neck": 38, "spread": [10, 25], "yaw": -20, "roll": 40},
 }
 
 var pose := "stand"
@@ -29,6 +36,7 @@ var _hip: Array[Node3D] = []
 var _kn: Array[Node3D] = []
 var _neck: Node3D
 var _pelvis: Node3D
+var _chest: Node3D
 var face: Node3D          # painted features, a wig... (the realistic ones)
 ## The parts are drawn as one mesh per material, rebuilt each time the pose changes (which is never while you
 ## watch): fifty-odd separate draws a figure was the heaviest thing in STILL LIFE.
@@ -89,6 +97,7 @@ func _build_model(col: Color, realism: int, h: float) -> bool:
 	_modelled = true
 	_pelvis = _pivot(self, Vector3(0, 0.95, 0))
 	var chest := _pivot(_pelvis, Vector3(0, 0.05, 0))
+	_chest = chest
 	hang.call(chest, "Torso")
 	_neck = _pivot(chest, Vector3(0, 0.56, 0))
 	hang.call(_neck, "Head")
@@ -122,6 +131,7 @@ func _build_shapes(col: Color, realism: int, h: float) -> void:
 	_pelvis = _pivot(self, Vector3(0, 0.95, 0))
 	_mesh(_pelvis, "sphere", Vector3.ZERO, Vector3(0.32, 0.2, 0.2))
 	var chest := _pivot(_pelvis, Vector3(0, 0.05, 0))
+	_chest = chest
 	_mesh(chest, "capsule", Vector3(0, 0.27, 0), Vector3(0.3, 0.26, 0.19))
 	_mesh(chest, "sphere", Vector3(0, 0.46, 0), Vector3(0.38, 0.14, 0.2))
 	_neck = _pivot(chest, Vector3(0, 0.56, 0))
@@ -186,10 +196,13 @@ func set_pose(name: String) -> void:
 		_el[i].rotation_degrees = Vector3(-float(p.el[i]), 0, 0)
 		_hip[i].rotation_degrees = Vector3(-float(p.hip[i]), 0, 0)
 		_kn[i].rotation_degrees = Vector3(-float(p.kn[i]), 0, 0)
-	_neck.rotation_degrees = Vector3(float(p.neck), randf_range(-25, 25), randf_range(-8, 8))
+	_neck.rotation_degrees = Vector3(float(p.neck), float(p.get("yaw", randf_range(-25, 25))), float(p.get("roll", randf_range(-8, 8))))
+	_chest.rotation_degrees = Vector3(float(p.get("lean", 0.0)), 0, 0)
 	_pelvis.position.y = 0.95 if name != "crouch" else 0.5
 	if name == "sit":
 		_pelvis.position.y = 0.55
+	if p.has("drop"):
+		_pelvis.position.y = float(p.drop)
 	_bake()
 
 

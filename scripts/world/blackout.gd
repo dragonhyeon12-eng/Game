@@ -93,6 +93,7 @@ func build() -> void:
 	_gardens()
 	_end_of_street()
 	_shadow_people()
+	_shadow_folk()
 	_way_there()
 	observer = Observer.new()
 	add_child(observer)
@@ -907,6 +908,7 @@ func _process(delta: float) -> void:
 	if _look_acc >= 0.1:
 		_update_lamps(_look_acc, p)
 		_update_shadows(_look_acc, p)
+		_update_folk(_look_acc, p)
 		_look_acc = 0.0
 	_update_wave(delta)
 	if _drum:
@@ -1145,3 +1147,140 @@ func _launderette() -> void:
 		func(): Game.hud.show_thought("A towel going round. Pink, with a duck on it. ...We had that towel. Mum had that towel.", 4.5))
 	trigger(Vector3(-20.0, 1.2, z0 + 1.0), Vector3(2.0, 2.4, 1.0), func():
 		Game.hud.show_thought("Somebody's washing. At three in the morning, in a power cut. The lights are on in here.", 4.0))
+
+
+# ------------------------------------------------------------------ the shadow people
+# Out in the dark, between the lamps: tall black figures, broken, with red points for eyes (ShadowPerson). They
+# don't move while you watch. Look away and they're nearer, standing differently - and never in the light: stand in
+# a lamp's circle and they wait at its edge, looking in. Stare one out and it steps back into the dark. In the dark
+# yourself, they come fast; one that reaches you there is the last thing you see.
+
+const FOLK := 6
+var _folk: Array = []                 # {node, seen, respawn, pose_t}
+var _folk_spots: Array[Vector3] = []  # outdoor ground, sampled a little at a time
+var _folk_scan := 0
+var _folk_told := false
+
+
+func _shadow_folk() -> void:
+	for k in FOLK:
+		var s := ShadowPerson.new()
+		s.name = "ShadowPerson%d" % k
+		add_child(s)
+		s.visible = false
+		_folk.append({"node": s, "seen": 0.0, "respawn": 6.0 + k * 3.0, "pose_t": 0.0})
+
+
+## Outdoor ground to stand on: on the ground, nothing solid at chest height, open sky above. A few rows a frame.
+func _scan_folk_spots() -> void:
+	const X0 := -80.0
+	const Z0 := 45.0
+	const STEP := 3.5
+	var cols := int(120.0 / STEP)
+	var rows := int(165.0 / STEP)
+	if _folk_scan >= cols * rows:
+		return
+	var space := get_world_3d().direct_space_state
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.45
+	var shape_q := PhysicsShapeQueryParameters3D.new()
+	shape_q.shape = sphere
+	shape_q.collision_mask = 1
+	for i in 60:
+		if _folk_scan >= cols * rows:
+			return
+		var at := Vector3(X0 + (_folk_scan % cols) * STEP, 0, Z0 - (_folk_scan / cols) * STEP)
+		_folk_scan += 1
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 3.0, 0), at + Vector3(0, -1.0, 0), 1))
+		if down.is_empty() or absf(down.position.y) > 0.4:
+			continue
+		var g: Vector3 = down.position
+		shape_q.transform = Transform3D(Basis(), g + Vector3(0, 1.2, 0))
+		if not space.intersect_shape(shape_q, 1).is_empty():
+			continue
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(g + Vector3(0, 1.2, 0), g + Vector3(0, 9.0, 0), 1)).is_empty():
+			continue          # (a roof: indoors)
+		_folk_spots.append(g)
+
+
+func _place_folk(f: Dictionary, p: Vector3) -> void:
+	var s: ShadowPerson = f.node
+	for attempt in 24:
+		var spot: Vector3 = _folk_spots.pick_random()
+		var d := spot.distance_to(p)
+		if d < 11.0 or d > 26.0 or _lit(spot) or Observation.in_view(spot + Vector3(0, 1.5, 0), 1.2):
+			continue
+		var crowded := false
+		for o in _folk:
+			if o != f and (o.node as Node3D).visible and (o.node as Node3D).global_position.distance_to(spot) < 4.0:
+				crowded = true
+		if crowded:
+			continue
+		s.global_position = spot
+		s.face(p)
+		s.pose = randi() % ShadowPerson.POSES.size()
+		s.visible = true
+		f.seen = 0.0
+		f.pose_t = randf_range(0.8, 2.0)
+		return
+	f.respawn = 2.0           # (nowhere dark and out of sight just now: try again shortly)
+
+
+func _vanish(f: Dictionary, quiet := false) -> void:
+	var s: ShadowPerson = f.node
+	if not quiet:
+		Sfx.play_at("whisper", self, s.global_position + Vector3(0, 1.8, 0), -6.0, 22.0, randf_range(0.7, 1.05))
+	s.visible = false
+	f.respawn = randf_range(5.0, 12.0)
+
+
+func _update_folk(dt: float, p: Vector3) -> void:
+	_scan_folk_spots()
+	if _folk_spots.size() < 30:
+		return
+	var pl: Player = Game.player
+	var in_dark := not _lit(p)
+	var space := get_world_3d().direct_space_state
+	for f in _folk:
+		var s: ShadowPerson = f.node
+		if not s.visible:
+			f.respawn -= dt
+			if f.respawn <= 0.0:
+				_place_folk(f, p)
+			continue
+		var d := s.global_position.distance_to(p)
+		var seen := d < 32.0 and (Observation.is_observed(s.head_position(), 0.45)
+			or Observation.is_observed(s.global_position + Vector3(0, 1.3, 0), 0.6)
+			or Observation.is_observed(s.global_position + Vector3(0, 0.6, 0), 0.5))
+		s.watched = seen
+		if seen:
+			f.seen += dt
+			if d < 14.0:
+				pl.dread.add_fear(dt * (6.0 if d < 6.0 else 2.5), "shadow people")
+			if not _folk_told and d < 22.0:
+				_folk_told = true
+				Sfx.play("whisper", -6.0, 0.8)
+				Game.hud.show_thought("...Someone's standing out there. In the dark. Red eyes. It's not moving.\n...Is it?", 4.0)
+			if f.seen > (1.3 if d < 5.0 else 3.2) or _lit(s.global_position):
+				_vanish(f)                     # stared out: it steps back into the dark
+			continue
+		f.seen = maxf(0.0, f.seen - dt * 0.5)
+		if d > 45.0:
+			_vanish(f, true)
+			continue
+		# nearer while you're not looking - but never into the light
+		var to := p - s.global_position
+		to.y = 0.0
+		var step := to.normalized() * minf((2.4 if in_dark else 0.9) * dt, maxf(d - 0.9, 0.0))
+		var nxt := s.global_position + step
+		var up := Vector3(0, 1.0, 0)
+		if not _lit(nxt) and space.intersect_ray(PhysicsRayQueryParameters3D.create(s.global_position + up, nxt + up, 1)).is_empty():
+			s.global_position = nxt
+		s.face(p)
+		f.pose_t -= dt
+		if f.pose_t <= 0.0:
+			f.pose_t = randf_range(0.8, 2.0)
+			s.pose = ShadowPerson.REACH if d < 4.5 else randi() % ShadowPerson.POSES.size()
+		if d < 1.4 and in_dark and not no_dark_death and not Game.in_sequence:
+			Game.entity_death("shadow", s)
+			return
