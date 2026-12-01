@@ -1,0 +1,355 @@
+<title>Dream Protocol</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the game owns the whole frame; before it starts, one quiet panel floats over a dark room. */
+:root {
+	--night: #0a0a10;        /* the bedroom at 3 AM */
+	--panel: #12121b;
+	--ink: #e9e7f2;
+	--dim: #8f8ca3;
+	--glow: #9db6ff;         /* the monitor's light */
+	--key: #1c1c29;
+	--line: #2a2a3b;
+	--display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+	--mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+	color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+	background: var(--night);
+	color: var(--ink);
+	font-family: var(--display);
+	font-weight: 300;
+	overflow: hidden;
+}
+#canvas {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	outline: none;
+	background: #000;
+}
+.room {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	overflow-y: auto;
+	padding-block: 24px;
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+	background:
+		radial-gradient(60vmax 40vmax at 72% 78%, rgba(157, 182, 255, 0.14), transparent 70%),
+		radial-gradient(30vmax 22vmax at 86% 70%, rgba(255, 196, 120, 0.08), transparent 70%),
+		var(--night);
+}
+.panel {
+	width: min(640px, 100%);
+	display: grid;
+	gap: 22px;
+}
+.time {
+	font-family: var(--mono);
+	font-size: 0.8rem;
+	letter-spacing: 0.2em;
+	color: var(--glow);
+}
+h1 {
+	margin: 0;
+	font-weight: 700;
+	font-size: clamp(2.1rem, 7vw, 3.6rem);
+	letter-spacing: 0.06em;
+	line-height: 1;
+	text-wrap: balance;
+}
+.lede {
+	margin: 0;
+	font-size: 1.05rem;
+	line-height: 1.6;
+	color: var(--dim);
+	max-width: 58ch;
+}
+.lede strong { color: var(--ink); font-weight: 500; }
+.start {
+	display: grid;
+	gap: 10px;
+	justify-items: start;
+}
+button {
+	font: inherit;
+	font-weight: 500;
+	font-size: 1rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--night);
+	background: var(--glow);
+	border: 0;
+	border-radius: 2px;
+	padding: 14px 26px;
+	cursor: pointer;
+	box-shadow: 0 0 40px rgba(157, 182, 255, 0.25);
+	transition: box-shadow 0.3s, transform 0.3s;
+}
+button:hover { box-shadow: 0 0 60px rgba(157, 182, 255, 0.45); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+button:disabled { opacity: 0.6; cursor: progress; }
+.meter {
+	width: min(360px, 100%);
+	height: 3px;
+	background: var(--line);
+	overflow: hidden;
+}
+.meter span {
+	display: block;
+	height: 100%;
+	width: 0;
+	background: var(--glow);
+	transition: width 0.2s;
+}
+.status {
+	font-family: var(--mono);
+	font-size: 0.78rem;
+	color: var(--dim);
+	font-variant-numeric: tabular-nums;
+	min-height: 1.2em;
+}
+.status.error { color: #ff9b8f; }
+.controls {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 10px 22px;
+	padding-top: 18px;
+	border-top: 1px solid var(--line);
+}
+.ctl {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 0.9rem;
+	color: var(--dim);
+	min-width: 0;
+}
+kbd {
+	font-family: var(--mono);
+	font-size: 0.75rem;
+	color: var(--ink);
+	background: var(--key);
+	border: 1px solid var(--line);
+	border-bottom-width: 2px;
+	border-radius: 3px;
+	padding: 2px 7px;
+	white-space: nowrap;
+}
+.notes {
+	margin: 0;
+	font-size: 0.85rem;
+	line-height: 1.6;
+	color: var(--dim);
+}
+.notes a { color: var(--glow); }
+.notes a:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.update {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 10px;
+	font-family: var(--mono);
+	font-size: 0.78rem;
+	color: var(--dim);
+}
+.update strong { color: var(--ink); font-weight: 500; }
+.news { margin: 0; color: var(--dim); font-size: 0.85rem; line-height: 1.6; }
+.news summary { cursor: pointer; color: var(--glow); font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; }
+.news summary:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.news ul { margin: 8px 0 0; padding-left: 18px; }
+.news li { margin: 4px 0; }
+.playing .room { display: none; }
+@media (prefers-reduced-motion: reduce) { button, .meter span { transition: none; } }
+</style>
+
+<canvas id="canvas" tabindex="-1">Your browser can't show this game (it needs WebGL 2).</canvas>
+
+<div class="room" id="room">
+	<main class="panel">
+		<div class="time">3:12 AM</div>
+		<h1>DREAM PROTOCOL</h1>
+		<div class="update">UPDATE 19 <strong>&ldquo;Upstairs&rdquo;</strong></div>
+		<p class="lede">A first-person lucid dream that slowly stops being yours, across eleven realms: a summer city, a park you remember but have never visited, the yellow rooms, a sea with no bottom, a building that doesn't fit inside itself, rooftops above the clouds, a street where the lights go out, a mall full of people who aren't, a road that never arrives, a station overgrown with holes, and a hospital where it finally goes quiet. <strong>It runs right here in this tab</strong>, with the Godot engine built in. Nothing to install.</p>
+		<div class="start">
+			<button id="play" type="button">Enter the dream</button>
+			<div class="meter" aria-hidden="true"><span id="bar"></span></div>
+			<div class="status" id="status" role="status">About 86 MB to load the first time.</div>
+		</div>
+		<details class="news">
+			<summary>WHAT'S NEW</summary>
+			<ul>
+				<li><strong>19 &ldquo;Upstairs&rdquo;</strong>: STILL LIFE goes up. LIFELIKE is shuttered, and the key's with management, so it's the staff stairs: Level 2, HOME &amp; LIVING, a furniture showroom you walk the whole way round, every room set with a family at home in it, and one that's your own bedroom, with somebody sitting on your bed. The keycard's at the tills, and the lights go when you take it. Level 3 is offices and a wing to search for the shutter key. Also: at the family's dinner you sit in the chair now, not under the table; the plush lets out every one of its sounds at once; and solitary kicks you to Peppa Pig, boosted, with the Moscow missile on top.</li>
+				<li><strong>18 &ldquo;Lights Out&rdquo;</strong>: worse things in the dark. The Backrooms' stalker crouches in the corner behind the glass, turns its head right round to look at you, and hunts harder once it's out. BLACKOUT has shadow people: broken black figures with red eyes that only move when you aren't looking and never step into the light. In STILL LIFE the power goes every so often, and in the dark the mannequins come down off their plinths and chase you. And a Draw distance setting for slow phones and laptops: AUTO watches your frame rate and draws the world in closer when it struggles.</li>
+				<li><strong>17 &ldquo;The Destination&rdquo;</strong>: the end of the dream. An endless black, an altar of light, a white doorway; every world you went through hanging round it in glass, strung together with threads of light, a black hole bending the light above. Choose: FORGET, and wake up at home on an ordinary sunny morning, with one thing wrong; or REMEMBER, and fall through everything to whatever is on the other side. New orchestral music for both.</li>
+				<li><strong>16 &ldquo;Rummage&rdquo;</strong>: forty-two rooms to turn over. Doors in THE DEEP's pump room, THE QUIET's nurses' station and number 9's kitchen lead into long corridors of fourteen rooms each, full of drawers, lockers, cabinets and boxes to search. The thing you need is in one of them, somewhere different every time; the rest is rubbish, and sometimes pills or a music box.</li>
+				<li><strong>15 &ldquo;Fetch Quest&rdquo;</strong>: something to do in every realm again. The snapped-off lever handle and locker 13 in THE DEEP, three fuses in COMPRESSION, the key on the plank in ABOVE, the padlock key under the red light in BLACKOUT, the guard's keys in STILL LIFE, Ward 6 and the garden gate in THE QUIET, all four breakers in the Backrooms. And in solitary, walk back down the stairs and you get kicked.</li>
+				<li><strong>14 &ldquo;Disobedience&rdquo;</strong>: follow procedure. Stand idle for five minutes, spin, jump like a maniac, throw things about, or back out of somewhere you were just let into, and after one warning you're taken to solitary: white-tiled spiral stairs climbing forever, pools on the landings, clouds through the windows. A thousand stairs and you can go back. Also: the leviathan's jaw opens the right way again, and pills and the music box have touch buttons.</li>
+				<li><strong>13 &ldquo;Forgotten Face&rdquo;</strong>: you have no face. A rebuilt body, bald and smooth where a face should be. You start downstairs on the couch, TV still on, and find your way up to bed. Some of the Backrooms scrawls stop mid-word, and then there's blood. And a secret plush in every level: get close and he flips you off; squeeze him and he ascends, screaming.</li>
+				<li><strong>12 &ldquo;No Salvation&rdquo;</strong>: the Backrooms, frightening again. Black-marker scrawl all over the walls, ITS WATCHING US, NO SALVATION, a grinning face. Dimmer, dying lights. Turn the power on and every light dies, then the red ones, and the glass breaks: it's loose, and it stalks you all the way back to the lift. Look at it and it stops. Turn your back on it up close, and it runs. Bigger now, starved, with blood up to its elbows. And a breakcore theme while it's loose.</li>
+				<li><strong>11 &ldquo;Termination&rdquo;</strong>: bugs and lag, hunted down. Up to half as much to draw in the heaviest places, no more flickering floors, no crash on quitting, and every line in the new realms now in Korean too. And OPEN SPACE's fields are grass all the way across now, not patches. The model hunt is on: 117 new models so far, in every realm from your bedroom to the bottom of the abyss, and older models no longer turn inside-out from behind. And no more shimmering where two surfaces overlap: every realm and every model checked, none left.</li>
+				<li><strong>10 &ldquo;Way Too Many Maps&rdquo;</strong>: every realm is a long walk now. THE QUIET starts outside, by an ambulance with its lights turning in silence, then down the hospital street along the green line. OPEN SPACE's road gets a level crossing, a lay-by and humming pylons.</li>
+				<li><strong>9 &ldquo;Pay and Display&rdquo;</strong>: STILL LIFE begins on level 2 of the Emporium's car park at night, with a mannequin at the pay machine. Then the glass bridge, and the doors lock behind you.</li>
+				<li><strong>8 &ldquo;Pore Decisions&rdquo;</strong>: PATTERN, rebuilt. A station walked end to end, and real holes: dark, wet, packed rim to rim. They spread while you aren't looking, and staring makes your skin crawl.</li>
+				<li><strong>7 &ldquo;Mind the Gap&rdquo;</strong>: missing walls put back, and every edge you could walk off sealed. Checked by a probe that walks every reachable spot in every realm.</li>
+				<li><strong>6 &ldquo;Unleaded&rdquo;</strong>: BLACKOUT starts at a petrol station, the only light for a mile, then a dark road to Larkspur Lane. The bus is solid now.</li>
+				<li><strong>5 &ldquo;Do Not Disturb&rdquo;</strong>: ABOVE opens on the 61st floor of a hotel, with a roof terrace and a pool above the clouds.</li>
+				<li><strong>4 &ldquo;No Running By The Pool&rdquo;</strong>: THE DEEP is a whole leisure centre, with daylight pool rooms at 3 AM.</li>
+				<li><strong>3 &ldquo;Cardio Day Cancelled&rdquo;</strong>: no more chases. The mannequins just change their pose when you aren't looking.</li>
+				<li><strong>2 &ldquo;Out of Office&rdquo;</strong>: the Backrooms begins in an empty office at night, then a hall of pillars a hundred metres across.</li>
+				<li><strong>1 &ldquo;Escape Room Escape&rdquo;</strong>: one aim per realm, no hunting for keys, and everything wider.</li>
+			</ul>
+		</details>
+		<div class="controls" aria-label="Controls">
+			<div class="ctl"><kbd>W A S D</kbd> move, <kbd>mouse</kbd> look</div>
+			<div class="ctl"><kbd>E</kbd> interact</div>
+			<div class="ctl"><kbd>Shift</kbd> run <kbd>C</kbd> crouch</div>
+			<div class="ctl"><kbd>Space</kbd> jump / swim up</div>
+			<div class="ctl"><kbd>Q</kbd> hold: picture something</div>
+			<div class="ctl"><kbd>T</kbd> hold: try to wake up</div>
+			<div class="ctl"><kbd>N</kbd> notebook</div>
+			<div class="ctl"><kbd>P</kbd> pause <kbd>Esc</kbd> free the mouse</div>
+		</div>
+		<p class="notes" lang="ko">한국어 지원: 게임 안에서 설정 → Language / 언어 → 한국어. 브라우저 언어가 한국어이면 자동으로 한국어로 시작합니다.</p>
+		<p class="notes">Best with headphones. On a computer, click the game to capture the mouse. On a phone or tablet,
+			hold it sideways: drag on the left to walk, on the right to look, and use the buttons; MENU and NOTES are at the top.
+			Your progress is saved in this browser. Prefer the full version with all the lighting effects?
+			Get <a href="https://godotengine.org/download/" target="_blank" rel="noopener">Godot 4.7</a> and the
+			<a href="https://github.com/dragonhyeon12-eng/Game/archive/refs/heads/claude/dream-protocol-dev-eom8wy.zip" target="_blank" rel="noopener">project files</a>,
+			import <code>project.godot</code> and press Run.</p>
+	</main>
+</div>
+
+<script>
+// Godot asks for index.wasm (the engine) and index.pck (the game). They are published as
+// engine.wasm (gzip-compressed: too big to ship raw) and data.wasm (the page host only serves a fixed
+// set of file types). Hand the loader a decompressed stream; works whether or not the bytes arrive
+// compressed, by checking for the gzip magic bytes.
+(function () {
+	const realFetch = window.fetch.bind(window);
+	const files = { 'index.wasm': ['engine.wasm', 'application/wasm'], 'index.pck': ['data.wasm', 'application/octet-stream'] };
+	// the game data is published in parts (data0.wasm, data1.wasm, ...): each file has a size limit
+	const DATA_PARTS = 7;
+	window.fetch = async function (input, init) {
+		const url = typeof input === 'string' ? input : (input && input.url) || '';
+		const name = url.split('?')[0].split('/').pop();
+		if (!files[name]) {
+			return realFetch(input, init);
+		}
+		if (name === 'index.pck' && DATA_PARTS > 1) {
+			let part = 0;
+			let reader = null;
+			const joined = new ReadableStream({
+				async pull(controller) {
+					while (true) {
+						if (reader === null) {
+							if (part >= DATA_PARTS) { controller.close(); return; }
+							const r = await realFetch('data' + part + '.wasm', init);
+							if (!r.ok) { controller.error(new Error('data part ' + part + ': ' + r.status)); return; }
+							reader = r.body.getReader();
+							part++;
+						}
+						const { done, value } = await reader.read();
+						if (done) { reader = null; continue; }
+						controller.enqueue(value);
+						return;
+					}
+				},
+			});
+			return new Response(joined, { status: 200, headers: { 'Content-Type': files[name][1] } });
+		}
+		const res = await realFetch(files[name][0], init);
+		if (!res.ok) {
+			return res;
+		}
+		const reader = res.body.getReader();
+		const first = await reader.read();
+		const head = first.value || new Uint8Array(0);
+		const isGzip = head.length > 1 && head[0] === 0x1f && head[1] === 0x8b;
+		const replay = new ReadableStream({
+			start(controller) {
+				if (head.length) controller.enqueue(head);
+			},
+			async pull(controller) {
+				const { done, value } = await reader.read();
+				if (done) controller.close(); else controller.enqueue(value);
+			},
+		});
+		const body = isGzip ? replay.pipeThrough(new DecompressionStream('gzip')) : replay;
+		return new Response(body, { status: 200, headers: { 'Content-Type': files[name][1] } });
+	};
+})();
+</script>
+<script src="index.js"></script>
+<script>
+(function () {
+	const GODOT_CONFIG = {
+		args: [],
+		canvas: document.getElementById('canvas'),
+		canvasResizePolicy: 2,
+		executable: 'index',
+		experimentalVK: false,
+		fileSizes: { 'index.pck': 85587964, 'index.wasm': 39513091 },
+		focusCanvas: true,
+		gdextensionLibs: [],
+		ensureCrossOriginIsolationHeaders: false,
+	};
+	const play = document.getElementById('play');
+	const bar = document.getElementById('bar');
+	const status = document.getElementById('status');
+	const mb = (n) => (n / 1048576).toFixed(1);
+
+	function fail(msg) {
+		status.textContent = msg;
+		status.classList.add('error');
+		play.disabled = false;
+		play.textContent = 'Try again';
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length) {
+		fail('This browser is missing what the game needs: ' + missing.join(', ') + '. Try a recent Chrome, Edge or Firefox on a computer.');
+		play.disabled = true;
+		return;
+	}
+
+	let engine = null;
+	const touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+	play.addEventListener('click', function () {
+		if (touch) {
+			// phones: the whole screen, sideways (both optional: some browsers refuse)
+			const el = document.documentElement;
+			const fs = el.requestFullscreen ? el.requestFullscreen() : null;
+			Promise.resolve(fs).then(function () {
+				if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape');
+			}).catch(function () {});
+		}
+		play.disabled = true;
+		play.textContent = 'Loading';
+		status.classList.remove('error');
+		status.textContent = 'Loading the engine';
+		engine = engine || new Engine(GODOT_CONFIG);
+		engine.startGame({
+			onProgress: function (current, total) {
+				if (current > 0 && total > 0) {
+					bar.style.width = Math.min(100, (current / total) * 100).toFixed(1) + '%';
+					status.textContent = 'Loading ' + mb(current) + ' of ' + mb(total) + ' MB';
+				}
+			},
+		}).then(function () {
+			document.body.classList.add('playing');
+			document.getElementById('canvas').focus();
+		}, function (err) {
+			console.error(err);
+			fail('The game could not start: ' + (err && err.message ? err.message : err));
+		});
+	});
+})();
+</script>
