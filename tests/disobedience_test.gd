@@ -88,5 +88,12 @@ func _run() -> void:
 	pl2.global_position.y -= 1.4
 	await wait(0.5)
 	check(Game.mode == "menu" and Game.in_sequence and dz._done, "walking down gets you kicked (mode %s)" % Game.mode)
+	var peppa := func() -> Array: return Game.get_children().filter(func(c): return c is AudioStreamPlayer and c.stream == Sfx.streams.get("peppa_boosted"))
+	check(peppa.call().size() == 1 and (peppa.call()[0] as AudioStreamPlayer).playing, "...to Peppa Pig, boosted")
+	for b in Game.hud.find_children("*", "Button", true, false):
+		if (b as Button).text == Loc.t("Leave"):
+			(b as Button).pressed.emit()
+	await wait(0.5)
+	check(peppa.call().is_empty() and Game.title_preview, "Leave: back to the title, and Peppa stops")
 	print("DISOBEDIENCE TEST " + ("PASSED" if failures.is_empty() else "FAILED: " + str(failures)))
 	get_tree().quit()

@@ -170,6 +170,21 @@
 			"after": "sl_note"
 		},
 		{
+			"flag": "sl_card",
+			"text": "LIFELIKE is shuttered. Up the staff stairs: Level 3 needs a keycard (the showroom tills, Level 2)",
+			"after": "sl_level3"
+		},
+		{
+			"flag": "sl_shutter_key",
+			"text": "Find the shutter key (Level 3: MANAGEMENT)",
+			"after": "sl_card"
+		},
+		{
+			"flag": "sl_shutter",
+			"text": "Back down to the gallery: open the shutter",
+			"after": "sl_shutter_key"
+		},
+		{
 			"flag": "sl_escaped",
 			"text": "Find a way out of the arcade"
 		}

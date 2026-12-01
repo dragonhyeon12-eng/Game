@@ -2,6 +2,22 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 19: "Upstairs"
+STILL LIFE took under a minute if you knew the way. Not any more.
+- **LIFELIKE is shuttered.** "PRIVATE VIEW. CLOSED. KEYS: MANAGEMENT (LEVEL 3)." A STAFF STAIRS door on the gallery landing opens onto a concrete stair tower that goes up much further than the building looked from outside. You climb it on foot: real flights, landings, LEVEL signs.
+- **Level 2, HOME & LIVING.** A furniture showroom you have to walk the whole way round, lane after lane behind partitions, following red arrows on the floor. On the way are room sets, each with somebody at home:
+  - a couple on the sofa, a mother at the stove whose face is turned the wrong way
+  - Sunday lunch with a place set for YOU, a figure waiting on the end of the bed
+  - two children standing face to the wall in the corners of their room, someone standing in the bath
+  - a figure bent over the cot, one looking at itself in the mirrors
+  - and, near the end, your own bedroom: your desk, your notebook, a clock saying 3:12, and somebody sitting on your bed.
+- **The keycard** is at the tills at the far end. Take it and the lights go. The staff corridor down the side opens, one way, straight back to the stairs. Run.
+- **Level 3, OFFICES.** A keycard door. Rows of desks with staff at some of them, facing their screens; the security room's monitors. Behind the hoarding, MANAGEMENT: a wing of offices to turn over for the SHUTTER KEY. Then all the way back down, and the shutter.
+- Blackouts and mannequin chases happen up there too, and new checkpoints at the showroom, the offices and the key.
+- **The dinner seat.** You sit in the chair now, eyes above the table, instead of crouching under it. (Half the table, a chair and your seat had been sunk into a window display's platform; that platform's gone from HOME & FAMILY.)
+- **The plush.** Squeeze it and every one of its sounds goes off at once: AUUUUUUGH, JOHN CENAAAA, RAAAR, "no, stop, what are you doing", "no wait, I've been a good boy", the Markiplier outro, the Spider-Man song, the end-credits theme and an AK-47. Then it fades out after ten seconds.
+- **Solitary:** go back down the stairs and you're kicked to Peppa Pig, boosted, and the Moscow missile, both at once.
+
 ## Update 18: "Lights Out"
 Worse things in the dark.
 - **THE BACKROOMS' stalker is meaner.** Behind the glass it isn't standing any more. It's crouched in the far corner, face to the wall, rocking, long fingers up both walls, scratching. Look at it long enough and its head comes round, right round, over its shoulder and further, with a sound like knuckles cracking. It stays on you until you look away. When the glass breaks it gets up, in jerks, and comes sooner. Staring at it no longer stops it dead: it slows to a creep and keeps coming, head lolling over sideways, fingers working. It slinks off only after a long stare, and not for long. Turn your back within 8 m and it runs at you on its hands; get within 3 m and your eyes won't hold it at all. If it gets stuck, it tucks itself into the nearest corner of the room and watches you, until you come too close.

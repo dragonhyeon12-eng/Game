@@ -38,5 +38,8 @@ func _run() -> void:
 		egg._area.interact()
 		await get_tree().create_timer(0.8).timeout
 		check(Game.has_flag("plush_" + z) and egg._model.position.y > 0.2, "%s: squeezed, it goes up" % z)
+		var playing := Game.zone.get_children().filter(func(c): return c is AudioStreamPlayer and c.playing)
+		var memes := playing.filter(func(c): return PlushEgg.ALL_AT_ONCE.any(func(y): return Sfx.streams.get(y) == c.stream))
+		check(memes.size() == PlushEgg.ALL_AT_ONCE.size(), "%s: ...every sound at once (%d of %d)" % [z, memes.size(), PlushEgg.ALL_AT_ONCE.size()])
 	print("PLUSH PROBE: %d problem(s)" % failures)
 	get_tree().quit()

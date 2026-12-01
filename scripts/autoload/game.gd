@@ -187,8 +187,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 18
-const UPDATE_NAME := "Lights Out"
+const UPDATE_NUMBER := 19
+const UPDATE_NAME := "Upstairs"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3", "destination"]
@@ -871,9 +871,25 @@ func kick() -> void:
 	in_sequence = true
 	Sfx.stop_music(0.05)
 	Sfx.play("ding", -2.0, 0.45)
+	# and while you read why: Peppa Pig, boosted - and the Moscow missile, both at once
+	var memes: Array[AudioStreamPlayer] = []
+	for s in ["peppa_boosted", "moscow_missile"]:
+		if not Sfx.streams.has(s):
+			continue
+		var m := AudioStreamPlayer.new()
+		m.stream = Sfx.streams[s]
+		m.volume_db = -4.0
+		m.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(m)
+		m.finished.connect(m.queue_free)
+		m.play()
+		memes.append(m)
 	player.set_physics_process(false)
 	set_mode("menu")
 	hud.show_kick(KICK_REASONS[randi() % KICK_REASONS.size()], func():
+		for m in memes:
+			if is_instance_valid(m):
+				m.queue_free()
 		in_sequence = false
 		player.set_physics_process(true)
 		_leave_zone()

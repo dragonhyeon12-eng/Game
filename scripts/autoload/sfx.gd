@@ -480,8 +480,6 @@ func _build_all() -> void:
 	streams["stalker_rasp"] = _to_wav(_stalker_rasp(3.6), true)
 	streams["gate_slam"] = _to_wav(_gate_slam(), false)
 	streams["bars_rattle"] = _to_wav(_bars_rattle(), false)
-	streams["goofy_scream"] = _to_wav(_goofy_scream(), false)
-	streams["slide_whistle"] = _to_wav(_slide_whistle(), false)
 	print("Sfx: synthesized %d sounds in %d ms" % [streams.size(), Time.get_ticks_msec() - t0])
 	_load_recorded()
 
@@ -496,6 +494,18 @@ const RECORDED := {
 	"underwater_deep": "res://assets/audio/underwater_deep.mp3", # THE DEEP's seabed and abyss (loops)
 	"keytype": "res://assets/audio/keytype.ogg",                 # (tools/audio/ending_music.py) TO BE CONTINUED, typed
 	"birds": "res://assets/audio/birds.ogg",                     # the morning, after (loops)
+	# the plush (scripts/world/plush_egg.gd): the yells, the gun, the outro - the files from its creator
+	"plush_auuugh": "res://assets/audio/plush/auuuuuuugh.mp3",
+	"plush_cena": "res://assets/audio/plush/john_cenaaaa.mp3",
+	"plush_raaar": "res://assets/audio/plush/raaar.mp3",
+	"plush_no_stop": "res://assets/audio/plush/no_stop_what_are_you_doing.mp3",
+	"plush_good_boy": "res://assets/audio/plush/no_wait_ive_been_a_good_boy.mp3",
+	"plush_ak47": "res://assets/audio/plush/ak47.mp3",
+	"plush_outro": "res://assets/audio/plush/outro.mp3",
+	"plush_spiderman": "res://assets/audio/plush/spiderman_song.mp3",
+	"plush_credits": "res://assets/audio/plush/end_credits.mp3",
+	"peppa_boosted": "res://assets/audio/peppa_boosted.mp3",      # solitary: you went down the stairs (Game.kick)
+	"moscow_missile": "res://assets/audio/moscow_missile.mp3",    # ...and this, at the same time
 }
 const RECORDED_MUSIC := {"suspense": "res://assets/audio/suspense_cue.mp3",
 	"destination": "res://assets/audio/destination.ogg",         # THE DESTINATION (tools/audio/ending_music.py)
@@ -1119,56 +1129,6 @@ func _scream_far() -> PackedFloat32Array:
 		s[i] = (f1 - f2 * 0.6) * minf(1.0, t * 3.0) * exp(-t * 0.9) * 0.6
 	return s
 
-
-## The plush's scream as it ascends: a cartoon "AAAAH-WOO-OO-UGH" - a buzzy voice through moving vowel formants,
-## a huge wobbly vibrato, a yodel crack up an octave and back, and a grunt to finish.
-func _goofy_scream() -> PackedFloat32Array:
-	var s := _buf(2.9)
-	var ph := 0.0
-	var st := [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]       # three formant resonators' state
-	for i in s.size():
-		var t := float(i) / RATE
-		var pitch := 230.0 + 260.0 * minf(1.0, t * 6.0)                         # whoop up into it
-		if t > 0.95 and t < 1.45:
-			pitch *= 1.0 + 0.9 * sin(PI * (t - 0.95) / 0.5)                     # the yodel crack
-		if t > 2.3:
-			pitch *= maxf(0.35, 1.0 - (t - 2.3) * 1.3)                          # ...ugh
-		pitch *= 1.0 + 0.09 * sin(TAU * 7.5 * t) + 0.02 * sin(TAU * 31.0 * t)  # the wobble
-		ph = fmod(ph + pitch / RATE, 1.0)
-		var src := (1.0 - 2.0 * ph) * 0.8 + _noise() * 0.12                      # buzzy, breathy
-		# vowels: "aa" -> "oo" -> "aa" -> "uh"
-		var w := clampf((t - 0.6) / 0.35, 0.0, 1.0) - clampf((t - 1.5) / 0.3, 0.0, 1.0) * 0.8
-		if t > 2.25:
-			w = 0.5
-		var forms := [lerpf(820.0, 380.0, w), lerpf(1250.0, 820.0, w), lerpf(2600.0, 2300.0, w)]
-		var gains := [1.0, 0.7, 0.25]
-		var v := 0.0
-		for k in 3:
-			var f: float = forms[k]
-			var r := exp(-PI * (90.0 + 40.0 * k) / RATE)
-			var a1 := -2.0 * r * cos(TAU * f / RATE)
-			var y: float = (1.0 - r) * src - a1 * st[k][0] - r * r * st[k][1]
-			st[k][1] = st[k][0]
-			st[k][0] = y
-			v += y * gains[k]
-		var env := minf(1.0, t * 12.0) * (1.0 if t < 2.4 else maxf(0.0, 1.0 - (t - 2.4) * 2.0))
-		s[i] = clampf(v * 9.0 * env, -1.0, 1.0) * 0.85
-	return s
-
-
-## A slide whistle going all the way up.
-func _slide_whistle() -> PackedFloat32Array:
-	var s := _buf(2.6)
-	var ph := 0.0
-	var lp := 0.0
-	for i in s.size():
-		var t := float(i) / RATE
-		var f := 380.0 * pow(2.0, 2.3 * smoothstep(0.0, 2.2, t)) * (1.0 + 0.012 * sin(TAU * 5.0 * t))
-		ph = fmod(ph + f / RATE, 1.0)
-		lp += (_noise() - lp) * 0.2
-		var env := minf(1.0, t * 20.0) * (1.0 if t < 2.2 else maxf(0.0, 1.0 - (t - 2.2) * 2.5))
-		s[i] = (sin(TAU * ph) * 0.85 + sin(TAU * ph * 2.0) * 0.08 + lp * 0.12) * env * 0.5
-	return s
 
 
 func _door_creak() -> PackedFloat32Array:

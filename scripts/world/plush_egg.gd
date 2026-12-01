@@ -200,9 +200,8 @@ func _ascend() -> void:
 	glow.shadow_enabled = false
 	_model.add_child(glow)
 	glow.position = Vector3(0, 0.3, 0)
-	Sfx.play_at("goofy_scream", _model, base + Vector3(0, 0.3, 0), 4.0, 60.0, randf_range(0.95, 1.08))
-	Sfx.play("slide_whistle", -8.0)
-	Sfx.play("chime", -6.0, 1.5)
+	# every one of them, all at once
+	_all_at_once()
 	var tw := create_tween()
 	tw.tween_property(_model, "scale", Vector3(1.25, 0.7, 1.25), 0.1)          # eep
 	tw.tween_property(_model, "scale", Vector3(0.9, 1.3, 0.9), 0.12)
@@ -219,3 +218,49 @@ func _ascend() -> void:
 	if Game.hud:
 		var lines := ["...He's free now.", "He has ascended.", "Goodbye, little guy.", "He was bored of it here anyway."]
 		Game.hud.show_thought("%s  (plushes set free: %d)" % [lines[(found - 1) % lines.size()], found], 4.0)
+
+
+const YELLS := ["plush_auuugh", "plush_cena", "plush_raaar", "plush_no_stop", "plush_good_boy"]
+const OUTROS := ["plush_outro", "plush_spiderman", "plush_credits"]
+const ALL_AT_ONCE := ["plush_auuugh", "plush_cena", "plush_raaar", "plush_no_stop", "plush_good_boy",
+	"plush_outro", "plush_spiderman", "plush_credits", "plush_ak47"]
+
+
+## A sound on a player of its own (the shared ones get taken by footsteps): it plays to the end, in the zone.
+func _own_player(sound: String, db: float) -> AudioStreamPlayer:
+	if not Sfx.streams.has(sound):
+		return null
+	var p := AudioStreamPlayer.new()
+	p.stream = Sfx.streams[sound]
+	p.volume_db = db
+	p.bus = "Master"
+	get_parent().add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+	return p
+
+
+## Squeezed: every yell, every outro and the gun, all at the same moment (each a little quieter, so the pile-up
+## doesn't just clip). After ten seconds whatever's still going fades out and the level's own sound comes back.
+func _all_at_once() -> void:
+	var host := get_parent()
+	var players: Array[AudioStreamPlayer] = []
+	for s in ALL_AT_ONCE:
+		if not Sfx.streams.has(s):
+			continue
+		var p := AudioStreamPlayer.new()          # (kept until the end: the short ones just sit finished)
+		p.stream = Sfx.streams[s]
+		p.volume_db = -7.0
+		p.bus = "Master"
+		host.add_child(p)
+		p.play()
+		players.append(p)
+	if players.is_empty():
+		return
+	var tw := host.create_tween().set_parallel()
+	for p in players:
+		tw.tween_property(p, "volume_db", -60.0, 3.0).set_delay(10.0)
+	tw.chain().tween_callback(func():
+		for p in players:
+			if is_instance_valid(p):
+				p.queue_free())
