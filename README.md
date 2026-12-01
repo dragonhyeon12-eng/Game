@@ -29,6 +29,12 @@ sky and screen filters, fewer sides on round things and fewer cloud sprites, and
 past a distance.
 It takes effect when you enter the next area.
 
+*Draw distance* (AUTO, NEAR 45 m, MEDIUM 80 m, FAR 140 m, FULL) is the other big one: past it, anything smaller
+than a building stops being drawn, lamps fade out, and the fog thickens to hide the edge. The ground, the big walls
+and the creatures always stay. AUTO, the default, watches the frame rate and pulls the distance in when the game
+struggles, then lets it back out (all the way to FULL) when there's room. It remembers where it got to. THE DESTINATION
+is never cut short.
+
 ## Controls
 
 | Action | Keyboard / mouse | Gamepad |
@@ -156,7 +162,7 @@ tappable < > arrows, and the list scrolls with a finger.
 
 Mouse sensitivity, invert look, field of view, head bob, camera jolts, **visual intensity** (flicker,
 vignette, distortion, red flash), **horror audio intensity**, master volume, text size, DREAD meter,
-menu corruption on/off, self-unpause on/off, show objectives, graphics quality, resolution, and **super duper shaders** (global illumination,
+menu corruption on/off, self-unpause on/off, show objectives, graphics quality, resolution, **draw distance**, and **super duper shaders** (global illumination,
 reflections, volumetric fog, anti-aliasing - needs a strong GPU).
 
 ## Project layout

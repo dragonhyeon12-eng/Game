@@ -10,6 +10,11 @@ The end of the dream. Two of them.
 - **REMEMBER.** You reach for the door. Your hand stops short of it. Then you touch it, and it takes you. You fall - not down a tunnel but through things: stars stretched into trails, broken pieces of the places you've been turning past, a corridor folding into itself, a city hanging upside down with its windows lit, hypercubes turning through dimensions that aren't there, a black hole and clouds of glowing gas, rings and frames and slabs too big to see the ends of - toward another white door, far below. White. Silence. And then, one key at a time: TO BE CONTINUED
 - **New music** for both: a slowly building orchestral piece for the Destination (strings, a wordless choir, distant piano, a drone, distortion that comes and goes), and for the fall a crescendo of strings, choir, brass, taiko and timpani, a riser, everything distorting, cut dead at the flash. Synthesised from nothing in tools/audio/ending_music.py, like every other sound in the game.
 
+### Draw distance
+- **A new setting for slow phones and laptops: Settings → *Draw distance*.** Past it, anything smaller than a building stops being drawn, lamps fade out, and the fog thickens just enough to hide where the world stops. The ground, the long walls and whole skylines stay. So do the things that are watching you, and glowing things are drawn twice as far.
+- **AUTO** (the default) watches the frame rate. When it drops, the world draws in closer, a quarter at a time; when there's room to spare, it goes back out, all the way to FULL. It remembers where it got to. Or pick NEAR (45 m), MEDIUM (80 m), FAR (140 m) or FULL yourself.
+- THE DESTINATION and the fall are never cut short: they're meant to be seen from far off.
+
 ### Fixes
 - **Waking up in THE CITY no longer skips straight to the Backrooms.** The floor still goes out from under you, but you fall deeper, into THE PLACE WE REMEMBER, and the Backrooms come after it, the same as when you take the hammock.
 - **Leaving the memorial park** now shows THE BACKROOMS on the card. It used to show the park's own name again as it dropped you into the yellow rooms.

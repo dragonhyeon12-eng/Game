@@ -29,6 +29,10 @@ var quality := 0.0 if OS.has_feature("web") else 1.0
 var render_scale := (0.65 if DisplayServer.is_touchscreen_available() else 0.8) if OS.has_feature("web") else 1.0
 ## Every expensive effect on: global illumination, reflections, volumetric fog, MSAA + TAA. Needs a strong GPU.
 var super_shaders := false
+## Draw distance (see RangeRender): 0 = AUTO (follows the frame rate), 1 = NEAR, 2 = MEDIUM, 3 = FAR, 4 = FULL.
+var draw_distance := 0.0
+## Where AUTO had got to, in metres (0: not worked out yet), so the next session starts there.
+var auto_distance := 0.0
 var show_objectives := true
 ## How many times the waking-up sequence has been seen (after the first, it can be skipped).
 var deaths_seen := 0
@@ -38,7 +42,7 @@ var touch_controls := 0.0
 var language := 1.0 if OS.get_locale_language() == "ko" else 0.0
 
 const KEYS := ["mouse_sensitivity", "invert_y", "fov", "head_bob", "camera_effects", "visual_intensity",
-	"audio_intensity", "master_volume", "music_volume", "text_scale", "show_dread_meter", "menu_corruption", "self_unpause", "quality", "super_shaders", "show_objectives", "deaths_seen", "touch_controls", "language", "epilepsy_safe", "render_scale"]
+	"audio_intensity", "master_volume", "music_volume", "text_scale", "show_dread_meter", "menu_corruption", "self_unpause", "quality", "super_shaders", "show_objectives", "deaths_seen", "touch_controls", "language", "epilepsy_safe", "render_scale", "draw_distance", "auto_distance"]
 
 
 func _ready() -> void:

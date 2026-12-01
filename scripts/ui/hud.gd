@@ -724,6 +724,7 @@ func _settings(back: Callable) -> void:
 		["Game may unpause itself", flag.call("self_unpause")],
 		["Graphics quality (next area)", num.call("quality", 0.0, 1.0, 1.0, func(v): return "HIGH" if v >= 1 else "LOW")],
 		["Resolution (lower = faster)", num.call("render_scale", 0.5, 1.0, 0.05, pct)],
+		["Draw distance (lower = faster)", num.call("draw_distance", 0.0, 4.0, 1.0, func(_v): return RangeRender.label())],
 		["Super duper shaders (strong GPU)", flag.call("super_shaders")],
 		["Show objectives", flag.call("show_objectives")],
 		["Touch controls", num.call("touch_controls", 0.0, 2.0, 1.0, func(v): return ["AUTO", "ON", "OFF"][clampi(roundi(v), 0, 2)])],

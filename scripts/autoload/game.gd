@@ -273,6 +273,7 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 	zone.finish_batches()
 	zone.cull_far()
 	zone.cheapen()
+	RangeRender.on_zone(zone)       # the draw distance (Settings > Draw distance)
 	player.teleport(zone.player_start())
 	if from_save:
 		var cp = zone.saved_checkpoint()

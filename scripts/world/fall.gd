@@ -44,6 +44,9 @@ func cull_far() -> void:
 	pass
 
 
+func range_limited() -> bool: return false
+
+
 static func depth_at(t: float) -> float:
 	return 25.0 * t + 3.0 * t * t
 

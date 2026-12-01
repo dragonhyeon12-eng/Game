@@ -254,15 +254,22 @@ func _run() -> void:
 
 	print("== wake up -> fall deeper -> the park -> out under the arch -> the maze")
 	Game.request_wake()
-	await wait(14.0)
-	check(Game.zone_type == "remember", "waking doesn't skip the park: fell into THE PLACE WE REMEMBER")
+	var wt := 0.0
+	while (Game.zone_type != "remember" or Game.in_sequence) and wt < 40.0:
+		await wait(0.5)
+		wt += 0.5
+	await wait(1.0)
+	check(Game.zone_type == "remember", "waking doesn't skip the park: fell into THE PLACE WE REMEMBER (%.0f s)" % wt)
 	check(Game.mode == "game" and Game.player.is_on_floor(), "control in the park, on the ground")
 	check(Game.player.manifestation.try_manifest(), "you can picture things in the park")
 	Game.player.manifestation.clear_all()
 	Game.on_remember_exit()
 	await wait(5.0)
 	check(Game.hud._card_big.text == "THE BACKROOMS", "the card on the way out names the Backrooms (%s)" % Game.hud._card_big.text)
-	await wait(8.0)
+	wt = 0.0
+	while (Game.zone_type != "maze" or Game.in_sequence) and wt < 30.0:
+		await wait(0.5)
+		wt += 0.5
 	check(Game.zone_type == "maze", "fell into the maze")
 	check(Game.mode == "game", "control in maze")
 	await wait(2.0)

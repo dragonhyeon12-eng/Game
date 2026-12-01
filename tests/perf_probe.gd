@@ -8,10 +8,13 @@ const ZONES := ["bedroom", "bedroom_dream", "city", "maze", "deep", "seabed", "a
 
 
 func _ready() -> void:
-	if OS.get_cmdline_user_args().has("--low"):
+	var a := OS.get_cmdline_user_args()
+	if a.has("--low"):
 		Settings.quality = 0.0
 		Settings.render_scale = 0.65
 		Settings.apply()
+	# --dd N: draw distance setting (0 AUTO, 1 NEAR, 2 MEDIUM, 3 FAR, 4 FULL)
+	Settings.draw_distance = float(a[a.find("--dd") + 1]) if a.has("--dd") else 4.0
 	Game.boot(self)
 	_run.call_deferred()
 
@@ -19,7 +22,8 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().create_timer(1.5).timeout
 	print("zone            draws  objects   tris(k)  omni  spot  shadowed  nodes   cpu ms")
-	var only := Array(OS.get_cmdline_user_args()).filter(func(a): return not String(a).begins_with("--"))
+	var args := Array(OS.get_cmdline_user_args())
+	var only := args.filter(func(x): return not String(x).begins_with("--") and not String(x).is_valid_int() and not String(x).begins_with("/"))
 	for z in (only if not only.is_empty() else ZONES):
 		Game.hud.close_menu()
 		Game.enter_zone(z)

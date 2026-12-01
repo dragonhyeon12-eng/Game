@@ -11,6 +11,8 @@ extends Node3D
 func zone_id() -> String: return ""
 func is_nightmare() -> bool: return false
 func allows_manifestation() -> bool: return false
+## Whether the draw distance (RangeRender) may cut this area short. Vistas say no.
+func range_limited() -> bool: return true
 func fear_gain() -> float: return 1.0
 func fear_floor() -> float: return 0.0
 func fear_decay() -> float: return 1.5

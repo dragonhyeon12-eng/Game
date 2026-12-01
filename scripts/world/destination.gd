@@ -77,6 +77,9 @@ func cull_far() -> void:
 	pass
 
 
+func range_limited() -> bool: return false
+
+
 func player_start() -> Transform3D:
 	return Transform3D(Basis(), START)
 
