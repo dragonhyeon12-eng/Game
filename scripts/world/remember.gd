@@ -65,7 +65,7 @@ var _hedges_shown := 0
 
 
 func zone_id() -> String: return "remember"
-func allows_manifestation() -> bool: return false
+func allows_manifestation() -> bool: return true      # (a dream inside the dream: you can still picture things)
 func fear_gain() -> float: return 0.15
 func fear_decay() -> float: return 4.0
 func walk_speed() -> float: return 2.9

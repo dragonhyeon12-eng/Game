@@ -11,6 +11,7 @@ var _buttons: Array[Button] = []
 var _items: Array = []
 var _age := 0.0
 var _scroll: ScrollContainer
+var _dragged := 0.0              # how far the finger has moved since it touched down (a scroll, not a tap)
 
 
 static func create(title: String, subtitle: String, items: Array, footnote := "", corrupted := false) -> DPMenu:
@@ -162,6 +163,8 @@ func _process(delta: float) -> void:
 func _on_pressed(i: int) -> void:
 	if _age < 0.15:
 		return  # ignore the key press that opened the menu
+	if _dragged > 14.0:
+		return  # the finger was scrolling the list: lifting it off a row isn't choosing that row
 	var it: Dictionary = _items[i]
 	if it.has("adjust"):
 		it.adjust.call(2)        # tapping the row itself: the next value, round to the first again after the last
@@ -186,7 +189,10 @@ func _on_button_input(event: InputEvent, i: int) -> void:
 
 ## A finger dragged over the list scrolls it, wherever it starts (even on a row's button).
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		_dragged = 0.0
 	if _scroll and is_visible_in_tree() and event is InputEventScreenDrag:
+		_dragged += absf(event.relative.y)
 		_scroll.scroll_vertical -= int(event.relative.y)
 
 

@@ -748,6 +748,9 @@ func _terminal(back: Callable) -> void:
 		var zone_name: String = entry[0]
 		var title: String = Loc.t(entry[1])
 		items.append({"label": "> load " + title, "action": func(): Game.start_at(zone_name)})
+	for entry in Game.TERMINAL_EXTRA:      # (not in the title screen's tour)
+		var zone_name: String = entry[0]
+		items.append({"label": "> load " + Loc.t(entry[1]), "action": func(): Game.start_at(zone_name)})
 	items.append({"label": "> load THE SHIFT (prototype)", "action": Game.start_prototype})
 	items.append({"label": "BACK", "action": back})
 	var m := DPMenu.create("TERMINAL", "Start from any level. Your saved game will continue from the one you pick.", items)
@@ -763,6 +766,7 @@ func show_choice(options: Array, on_pick: Callable) -> void:
 	var holder := Control.new()
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_to_group("hud_transient")
 	_fade.get_parent().add_child(holder)
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -812,6 +816,7 @@ func show_kick(reason: String, on_leave: Callable) -> void:
 	var dim := _full(ColorRect.new())
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.add_to_group("hud_transient")
 	_fade.get_parent().add_child(dim)
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UIStyle.panel_style(Color(0.12, 0.12, 0.13, 0.97), 26))
@@ -854,6 +859,13 @@ func open_tutorial(script_data: Dictionary) -> void:
 	close_overlay()
 	_overlay.add_child(TutorialUI.create(script_data))
 	_overlay_open = true
+
+
+## Boxes that belong to one moment (the altar's choice, solitary's kick): gone when the world resets - a level
+## loaded from the TERMINAL, QUIT TO TITLE - so they can't be answered somewhere else.
+func clear_transients() -> void:
+	for n in get_tree().get_nodes_in_group("hud_transient"):
+		n.queue_free()
 
 
 func close_overlay() -> void:

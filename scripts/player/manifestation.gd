@@ -46,8 +46,10 @@ func try_manifest() -> bool:
 			_failed += 1
 			Game.hud.show_thought("...Nothing. It worked a minute ago." if _failed == 1 else "Nothing comes.", 3.5)
 			Game.player.dread.add_fear(5.0 if _failed == 1 else 2.0, "manifest failed")
-		else:
+		elif Game.zone_type in ["bedroom", "bedroom_dream", "bedroom_morning"]:
 			Game.hud.show_thought("Nothing happens. Of course nothing happens. You're awake.", 3.5)
+		else:
+			Game.hud.show_thought("Nothing comes. Not here.", 3.0)     # (a dream, but not one that listens)
 		return false
 	# some places only let you picture certain things
 	if zone.has_method("manifest_allowlist"):

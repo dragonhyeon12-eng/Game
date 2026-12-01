@@ -44,6 +44,20 @@ static func begin(k: String) -> void:
 		e._remember()
 
 
+## Stop an ending part-way (the TERMINAL, or QUIT TO TITLE from the pause menu): its camera, its black, its
+## tweens and coroutines all go with it, and the player gets their eyes and legs back.
+static func abort() -> void:
+	if current == null:
+		return
+	var e := current
+	current = null
+	if is_instance_valid(Game.player):
+		Game.player.visible = true
+		Game.player.set_physics_process(true)
+		Game.player.camera.make_current()
+	e.queue_free()
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	rig = Node3D.new()

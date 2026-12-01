@@ -2,8 +2,8 @@ extends Node
 ## Story flow for the vertical slice:
 ##
 ##   Title (over the bedroom) -> Bedroom: watch the tutorial, take the notebook, sleep
-##   -> Summer city: manifest, talk, notice (or not) the Observer, hold T to wake
-##   -> fall through the floor -> Yellow maze: find the exit -> end of slice
+##   -> Summer city: manifest, talk, notice (or not) the Observer; the hammock (or hold T to wake: you fall deeper)
+##   -> THE PLACE WE REMEMBER -> out under the arch, the floor goes -> THE BACKROOMS -> ... -> THE DESTINATION
 ##   DREAD 100 in a nightmare -> "You woke up." / "Didn't you?" -> last checkpoint
 ##
 ## Holds story flags, builds and frees zones, writes checkpoints, runs scripted sequences, owns the
@@ -353,6 +353,8 @@ func _leave_zone() -> void:
 
 func _reset_world() -> void:
 	_cancel_sequences()
+	Endings.abort()           # (the TERMINAL or QUIT TO TITLE in the middle of an ending: stop it, give the eyes back)
+	hud.clear_transients()    # an unanswered choice at the altar, solitary's kick box
 	flags.clear()
 	counters.clear()
 	Notebook.reset()
@@ -412,6 +414,8 @@ const TITLE_TOUR := [["bedroom", "3:12 AM"], ["city", "THE CITY"], ["remember", 
 	["seabed", "THE DEEP  -  THE SEABED"], ["abyss", "THE DEEP  -  THE ABYSS"], ["rest1", "SOMEWHERE QUIET"], ["compression", "COMPRESSION"],
 	["tenement", "COMPRESSION  -  THE TENEMENT"], ["above", "ABOVE"], ["rest2", "SOMEWHERE QUIET  -  II"], ["blackout", "BLACKOUT"], ["stilllife", "STILL LIFE"],
 	["openspace", "OPEN SPACE"], ["rest3", "SOMEWHERE QUIET  -  III"], ["pattern", "PATTERN"], ["quiet", "THE QUIET"]]
+## Levels the TERMINAL also lists, after the tour's: the end isn't shown on the title screen.
+const TERMINAL_EXTRA := [["destination", "THE DESTINATION"]]
 const TITLE_SHOT_SECONDS := 7.0
 var title_preview := false
 var _title_token := 0
@@ -658,26 +662,22 @@ func request_wake() -> void:
 	set_mode("cinematic")
 	hud.show_thought("Okay. That's enough. Wake up.", 3.0)
 	if not await _wait(1.6, t): return
-	# The floor simply stops being there.
+	# The floor simply stops being there - and you don't wake. You go deeper: into the place you remember.
+	# (The city's way on is the park either way: the hammock, or this. The Backrooms come after it.)
 	Sfx.play("thud", -2.0)
 	Sfx.play("whoosh", 0.0)
 	player.jolt(Vector3(-8, 0, 3))
 	player.set_phasing(true)
-	set_flag("fell_through")
-	Notebook.reveal_on_next_open("never_twice")
 	if not await _wait(1.6, t): return
 	hud.fade_to(1.0, 0.6)
 	if not await _wait(1.0, t): return
 	player.set_phasing(false)
-	enter_zone("maze")
-	player.dread.set_values(maxf(player.dread.fear, 22.0), player.dread.stability)
-	save_checkpoint()
-	hud.fade_to(0.0, 3.0)
+	player.set_physics_process(false)      # (under the city's floor: hold still until the park is there)
 	in_sequence = false
-	set_mode("game")
+	_realm_transition("city_slept", "remember", "THE PLACE WE REMEMBER", "You tried to wake up. You went deeper instead.")
 
 
-# ------------------------------------------------------------------ the hammock -> THE PLACE WE REMEMBER -> (falling) -> the maze
+# ------------------------------------------------------------------ the hammock (or waking) -> THE PLACE WE REMEMBER -> (falling) -> the maze
 
 ## Asleep in the hammock under the big tree: a dream inside the dream.
 func enter_remember() -> void:
@@ -697,7 +697,7 @@ func on_remember_exit() -> void:
 	hud.fade_to(1.0, 2.5)
 	if not await _wait(2.8, t): return
 	Sfx.stop_music(0.01)
-	hud.show_card("THE PLACE WE REMEMBER", "You were never there. You remember it anyway.", 2.0)
+	hud.show_card("THE BACKROOMS", "The floor stopped being there. The lights hum. Nobody's home.", 2.0)
 	if not await _wait(5.0, t): return
 	hud.hide_card(1.5)
 	if not await _wait(1.2, t): return
