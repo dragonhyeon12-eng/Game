@@ -235,7 +235,7 @@ kbd {
 // compressed, by checking for the gzip magic bytes.
 (function () {
 	const realFetch = window.fetch.bind(window);
-	const files = { 'index.wasm': ['engine.wasm', 'application/wasm'], 'index.pck': 88636852['data.wasm', 'application/octet-stream'] };
+	const files = { 'index.wasm': ['engine.wasm', 'application/wasm'], 'index.pck': 88636932['data.wasm', 'application/octet-stream'] };
 	// the game data is published in parts (data0.wasm, data1.wasm, ...): each file has a size limit
 	const DATA_PARTS = 7;
 	window.fetch = async function (input, init) {
@@ -297,7 +297,7 @@ kbd {
 		canvasResizePolicy: 2,
 		executable: 'index',
 		experimentalVK: false,
-		fileSizes: { 'index.pck': 88636852, 'index.wasm': 39513091 },
+		fileSizes: { 'index.pck': 88636932, 'index.wasm': 39513091 },
 		focusCanvas: true,
 		gdextensionLibs: [],
 		ensureCrossOriginIsolationHeaders: false,
