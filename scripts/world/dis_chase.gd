@@ -356,7 +356,7 @@ func _exit() -> void:
 
 func on_player_entered(_from_save: bool) -> void:
 	_t = 0.0
-	Game.player.crouch_speed = 5.0        # (a chase lets you scramble under things faster)
+	Game.player.crouch_speed = 5.2        # (a chase lets you scramble under things faster: as fast as it, close behind)
 	Game.hud.show_thought("...Tiles. Water. A corridor going on and on. And something singing, right behind me. RUN.", 3.0)
 
 
@@ -394,7 +394,7 @@ func _process(delta: float) -> void:
 			_st_idx = nxt
 	var gap := float(my - _st_idx) if my >= 0 else 3.0
 	var d := me.distance_to(p)
-	var spd := 9.5 if gap >= 4.0 else (6.8 if gap >= 2.0 else 5.6)     # (close: just short of your 6.2 sprint)
+	var spd := 9.5 if gap >= 4.0 else (6.6 if gap >= 2.0 else 5.2)     # (close: short of your 6.2 sprint - a slip at a corner or a hazard and it gains)
 	_chaser.move_to(target, spd, delta)
 	_chaser.scramble = true
 	# hints, the first time each kind comes up
