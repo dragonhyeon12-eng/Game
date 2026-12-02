@@ -2,7 +2,8 @@ extends Node3D
 ## Solitary's other rooms. THE BUTTONS: a hundred of them on the floor, walls and ceiling; wrong ones go dark and
 ## set off a meme; the right one opens a door, and through it you're let back. THE LONG CHASE: the route walked
 ## (and jumped, and crawled) end to end at a sprint with it behind you all the way, three minutes and more, to the
-## EXIT; and stopping, to be caught (kicked). And sent away again, it's a different room.
+## EXIT; and stopping, to be caught: rickrolled (full screen, the song) and started over, not kicked. Its pause
+## menu: the lyrics, ESC goes nowhere, and it resumes itself. And sent away again, it's a different room.
 ##   godot --headless --path . res://tests/punishment_test.tscn [-- buttons|chase]
 
 var failures := 0
@@ -141,7 +142,7 @@ func _chase() -> void:
 		pl.dread.set_values(0.0, 100.0)
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
-		closest = minf(closest, z._stalker.global_position.distance_to(pl.global_position))
+		closest = minf(closest, z._chaser.global_position.distance_to(pl.global_position))
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
 	var secs := (Time.get_ticks_msec() - t0) / 1000.0
@@ -152,15 +153,54 @@ func _chase() -> void:
 		await wait(0.5)
 		w += 0.5
 	check(Game.zone_type == "city" and Game.mode != "menu", "the EXIT: let back, not kicked")
-	# stand still: caught
+	# stand still: caught - rickrolled, then back to the start (not kicked)
 	await _sent("dis_chase")
 	z = Game.zone as LongChaseZone
 	var c := 0.0
-	while Game.mode != "menu" and c < 40.0:
-		await wait(0.5)
-		c += 0.5
-	check(Game.mode == "menu" and Game.in_sequence, "stand still and it has you: kicked (%.0f s)" % c)
-	for b in Game.hud.find_children("*", "Button", true, false):
-		if (b as Button).text == Loc.t("Leave"):
-			(b as Button).pressed.emit()
+	while z.rolls == 0 and c < 40.0 and Game.mode != "menu":
+		await wait(0.25)
+		c += 0.25
+	check(z.rolls == 1 and Game.in_sequence and Game.mode == "cinematic", "stand still and it has you: rickrolled (%.0f s)" % c)
+	var song_on := false
+	for n in z.find_children("*", "AudioStreamPlayer", true, false):
+		if (n as AudioStreamPlayer).playing and (n as AudioStreamPlayer).stream == Sfx.streams.get("rickroll"):
+			song_on = true
+	check(song_on, "...the song plays")
+	await wait(1.0)
+	check(Game.mode == "cinematic" and z._roll_pic != null, "...full screen, still going a second later")
+	var r := 0.0
+	while Game.in_sequence and r < 15.0:
+		await wait(0.25)
+		r += 0.25
+	var start := z.player_start().origin
+	check(not Game.in_sequence and Game.mode == "game" and Game.zone_type == "dis_chase", "...then the chase again, not a kick (%.1f s)" % r)
+	check(Game.player.global_position.distance_to(start) < 1.0 and z._chaser.global_position.distance_to(z.cell_center(z.path[0])) < 0.5 and not z._running,
+		"...from the very beginning, it at the start behind you")
+	# the pause menu: never gonna let you exit
+	Game.open_pause()
+	await wait(0.3)
+	var lyric := false
+	for l in Game.hud.find_children("*", "Label", true, false):
+		if "Never gonna let you exit" in (l as Label).text:
+			lyric = true
+	check(get_tree().paused and lyric, "pause: the lyrics")
+	var esc := InputEventAction.new()
+	esc.action = "ui_cancel"
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	await wait(0.5)
+	check(get_tree().paused and Game.hud.menu_open(), "...ESC goes nowhere")
+	var u := 0.0
+	while get_tree().paused and u < 8.0:
+		await wait(0.25)
+		u += 0.25
+	check(not get_tree().paused and Game.mode == "game", "...and it resumes itself (%.1f s)" % u)
+	# caught again: the count goes up and it starts over again
+	var c2 := 0.0
+	while z.rolls < 2 and c2 < 40.0:
+		await wait(0.25)
+		c2 += 0.25
+	check(z.rolls == 2, "caught again: rickrolled again (%.0f s)" % c2)
+	Game.in_sequence = false
+	Game.start_at("city")
 	await wait(1.0)

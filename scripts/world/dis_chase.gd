@@ -4,10 +4,11 @@ extends Zone
 ## it's behind you the whole way. Through the dream's worst places, one after another: the leisure centre's tiled
 ## halls (water running along the side), the yellow rooms, the hospital's ward corridor (handrails, the green line),
 ## the Emporium's arcade (shop windows, somebody standing in some of them). Long straights, sudden turns, things
-## fallen across the way (jump), things down at head height (crouch), junk to weave round. The stalker follows the route: fall behind and it gallops to catch up; close behind it runs just
-## short of your sprint - so any slip and it gains. Three and a half minutes of insane music
+## fallen across the way (jump), things down at head height (crouch), junk to weave round. What's behind you is the
+## rickroll (RickBot): a flat singing picture gliding down the route. Fall behind and it races to catch up; close
+## behind it runs just short of your sprint - so any slip and it gains. Three and a half minutes of insane music
 ## (tools/audio/chase_music.py). The EXIT at the end lets you back (Game.on_disobedience_served). It catches you:
-## kicked (Game.kick).
+## rickrolled, full screen, and then the chase starts again from the very beginning. No kick. No way out but the EXIT.
 
 const CELL := 6.0
 const WALL_H := 2.9
@@ -78,14 +79,14 @@ const NEON := ["SALE", "EVERYB DY", "FOREVER YOUNG", "SMILE +", "PERFECT FIT", "
 var path: Array[Vector2i] = []
 var _index := {}                   # cell -> index on the route
 var _hazards := {}                 # index -> kind ("hurdle", "beam", "weave")
-var _stalker: Stalker
+var _chaser: RickBot
 var _st_idx := 0                   # how far along the route it has got
 var _t := 0.0
 var _running := false
 var _done := false
 var _told := {}
-var _rasp: Node
 var no_catch := false              # (tests)
+var rolls := 0                     # times it's had you (and started you over)
 
 
 func zone_id() -> String: return "dis_chase"
@@ -200,13 +201,9 @@ func build() -> void:
 	env.fog_density = 0.018
 	environment(env)
 	ambient("hum", cell_center(path[0]) + Vector3(0, 2, 0), false, -16.0)
-	_stalker = Stalker.new()
-	add_child(_stalker)
-	_stalker.planted.connect(func(kind, _side, where):
-		Sfx.play_at("stalker_step", self, where, 1.0 if kind == "hand" else -2.0, 30.0))
-	_stalker.global_position = cell_center(path[0])
-	_stalker.rotation.y = atan2(-(cell_center(path[1]) - cell_center(path[0])).x, -(cell_center(path[1]) - cell_center(path[0])).z)
-	_stalker.scramble = true
+	_chaser = RickBot.new()
+	add_child(_chaser)
+	_chaser.global_position = cell_center(path[0])
 
 
 ## One square of the route: the corridor (W wide) runs from each open side to the middle; everything else is wall.
@@ -342,7 +339,7 @@ func _exit() -> void:
 func on_player_entered(_from_save: bool) -> void:
 	_t = 0.0
 	Game.player.crouch_speed = 3.4        # (a chase lets you scramble under things faster)
-	Game.hud.show_thought("...Tiles. Water. A corridor going on and on. And something breathing, right behind me. RUN.", 3.0)
+	Game.hud.show_thought("...Tiles. Water. A corridor going on and on. And something singing, right behind me. RUN.", 3.0)
 
 
 func _process(delta: float) -> void:
@@ -350,24 +347,23 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_blare()
+	if _roll_pic:
+		_roll_t += delta
+		_roll_pic.region = RickBot.frame_rect(RickBot.frame_at(_roll_t))
 	if _done:
 		return
 	var pl: Player = Game.player
 	var p := pl.global_position
 	if not _running:
-		_stalker.watch(p + Vector3(0, 1.6, 0))
 		if _t >= GRACE and not Game.in_sequence:
 			_running = true
 			Sfx.play_music("punishment", 0.2)
 			Sfx.stinger("screech", -2.0)
-			_rasp = Sfx.make_loop("stalker_rasp", true, 2.0, 22.0)
-			if _rasp:
-				_stalker.add_child(_rasp)
 		return
 	if Game.in_sequence:
 		return
 	var my: int = _index.get(cell_at(p), -1)
-	var me := _stalker.global_position
+	var me := _chaser.global_position
 	var st_cell: int = _index.get(cell_at(me), _st_idx)
 	_st_idx = maxi(_st_idx, st_cell)
 	# along the route; within a room of you, straight at you
@@ -380,8 +376,8 @@ func _process(delta: float) -> void:
 	var gap := float(my - _st_idx) if my >= 0 else 3.0
 	var d := me.distance_to(p)
 	var spd := 6.6 if gap >= 4.0 else (4.5 if gap >= 2.0 else 3.75)
-	_stalker.move_to(target, spd, delta)
-	_stalker.scramble = true
+	_chaser.move_to(target, spd, delta)
+	_chaser.scramble = true
 	# hints, the first time each kind comes up
 	if my >= 0:
 		for k in range(my + 1, mini(my + 3, path.size())):
@@ -394,22 +390,72 @@ func _process(delta: float) -> void:
 		_caught()
 
 
+## It has you: the rickroll, full screen, the whole song - and then you're back at the very start, and it's behind
+## you again. (Pause it and it waits for you.)
 func _caught() -> void:
 	_done = true
-	_stalker.speed = 0.0
+	rolls += 1
+	_chaser.speed = 0.0
 	Sfx.stop_music(0.05)
-	Sfx.stinger("screech", 2.0)
-	Game.look_toward(_stalker.global_position + Vector3(0, 2.2, 0), 0.2)
-	get_tree().create_timer(0.6, false).timeout.connect(func():
-		if is_inside_tree():
-			Game.kick())
+	Game.in_sequence = true
+	Game.set_mode("cinematic")
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color.BLACK
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	var pic := TextureRect.new()
+	var at := AtlasTexture.new()
+	at.atlas = RickBot.SHEET
+	at.region = RickBot.frame_rect(0)
+	pic.texture = at
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	layer.add_child(pic)
+	var song := AudioStreamPlayer.new()
+	song.stream = Sfx.streams.get("rickroll")
+	song.volume_db = 0.0
+	layer.add_child(song)
+	_roll_t = 0.0
+	_roll_pic = at
+	var length := song.stream.get_length() if song.stream else 7.6
+	song.play()
+	while _roll_t < length + 0.3:        # (_process runs the clock, so a pause holds it)
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_roll_pic = null
+	layer.queue_free()
+	_restart()
+
+
+var _roll_t := 0.0
+var _roll_pic: AtlasTexture
+
+
+## Back to the very start: you at the beginning of the corridor, it right behind, the music from the top.
+func _restart() -> void:
+	Game.player.teleport(player_start())
+	Game.player.dread.set_values(20.0, 100.0)
+	_chaser.global_position = cell_center(path[0])
+	_chaser.speed = 0.0
+	_st_idx = 0
+	_t = 0.0
+	_running = false
+	_done = false
+	Game.in_sequence = false
+	Game.set_mode("game")
+	Game.hud.show_thought("...No. NO. The start again. It's still singing.", 3.0)
 
 
 func _escaped() -> void:
 	if _done:
 		return
 	_done = true
-	_stalker.speed = 0.0
+	_chaser.speed = 0.0
 	Sfx.play("thud", 4.0, 0.6)
 	Sfx.stop_music(1.5)
 	Game.hud.show_thought("The door - through, SHUT IT- ...it hit the other side. And stopped.", 3.0)

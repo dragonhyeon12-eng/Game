@@ -566,6 +566,13 @@ func close_notebook() -> void:
 func open_pause() -> void:
 	if hud.menu_open():
 		return
+	if zone is LongChaseZone:
+		# never gonna let you exit: the lyrics, three RESUMEs, ESC does nothing, and it resumes itself
+		_mode_before_menu = mode
+		get_tree().paused = true
+		set_mode("menu")
+		hud.open_never_pause()
+		return
 	var corrupted := false
 	var may_self := false
 	var stage := player.dread.stage

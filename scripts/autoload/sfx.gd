@@ -506,6 +506,7 @@ const RECORDED := {
 	"plush_credits": "res://assets/audio/plush/end_credits.mp3",
 	"peppa_boosted": "res://assets/audio/peppa_boosted.mp3",      # solitary: you went down the stairs (Game.kick)
 	"moscow_missile": "res://assets/audio/moscow_missile.mp3",    # ...and this, at the same time
+	"rickroll": "res://assets/audio/rickroll.mp3",                # THE LONG CHASE: it has you (full screen, then start over)
 }
 const RECORDED_MUSIC := {"suspense": "res://assets/audio/suspense_cue.mp3",
 	"destination": "res://assets/audio/destination.ogg",         # THE DESTINATION (tools/audio/ending_music.py)

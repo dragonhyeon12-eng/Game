@@ -672,6 +672,20 @@ func open_pause(corrupted: bool, may_self_unpause: bool) -> void:
 		m.set_timeout(6.0, func(): Game.resume(true))
 
 
+## THE LONG CHASE's pause: no leaving. Three RESUMEs, ESC goes nowhere, and after a few seconds it resumes for you.
+func open_never_pause() -> void:
+	var resume := func(): Game.resume()
+	var m := DPMenu.create("Never gonna give you up\nNever gonna let you down\nNever gonna let you exit", "", [
+		{"label": "RESUME", "action": resume}, {"label": "RESUME", "action": resume}, {"label": "RESUME", "action": resume}],
+		"", true)
+	m.on_back = func(): pass
+	_set_menu(m)
+	m.set_timeout(4.0, func():
+		Game.resume()
+		if Game.player:
+			Game.player.jolt(Vector3(2, -3, 0)))
+
+
 func _normal_pause() -> void:
 	var m := DPMenu.create("PAUSED", "", [
 		{"label": "EXIT", "action": Game.quit_game},
