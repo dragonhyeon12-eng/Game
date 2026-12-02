@@ -31,6 +31,36 @@ const THEMES := [
 		"floor_s": "tiles_floor", "ceil": Color(0.82, 0.8, 0.76), "light": Color(1.0, 0.92, 0.82), "step": "concrete",
 		"junk": Color(0.6, 0.58, 0.55), "decor": ["planter_round", "bench", "mall_directory"], "sign": Color(1.0, 0.4, 0.7)},
 ]
+const ALARM := Color(1.0, 0.07, 0.04)
+var _alarms: Array[OmniLight3D] = []
+var _alarm: StandardMaterial3D
+
+
+## One material for every panel, so the whole corridor blares as one.
+func _alarm_mat() -> StandardMaterial3D:
+	if _alarm == null:
+		_alarm = StandardMaterial3D.new()
+		_alarm.albedo_color = ALARM
+		_alarm.emission_enabled = true
+		_alarm.emission = ALARM
+		_alarm.emission_energy_multiplier = 3.0
+	return _alarm
+
+
+## The blare: two hard pulses a beat and a half apart, over and over (a slow swell in epilepsy-safe mode).
+func _blare() -> void:
+	var k := 0.0
+	if Settings.flashing_ok():
+		var ph := fmod(_t * 1.35, 1.0)
+		k = 1.0 if ph < 0.16 or (ph > 0.32 and ph < 0.48) else 0.12
+	else:
+		k = 0.55 + 0.35 * sin(_t * 2.2)
+	if _alarm:
+		_alarm.emission_energy_multiplier = 0.4 + 3.4 * k
+	for l in _alarms:
+		l.light_energy = 0.25 + 1.6 * k
+
+
 const NEON := ["SALE", "EVERYB DY", "FOREVER YOUNG", "SMILE +", "PERFECT FIT", "ALWAYS OPEN", "GIFTS FOR YOU", "LOST & FOUND"]
 
 var path: Array[Vector2i] = []
@@ -135,13 +165,12 @@ func build() -> void:
 		var prev: Vector2i = path[i - 1] if i > 0 else Vector2i(-999, -999)
 		var nxt: Vector2i = path[i + 1] if i < path.size() - 1 else Vector2i(-999, -999)
 		_corridor(cc, c, prev, nxt, th)
-		# the lights: a panel in every stretch of it, a lamp in every third (one in seven dead)
-		var dead := (i * 7 + 3) % 7 == 0
-		var panel := part("box", cc + Vector3(0, WALL_H - 0.01, 0), Vector3(1.2, 0.02, 0.6), th.light if not dead else Color(0.3, 0.3, 0.28),
-			null, Vector3.ZERO, 0.0 if dead else 1.6)
+		# the lights: every one of them red, and blaring - a panel in every stretch, a lamp in every third
+		var panel := part("box", cc + Vector3(0, WALL_H - 0.01, 0), Vector3(1.2, 0.02, 0.6), ALARM, null, Vector3.ZERO, 1.0)
+		panel.material_override = _alarm_mat()
 		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if i % 3 == 0 and not dead:
-			omni(cc + Vector3(0, WALL_H - 0.4, 0), th.light, 0.9, 9.0, false)
+		if i % 3 == 0:
+			_alarms.append(omni(cc + Vector3(0, WALL_H - 0.4, 0), ALARM, 1.2, 10.0, false))
 		# coming into a new stretch: its sign across the corridor
 		if i > 0 and theme_of(i) != theme_of(i - 1) or i == 3:
 			_sign(i, th)
@@ -151,11 +180,11 @@ func build() -> void:
 	for i in _hazards:
 		_hazard(i, _hazards[i])
 	_exit()
-	var env := make_env(Color(0.85, 0.8, 0.65), 0.45)
+	var env := make_env(Color(0.75, 0.16, 0.12), 0.35)          # (the air itself red)
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.045, 0.02)
+	env.background_color = Color(0.05, 0.0, 0.0)
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.5, 0.48, 0.38)
+	env.fog_light_color = Color(0.35, 0.03, 0.02)
 	env.fog_density = 0.018
 	environment(env)
 	ambient("hum", cell_center(path[0]) + Vector3(0, 2, 0), false, -16.0)
@@ -220,7 +249,7 @@ func _dress(i: int, th: Dictionary, figures: int) -> int:
 		3:
 			# a shop window in the wall: lit glass, a neon name over it
 			var win := cc + P * side * (W * 0.5 - 0.02) + Vector3(0, 1.4, 0)
-			part("box", win, (Vector3(3.6, 1.8, 0.04) if x_along else Vector3(0.04, 1.8, 3.6)), Color(0.75, 0.82, 0.85), null, Vector3.ZERO, 0.8, "glass")
+			part("box", win, (Vector3(3.6, 1.8, 0.04) if x_along else Vector3(0.04, 1.8, 3.6)), Color(0.22, 0.24, 0.27), null, Vector3.ZERO, 0.0, "glass")   # (dark: the power's on alarm)
 			label(win + Vector3(0, 1.2, 0) - P * side * 0.03, rad_to_deg(atan2(-P.x * side, -P.z * side)), NEON[i % NEON.size()], 0.12, th.sign, true)
 			if figures < 10 and i % 3 == 0:
 				var m := Mannequin.new()
@@ -304,9 +333,12 @@ func on_player_entered(_from_save: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	if _done or Game.player == null:
+	if Game.player == null:
 		return
 	_t += delta
+	_blare()
+	if _done:
+		return
 	var pl: Player = Game.player
 	var p := pl.global_position
 	if not _running:
