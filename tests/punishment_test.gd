@@ -89,18 +89,12 @@ func _buttons() -> void:
 	z.press(z.right_button())
 	await wait(2.0)
 	check(z._out and z.get_children().filter(func(c): return is_meme.call(c) and is_instance_valid(c) and not c.is_queued_for_deletion()).is_empty(), "the right one: quiet, and a door opens")
-	var leave: Interactable = null
-	for c in z.get_children():
-		if c is Interactable and c.get_prompt() == "Leave" and c.can_interact():
-			leave = c
-	check(leave != null, "a way out")
-	if leave:
-		leave.interact()
+	# nothing more to do: it lets you go by itself
 	var t := 0.0
-	while Game.zone_type != "city" and t < 20.0:
+	while (Game.zone_type != "city" or Game.in_sequence) and t < 25.0:
 		await wait(0.5)
 		t += 0.5
-	check(Game.zone_type == "city", "through it: let back to where you were (%.0f s)" % t)
+	check(Game.zone_type == "city" and not Game.in_sequence, "the right one sends you back, by itself (%.0f s)" % t)
 
 
 func _chase() -> void:

@@ -24,6 +24,7 @@ var _last_meme := ""
 var _door_panel: MeshInstance3D
 var _door_block: StaticBody3D
 var _out := false
+var _gone := false
 var _t := 0.0
 var _cap_mat: StandardMaterial3D
 var _dead_mat: StandardMaterial3D
@@ -199,13 +200,25 @@ func _escape() -> void:
 	right.material_override = Shapes.material(Color(0.2, 1.0, 0.3), 0.3, 2.5)
 	_counter.text = "WRONG: %d\nRIGHT: 1" % _wrong
 	Game.hud.show_thought("That one. ...Of course it was that one." if _wrong > 0 else "First try. ...Nobody will ever believe this.", 3.0)
-	# the door: the seam opens, light beyond
+	# the door: the seam opens, light pours through - and you're let go (walk through it, or just wait)
+	var glow := part("box", DOOR + Vector3(0, 1.1, -0.35), Vector3(1.2, 2.2, 0.05), Color(1, 1, 1), null, Vector3.ZERO, 4.0)
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var tw := create_tween()
 	tw.tween_interval(0.6)
 	tw.tween_property(_door_block, "position:x", _door_block.position.x - 1.25, 1.2).set_trans(Tween.TRANS_SINE)
-	box(DOOR + Vector3(0, 1.1, -0.6), Vector3(1.2, 2.2, 0.9), Color(1, 1, 1), false, 0.0, "plain@0.6")
+	tw.tween_interval(1.4)
+	tw.tween_callback(_let_go)
 	interactable(DOOR + Vector3(0, 1.1, 0.25), Vector3(1.2, 2.2, 0.5), func(): return "Leave",
-		func(): Game.on_disobedience_served(), func(): return _out and not Game.in_sequence)
+		func(): _let_go(), func(): return _out and not Game.in_sequence)
+	trigger(DOOR + Vector3(0, 1.1, 0.1), Vector3(1.4, 2.2, 0.8), func(): _let_go())
+
+
+## Back to where you were (once).
+func _let_go() -> void:
+	if _gone or not is_inside_tree():
+		return
+	_gone = true
+	Game.on_disobedience_served()
 
 
 func _process(delta: float) -> void:
