@@ -15,6 +15,7 @@ const POSES := {
 	"hold":     {"curl": [55.0, 65.0, 45.0], "thumb": 45.0, "spread": 1.0},
 	"reach":    {"curl": [4.0, 5.0, 4.0], "thumb": 5.0, "spread": 8.0},
 	"conjure":  {"curl": [6.0, 10.0, 8.0], "thumb": 8.0, "spread": 14.0},
+	"fist":     {"curl": [70.0, 85.0, 55.0], "thumb": 45.0, "spread": 0.0},     # sprinting
 }
 
 var right_socket: Node3D   # where held objects go
@@ -32,6 +33,7 @@ var extend := 0.0         # 0..1: the right hand held out, open, reaching for so
 var _t := 0.0
 var _swim := 0.0          # 0..1 blend into the breaststroke
 var _stroke := 0.0        # stroke cycle position
+var _pump := 0.0          # 0..1: how hard the arms are pumping (running; flat out when running for your life)
 
 ## Breaststroke keyframes: [cycle position, offset (x toward the outside for each hand), roll degrees]
 const STROKE := [
@@ -265,9 +267,21 @@ func _process(delta: float) -> void:
 	var player = get_parent().get_parent().get_parent() if get_parent() else null
 	var speed := 0.0
 	var swimming := false
+	var stride := 0.0          # the walk cycle (Player._bob_phase: PI per footfall)
+	var airborne := false
+	var crouched := false
 	if player is CharacterBody3D:
 		speed = Vector2(player.velocity.x, player.velocity.z).length()
 		swimming = bool(player.get("swimming"))
+		stride = float(player.get("_bob_phase"))
+		airborne = not player.is_on_floor() and not swimming
+		crouched = bool(player.get("_crouched"))
+	# running: the arms pump with the stride - a little at a jog, flat out when it's after you
+	var shake: float = Game.zone.run_shake() if Game.zone else 0.0
+	var want_pump := clampf((speed - 2.8) / 2.5, 0.0, 1.0) * (0.45 + 0.55 * shake) if not swimming else 0.0
+	if airborne:
+		want_pump = _pump          # (mid-jump: hold the swing)
+	_pump = lerpf(_pump, want_pump, clampf(delta * 6.0, 0.0, 1.0))
 	_swim = lerpf(_swim, 1.0 if swimming else 0.0, clampf(delta * 4.0, 0.0, 1.0))
 	if _swim > 0.01:
 		var moving: bool = player is CharacterBody3D and player.velocity.length() > 0.4
@@ -279,6 +293,8 @@ func _process(delta: float) -> void:
 		var pose: String = pose_right if side > 0.0 else pose_left
 		if conjuring:
 			pose = "conjure"
+		elif pose == "relaxed" and _pump > 0.35:
+			pose = "fist"
 		var p: Dictionary = POSES[pose]
 		var k := clampf(delta * 10.0, 0.0, 1.0)
 		for j in 3:
@@ -311,7 +327,17 @@ func _process(delta: float) -> void:
 		var rest: Transform3D = hand.rest
 		var bob := Vector3(sin(_t * 9.0 + (0.0 if side > 0.0 else PI)) * 0.006, absf(cos(_t * 9.0)) * 0.008, 0) * clampf(speed / 3.0, 0.0, 1.2)
 		var breathe := Vector3(0, sin(_t * 1.6) * 0.003, 0)
-		var offset := bob + breathe + Vector3(-_sway.x, _sway.y, 0)
+		var offset := bob * (1.0 - _pump) + breathe + Vector3(-_sway.x, _sway.y, 0)
+		# the pump: each arm drives forward and up as the other goes back and down, in time with your feet
+		var pump := _pump * (0.5 if pose == "hold" else 1.0)
+		var arm := sin(stride) * side        # +1: this hand forward
+		if pump > 0.0:
+			offset += Vector3(-0.035 * side * maxf(arm, 0.0), 0.085 * arm - 0.035, -0.11 * arm) * pump
+			offset += Vector3(sin(_t * 41.0 + side * 2.0), sin(_t * 33.0 + side), 0) * 0.005 * pump * shake
+		if airborne:
+			offset += Vector3(0.03 * side, 0.05, -0.03) * maxf(_pump, 0.3)       # flung up for balance
+		if crouched:
+			offset += Vector3(0, -0.04, -0.04)                                  # down low, ducking under
 		if side > 0.0 and _reach > 0.0:
 			offset += Vector3(-0.04, 0.05, -0.1) * sin(_reach * PI)
 		if side > 0.0 and extend > 0.0:
@@ -327,10 +353,12 @@ func _process(delta: float) -> void:
 			var o: Vector3 = st[0]
 			offset += Vector3(o.x * side, o.y, o.z) * _swim * (1.0 if speed > 0.3 else 0.6)
 			swim_rot = st[1] * side * _swim
-		root.position = root.position.lerp(rest.origin + offset + lift + tremble, clampf(delta * 14.0, 0.0, 1.0))
+		root.position = root.position.lerp(rest.origin + offset + lift + tremble, clampf(delta * (14.0 + 10.0 * _pump), 0.0, 1.0))
 		var target_rot := rest.basis.get_euler() + Vector3(0, 0, deg_to_rad(swim_rot))
+		if pump > 0.0:
+			target_rot += Vector3(deg_to_rad(30.0 * arm), deg_to_rad(-8.0 * side), deg_to_rad(-12.0 * side)) * pump
 		if side > 0.0 and extend > 0.0:
 			target_rot += Vector3(deg_to_rad(55), deg_to_rad(-10), deg_to_rad(12)) * extend     # palm forward, fingers up
 		if conjuring:
 			target_rot += Vector3(deg_to_rad(15), 0, deg_to_rad(30 * side))
-		root.rotation = root.rotation.lerp(target_rot, clampf(delta * 10.0, 0.0, 1.0))
+		root.rotation = root.rotation.lerp(target_rot, clampf(delta * (10.0 + 10.0 * _pump), 0.0, 1.0))
