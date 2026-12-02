@@ -25,6 +25,7 @@ func wait(s: float) -> void:
 
 func _run() -> void:
 	await wait(1.0)
+	Game.punishment_only = "disobedience"      # (this test is the stairs; tests/punishment_test.gd does the other rooms)
 	print("== jump like a maniac: a warning, then you're taken")
 	Game.start_at("city")
 	await wait(2.0)

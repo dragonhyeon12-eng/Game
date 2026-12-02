@@ -187,8 +187,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 19
-const UPDATE_NAME := "Upstairs"
+const UPDATE_NUMBER := 20
+const UPDATE_NAME := "Detention"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3", "destination"]
@@ -253,6 +253,10 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 			zone = rz
 		"disobedience":
 			zone = DisobedienceZone.new()
+		"dis_buttons":
+			zone = ButtonsZone.new()
+		"dis_chase":
+			zone = LongChaseZone.new()
 		"destination":
 			zone = DestinationZone.new()
 		"bedroom_morning":
@@ -289,7 +293,7 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 	if title_preview:
 		print("Entered zone: ", type, " (title)")
 		return
-	if not type in ["shifting", "disobedience", "destination", "bedroom_morning", "fall"]:
+	if not type in ["shifting", "destination", "bedroom_morning", "fall"] and not type in PUNISHMENTS:
 		PlushEgg.place_in(zone, type)
 	if zone.allows_manifestation() and zone.flashlight_scale() < 1.0:
 		_light_hint(type)
@@ -829,7 +833,7 @@ func _realm_transition(flag: String, next: String, title: String, subtitle: Stri
 
 ## You didn't follow procedure. Taken away - no death, no checkpoint: your save stays where it was.
 func disobey(reason: String) -> void:
-	if in_sequence or zone_type == "disobedience" or title_preview:
+	if in_sequence or zone_type in PUNISHMENTS or title_preview:
 		return
 	print("Disobedience: ", reason)
 	in_sequence = true
@@ -853,16 +857,27 @@ func disobey(reason: String) -> void:
 	if not await _wait(1.5, t): return
 	player.set_physics_process(true)
 	player.reset_presentation()
-	enter_zone("disobedience")
+	# which room: the stairs, the buttons or the long chase - never the same one twice running
+	var room := punishment_only
+	if room == "":
+		room = PUNISHMENTS.filter(func(r): return r != _last_punishment).pick_random()
+	_last_punishment = room
+	enter_zone(room)
 	player.dread.set_values(0.0, 100.0)
 	hud.fade_to(0.0, 3.0, Color.WHITE)
 	in_sequence = false
 	set_mode("game")
 
 
+## The rooms you can be sent to (scripts/world/disobedience.gd, dis_buttons.gd, dis_chase.gd).
+const PUNISHMENTS := ["disobedience", "dis_buttons", "dis_chase"]
+var punishment_only := ""        # (tests: always this one)
+var _last_punishment := ""
+
+
 ## Back down the stairs in solitary? Kicked. Off to the title screen, with a reason.
 const KICK_REASONS := ["ur fat", "bozo", "sun of a beach", "skill issue", "L + ratio", "you went the wrong way, genius",
-	"stairs go UP", "imagine walking down", "touch grass (there is no grass)", "no."]
+	"stairs go UP", "imagine walking down", "touch grass (there is no grass)", "no.", "caught lacking", "too slow lol"]
 
 
 func kick() -> void:

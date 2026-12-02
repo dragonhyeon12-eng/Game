@@ -2,6 +2,12 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 20: "Detention"
+Solitary has more than one room now. Each time you're taken, it's one of three, and never the same one twice running.
+- **The stairs** (as before): white tiles, spiralling up forever. A thousand of them and you can go back.
+- **THE BUTTONS.** A white room, low and bright, with a hundred red buttons on the floor, up the walls and across the ceiling. One of them lets you out. Every other one is a mistake, and it tells you so with one of the memes, loud: AUUUUUUGH, JOHN CENAAAA, Peppa Pig (boosted), the Moscow missile and the rest, up to three at a time. A counter on the wall keeps score. After forty mistakes the right one starts, very faintly, to glow. Press it, and a door opens in the wall.
+- **THE LONG CHASE.** One winding corridor, 840 m of it, made fresh every time, with the stalker behind you the whole way. It runs through the dream's worst places one after another: the leisure centre's tiled halls with water running along the side, the yellow rooms, the hospital's ward corridor with its handrails and the green line, and the Emporium's arcade, with shop windows and somebody standing by some of them. A sign across the corridor marks each change. Things are fallen across the way to jump, down at head height to crawl under, and heaped up to weave round. Fall behind and it gallops to catch up; close behind, it runs just short of your sprint, so any slip and it gains. It's three minutes and more, to new music: three and a half minutes of synthesised breakcore (chopped breaks, a reese bass, a siren, a screaming lead, gabber kicks in the drop, stutters and bitcrushing, up a key for the last stretch). Reach the EXIT and you're let back. If it catches you, you're kicked.
+
 ## Update 19: "Upstairs"
 STILL LIFE took under a minute if you knew the way. Not any more.
 - **LIFELIKE is shuttered.** "PRIVATE VIEW. CLOSED. KEYS: MANAGEMENT (LEVEL 3)." A STAFF STAIRS door on the gallery landing opens onto a concrete stair tower that goes up much further than the building looked from outside. You climb it on foot: real flights, landings, LEVEL signs.

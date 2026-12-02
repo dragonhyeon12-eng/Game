@@ -509,9 +509,10 @@ const RECORDED := {
 }
 const RECORDED_MUSIC := {"suspense": "res://assets/audio/suspense_cue.mp3",
 	"destination": "res://assets/audio/destination.ogg",         # THE DESTINATION (tools/audio/ending_music.py)
-	"ascension": "res://assets/audio/ascension.ogg"}             # REMEMBER: the fall
+	"ascension": "res://assets/audio/ascension.ogg",             # REMEMBER: the fall
+	"punishment": "res://assets/audio/punishment_chase.ogg"}     # THE LONG CHASE (tools/audio/chase_music.py)
 ## Where a recorded track loops back to after its first time through (its build-up is heard once); -1: it doesn't loop.
-const MUSIC_LOOP_FROM := {"destination": 32.0, "ascension": -1.0}
+const MUSIC_LOOP_FROM := {"destination": 32.0, "ascension": -1.0, "punishment": 150.0}
 
 
 func _load_recorded() -> void:
