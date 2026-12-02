@@ -330,7 +330,7 @@ func _process(delta: float) -> void:
 		var offset := bob * (1.0 - _pump) + breathe + Vector3(-_sway.x, _sway.y, 0)
 		# the pump: each arm drives forward and up as the other goes back and down, in time with your feet
 		var pump := _pump * (0.5 if pose == "hold" else 1.0)
-		var arm := sin(stride) * side        # +1: this hand forward
+		var arm: float = sin(stride) * side   # +1: this hand forward
 		if pump > 0.0:
 			offset += Vector3(-0.035 * side * maxf(arm, 0.0), 0.085 * arm - 0.035, -0.11 * arm) * pump
 			offset += Vector3(sin(_t * 41.0 + side * 2.0), sin(_t * 33.0 + side), 0) * 0.005 * pump * shake
