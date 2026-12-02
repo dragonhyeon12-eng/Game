@@ -381,16 +381,16 @@ func has_checkpoint() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 
-func save_checkpoint() -> void:
+func save_checkpoint(as_zone := "") -> void:
 	var data := {
-		"version": 1, "zone": zone_type, "flags": flags.keys(), "seed": maze_seed,
+		"version": 1, "zone": as_zone if as_zone != "" else zone_type, "flags": flags.keys(), "seed": maze_seed,
 		"notebook": Notebook.get_state(), "fear": player.dread.fear, "stability": player.dread.stability,
 		"unlocked": player.manifestation.unlocked, "counters": counters,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data, "\t"))
-		print("Checkpoint saved (", zone_type, ")")
+		print("Checkpoint saved (", data.zone, ")")
 
 
 func _restore_checkpoint(fear_override := -1.0, stability_override := -1.0) -> bool:
@@ -420,7 +420,9 @@ const TITLE_TOUR := [["bedroom", "3:12 AM"], ["city", "THE CITY"], ["remember", 
 	["tenement", "COMPRESSION  -  THE TENEMENT"], ["above", "ABOVE"], ["rest2", "SOMEWHERE QUIET  -  II"], ["blackout", "BLACKOUT"], ["stilllife", "STILL LIFE"],
 	["openspace", "OPEN SPACE"], ["rest3", "SOMEWHERE QUIET  -  III"], ["pattern", "PATTERN"], ["quiet", "THE QUIET"]]
 ## Levels the TERMINAL also lists, after the tour's: the end isn't shown on the title screen.
-const TERMINAL_EXTRA := [["destination", "THE DESTINATION"]]
+## Solitary's rooms too: served (or escaped), you're let out into THE CITY.
+const TERMINAL_EXTRA := [["destination", "THE DESTINATION"], ["disobedience", "SOLITARY: THE STAIRS"],
+	["dis_buttons", "SOLITARY: THE BUTTONS"], ["dis_chase", "SOLITARY: THE LONG CHASE"]]
 const TITLE_SHOT_SECONDS := 7.0
 var title_preview := false
 var _title_token := 0
@@ -514,8 +516,10 @@ func start_at(type: String) -> void:
 	Data.reload()
 	_reset_world()
 	maze_seed = randi_range(1, 1 << 30)
+	if type in PUNISHMENTS:
+		_last_punishment = type
 	enter_zone(type)
-	save_checkpoint()
+	save_checkpoint("city" if type in PUNISHMENTS else "")     # (solitary lets you out into THE CITY)
 	set_mode("game")
 	hud.set_fade(1.0)
 	hud.fade_to(0.0, 1.5)

@@ -34,27 +34,33 @@ const THEMES := [
 ]
 const ALARM := Color(1.0, 0.07, 0.04)
 var _alarms: Array[OmniLight3D] = []
-var _alarm: StandardMaterial3D
+var _alarm: ShaderMaterial
 var _water: ShaderMaterial
+var _env: Environment
+const SPREAD := 0.025              # the rainbow: turns of the colour wheel per metre...
+const TURN := 0.3                  # ...and per second (round and round, down the corridor)
 
 
-## The pool water: black, with the alarm lying red on it.
+## The colour of the lights at `p` right now (the same formula as rainbow_panel.gdshader).
+func rainbow_at(p: Vector3, sat := 1.0, val := 1.0) -> Color:
+	return Color.from_hsv(fposmod((p.x + p.z) * SPREAD - _t * TURN, 1.0), sat, val)
+
+
+## The pool water: black, with the lights lying on it in streaks.
 func _water_mat() -> ShaderMaterial:
 	if _water == null:
 		_water = ShaderMaterial.new()
 		_water.shader = preload("res://scripts/world/black_water.gdshader")
-		_water.set_shader_parameter("glow", ALARM)
+		_water.set_shader_parameter("spread", SPREAD)
 	return _water
 
 
-## One material for every panel, so the whole corridor blares as one.
-func _alarm_mat() -> StandardMaterial3D:
+## One material for every panel, so the whole corridor blares as one - in a rainbow that runs round and round.
+func _alarm_mat() -> ShaderMaterial:
 	if _alarm == null:
-		_alarm = StandardMaterial3D.new()
-		_alarm.albedo_color = ALARM
-		_alarm.emission_enabled = true
-		_alarm.emission = ALARM
-		_alarm.emission_energy_multiplier = 3.0
+		_alarm = ShaderMaterial.new()
+		_alarm.shader = preload("res://scripts/world/rainbow_panel.gdshader")
+		_alarm.set_shader_parameter("spread", SPREAD)
 	return _alarm
 
 
@@ -66,12 +72,22 @@ func _blare() -> void:
 		k = 1.0 if ph < 0.16 or (ph > 0.32 and ph < 0.48) else 0.12
 	else:
 		k = 0.55 + 0.35 * sin(_t * 2.2)
+	var phase := _t * TURN
 	if _alarm:
-		_alarm.emission_energy_multiplier = 0.4 + 3.4 * k
+		_alarm.set_shader_parameter("energy", 0.4 + 3.4 * k)
+		_alarm.set_shader_parameter("phase", phase)
 	for l in _alarms:
 		l.light_energy = 0.25 + 1.6 * k
+		l.light_color = rainbow_at(l.global_position)
 	if _water:
 		_water.set_shader_parameter("blare", 0.25 + 0.75 * k)
+		_water.set_shader_parameter("phase", phase)
+	if _env and Game.player:
+		# the air takes the colour of the lights where you are
+		var here := Game.player.global_position
+		_env.ambient_light_color = rainbow_at(here, 0.65, 0.75)
+		_env.fog_light_color = rainbow_at(here, 0.9, 0.35)
+		_env.background_color = rainbow_at(here, 1.0, 0.05)
 
 
 const NEON := ["SALE", "EVERYB DY", "FOREVER YOUNG", "SMILE +", "PERFECT FIT", "ALWAYS OPEN", "GIFTS FOR YOU", "LOST & FOUND"]
@@ -193,12 +209,13 @@ func build() -> void:
 	for i in _hazards:
 		_hazard(i, _hazards[i])
 	_exit()
-	var env := make_env(Color(0.75, 0.16, 0.12), 0.35)          # (the air itself red)
+	var env := make_env(Color(0.75, 0.16, 0.12), 0.35)          # (the air takes the lights' colour: _blare)
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.05, 0.0, 0.0)
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.35, 0.03, 0.02)
 	env.fog_density = 0.018
+	_env = env
 	environment(env)
 	ambient("hum", cell_center(path[0]) + Vector3(0, 2, 0), false, -16.0)
 	_chaser = RickBot.new()

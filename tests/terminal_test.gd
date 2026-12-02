@@ -27,7 +27,7 @@ func _run() -> void:
 	var tm: DPMenu = Game.hud.find_children("*", "DPMenu", true, false).back()
 	var loads := tm._items.filter(func(it): return String(it.get("label", "")).begins_with("> load"))
 	var levels: Array = Game.TITLE_TOUR + Game.TERMINAL_EXTRA
-	check(loads.size() == levels.size() + 1, "it lists every level, THE DESTINATION too (%d)" % loads.size())
+	check(loads.size() == levels.size() + 1, "it lists every level, THE DESTINATION and solitary's rooms too (%d)" % loads.size())
 	for i in levels.size():
 		var z: String = levels[i][0]
 		loads[i].action.call()
@@ -35,7 +35,8 @@ func _run() -> void:
 		check(Game.zone_type == z and Game.mode == "game" and not get_tree().paused, "%s: started there, playing" % z)
 		# (standing on a floor, not falling: some realms start below zero - ABOVE's hotel floor is at -3.6)
 		check(Game.player.is_on_floor() and Game.player.velocity.y > -2.0, "%s: on solid ground (y %.1f)" % [z, Game.player.global_position.y])
-		check(Game.has_checkpoint() and JSON.parse_string(FileAccess.get_file_as_string(Game.SAVE_PATH)).zone == z, "%s: the save starts from there" % z)
+		var saved_at := "city" if z in Game.PUNISHMENTS else z      # (solitary lets you out into THE CITY)
+		check(Game.has_checkpoint() and JSON.parse_string(FileAccess.get_file_as_string(Game.SAVE_PATH)).zone == saved_at, "%s: the save starts from %s" % [z, saved_at])
 		# back to the terminal for the next one (from the pause menu, the way a player would)
 		Game.hud._settings(func(): pass)
 		settings = Game.hud.find_children("*", "DPMenu", true, false).back()
