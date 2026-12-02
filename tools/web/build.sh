@@ -14,7 +14,7 @@ sed "s/PCK_SIZE/$PCK/; s/DATA_PARTS_N/$PARTS/" "$ROOT/tools/web/play.html" > "$O
 cp "$OUT/raw/index.js" "$OUT/raw/index.audio.worklet.js" "$OUT/raw/index.audio.position.worklet.js" "$OUT/"
 gzip -9 -c "$OUT/raw/index.wasm" > "$OUT/engine.wasm"     # gzip bytes; play.html decompresses them
 # (tools/web/dream-protocol.html is the published game page - its WHAT'S NEW list is the update log;
-#  set its fileSizes and DATA_PARTS from the numbers printed below before publishing)
+#  stamp its fileSizes and DATA_PARTS with: tools/web/stamp_page.sh <page.html> <out dir>, never by hand)
 # the host only serves known file types, with a size limit per file: the game data goes up in parts
 rm -f "$OUT"/data[0-9]*.wasm
 split -n $PARTS -d -a 1 "$OUT/raw/index.pck" "$OUT/data"
