@@ -22,6 +22,8 @@ func walk_speed() -> float: return 2.6
 func sprint_speed() -> float: return 4.3
 ## True while something is chasing you: the player runs faster for as long as it lasts.
 func is_chasing() -> bool: return false
+## How hard the view shakes when you run here (0: not at all; 1: running for your life). Player._update_camera.
+func run_shake() -> float: return 0.0
 ## How strong a pictured flashlight is here (dark realms keep it weak, so the dark still counts).
 func flashlight_scale() -> float: return 1.0
 ## Seconds between unobserved changes when stable / unstable. Negative = never.

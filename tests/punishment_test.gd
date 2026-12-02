@@ -105,7 +105,7 @@ func _chase() -> void:
 	check(z != null, "sent to the long chase")
 	if z == null:
 		return
-	check(z.path.size() >= 120, "a winding corridor of %d stretches (%.0f m)" % [z.path.size(), z.path.size() * LongChaseZone.CELL])
+	check(z.path.size() >= 180, "a winding corridor of %d stretches (%.0f m)" % [z.path.size(), z.path.size() * LongChaseZone.CELL])
 	var themes := {}
 	for i in z.path.size():
 		themes[z.theme_of(i)] = true

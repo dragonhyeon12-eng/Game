@@ -1,6 +1,6 @@
 class_name LongChaseZone
 extends Zone
-## THE LONG CHASE (solitary, another room): one winding corridor, 750 m and more of it, made fresh every time, and
+## THE LONG CHASE (solitary, another room): one winding corridor, 1200 m of it, made fresh every time, and
 ## it's behind you the whole way. Through the dream's worst places, one after another: the leisure centre's tiled
 ## halls (water running along the side), the yellow rooms, the hospital's ward corridor (handrails, the green line),
 ## the Emporium's arcade (shop windows, somebody standing in some of them). Long straights, sudden turns, things
@@ -14,7 +14,7 @@ const CELL := 6.0
 const WALL_H := 2.9
 const THICK := 0.24
 const GRID := 16
-const TARGET := 140                # rooms on the route: 840 m, a little over three minutes flat out
+const TARGET := 200                # rooms on the route: 1200 m, a little over three minutes flat out
 const GRACE := 3.5                 # seconds before it comes
 const W := 3.6                     # the corridor's width (the route is laid on 6 m squares; the corridor runs down their middle)
 ## The four stretches, in order: what they're made of, what's lying about, the sign as you come into each.
@@ -110,8 +110,9 @@ func is_nightmare() -> bool: return false     # (no dying of fright: here only b
 func fear_floor() -> float: return 20.0
 func fear_decay() -> float: return 1.0
 func floor_surface() -> String: return "carpet"
-func walk_speed() -> float: return 2.4
-func sprint_speed() -> float: return 4.2
+func walk_speed() -> float: return 3.0
+func sprint_speed() -> float: return 6.2      # running for your life
+func run_shake() -> float: return 1.0 if _running and not _done else 0.0
 func range_limited() -> bool: return true
 
 
@@ -355,7 +356,7 @@ func _exit() -> void:
 
 func on_player_entered(_from_save: bool) -> void:
 	_t = 0.0
-	Game.player.crouch_speed = 3.4        # (a chase lets you scramble under things faster)
+	Game.player.crouch_speed = 5.0        # (a chase lets you scramble under things faster)
 	Game.hud.show_thought("...Tiles. Water. A corridor going on and on. And something singing, right behind me. RUN.", 3.0)
 
 
@@ -376,6 +377,7 @@ func _process(delta: float) -> void:
 			_running = true
 			Sfx.play_music("punishment", 0.2)
 			Sfx.stinger("screech", -2.0)
+			_pant(true)
 		return
 	if Game.in_sequence:
 		return
@@ -392,7 +394,7 @@ func _process(delta: float) -> void:
 			_st_idx = nxt
 	var gap := float(my - _st_idx) if my >= 0 else 3.0
 	var d := me.distance_to(p)
-	var spd := 6.6 if gap >= 4.0 else (4.5 if gap >= 2.0 else 3.75)
+	var spd := 9.5 if gap >= 4.0 else (6.8 if gap >= 2.0 else 5.6)     # (close: just short of your 6.2 sprint)
 	_chaser.move_to(target, spd, delta)
 	_chaser.scramble = true
 	# hints, the first time each kind comes up
@@ -413,6 +415,7 @@ func _caught() -> void:
 	_done = true
 	rolls += 1
 	_chaser.speed = 0.0
+	_pant(false)
 	Sfx.stop_music(0.05)
 	Game.in_sequence = true
 	Game.set_mode("cinematic")
@@ -449,6 +452,19 @@ func _caught() -> void:
 	_restart()
 
 
+## Ragged breathing, fast, while it's after you.
+func _pant(on: bool) -> void:
+	if on and _panting == null:
+		_panting = Sfx.make_loop("breath", false, -7.0) as AudioStreamPlayer
+		if _panting:
+			_panting.pitch_scale = 1.55
+			add_child(_panting)
+	elif not on and _panting:
+		_panting.queue_free()
+		_panting = null
+
+
+var _panting: AudioStreamPlayer
 var _roll_t := 0.0
 var _roll_pic: AtlasTexture
 
@@ -472,6 +488,7 @@ func _escaped() -> void:
 	if _done:
 		return
 	_done = true
+	_pant(false)
 	_chaser.speed = 0.0
 	Sfx.play("thud", 4.0, 0.6)
 	Sfx.stop_music(1.5)

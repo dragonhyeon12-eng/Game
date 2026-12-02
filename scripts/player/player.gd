@@ -48,6 +48,8 @@ var _air_speed := 0.0         # how fast we were falling (for the dip when we la
 var _land := 0.0              # the landing dip, springing back
 var _breath := 0.0
 var _jolt := Vector3.ZERO
+var _shake_t := 0.0
+var _fov_kick := 0.0           # (added on top of whatever the FOV is, so it never fights anything else that sets it)
 var _crouched := false
 const CHASE_SPRINT := 1.3     # running for your life is faster than running
 var crouch_speed := 1.8       # (a chase lets you scramble under things faster)
@@ -119,7 +121,7 @@ func _ready() -> void:
 
 
 func apply_settings() -> void:
-	camera.fov = Settings.fov
+	camera.fov = Settings.fov + _fov_kick
 
 
 # ------------------------------------------------------------------ state
@@ -453,6 +455,23 @@ func _update_camera(delta: float) -> void:
 		var stride := 1.6 if flat > 4.0 else (0.8 if _crouched else 1.15)      # metres per step
 		_bob_phase += delta * flat / stride * PI
 	var amp := _bob_blend * clampf(flat / 3.0, 0.5, 1.5) * 0.016
+	# running for your life (the zone says how much): a bigger, harder bob, the view jarred about by every stride,
+	# each footfall slamming the head down, the view pulled wide. (Head bob and Camera jolts turn it off.)
+	var shake: float = Game.zone.run_shake() if Game.zone else 0.0
+	var pace := clampf((flat - 2.5) / 3.0, 0.0, 1.0) * shake if moving else 0.0
+	_shake_t += delta
+	amp *= 1.0 + 1.8 * pace
+	var jar := Vector3.ZERO
+	var kick := 0.0
+	if pace > 0.0 and Settings.camera_effects:
+		var t := _shake_t
+		jar = Vector3(sin(t * 23.0) * 0.6 + sin(t * 37.0 + 1.3) * 0.4, sin(t * 17.0 + 0.7) * 0.5 + sin(t * 29.0) * 0.35,
+			sin(t * 19.0 + 2.1) * 0.7 + sin(t * 31.0) * 0.3) * 1.3 * pace
+		jar.x -= pow(1.0 - absf(sin(_bob_phase)), 4.0) * 3.0 * pace     # heel strike: the head snaps down
+		kick = 10.0 * pace
+	var fk := lerpf(_fov_kick, kick, clampf(delta * 3.0, 0.0, 1.0))
+	camera.fov += fk - _fov_kick
+	_fov_kick = fk
 	# landing: remember how fast we fell; on touchdown, dip and spring back
 	if not is_on_floor():
 		_air_speed = maxf(_air_speed, -velocity.y)
@@ -468,7 +487,7 @@ func _update_camera(delta: float) -> void:
 	var eye := (1.05 if _crouched else EYE_HEIGHT)
 	head.position.y = lerpf(head.position.y, eye, clampf(delta * 10.0, 0.0, 1.0))
 	camera.position = Vector3(cos(_bob_phase) * amp * 0.9, (absf(sin(_bob_phase)) * 2.0 - 1.0) * amp - _land + breathe, 0)
-	camera.rotation_degrees = _jolt + Vector3(-_land * 20.0, 0, cos(_bob_phase) * amp * 22.0)
+	camera.rotation_degrees = _jolt + jar + Vector3(-_land * 20.0, 0, cos(_bob_phase) * amp * 22.0)
 
 
 func _update_ankle_hands(delta: float) -> void:
