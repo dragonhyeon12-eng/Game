@@ -1,0 +1,24 @@
+shader_type spatial;
+// Black water that holds the alarm (THE LONG CHASE's pool halls): a dark, near-still surface with the red of the
+// lights lying on it - strongest the flatter you look across it - and every flash running down it in broken streaks.
+// Cheap enough for phones: a few sines for the ripples, no screen reads.
+
+uniform vec3 glow : source_color = vec3(1.0, 0.07, 0.04);
+uniform float blare = 1.0;   // set by the zone each frame, in step with the lights
+
+void fragment() {
+	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float t = TIME;
+	float a = sin(wp.x * 3.1 + t * 1.3) + sin(wp.z * 2.7 - t * 1.1) + 0.6 * sin((wp.x + wp.z) * 5.3 + t * 2.1);
+	float b = cos(wp.x * 2.3 - t * 0.9) + cos(wp.z * 3.7 + t * 1.6) + 0.6 * cos((wp.x - wp.z) * 4.9 - t * 1.7);
+	vec3 n = normalize(vec3(a * 0.035, 1.0, b * 0.035));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	ALBEDO = vec3(0.0);
+	METALLIC = 0.0;
+	ROUGHNESS = 0.03;
+	SPECULAR = 1.0;
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	// the lamps' reflections, smeared into streaks by the ripples
+	float streak = smoothstep(0.6, 1.0, sin((wp.x + wp.z) * 1.9 + a * 0.7 - b * 0.4) * 0.5 + 0.5);
+	EMISSION = glow * blare * (0.03 + fres * 1.1 + streak * (0.15 + 0.6 * fres));
+}

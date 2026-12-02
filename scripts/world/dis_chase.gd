@@ -34,6 +34,16 @@ const THEMES := [
 const ALARM := Color(1.0, 0.07, 0.04)
 var _alarms: Array[OmniLight3D] = []
 var _alarm: StandardMaterial3D
+var _water: ShaderMaterial
+
+
+## The pool water: black, with the alarm lying red on it.
+func _water_mat() -> ShaderMaterial:
+	if _water == null:
+		_water = ShaderMaterial.new()
+		_water.shader = preload("res://scripts/world/black_water.gdshader")
+		_water.set_shader_parameter("glow", ALARM)
+	return _water
 
 
 ## One material for every panel, so the whole corridor blares as one.
@@ -59,6 +69,8 @@ func _blare() -> void:
 		_alarm.emission_energy_multiplier = 0.4 + 3.4 * k
 	for l in _alarms:
 		l.light_energy = 0.25 + 1.6 * k
+	if _water:
+		_water.set_shader_parameter("blare", 0.25 + 0.75 * k)
 
 
 const NEON := ["SALE", "EVERYB DY", "FOREVER YOUNG", "SMILE +", "PERFECT FIT", "ALWAYS OPEN", "GIFTS FOR YOU", "LOST & FOUND"]
@@ -237,9 +249,10 @@ func _dress(i: int, th: Dictionary, figures: int) -> int:
 	var stood := 0
 	match theme_of(i):
 		0:
-			# a channel of water along the wall, and a lane-line tile stripe
-			part("box", cc + P * side * (W * 0.5 - 0.45) + Vector3(0, 0.012, 0), (Vector3(CELL, 0.02, 0.8) if x_along else Vector3(0.8, 0.02, CELL)),
-				Color(0.2, 0.55, 0.7), null, Vector3.ZERO, 0.5)
+			# a channel of black water along the wall (the alarm lying red on it), and a lane-line tile stripe
+			var ch := part("box", cc + P * side * (W * 0.5 - 0.5) + Vector3(0, 0.012, 0), (Vector3(CELL, 0.02, 1.0) if x_along else Vector3(1.0, 0.02, CELL)),
+				Color.BLACK)
+			ch.material_override = _water_mat()
 			part("box", cc + Vector3(0, 0.006, 0), (Vector3(CELL, 0.01, 0.12) if x_along else Vector3(0.12, 0.01, CELL)), Color(0.15, 0.3, 0.6))
 		2:
 			part("box", cc + Vector3(0, 0.006, 0), (Vector3(CELL, 0.01, 0.1) if x_along else Vector3(0.1, 0.01, CELL)), Color(0.2, 0.7, 0.4), null, Vector3.ZERO, 0.4)
