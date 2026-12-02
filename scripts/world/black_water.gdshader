@@ -17,8 +17,9 @@ void fragment() {
 	METALLIC = 0.0;
 	ROUGHNESS = 0.03;
 	SPECULAR = 1.0;
-	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	// the lamps' reflections, smeared into streaks by the ripples
-	float streak = smoothstep(0.6, 1.0, sin((wp.x + wp.z) * 1.9 + a * 0.7 - b * 0.4) * 0.5 + 0.5);
-	EMISSION = glow * blare * (0.03 + fres * 1.1 + streak * (0.15 + 0.6 * fres));
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	// the lamps' reflections, smeared by the ripples into thin broken streaks on the black
+	float s = sin((wp.x + wp.z) * 1.9 + a * 0.7 - b * 0.4) * 0.5 + 0.5;
+	float streak = smoothstep(0.86, 1.0, s) * (0.6 + 0.4 * sin(wp.x * 7.0 - wp.z * 6.0 + t * 3.0));
+	EMISSION = glow * blare * (fres * 0.22 + streak * (0.35 + 0.4 * fres));
 }
