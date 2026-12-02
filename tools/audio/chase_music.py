@@ -1,15 +1,18 @@
-"""THE LONG CHASE (solitary, the third room): three and a half minutes of insane breakcore, synthesised from nothing.
+"""THE LONG CHASE (solitary, the third room): three and a half minutes of insane music, synthesised from nothing.
 
     python3 tools/audio/chase_music.py        -> assets/audio/punishment_chase.ogg
 
-180 BPM. Amen-style breaks chopped and re-chopped (synthesised kick, snare, hats), a reese bass growling under it
-(detuned saws through a wobbling low-pass, driven), a siren, a screaming supersaw lead that bends, gabber kicks in
-the drop, stutters and bitcrushing in the chaos, a key change up for the last stretch. Sections:
+Made after a reference track the game's author chose (its tempo, key centre, shape and weight - nothing of its
+sound or notes): 172 BPM, centred on F, and built round a huge sub-bass - an 808-style sub on F1, gliding between
+notes and jumping octaves, distorted so it bites on small speakers - under dense chopped breakbeats. An arpeggiated
+intro in F (F - Dm - Bb - C) over the breaks, a riser and a snare roll, then the drops, each heavier, a breakdown,
+a final drop with a screaming lead, then the chaos (stutters, bitcrushing) that the game loops:
 
-    0:00  siren, heartbeat kicks, glitches          0:09  break A: chopped amen + reese
-    0:41  break B: faster chops, snare rolls, wobble 1:12  fake-out: heartbeat and a drone, a riser
-    1:20  drop: gabber 4/4 + breaks + the lead       2:00  chaos: stutters, crushed, faster, siren
-    2:30  up a semitone, everything at once          3:00-3:35  the same again (the game loops from 2:30)
+    0:00  intro: the arpeggio, the breaks filtered, no sub     0:28  riser, snare roll
+    0:32  DROP 1: the sub comes in under the full breaks       0:56  fill
+    1:00  DROP 2: darker (Dm), the sub sliding                 1:24  DROP 3: denser, a wobble on the sub
+    1:44  breakdown: arpeggio alone, the riser                  1:58  FINAL DROP: everything, the lead screaming
+    2:30  CHAOS: stutters, crushing, the siren (the game loops from 2:30)
 """
 import os
 import subprocess
@@ -19,7 +22,7 @@ from scipy import signal
 from scipy.io import wavfile
 
 SR = 44100
-BPM = 180.0
+BPM = 172.0
 BEAT = 60.0 / BPM
 STEP = BEAT / 4.0                 # a sixteenth
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "audio")
@@ -227,10 +230,48 @@ def bitcrush(buf, at, dur, bits=5, hold=6):
 
 # ------------------------------------------------------------------ the piece
 
-ROOT = 38                          # D: bass notes are around D2
-RIFF_A = [0, 0, 12, 0, 10, 0, 7, 8]   # eighth notes
-RIFF_B = [0, 3, 0, 5, 0, 6, 5, 3]
-LEAD = [74, 77, 76, 74, 81, 79, 77, 76, 74, 72, 74, 77, 86, 84, 81, 79]
+F1 = 29                               # the sub's home: F1, 43.7 Hz
+PROG = [(0, "F"), (-3, "Dm"), (-7, "Bb"), (-5, "C")]       # semitones from F, chord name (one bar each)
+CHORDS = {"F": [0, 4, 7], "Dm": [-3, 0, 4], "Bb": [-7, -3, 0], "C": [-5, -1, 2]}
+# the sub's line: [16th step, semitones from the bar's root, length in 16ths]; octave hops and slides
+SUB_A = [[0, 0, 6], [6, 12, 2], [8, 0, 3], [11, 4, 2], [13, 7, 3]]
+SUB_B = [[0, 0, 3], [3, 0, 3], [6, 12, 2], [8, 0, 4], [12, 4, 4]]
+SUB_ROOTS = [0, 0, -3, -5]            # the sub stays home on F most of the time: F, F, D, C
+LEAD = [77, 81, 84, 81, 77, 74, 76, 77, 72, 74, 77, 81, 79, 76, 72, 74]
+
+
+def sub808(midi, dur, glide_from=None, drive_k=2.5, wobble=0.0):
+    """An 808-style sub: a sine with a little pitch drop at the start (or a slide from the last note), long, then
+    driven so its harmonics carry."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f_to = hz(midi)
+    if glide_from is not None:
+        f = f_to + (hz(glide_from) - f_to) * np.exp(-t * 18.0)
+    else:
+        f = f_to * (1.0 + 0.5 * np.exp(-t * 40.0))
+    if wobble > 0:
+        f = f * (1.0 + 0.01 * np.sin(2 * np.pi * wobble * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) + 0.18 * np.sin(2 * ph)
+    env = np.minimum(1.0, t / 0.004) * np.minimum(1.0, (dur - t) / 0.03) * (0.9 + 0.1 * np.exp(-t * 3.0))
+    return drive(x * env, drive_k)
+
+
+def pluck(midi, dur, bright=1.0):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = hz(midi)
+    x = saw(f * 0.998, n) + saw(f * 1.002, n, 0.4)
+    cut = 300 + 3500 * bright * np.exp(-t * 14.0)
+    out = np.zeros(n)
+    zi = None
+    for s0 in range(0, n, 256):
+        b, a = signal.butter(2, min(0.95, cut[s0] / (SR / 2)))
+        if zi is None:
+            zi = signal.lfilter_zi(b, a) * 0.0
+        out[s0:s0 + 256], zi = signal.lfilter(b, a, x[s0:s0 + 256], zi=zi)
+    return out * np.exp(-t * 5.0) * np.minimum(1.0, t / 0.002) * 0.6
 
 
 def bars(t0, t1):
@@ -244,88 +285,99 @@ def bars(t0, t1):
 def piece():
     n = int(LENGTH * SR)
     drums = np.zeros(n)
-    bass = np.zeros(n)
+    sub = np.zeros(n)
+    arp = np.zeros(n)
     lead = np.zeros(n)
     fx = np.zeros(n)
-    rng = np.random.default_rng(99)
+    rng = np.random.default_rng(172)
     bl = BEAT * 4
 
-    # 0:00 intro: siren, heartbeat, glitches
-    add(fx, 0.0, siren(9.5, gain=1.0))
-    for k, t in enumerate(np.arange(0.0, 9.0, BEAT * 2)):
-        add(drums, t, KICK, 0.8)
-        add(drums, t + 0.18, KICK, 0.5)
-    for t in rng.uniform(1.0, 9.0, 10):
-        add(fx, t, glitch(), 0.5)
+    def arp_bar(t, k, octave=0, gain=1.0, bright=1.0, base=24):
+        root, name = PROG[k % 4]
+        notes = [F1 + base + root + c + octave for c in CHORDS[name]]
+        order = [0, 1, 2, 1, 0, 2, 1, 2] if k % 2 == 0 else [0, 2, 1, 2, 0, 1, 2, 1]
+        for i, o in enumerate(order):
+            m = notes[o] + (12 if (i in (3, 7) and rng.random() < 0.4) else 0)
+            add(arp, t + i * BEAT / 2, pluck(m, BEAT * 0.48, bright), 0.5 * gain)
 
-    def bass_bar(t, riff, shift=0, wob=0.0, cutoff=380.0):
-        for i, d in enumerate(riff):
-            add(bass, t + i * BEAT / 2, reese(ROOT + shift + d, BEAT / 2 * 0.95, wob, cutoff), 0.55)
+    last = [None]
 
-    # 0:09 break A
-    for k, t in enumerate(bars(9.0, 41.0)):
-        drum_bar(drums, t, AMEN[k % 4] if k < 4 else chop(rng))
-        bass_bar(t, RIFF_A)
-    # 0:41 break B: faster chops, rolls, wobble
-    for k, t in enumerate(bars(41.0, 72.0)):
-        drum_bar(drums, t, chop(rng), pitch=1.0 + 0.06 * (k % 3))
-        bass_bar(t, RIFF_B, wob=3.0 if k % 2 else 6.0, cutoff=300.0)
-        if k % 4 == 3:
+    def sub_bar(t, k, line, wobble=0.0, drive_k=2.5):
+        root = SUB_ROOTS[k % 4]
+        for st, semi, ln in line:
+            m = F1 + root + semi
+            add(sub, t + st * STEP, sub808(m, ln * STEP * 0.98, glide_from=last[0] if rng.random() < 0.35 else None, drive_k=drive_k, wobble=wobble), 0.8)
+            last[0] = m
+            add(drums, t + st * STEP, KICK, 0.55)           # the kick under every sub note
+
+    def breaks(t, k, filtered=False, dense=False):
+        pat = chop(rng) if k % 4 else AMEN[k % len(AMEN)]
+        if filtered:
+            pat = pat.replace("K", ".")                   # (the intro: no kick, nothing at the bottom yet)
+        drum_bar(drums, t, pat, hats=True, pitch=1.0 + (0.04 if dense else 0.0))
+        if dense:
             for i in range(16):
-                add(drums, t + bl - STEP * 4 + i * STEP / 4, SNARE_HI, 0.25 + i * 0.03)
-    add(fx, 52.0, siren(20.0, 300, 1300, 0.5), 0.6)
-    # 1:12 fake-out: heartbeat and a drone, a riser into the drop
-    add(fx, 72.0, drone(ROOT + 12, 8.0, 1.0))
-    for t in np.arange(72.0, 80.0, BEAT * 2):
-        add(drums, t, KICK, 0.7)
-        add(drums, t + 0.17, KICK, 0.45)
-    add(fx, 74.0, riser(6.0), 0.8)
+                if rng.random() < 0.35:
+                    add(drums, t + i * STEP + STEP / 2, SNARE_HI, 0.18)
 
-    # 1:20 drop: gabber 4/4 under the breaks, the lead
-    def drop(t0, t1, shift=0, crushed=False):
+    # 0:00 intro: arpeggio, the breaks quietly under it from bar 5, no sub
+    for k, t in enumerate(bars(0.0, 28.0)):
+        arp_bar(t, k, gain=min(5.0, 2.4 + k * 0.3), bright=0.6 + 0.05 * k, base=12)
+        if k >= 16:
+            breaks(t, k, filtered=True)                   # (just the last bars before the riser)
+    add(fx, 2.0, siren(26.0, 260, 700, 0.15), 0.35)
+    # 0:28 riser and a snare roll
+    add(fx, 26.0, riser(6.0), 0.9)
+    for i in range(32):
+        add(drums, 28.0 + i * (4.0 / 32), SNARE_HI, 0.2 + i * 0.022)
+    # the drops
+    def drop(t0, t1, line_a, line_b, wobble=0.0, dense=False, with_lead=False, arp_gain=0.35, drive_k=2.5):
         for k, t in enumerate(bars(t0, t1)):
-            for b in range(4):
-                add(drums, t + b * BEAT, KICK_HARD, 0.9)
-            drum_bar(drums, t, chop(rng), hats=True, pitch=1.1)
-            for i in range(16):
-                add(drums, t + i * STEP, HAT, 0.35)
-            bass_bar(t, RIFF_A if k % 2 == 0 else RIFF_B, shift, wob=4.0, cutoff=500.0)
-            for i in range(4):
-                note = LEAD[(k * 4 + i) % len(LEAD)] + shift
-                add(lead, t + i * BEAT, supersaw(note, BEAT * 0.9, bend=(-12 if (k * 4 + i) % 7 == 6 else 0)), 0.35)
-    drop(80.0, 120.0)
-
-    # 2:00 chaos: stutters, crushing, the siren
-    drop(120.0, 150.0)
-    add(fx, 120.0, siren(30.0, 500, 1600, 0.8), 0.7)
-    for t in bars(120.0, 150.0):
-        if rng.random() < 0.6:
-            for i in range(6):
-                add(fx, t + rng.uniform(0, bl), glitch(0.12), 0.45)
-
-    # 2:30 up a semitone: everything at once - and again to the end (the game loops back to 2:30)
+            breaks(t, k, dense=dense)
+            sub_bar(t, k, line_a if k % 2 == 0 else line_b, wobble=wobble, drive_k=drive_k)
+            if arp_gain > 0:
+                arp_bar(t, k, octave=12 if k % 8 >= 4 else 0, gain=arp_gain)
+            if with_lead:
+                for i in range(4):
+                    note = LEAD[(k * 4 + i) % len(LEAD)]
+                    add(lead, t + i * BEAT, supersaw(note, BEAT * 0.9, bend=(-12 if (k * 4 + i) % 7 == 6 else 0)), 0.3)
+    drop(32.0, 56.0, SUB_A, SUB_B)
+    add(fx, 54.0, riser(2.5), 0.6)                         # 0:56 fill
+    for i in range(16):
+        add(drums, 56.0 + i * STEP, SNARE, 0.35 + i * 0.02)
+    drop(60.0, 84.0, SUB_B, SUB_A, arp_gain=0.25)          # 1:00 DROP 2
+    drop(84.0, 104.0, SUB_A, SUB_B, wobble=6.0, dense=True, arp_gain=0.2, drive_k=3.5)   # 1:24 DROP 3
+    # 1:44 breakdown: the arpeggio alone, the riser
+    for k, t in enumerate(bars(104.0, 118.0)):
+        arp_bar(t, k, gain=3.0, bright=0.8 + 0.06 * k, base=12)
+    add(fx, 108.0, riser(10.0), 1.0)
+    add(fx, 104.0, drone(F1 + 24, 14.0, 0.5))
+    for i in range(48):
+        add(drums, 114.0 + i * (4.0 / 48), SNARE_HI, 0.15 + i * 0.015)
+    # 1:58 FINAL DROP, then 2:30 CHAOS (looped by the game), and its repeat to the end
+    for b in range(4):
+        add(drums, 118.0 + b * BEAT, KICK_HARD, 0.9)
+    drop(118.0, 150.0, SUB_A, SUB_B, dense=True, with_lead=True, arp_gain=0.2, drive_k=3.5)
     for seg in ((150.0, 182.5), (182.5, LENGTH)):
-        drop(seg[0], seg[1], shift=1)
-        add(fx, seg[0], siren(seg[1] - seg[0], 600, 1800, 1.1), 0.6)
-        add(fx, seg[0], drone(ROOT + 13, seg[1] - seg[0], 0.5))
+        drop(seg[0], seg[1], SUB_B, SUB_A, wobble=8.0, dense=True, with_lead=True, arp_gain=0.15, drive_k=4.0)
+        add(fx, seg[0], siren(seg[1] - seg[0], 500, 1500, 0.9), 0.45)
 
-    mix = drums * 0.5 + bass * 0.42 + lead * 0.38 + fx * 0.35
+    # the mix: the sub on top of everything, as in the reference; breaks under it; arp and lead behind
+    mix = sub * 0.75 + drums * 0.75 + arp * 0.5 + lead * 0.34 + fx * 0.3
     stereo = np.stack([mix, mix], axis=1)
-    # width: the lead and fx spread a little, the drums and bass dead centre
-    side = (lead * 0.25 + fx * 0.2)
+    side = (lead * 0.22 + arp * 0.18 + fx * 0.15)
     side = np.roll(side, int(0.011 * SR))
     stereo[:, 0] += side
     stereo[:, 1] -= side
-    # the chaos: stutters and crushing over the mix
-    for t in bars(120.0, 150.0):
-        if rng.random() < 0.45:
-            stutter(stereo, t + rng.choice([2, 3]) * BEAT, BEAT * rng.choice([1, 2]), slice_steps=rng.choice([1, 2]))
-        if rng.random() < 0.35:
-            bitcrush(stereo, t + rng.uniform(0, 2) * BEAT, BEAT * 2, bits=int(rng.integers(3, 6)), hold=int(rng.integers(4, 12)))
+    # the chaos: stutters and crushing over the last stretch
     for t in bars(150.0, LENGTH):
-        if rng.random() < 0.25:
-            stutter(stereo, t + 3 * BEAT, BEAT, slice_steps=1)
-    # glue - and loud, but not a wall: peaks under 0.9, the average held near the game's loudest music
+        if rng.random() < 0.4:
+            stutter(stereo, t + rng.choice([2, 3]) * BEAT, BEAT * rng.choice([1, 2]), slice_steps=rng.choice([1, 2]))
+        if rng.random() < 0.3:
+            bitcrush(stereo, t + rng.uniform(0, 2) * BEAT, BEAT * 2, bits=int(rng.integers(3, 6)), hold=int(rng.integers(4, 12)))
+    # a gentle top roll-off: the weight is all at the bottom
+    b, a = signal.butter(2, 9000 / (SR / 2))
+    stereo = signal.lfilter(b, a, stereo, axis=0)
     stereo = drive(stereo, 1.2)
     stereo = stereo / np.max(np.abs(stereo)) * 0.9
     rms = np.sqrt(np.mean(stereo ** 2))
