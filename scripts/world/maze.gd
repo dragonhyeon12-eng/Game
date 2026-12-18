@@ -69,6 +69,7 @@ var _chase_path: Array[Vector2i] = []
 var _chase_idx := 0
 var _sealed := {}                 # "x,z|x,z" -> true: openings slammed shut
 var _env: Environment
+var _l0: Level0Look            # the visual benchmark: proper materials and per-pixel fixture light (level0_look.gd)
 var _no_hazard := {}              # rooms with something in a corner (the note desks): no debris dropped in them
 var _prop_cells := {}             # cells with something big in the middle (the cart, the bench): the chase route goes round them
 var _seal_queue: Array = []       # route indices whose rooms close next (one per beat)
@@ -163,6 +164,9 @@ func cell_at(p: Vector3) -> Vector2i:
 
 func build() -> void:
 	_generate()
+	_l0 = Level0Look.new(self, W, H, CELL, WALL_H, THICK)
+	_l0.set_reference(WALL_A, CARPET, CEILING)
+	_l0.register(self)
 	_geometry()
 	_build_lights()
 	_graffiti()
@@ -279,6 +283,11 @@ func _generate() -> void:
 
 func _wall(center: Vector3, along_z: bool, length: float, color: Color) -> void:
 	var size := Vector3(THICK, WALL_H, length) if along_z else Vector3(length, WALL_H, THICK)
+	if _l0:
+		# one colour for every wall piece: the shader varies it over the room, not per box (and pieces
+		# that share a plane then match, so nothing needs pulling apart)
+		box(center + Vector3(0, WALL_H * 0.5, 0), size, WALL_A, true, 0.0, "l0_wall")
+		return
 	box(center + Vector3(0, WALL_H * 0.5, 0), size, color, true, 0.0, "wallpaper")
 	var base := Vector3(THICK + 0.03, 0.12, length) if along_z else Vector3(length, 0.12, THICK + 0.03)
 	box(center + Vector3(0, 0.06, 0), base, BASEBOARD, false)
@@ -287,21 +296,30 @@ func _wall(center: Vector3, along_z: bool, length: float, color: Color) -> void:
 func _geometry() -> void:
 	var mid := Vector3((W - 1) * CELL * 0.5, 0, (H - 1) * CELL * 0.5)
 	var ext := Vector3(W * CELL + 2, 0.1, H * CELL + 2)
-	box(mid + Vector3(0, -0.05, 0), ext, CARPET, true, 0.0, "carpet")
-	box(mid + Vector3(0, WALL_H + 0.05, 0), ext, CEILING, true, 0.0, "tiles_ceiling")
-	for x in W + 1:
-		box(Vector3((x - 0.5) * CELL, WALL_H - 0.012, mid.z), Vector3(0.04, 0.02, H * CELL), CEILING.darkened(0.2), false)
-	for z in H + 1:
-		box(Vector3(mid.x, WALL_H - 0.02, (z - 0.5) * CELL), Vector3(W * CELL, 0.02, 0.04), CEILING.darkened(0.2), false)
+	var look := _l0 != null
+	box(mid + Vector3(0, -0.05, 0), ext, CARPET, true, 0.0, "l0_carpet" if look else "carpet")
+	box(mid + Vector3(0, WALL_H + 0.05, 0), ext, CEILING, true, 0.0, "l0_ceiling" if look else "tiles_ceiling")
+	if not look:
+		for x in W + 1:
+			box(Vector3((x - 0.5) * CELL, WALL_H - 0.012, mid.z), Vector3(0.04, 0.02, H * CELL), CEILING.darkened(0.2), false)
+		for z in H + 1:
+			box(Vector3(mid.x, WALL_H - 0.02, (z - 0.5) * CELL), Vector3(W * CELL, 0.02, 0.04), CEILING.darkened(0.2), false)
 	# A pillar at every wall junction. Walls end *inside* the pillars, so no two faces ever share a plane
 	# (coplanar faces flicker - "z-fighting").
+	# Level 0 look: where walls meet, the junction is just the walls' own thickness (flush: identical
+	# world-projected material, so the shared planes can't be told apart); where none do, a proper column.
 	for x in W + 1:
 		for z in H + 1:
-			box(Vector3((x - 0.5) * CELL, WALL_H * 0.5, (z - 0.5) * CELL), Vector3(PILLAR, WALL_H, PILLAR), WALL_A, true, 0.0, "wallpaper")
+			var p := Vector3((x - 0.5) * CELL, WALL_H * 0.5, (z - 0.5) * CELL)
+			if look:
+				var size := THICK if _l0.fixed_count(_segment, x, z) > 0 else Level0Look.COLUMN
+				box(p, Vector3(size, WALL_H, size), WALL_A, true, 0.0, "l0_wall")
+			else:
+				box(p, Vector3(PILLAR, WALL_H, PILLAR), WALL_A, true, 0.0, "wallpaper")
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 7
-	var length := CELL - PILLAR + 0.04
+	var length := CELL - (THICK - 0.04 if look else PILLAR) + 0.04
 	for x in W:
 		for z in H:
 			for d in [0, 2]:
@@ -316,6 +334,7 @@ func _geometry() -> void:
 				elif t == Edge.DYNAMIC:
 					var size := Vector3(THICK, WALL_H, length) if along_z else Vector3(length, WALL_H, THICK)
 					var body := solid_box(center + Vector3(0, WALL_H * 0.5, 0), size, col, null, "wallpaper")
+					_dress_wall(body, size)
 					var w := {"body": body, "center": center, "open": false}
 					_dynamic.append(w)
 					_set_dynamic(w, rng.randf() < 0.5)
@@ -330,6 +349,10 @@ func _geometry() -> void:
 		if not (_exit_dir == 0 and (_exit_cell.y == z or _side_cell.y == z)):
 			_wall(Vector3((W - 0.5) * CELL, 0, z * CELL), true, length, WALL_A)
 
+	if look:
+		_l0.build_trim(_segment)
+		_l0.build_fixtures()
+
 	var env := make_env(Color(0.9, 0.82, 0.55), 0.17)
 	_env = env
 	env.background_mode = Environment.BG_COLOR
@@ -341,15 +364,80 @@ func _geometry() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.55, 0.5, 0.3)
 	env.fog_density = 0.012
-	if Settings.quality >= 1:
+	if look:
+		# The rooms light themselves now; what's left is camera work. AgX keeps the hot lenses from clipping
+		# to flat white and the yellows from going orange; bloom only on what's really bright (the lenses);
+		# a thin haze, not a soup; no volumetrics (they'd smear the shader's light into a fog).
+		env.ambient_light_color = Color(0.9, 0.82, 0.62)
+		env.ambient_light_energy = 0.1          # (for things that move; the rooms do their own bounce)
+		env.tonemap_mode = Environment.TONE_MAPPER_AGX
+		env.tonemap_exposure = 1.0
+		env.glow_intensity = 0.32
+		env.glow_bloom = 0.0
+		env.glow_hdr_threshold = 1.25
+		env.adjustment_saturation = 1.0
+		env.fog_light_color = Color(0.6, 0.53, 0.33)
+		env.fog_density = 0.0042
+	elif Settings.quality >= 1:
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = 0.01
 		env.volumetric_fog_albedo = Color(1.0, 0.95, 0.75)
 	environment(env)
 
 
+## Level 0 look: dress a wall body built on its own (a shifting wall, one slammed down in the chase).
+func _dress_wall(body: StaticBody3D, size: Vector3) -> void:
+	if not _l0:
+		return
+	var mi := body.get_child(1) as MeshInstance3D
+	mi.material_override = _l0.wall_mat
+	mi.layers = Level0Look.LAYER
+	_l0.dynamic_trim(body, size)
+
+
+## Wall segments on the junction grid (for the trim and the junctions): V(i, j) runs along z from junction
+## (i, j) to (i, j + 1), H(i, j) along x from (i, j) to (i + 1, j). 0 = none, 1 = fixed wall, 2 = a shifting one.
+func _segment(i: int, j: int, vertical: bool) -> int:
+	var t := Edge.OPEN
+	if vertical:
+		if j < 0 or j >= H or i < 0 or i > W:
+			return 0
+		if i == 0:
+			return 1
+		if i == W:
+			return 0 if (_exit_dir == 0 and (_exit_cell.y == j or _side_cell.y == j)) else 1
+		t = _get_edge(i - 1, j, 0)
+	else:
+		if i < 0 or i >= W or j < 0 or j > H:
+			return 0
+		if j == 0:
+			return 0 if i == ENTRY_CELL.x else 1
+		if j == H:
+			return 0 if (_exit_dir == 2 and (_exit_cell.x == i or _side_cell.x == i)) else 1
+		t = _get_edge(i, j - 1, 2)
+	return 1 if t == Edge.WALL else (2 if t == Edge.DYNAMIC else 0)
+
+
+## Is there a wall on side d of cell (x, z) right now (for the light: shifting walls count while they're shut)?
+func _wall_at(x: int, z: int, d: int) -> bool:
+	var s := 0
+	match d:
+		0: s = _segment(x + 1, z, true)
+		1: s = _segment(x, z, true)
+		2: s = _segment(x, z + 1, false)
+		_: s = _segment(x, z, false)
+	if s == 2:
+		var mid := (cell_center(x, z) + cell_center(x + DX[d], z + DZ[d])) * 0.5
+		for w in _dynamic:
+			if Vector2(w.center.x - mid.x, w.center.z - mid.z).length() < 0.01:
+				return not w.open
+	return s != 0
+
+
 func _set_dynamic(w: Dictionary, open: bool) -> void:
 	w.open = open
+	if _l0:
+		_l0.layout_dirty = true
 	var body: StaticBody3D = w.body
 	body.visible = not open
 	body.get_child(0).disabled = open
@@ -363,6 +451,12 @@ func _build_lights() -> void:
 			var dead := (x * 7 + z * 13 + seed_value) % 6 == 0 and Vector2i(x, z) != Vector2i(0, 0)
 			var panel := part("box", c + Vector3(0, WALL_H - 0.02, 0), Vector3(1.2, 0.03, 0.6), PANEL if not dead else Color(0.35, 0.34, 0.3), null, Vector3.ZERO, 2.0 if not dead else 0.0)
 			var l := omni(c + Vector3(0, WALL_H - 0.3, 0), LIGHT, 1.0, 7.0, false)
+			if _l0:
+				# the modelled fixtures show it now (their lenses read the same light); this panel stays,
+				# hidden, for everything that still swaps its material
+				panel.visible = false
+				l.omni_range = 9.5          # (reaching over the 2x2 rooms it speaks for)
+				_l0.add_light(l, Vector2i(x, z))
 			_lights.append({"light": l, "panel": panel, "base": 1.0, "dip": 0.0, "level": 1.0, "dead": dead})
 
 
@@ -582,7 +676,7 @@ func on_dread(dread: float, stage: int, delta: float) -> void:
 	var ppos: Vector3 = Game.player.global_position
 	# fluorescent flicker, stronger as the dream destabilises (scaled by visual intensity: photosensitivity)
 	# Only the lights near the player cast shadows (36 shadowed lights would be far too heavy).
-	var shadows := Settings.quality >= 1
+	var shadows := Settings.quality >= 1 and _l0 == null      # (the look's lamps only light what moves)
 	for l in _lights:
 		l.light.shadow_enabled = shadows and l.light.global_position.distance_to(ppos) < 11.0
 		var target := 0.0
@@ -599,6 +693,8 @@ func on_dread(dread: float, stage: int, delta: float) -> void:
 	if _hum:
 		_hum.volume_db = _hum_base + 8.0 * d * Settings.audio_intensity
 	_update_observer(delta, stage, d)
+	if _l0:
+		_l0.update(_wall_at, _env)
 
 
 func _on_observer_seen() -> void:
@@ -720,6 +816,8 @@ func _wing(door_center: Vector3, out: Vector3, along: Vector3) -> void:
 	omni(_wing_xf * Vector3(9.25, 2.4, -4.0), Color(0.8, 0.12, 0.08), 0.35, 4.0, false)
 	_stalker = Stalker.new()
 	add_child(_stalker)
+	if _l0:
+		_l0.occluders.append(_stalker)
 	_stalker.planted.connect(_on_stalker_planted)
 	# crouched in the far corner, face in it, hands up the walls; turn round only when you've looked a while
 	_stalker.global_position = _wing_xf * Vector3(10.45, 0, -4.4)
@@ -1468,6 +1566,7 @@ func _slam(a: Vector2i, b: Vector2i, d: int, delay: float) -> void:
 	var length := CELL - PILLAR + 0.04
 	var size := Vector3(THICK, WALL_H, length) if d <= 1 else Vector3(length, WALL_H, THICK)
 	var body := solid_box(center + Vector3(0, WALL_H * 1.5 + 0.1, 0), size, WALL_B, null, "wallpaper")
+	_dress_wall(body, size)
 	var tw := create_tween()
 	tw.tween_interval(delay)
 	tw.tween_callback(func(): Sfx.play_at("piston_slam", self, center + Vector3(0, 1.4, 0), 4.0, 32.0))
@@ -2655,7 +2754,8 @@ func _stains() -> void:
 	_stains_in(C1_X - 1.0, C1_X + 1.0, OFF_Z1 + 1, HALL_Z0 - 1, COR_H, 5, 2, Vector2(0.4, 1.0), Vector2(0.4, 0.9), rng)
 	_stains_in(HALL_X0 + 1, HALL_X1 - 1, HALL_Z0 + 1, HALL_Z1 - 1, HALL_H, 55, 34, Vector2(0.8, 3.2), Vector2(0.7, 2.6), rng)
 	_stains_in(C2_X - 0.9, C2_X + 0.9, HALL_Z1 + 1, -4.5, COR_H, 7, 5, Vector2(0.6, 1.6), Vector2(0.5, 1.2), rng)
-	_stains_in(-0.5 * CELL, (W - 0.5) * CELL, -0.5 * CELL, (H - 0.5) * CELL, WALL_H, 170, 120, Vector2(0.8, 3.4), Vector2(0.6, 2.4), rng, Color(0.22, 0.17, 0.07, 0.55))
+	if not _l0:      # (the look's materials carry their own water damage)
+		_stains_in(-0.5 * CELL, (W - 0.5) * CELL, -0.5 * CELL, (H - 0.5) * CELL, WALL_H, 170, 120, Vector2(0.8, 3.4), Vector2(0.6, 2.4), rng, Color(0.22, 0.17, 0.07, 0.55))
 	# the wet patch in the hall: soaked through, and shining
 	for k in 5:
 		_stain("floor", PUDDLE + Vector3(rng.randf_range(-1.2, 1.2), 0.0045 + k * 0.00002, rng.randf_range(-0.8, 0.8)), rng.randf_range(1.6, 2.8), Color(0.12, 0.09, 0.03, 0.75), rng)
@@ -2856,6 +2956,9 @@ var _lunging := false
 
 
 func _lights_out() -> void:
+	if _l0 and _env:
+		# no windows, no lamps: the haze goes dark with them
+		create_tween().tween_property(_env, "fog_light_color", Color(0.03, 0.026, 0.016), 0.25)
 	for l in _lights:
 		l.base = 0.0
 		l.light.light_energy = 0.0

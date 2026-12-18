@@ -46,6 +46,7 @@ func observer_event(_event: String) -> void: pass
 
 # ---- builder state
 var _batches := {}           # shape|roughness -> Array[[Transform3D, Color]]
+var custom_surfaces := {}    # surface name -> [Material, render layers]: a zone's own materials for box(..., name)
 var _body: StaticBody3D
 var _ambient: Array = []     # [player, base_db]
 
@@ -314,7 +315,8 @@ func finish_batches() -> void:
 	for key in _batches:
 		var parts: PackedStringArray = key.split("|", true, 1)
 		var mesh := Shapes.mesh(parts[0])
-		var mat := Shapes.surface(parts[1])
+		var custom: Array = custom_surfaces.get(parts[1], [])
+		var mat: Material = custom[0] if not custom.is_empty() else Shapes.surface(parts[1])
 		var chunks := {}
 		for it in _batches[key]:
 			var xf: Transform3D = it[0]
@@ -328,6 +330,8 @@ func finish_batches() -> void:
 		for k in chunks:
 			var mmi := _multimesh(mesh, chunks[k])
 			mmi.material_override = mat
+			if not custom.is_empty():
+				mmi.layers = custom[1]
 	_batches.clear()
 
 
@@ -626,10 +630,34 @@ func solid_box(pos: Vector3, size: Vector3, color: Color, parent: Node3D = null,
 	var mi := MeshInstance3D.new()
 	mi.mesh = Shapes.mesh("box")
 	mi.scale = size
-	mi.material_override = Shapes.surface(surface, color)
+	var custom: Array = custom_surfaces.get(surface, [])
+	if custom.is_empty():
+		mi.material_override = Shapes.surface(surface, color)
+	else:
+		mi.material_override = _tinted(custom[0], color)
+		mi.layers = custom[1]
 	body.add_child(mi)
 	(parent if parent else self).add_child(body)
 	return body
+
+
+var _tints := {}
+
+
+## A zone's own material (custom_surfaces) for a single box: one that takes its colour from vertex colours
+## (as batches give it) gets a copy with the colour fixed instead.
+func _tinted(mat: Material, color: Color) -> Material:
+	if not (mat is ShaderMaterial and (mat as ShaderMaterial).get_shader_parameter("vertex_tint")):
+		return mat
+	var key := "%d|%s" % [mat.get_instance_id(), color.to_html()]
+	if not _tints.has(key):
+		var m := mat.duplicate() as ShaderMaterial
+		var r = m.get_shader_parameter("ref_tint")
+		var ref: Vector3 = r if r is Vector3 else Vector3.ONE
+		m.set_shader_parameter("vertex_tint", false)
+		m.set_shader_parameter("tint_ratio", Vector3(color.r / maxf(ref.x, 0.01), color.g / maxf(ref.y, 0.01), color.b / maxf(ref.z, 0.01)))
+		_tints[key] = m
+	return _tints[key]
 
 
 ## A proper door: frame, slab with raised panels, lever handle and kick plate.

@@ -2,6 +2,14 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 21: "Fluorescent"
+The start of a ground-up visual overhaul, done one place at a time. First, the yellow rooms in THE BACKROOMS, rebuilt to be the benchmark everything else is brought up to.
+- **Light that behaves like light.** Every room has a pair of real 2x4 ft fluorescent troffers in the ceiling: an enamelled housing, a prismatic lens, three tubes glowing through it. Their light is worked out for every pixel: bright under the lamps, falling away across the carpet, washing down the walls, and stopped by walls (no more light through them). It reaches round a corner only through the doorways. It bounces, warm, off the yellow walls and carpet, and gathers dark in the corners and along the skirting. Some fixtures have a dead tube; some have a sick ballast that stutters (less with lower visual intensity). When the power dies it's black, really black, and the emergency light after is a dim red. The stalker throws a soft shadow on the carpet.
+- **Materials made for the place,** from scratch, at real size: mono-yellow wallpaper in 0.5 m drop-matched strips, a faint printed stripe of small lozenges, the seams just showing; heathered loop-pile carpet; fissured, pin-pricked 600 mm ceiling tiles on an exposed steel grid, each laid at its own turn. And broken up across the rooms so nothing repeats where you can see it: damp wicked up the paper from the carpet to a ragged tide line, rust drips from the ceiling void, faded patches, scuffs, damp in the carpet, water-stained tiles, the odd tile missing and the dark above.
+- **Built like a building.** Walls meet flush; where none meet, a proper column; a moulded skirting board along every wall, round every corner and across the ends. The ceiling lines and stain stickers that were drawn on are gone.
+- **Camera.** A filmic AgX response (the lenses don't clip to flat white, the yellows don't go orange), bloom only on what's really bright, a thin haze instead of a yellow soup.
+- **Speed.** About the same cost as before in the browser (each surface is lit in one pass however many lamps there are), and LOW quality drops the extras. The corridors, the hall and the office are in the new materials too; their lighting comes next.
+
 ## Update 20: "Detention"
 Solitary has more than one room now. Each time you're taken, it's one of three, and never the same one twice running.
 - **The stairs** (as before): white tiles, spiralling up forever. A thousand of them and you can go back.
