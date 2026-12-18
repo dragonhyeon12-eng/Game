@@ -332,7 +332,10 @@ func _geometry() -> void:
 				if t == Edge.WALL:
 					_wall(center, along_z, length, col)
 				elif t == Edge.DYNAMIC:
-					var size := Vector3(THICK, WALL_H, length) if along_z else Vector3(length, WALL_H, THICK)
+					# (a hair thinner with the look: its faces, and its skirting's, then sit 4 mm back from the
+					# fixed walls' and pillars' instead of on the same plane)
+					var th := THICK - (0.008 if look else 0.0)
+					var size := Vector3(th, WALL_H, length) if along_z else Vector3(length, WALL_H, th)
 					var body := solid_box(center + Vector3(0, WALL_H * 0.5, 0), size, col, null, "wallpaper")
 					_dress_wall(body, size)
 					var w := {"body": body, "center": center, "open": false}
@@ -1564,7 +1567,8 @@ func _slam(a: Vector2i, b: Vector2i, d: int, delay: float) -> void:
 	_sealed[_edge_key(a, b)] = true
 	var center := (cell_center(a.x, a.y) + cell_center(b.x, b.y)) * 0.5
 	var length := CELL - PILLAR + 0.04
-	var size := Vector3(THICK, WALL_H, length) if d <= 1 else Vector3(length, WALL_H, THICK)
+	var th := THICK - (0.008 if _l0 else 0.0)
+	var size := Vector3(th, WALL_H, length) if d <= 1 else Vector3(length, WALL_H, th)
 	var body := solid_box(center + Vector3(0, WALL_H * 1.5 + 0.1, 0), size, WALL_B, null, "wallpaper")
 	_dress_wall(body, size)
 	var tw := create_tween()
