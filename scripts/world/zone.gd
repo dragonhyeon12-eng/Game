@@ -47,6 +47,7 @@ func observer_event(_event: String) -> void: pass
 # ---- builder state
 var _batches := {}           # shape|roughness -> Array[[Transform3D, Color]]
 var custom_surfaces := {}    # surface name -> [Material, render layers]: a zone's own materials for box(..., name)
+var on_custom_copy := Callable()   # told of each per-colour copy of one of those that _tinted makes
 var _body: StaticBody3D
 var _ambient: Array = []     # [player, base_db]
 
@@ -657,6 +658,8 @@ func _tinted(mat: Material, color: Color) -> Material:
 		m.set_shader_parameter("vertex_tint", false)
 		m.set_shader_parameter("tint_ratio", Vector3(color.r / maxf(ref.x, 0.01), color.g / maxf(ref.y, 0.01), color.b / maxf(ref.z, 0.01)))
 		_tints[key] = m
+		if on_custom_copy.is_valid():
+			on_custom_copy.call(m)
 	return _tints[key]
 
 

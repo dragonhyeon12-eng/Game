@@ -174,6 +174,8 @@ func build() -> void:
 	_exit()
 	_expedition()
 	_way_in()
+	if _l0:
+		_outer_rooms()
 	_stains()
 	_register_anomalies()
 	_hum = ambient("hum", Vector3.ZERO, false, -18.0)
@@ -353,7 +355,7 @@ func _geometry() -> void:
 			_wall(Vector3((W - 0.5) * CELL, 0, z * CELL), true, length, WALL_A)
 
 	if look:
-		_l0.build_trim(_segment)
+		_l0.build_trim(_segment, _door_span)
 		_l0.build_fixtures()
 
 	var env := make_env(Color(0.9, 0.82, 0.55), 0.17)
@@ -399,7 +401,8 @@ func _dress_wall(body: StaticBody3D, size: Vector3) -> void:
 
 
 ## Wall segments on the junction grid (for the trim and the junctions): V(i, j) runs along z from junction
-## (i, j) to (i, j + 1), H(i, j) along x from (i, j) to (i + 1, j). 0 = none, 1 = fixed wall, 2 = a shifting one.
+## (i, j) to (i, j + 1), H(i, j) along x from (i, j) to (i + 1, j). 0 = none, 1 = fixed wall, 2 = a shifting
+## one, 3 = a fixed wall with a doorway in it (the way in, the maintenance door, the service door: _door_span).
 func _segment(i: int, j: int, vertical: bool) -> int:
 	var t := Edge.OPEN
 	if vertical:
@@ -408,17 +411,27 @@ func _segment(i: int, j: int, vertical: bool) -> int:
 		if i == 0:
 			return 1
 		if i == W:
-			return 0 if (_exit_dir == 0 and (_exit_cell.y == j or _side_cell.y == j)) else 1
+			return 3 if (_exit_dir == 0 and (_exit_cell.y == j or _side_cell.y == j)) else 1
 		t = _get_edge(i - 1, j, 0)
 	else:
 		if i < 0 or i >= W or j < 0 or j > H:
 			return 0
 		if j == 0:
-			return 0 if i == ENTRY_CELL.x else 1
+			return 3 if i == ENTRY_CELL.x else 1
 		if j == H:
-			return 0 if (_exit_dir == 2 and (_exit_cell.x == i or _side_cell.x == i)) else 1
+			return 3 if (_exit_dir == 2 and (_exit_cell.x == i or _side_cell.x == i)) else 1
 		t = _get_edge(i, j - 1, 2)
 	return 1 if t == Edge.WALL else (2 if t == Edge.DYNAMIC else 0)
+
+
+## Where the doorway in a segment of type 3 is, along it from its first junction.
+func _door_span(i: int, j: int, vertical: bool) -> Vector2:
+	var half := 0.6
+	if not vertical and j == 0:
+		half = ENTRY_HALF
+	elif (vertical and _side_cell.y == j and _exit_cell.y != j) or (not vertical and _side_cell.x == i and _exit_cell.x != i):
+		half = 0.65
+	return Vector2(CELL * 0.5 - half, CELL * 0.5 + half)
 
 
 ## Is there a wall on side d of cell (x, z) right now (for the light: shifting walls count while they're shut)?
@@ -511,13 +524,13 @@ func _exit() -> void:
 	var center := Vector3((W - 0.5) * CELL, 0, _exit_cell.y * CELL) if _exit_dir == 0 else Vector3(_exit_cell.x * CELL, 0, (H - 0.5) * CELL)
 	var inward := Vector3(-1, 0, 0) if _exit_dir == 0 else Vector3(0, 0, -1)
 	var along := Vector3(0, 0, 1) if along_z else Vector3(1, 0, 0)
-	var length := CELL - PILLAR + 0.04
+	var length := CELL - (THICK - 0.04 if _l0 else PILLAR) + 0.04
 	var door_half := 0.6
 	var side_len := length * 0.5 - door_half
 	_wall(center + along * (door_half + side_len * 0.5), along_z, side_len, WALL_A)
 	_wall(center - along * (door_half + side_len * 0.5), along_z, side_len, WALL_A)
 	var lintel_h := WALL_H - 2.2
-	box(center + Vector3(0, 2.2 + lintel_h * 0.5, 0), Vector3(THICK, lintel_h, 1.2) if along_z else Vector3(1.2, lintel_h, THICK), WALL_A)
+	box(center + Vector3(0, 2.2 + lintel_h * 0.5, 0), Vector3(THICK, lintel_h, 1.2) if along_z else Vector3(1.2, lintel_h, THICK), WALL_A, true, 0.0, "l0_wall" if _l0 else "plain")
 	# not an exit: a grey steel door, MAINTENANCE - STAFF ONLY, into the wing behind the yellow rooms
 	_maint_door = door(center - inward * 0.02, rad_to_deg(atan2(inward.x, inward.z)), Color(0.42, 0.44, 0.46), 1.08, 2.14, "metal")
 	_maint_block = solid_box(center + Vector3(0, 1.07, 0), Vector3(0.2, 2.14, 1.1) if along_z else Vector3(1.1, 2.14, 0.2), Color(0, 0, 0, 0))
@@ -839,6 +852,7 @@ func _wing(door_center: Vector3, out: Vector3, along: Vector3) -> void:
 		_wbox(Vector3(8, 2.55 - k * 0.18, -1.2 + k * 0.25), Vector3(16, 0.12, 0.12), Color(0.3, 0.32, 0.3), false, "metal")
 	for x in [3.0, 8.0, 13.0]:
 		var tube := part("box", _wing_xf * Vector3(x, H2 - 0.04, 0.5), Vector3(0.12, 0.04, 1.2) if absf(z_axis.x) > 0.5 else Vector3(1.2, 0.04, 0.12), Color(0.9, 0.95, 1.0), null, Vector3.ZERO, 2.0)
+		tube.visible = _l0 == null       # (the look hangs a proper batten there)
 		var l := omni(_wing_xf * Vector3(x, H2 - 0.3, 0.5), Color(0.85, 0.92, 1.0), 0.9, 6.0, false)
 		_wing_lights.append([l, tube])
 	ambient("buzz", _wing_xf * Vector3(8, 2.4, 0), true, -8.0, 14.0)
@@ -854,7 +868,7 @@ func _wing(door_center: Vector3, out: Vector3, along: Vector3) -> void:
 	_wbox(Vector3(16, 1.5, 2.3), Vector3(0.2, 3, 1.4), grey)
 	_wbox(Vector3(16, 1.5, -2.3), Vector3(0.2, 3, 1.4), grey)
 	_wbox(Vector3(16, 2.9, 0), Vector3(0.2, 0.2, 3.2), grey)
-	var pl := omni(_wing_xf * Vector3(19, 2.6, 0), Color(1.0, 0.9, 0.7), 0.9, 7.0, true)
+	var pl := omni(_wing_xf * Vector3(19, 2.6, 0), Color(1.0, 0.9, 0.7), 0.9, 7.0, _l0 == null)
 	_wing_lights.append([pl, null])
 	# breaker panel on the far wall
 	_wbox(Vector3(21.9, 1.5, 0), Vector3(0.16, 1.4, 2.4), Color(0.25, 0.28, 0.26), true, "metal")
@@ -959,21 +973,21 @@ func _escape_passage(grey: Color, floor_c: Color, z_axis: Vector3) -> void:
 	_wbox(Vector3(9.75, H2 * 0.5, 5.5 * sd), Vector3(19.3, H2, 0.2), grey)
 	_wbox(Vector3(10.5, H2 * 0.5, 7.5 * sd), Vector3(21.0, H2, 0.2), grey)
 	_wbox(Vector3(21.05, H2 * 0.5, 6.5 * sd), Vector3(0.2, H2, 2.2), grey)
-	for x in [4.0, 12.0, 19.0]:
+	for x in [4.0, 11.5, 19.0]:
 		part("box", _wing_xf * Vector3(x, H2 - 0.05, 6.5 * sd), Vector3(0.2, 0.08, 0.2), Color(1.0, 0.2, 0.15), null, Vector3.ZERO, 3.0)
 		omni(_wing_xf * Vector3(x, H2 - 0.3, 6.5 * sd), Color(1.0, 0.18, 0.12), 0.0, 6.0, false).name = "EscapeLight"
 	# where it meets the maze: the boundary wall of the next cell, with a steel door in it
 	var along_z := _exit_dir == 0
 	var edge := _wing_xf * Vector3(0, 0, CELL * sd)          # (the next cell's centre, on the boundary)
 	var o := (6.5 - CELL) * sd                               # (the door lines up with the passage, at 6.5 along)
-	var L := CELL - PILLAR + 0.04
+	var L := CELL - (THICK - 0.04 if _l0 else PILLAR) + 0.04
 	var gap0 := minf(o - 0.65, o + 0.65)
 	var gap1 := maxf(o - 0.65, o + 0.65)
 	for seg in [[-L * 0.5, gap0], [gap1, L * 0.5]]:
 		if seg[1] - seg[0] > 0.05:
 			_wall(edge + z_axis * ((seg[0] + seg[1]) * 0.5), along_z, seg[1] - seg[0], WALL_A)
 	var lintel_h := WALL_H - 2.2
-	box(edge + z_axis * o + Vector3(0, 2.2 + lintel_h * 0.5, 0), _wsize(Vector3(THICK, lintel_h, 1.3)), WALL_A)
+	box(edge + z_axis * o + Vector3(0, 2.2 + lintel_h * 0.5, 0), _wsize(Vector3(THICK, lintel_h, 1.3)), WALL_A, true, 0.0, "l0_wall" if _l0 else "plain")
 	var inward := -_wing_xf.basis.x
 	var dpos := edge + z_axis * o - inward * 0.02
 	_escape_door = door(dpos, rad_to_deg(atan2(inward.x, inward.z)), Color(0.42, 0.44, 0.46), 1.08, 2.14, "metal")
@@ -1998,6 +2012,10 @@ var _radio_off_t := -1.0
 var _drip_t := 2.0
 var _tv_screen: MeshInstance3D
 var _flicker: Array = []              # [light, panel, base]
+var _window_lights: Array[OmniLight3D] = []
+var _fill_lights: Array[OmniLight3D] = []
+var _bulb_207: OmniLight3D
+var _hall_pillars: Array[Vector3] = []
 var _flick_t := 0.0
 var _door_tries := 0
 
@@ -2035,6 +2053,132 @@ func _way_in() -> void:
 				ch.rotation.y = atan2(to.x, to.z)})
 
 
+## The look, outside the grid: every room of the way in and of the maintenance wing, its fixtures as a
+## lattice on the 600 mm ceiling grid (Level0Look.add_set), the doorways light spills through, the hall's
+## pillars, and the zone's own lamps (walk lights, the flickering tubes, the wing's) driving the fixtures
+## they hang at.
+func _outer_rooms() -> void:
+	var L := _l0
+	var yellow := Color(1.0, 0.84, 0.55) * 0.32
+	var pale := Color(1.0, 0.9, 0.72) * 0.9         # (a narrow corridor: its walls throw much more back)
+	var office := Color(0.92, 0.93, 0.95) * 0.34
+	var grey := Color(0.9, 0.9, 0.88) * 0.6
+	var r_off := L.add_room(OFF_X0 + 0.15, OFF_Z0 + 0.15, OFF_X1 - 0.15, OFF_Z1 - 0.15, OFF_H, office)
+	var r_c1 := L.add_room(C1_X - 1.05, OFF_Z1 + 0.15, C1_X + 1.05, HALL_Z0 - 0.15, COR_H, pale)
+	var x0 := C1_X - 1.2
+	var r_207 := L.add_room(x0 - 4.2 + 0.15, OFF_Z1 + 17.8 + 0.15, x0 - 0.15, OFF_Z1 + 22.2 - 0.15, COR_H, pale)
+	var r_hall := L.add_room(HALL_X0 + 0.15, HALL_Z0 + 0.15, HALL_X1 - 0.15, HALL_Z1 - 0.15, HALL_H, yellow)
+	var r_c2 := L.add_room(C2_X - 0.95, HALL_Z1 + 0.15, C2_X + 0.95, -0.5 * CELL - THICK * 0.5, COR_H, Color(1.0, 0.84, 0.55) * 0.85)
+	var tube := Color(1.0, 0.96, 0.86)
+	var cool := Color(0.96, 0.97, 1.0)
+	var lens := Vector2(0.58, 0.28)
+	var troffer := 4.8
+	# the office: 9 x 7 troffers, brighter and whiter; the windows down the west wall, daylight through blinds
+	var s_off := L.add_set(r_off, Vector2(-31.8, -178.5), Vector2(4.2, 4.2), Vector2i(9, 7), OFF_H - 0.012, lens,
+		Level0Look.CEIL_X, Level0Look.LENS, troffer, cool, 1.0, 3, true, Vector2(0.02, 0.02), 1)
+	var s_win := L.add_set(r_off, Vector2(OFF_X0 + 0.16, OFF_Z0 + 4.0), Vector2(1.0, 4.8), Vector2i(1, 6), 1.6, Vector2(1.2, 0.7),
+		Level0Look.WALL_PX, Level0Look.DIFFUSE, 4.5, Color(1.0, 0.97, 0.92), 1.0, 0, false, Vector2.ZERO)
+	# the corridor of doors: one troffer across the corridor every 4.2 m; room 207's bulb
+	var s_c1 := L.add_set(r_c1, Vector2(C1_X, -146.7), Vector2(1.0, 4.2), Vector2i(1, 9), COR_H - 0.012, lens,
+		Level0Look.CEIL_X, Level0Look.LENS, troffer, Color(1.0, 0.95, 0.84), 1.0, 3, true, Vector2(0.08, 0.1), 2)
+	var s_207 := L.add_set(r_207, Vector2(x0 - 2.1, OFF_Z1 + 20.0), Vector2.ONE, Vector2i(1, 1), COR_H - 0.5, Vector2(0.04, 0.04),
+		Level0Look.CEIL_X, Level0Look.BULB, 1.6, Color(1.0, 0.85, 0.6), 1.0, 0, false, Vector2.ZERO)
+	# the hall: 24 x 16 (none where a pillar, the stairs or the sky wall meets the ceiling); dark in the north-east
+	var s_hall := L.add_set(r_hall, Vector2(-28.2, -107.7), Vector2(4.2, 4.2), Vector2i(24, 16), HALL_H - 0.012, lens,
+		Level0Look.CEIL_X, Level0Look.LENS, troffer, tube, 1.0, 3, true, Vector2(0.05, 0.07), 3)
+	var blocks: Array[AABB] = [AABB(Vector3(-20.7, 0, -79.0), Vector3(1.4, 4.0, 3.7)), AABB(SKY_WALL - Vector3(3.5, 0, 0.15), Vector3(7.0, 4.0, 0.3))]
+	for pp in _hall_pillars:
+		blocks.append(AABB(pp - Vector3(0.45, 0, 0.45), Vector3(0.9, 4.0, 0.9)))
+	for i in 24:
+		for j in 16:
+			var c := L.lamp_centre(s_hall, Vector2i(i, j))
+			var fx := AABB(Vector3(c.x - 0.64, 0, c.z - 0.34), Vector3(1.28, 4.0, 0.68))
+			if blocks.any(func(b: AABB): return b.intersects(fx)):
+				L.remove_lamp(s_hall, Vector2i(i, j))
+			elif c.x > 41.0 and c.z > -74.0:
+				L.set_lamp(s_hall, Vector2i(i, j), tube, 0.0)
+	L.set_pillars(r_hall, Vector2(HALL_X0 + 4.0, HALL_Z0 + 4.0), 8.0, 0.45, Vector2i(12, 9))
+	for pp in _hall_pillars:
+		L.add_pillar(pp)
+	# the last corridor: troffers along it, on its centre line
+	var s_c2 := L.add_set(r_c2, Vector2(C2_X, -38.4), Vector2(1.0, 4.2), Vector2i(1, 9), COR_H - 0.012, lens,
+		Level0Look.CEIL_Z, Level0Look.LENS, troffer, tube, 1.0, 3, true, Vector2(0.06, 0.1), 4)
+	# the doorways between them
+	L.add_portal(false, OFF_Z1, C1_X - 1.05, C1_X + 1.05, r_off, r_c1, 0.0, COR_H)
+	L.add_portal(true, x0, OFF_Z1 + 19.5, OFF_Z1 + 20.5, r_c1, r_207, 0.0, 2.1)
+	L.add_portal(false, HALL_Z0, C1_X - 1.05, C1_X + 1.05, r_c1, r_hall, 0.0, COR_H)
+	L.add_portal(false, HALL_Z1, C2_X - ENTRY_HALF, C2_X + ENTRY_HALF, r_hall, r_c2, 0.0, COR_H)
+	# the maintenance wing (its frame: local x out of the maze, z along the wall; see _wing)
+	var sd := _side
+	var r_wc := _wing_room(0.12, -1.5, 15.9, 1.5, 2.8, grey)
+	var r_dark := _wing_room(7.5, -4.95, 11.0, -1.7, 2.8, grey)
+	var r_pow := _wing_room(16.1, -3.0, 22.0, 3.0, 3.0, grey)
+	var r_stub := _wing_room(19.5, 3.2 * sd, 20.9, 5.4 * sd, 2.8, grey)
+	var r_pass := _wing_room(0.12, 5.6 * sd, 20.95, 7.4 * sd, 2.8, grey)
+	var ox := absf(_wing_xf.basis.x.x) > 0.5          # the wing runs along world x (else along z)
+	var along := Vector2(5.0, 1.0) if ox else Vector2(1.0, 5.0)
+	var line3 := Vector2i(3, 1) if ox else Vector2i(1, 3)
+	var orient := Level0Look.CEIL_X if ox else Level0Look.CEIL_Z
+	var w0 := _wing_xf * Vector3(3.0, 0, 0.5)
+	var batten := Vector2(0.6, 0.04)
+	var s_wc := L.add_set(r_wc, Vector2(w0.x, w0.z), along, line3, 2.8 - 0.062, batten, orient, Level0Look.LENS, 3.2,
+		Color(0.85, 0.92, 1.0), 1.0, 1, false, Vector2(0.0, 0.0), 5)
+	var wp := _wing_xf * Vector3(19.0, 0, 0)
+	var s_pow := L.add_set(r_pow, Vector2(wp.x, wp.z), Vector2.ONE, Vector2i(1, 1), 3.0 - 0.062, batten, orient, Level0Look.LENS, 6.0,
+		Color(1.0, 0.9, 0.7), 1.0, 1, false, Vector2.ZERO, 6)
+	var wd := _wing_xf * Vector3(9.25, 0, -4.0)
+	var s_dark := L.add_set(r_dark, Vector2(wd.x, wd.z), Vector2.ONE, Vector2i(1, 1), 2.4, Vector2(0.05, 0.05), orient, Level0Look.BULB, 1.4,
+		Color(0.8, 0.12, 0.08), 1.0, 0, false, Vector2.ZERO)
+	var we := _wing_xf * Vector3(4.0, 0, 6.5 * sd)
+	var s_esc := L.add_set(r_pass, Vector2(we.x, we.z), Vector2(7.5, 1.0) if ox else Vector2(1.0, 7.5), line3, 2.8 - 0.09,
+		Vector2(0.1, 0.1), orient, Level0Look.DIFFUSE, 2.4, Color(1.0, 0.18, 0.12), 0.0, 0, false, Vector2.ZERO)
+	_wing_portal(true, 16.0, -1.6, 1.6, r_wc, r_pow, 0.0, 2.8)
+	_wing_portal(false, -1.6, 8.3, 10.3, r_wc, r_dark, 1.0, 2.0)
+	_wing_portal(false, 3.1 * sd, 19.6, 20.8, r_pow, r_stub, 0.0, 2.5)
+	_wing_portal(false, 5.5 * sd, 19.5, 20.9, r_stub, r_pass, 0.0, 2.8)
+	# the zone's lamps drive the fixtures they hang at; the rest light only what moves
+	for wl in _walk_lights:
+		L.link_light(wl[0], float(wl[2]), 3.0)
+	for f in _flicker:
+		L.link_light(f[0], float(f[2]), 3.0)
+	for l in _window_lights:
+		L.link_light(l, 0.55, 2.0)
+	L.link_light(_bulb_207, 0.8, 1.0)
+	for wl in _wing_lights:
+		L.link_light(wl[0], 0.9, 1.5)
+	for n in find_children("EscapeLight", "OmniLight3D", true, false):
+		L.link_light(n as OmniLight3D, 1.1, 1.5)
+	for n in find_children("*", "OmniLight3D", true, false):
+		var o := n as OmniLight3D
+		if o.omni_range > 8.0 and _in_outer(o.position):
+			L.props_only(o)      # (big fills: the rooms have their light already)
+	for l in _fill_lights:
+		L.props_only(l)
+	var _unused := [s_off, s_win, s_c1, s_207, s_c2, s_wc, s_pow, s_dark, s_esc]
+	L.set_wet_spot(PUDDLE, 1.9, 1.0)
+	L.build_rooms()
+
+
+func _in_outer(p: Vector3) -> bool:
+	return not _in_grid(p)
+
+
+func _wing_room(lx0: float, lz0: float, lx1: float, lz1: float, h: float, bounce_col: Color) -> int:
+	var a := _wing_xf * Vector3(lx0, 0, lz0)
+	var b := _wing_xf * Vector3(lx1, 0, lz1)
+	return _l0.add_room(minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), h, bounce_col)
+
+
+## A doorway in the wing's frame: in the plane local x = c (on_local_x) or z = c, from..to along it.
+func _wing_portal(on_local_x: bool, c: float, from: float, to: float, ra: int, rb: int, sill: float, head: float) -> void:
+	var a := _wing_xf * (Vector3(c, 0, from) if on_local_x else Vector3(from, 0, c))
+	var b := _wing_xf * (Vector3(c, 0, to) if on_local_x else Vector3(to, 0, c))
+	if absf(a.x - b.x) < 0.01:
+		_l0.add_portal(true, a.x, a.z, b.z, ra, rb, sill, head)
+	else:
+		_l0.add_portal(false, a.z, a.x, b.x, ra, rb, sill, head)
+
+
 ## An axis-aligned wall from a to b (the same z, or the same x), h high, with openings [from, to, top] or
 ## [from, to, top, sill] along it: a lintel from `top` up to h, and (windows) a wall up to `sill` below.
 func _wall_run(a: Vector3, b: Vector3, h: float, openings: Array, col: Color, surface := "wallpaper", t := 0.3) -> void:
@@ -2052,6 +2196,19 @@ func _wall_run(a: Vector3, b: Vector3, h: float, openings: Array, col: Color, su
 			_wall_piece(o[0], o[1], 0.0, o[3], fixed, along_x, col, surface, t, true)
 		at = o[1]
 	_wall_piece(at, hi, 0.0, h, fixed, along_x, col, surface, t, true)
+	if _l0 and surface in ["wallpaper", "plaster"]:
+		# a proper skirting board, both faces, broken only by doorways (it runs on under a window), butting
+		# into the walls at either end
+		var style := "vinyl" if surface == "plaster" else "paint"
+		var from := lo
+		var cap_from := false
+		for o in cuts:
+			if o.size() > 3:
+				continue
+			_l0.skirt_run(fixed, along_x, from, o[0], t, style, cap_from, true)
+			from = o[1]
+			cap_from = true
+		_l0.skirt_run(fixed, along_x, from, hi, t, style, cap_from, false)
 
 
 func _wall_piece(p0: float, p1: float, y0: float, y1: float, fixed: float, along_x: bool, col: Color, surface: String, t: float, base: bool) -> void:
@@ -2060,16 +2217,16 @@ func _wall_piece(p0: float, p1: float, y0: float, y1: float, fixed: float, along
 	var c := (p0 + p1) * 0.5
 	var y := (y0 + y1) * 0.5
 	box(Vector3(c, y, fixed) if along_x else Vector3(fixed, y, c), Vector3(p1 - p0, y1 - y0, t) if along_x else Vector3(t, y1 - y0, p1 - p0), col, true, 0.0, surface)
-	if base:
+	if base and not _l0:
 		box(Vector3(c, 0.06, fixed) if along_x else Vector3(fixed, 0.06, c), Vector3(p1 - p0, 0.12, t + 0.03) if along_x else Vector3(t + 0.03, 0.12, p1 - p0), BASEBOARD, false)
 
 
 ## Floor, ceiling and the walls named in `sides` ("s" z0, "n" z1, "w" x0, "e" x1) of a box room. Walls along x
 ## run the full width (and past the corners); walls along z fit between them. openings: {side: [...]}.
 func _room(x0: float, x1: float, z0: float, z1: float, h: float, sides: String, openings: Dictionary, wall_c: Color,
-		floor_c: Color, wall_s := "wallpaper", ceil_c := CEILING) -> void:
+		floor_c: Color, wall_s := "wallpaper", ceil_c := CEILING, floor_s := "carpet") -> void:
 	var t := 0.3
-	box(Vector3((x0 + x1) * 0.5, -0.05, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.1, z1 - z0), floor_c, true, 0.0, "carpet")
+	box(Vector3((x0 + x1) * 0.5, -0.05, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.1, z1 - z0), floor_c, true, 0.0, floor_s)
 	box(Vector3((x0 + x1) * 0.5, h + 0.05, (z0 + z1) * 0.5), Vector3(x1 - x0, 0.1, z1 - z0), ceil_c, true, 0.0, "tiles_ceiling")
 	if sides.contains("s"):
 		_wall_run(Vector3(x0 - t * 0.5, 0, z0), Vector3(x1 + t * 0.5, 0, z0), h, openings.get("s", []), wall_c, wall_s)
@@ -2084,12 +2241,15 @@ func _room(x0: float, x1: float, z0: float, z1: float, h: float, sides: String, 
 ## A ceiling light that can go out: an emissive panel and a lamp under it.
 func _walk_light(pos: Vector3, h: float, energy: float, rng: float, col := LIGHT) -> void:
 	var panel := part("box", Vector3(pos.x, h - 0.02, pos.z), Vector3(1.2, 0.03, 0.6), PANEL, null, Vector3.ZERO, 3.0)
+	panel.visible = _l0 == null       # (with the look, the fixture lattice hangs one there: _outer_rooms)
 	var l := omni(Vector3(pos.x, h - 0.35, pos.z), col, energy, rng, false)
 	_walk_lights.append([l, panel, energy])
 
 
 ## Rows of ceiling troffers (models, drawn together), skipping where `skip` says.
 func _troffers(x0: float, x1: float, z0: float, z1: float, step: float, h: float, skip := Callable()) -> void:
+	if _l0:
+		return      # (the look's fixture lattices: _outer_rooms)
 	var x := x0
 	while x <= x1 + 0.01:
 		var z := z0
@@ -2126,7 +2286,7 @@ func _office() -> void:
 		var wz := OFF_Z0 + 4.0 + k * 4.8
 		wins.append([wz - 1.2, wz + 1.2, 2.3, 0.9])
 	var c1 := [C1_X - 1.05, C1_X + 1.05, COR_H]
-	_room(OFF_X0, OFF_X1, OFF_Z0, OFF_Z1, OFF_H, "nswe", {"w": wins, "n": [c1]}, OFFICE_WALL, OFFICE_CARPET, "plaster", Color(0.86, 0.85, 0.8))
+	_room(OFF_X0, OFF_X1, OFF_Z0, OFF_Z1, OFF_H, "nswe", {"w": wins, "n": [c1]}, OFFICE_WALL, OFFICE_CARPET, "plaster", Color(0.82, 0.8, 0.64) if _l0 else Color(0.86, 0.85, 0.8), "carpet_tile")
 	for k in 6:
 		var wz := OFF_Z0 + 4.0 + k * 4.8
 		part("box", Vector3(OFF_X0 - 0.17, 1.6, wz), Vector3(0.02, 1.4, 2.4), Color(1.0, 0.97, 0.88), null, Vector3.ZERO, 2.2)
@@ -2137,7 +2297,8 @@ func _office() -> void:
 			while y > (1.9 if up else 0.95):
 				box(Vector3(OFF_X0 + 0.05, y, wz), Vector3(0.05, 0.008, 2.36), Color(0.88, 0.87, 0.82), false, 0.0, "metal")
 				y -= 0.085
-		omni(Vector3(OFF_X0 + 1.6, 1.6, wz), Color(1.0, 0.95, 0.85), 0.55 if not up else 0.9, 7.0, false)
+		var wl := omni(Vector3(OFF_X0 + 1.6, 1.6, wz), Color(1.0, 0.95, 0.85), 0.55 if not up else 0.9, 7.0, false)
+		_window_lights.append(wl)
 	trigger(Vector3(OFF_X0 + 2.0, 1.3, OFF_Z0 + 4.0 + 3 * 4.8), Vector3(3.0, 2.6, 3.0), func():
 		Game.hud.show_thought("Daylight. ...It's three in the morning. And there's nothing out there. Just white.", 4.5))
 	# ceiling
@@ -2145,7 +2306,7 @@ func _office() -> void:
 		func(p: Vector3): return absf(p.x - (-25.0)) < 0.6 and absf(p.z - (-174.0)) < 0.6 or absf(p.x - (-5.0)) < 0.6 and absf(p.z - (-174.0)) < 0.6)
 	_walk_light(Vector3(-25.0, 0, -174.0), OFF_H, 1.0, 15.0, Color(1.0, 0.98, 0.92))
 	_walk_light(Vector3(-5.0, 0, -174.0), OFF_H, 1.0, 15.0, Color(1.0, 0.98, 0.92))
-	omni(Vector3(-15.0, OFF_H - 0.4, -158.0), Color(1.0, 0.98, 0.92), 0.9, 14.0, false)
+	_fill_lights.append(omni(Vector3(-15.0, OFF_H - 0.4, -158.0), Color(1.0, 0.98, 0.92), 0.9, 14.0, false))
 	# the pods: four desks back to back, partitions, monitors, chairs pushed out where people got up
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 1201
@@ -2314,7 +2475,7 @@ func _corridor_of_doors() -> void:
 	var rc := Vector3(rx0 + 2.1, 0, OFF_Z1 + 20.0)
 	if not prop("ceiling_bulb", rc + Vector3(0, COR_H, 0), 0.0):
 		part("sphere", rc + Vector3(0, COR_H - 0.3, 0), Vector3.ONE * 0.09, Color(1.0, 0.9, 0.7), null, Vector3.ZERO, 3.0)
-	omni(rc + Vector3(0, COR_H - 0.5, 0), Color(1.0, 0.85, 0.6), 0.8, 6.0, false)
+	_bulb_207 = omni(rc + Vector3(0, COR_H - 0.5, 0), Color(1.0, 0.85, 0.6), 0.8, 6.0, false)
 	furnish("chair_wood", rc + Vector3(-1.5, 0, -1.6), 225.0, Vector3(0.45, 0.9, 0.45), Vector3(0, 0.45, 0))
 	_thing("step_stool", rc + Vector3(1.4, 0, 1.6), 20.0, Vector3(0.4, 0.5, 0.4))
 	if not prop("radio_old", rc + Vector3(1.4, 0.5, 1.6), 200.0):
@@ -2358,7 +2519,11 @@ func _hall() -> void:
 				z += 8.0
 				continue
 			box(p + Vector3(0, HALL_H * 0.5, 0), Vector3(0.9, HALL_H, 0.9), WALL_A if rng.randf() < 0.7 else WALL_B, true, 0.0, "wallpaper")
-			box(p + Vector3(0, 0.06, 0), Vector3(0.96, 0.12, 0.96), BASEBOARD, false)
+			if _l0:
+				_l0.skirt_box(p, 0.45, 0.45, "paint")
+				_hall_pillars.append(p)
+			else:
+				box(p + Vector3(0, 0.06, 0), Vector3(0.96, 0.12, 0.96), BASEBOARD, false)
 			var r := rng.randf()
 			if r < 0.06:
 				prop("fire_extinguisher", p + Vector3(0.62, 0, 0), 0.0)
@@ -2385,6 +2550,7 @@ func _hall() -> void:
 	# a tube that won't settle, over the way on
 	var fp := Vector3(C2_X + 4.0, 0, HALL_Z1 + 6.0)
 	var fpanel := part("box", Vector3(fp.x, HALL_H - 0.02, fp.z), Vector3(1.2, 0.03, 0.6), PANEL, null, Vector3.ZERO, 3.0)
+	fpanel.visible = _l0 == null
 	var fl := omni(Vector3(fp.x, HALL_H - 0.35, fp.z), LIGHT, 1.0, 10.0, false)
 	_flicker.append([fl, fpanel, 1.0])
 	ambient("buzz", fp + Vector3(0, HALL_H - 0.3, 0), true, -10.0, 14.0)
@@ -2474,7 +2640,10 @@ func _hall_sky_wall() -> void:
 	# a piece of wall, floor to ceiling, with two windows onto a summer sky. Behind it: the hall.
 	var p := SKY_WALL
 	box(p + Vector3(0, HALL_H * 0.5, 0), Vector3(7.0, HALL_H, 0.3), WALL_A, true, 0.0, "wallpaper")
-	box(p + Vector3(0, 0.06, 0), Vector3(7.0, 0.12, 0.33), BASEBOARD, false)
+	if _l0:
+		_l0.skirt_box(p, 3.5, 0.15, "paint")
+	else:
+		box(p + Vector3(0, 0.06, 0), Vector3(7.0, 0.12, 0.33), BASEBOARD, false)
 	for wx in [-1.6, 1.6]:
 		var c := p + Vector3(wx, 1.65, -0.16)
 		part("box", c, Vector3(1.8, 1.4, 0.01), Color(0.5, 0.72, 0.98), null, Vector3.ZERO, 1.3)
@@ -2565,6 +2734,7 @@ func _last_corridor() -> void:
 	_troffers(C2_X, C2_X, HALL_Z1 + 2.0, -6.0, 4.0, COR_H, func(p: Vector3): return absf(p.z - (-34.0)) < 0.6 or absf(p.z - (-18.0)) < 0.6)
 	_walk_light(Vector3(C2_X, 0, -34.0), COR_H, 0.9, 10.0)
 	var fpanel := part("box", Vector3(C2_X, COR_H - 0.02, -18.0), Vector3(1.2, 0.03, 0.6), PANEL, null, Vector3.ZERO, 3.0)
+	fpanel.visible = _l0 == null
 	var fl := omni(Vector3(C2_X, COR_H - 0.35, -18.0), LIGHT, 0.9, 10.0, false)
 	_flicker.append([fl, fpanel, 0.9])
 	ambient("buzz", Vector3(C2_X, COR_H - 0.3, -18.0), true, -8.0, 12.0)
@@ -2573,7 +2743,7 @@ func _last_corridor() -> void:
 func _entry() -> void:
 	# the entry cell's south wall: a doorway as wide as the corridor
 	var center := Vector3(ENTRY_CELL.x * CELL, 0, -0.5 * CELL)
-	var length := CELL - PILLAR + 0.04
+	var length := CELL - (THICK - 0.04 if _l0 else PILLAR) + 0.04
 	var side_len := length * 0.5 - ENTRY_HALF
 	for s in [-1.0, 1.0]:
 		_wall(center + Vector3(s * (ENTRY_HALF + side_len * 0.5), 0, 0), false, side_len, WALL_A)
@@ -2611,6 +2781,10 @@ func _update_way_in(delta: float) -> void:
 	_section = sec
 	var hum_to: float = {"office": -30.0, "doors": -24.0, "hall": -19.0, "last": -14.0, "rooms": -18.0}[sec]
 	_hum_base = move_toward(_hum_base, hum_to, 4.0 * delta)
+	if _l0 and _env and not Game.has_flag("maze_power"):
+		# the rooms light themselves; what moves (and the props) takes the environment's ambient: out here,
+		# under a ceiling full of lamps, more of it than in the rooms
+		_env.ambient_light_energy = move_toward(_env.ambient_light_energy, 0.1 if sec == "rooms" else 0.2, 0.1 * delta)
 	# behind you, the doorway into the rooms closes up
 	var door_at := Vector3(ENTRY_CELL.x * CELL, 1.3, -0.5 * CELL)
 	if not _entry_sealed and _in_grid(p) and p.distance_to(door_at) > 5.0 and not Observation.is_observed(door_at, 1.2):
@@ -2751,6 +2925,8 @@ func _stains_in(x0: float, x1: float, z0: float, z1: float, h: float, floor_n: i
 
 
 func _stains() -> void:
+	if _l0:
+		return      # (the look's materials carry their own water damage; the hall's soaked patch: set_wet_spot)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 1777
 	# the office: coffee, here and there, and one or two on the ceiling

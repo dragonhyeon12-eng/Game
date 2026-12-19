@@ -13,8 +13,12 @@ Physical sizes (the shader must use the same):
     wallpaper   1.00 m x 0.50 m   two 0.5 m strips, drop-matched, seams at u = 0 and 0.5 m
     carpet      0.80 m x 0.80 m
     ceiling     0.60 m x 0.60 m   one whole lay-in tile, bevelled edges (the shader rotates it per tile)
+    paint       0.50 m x 0.50 m   the office's painted plasterboard: roller stipple, a little orange peel
+    carpet tile 0.50 m x 0.50 m   one office carpet tile (the shader turns them a quarter each, like they're laid)
+    block       0.80 m x 0.40 m   painted concrete blockwork, 400 x 200 mm modules, half-bond
+    slab        2.00 m x 2.00 m   the maintenance wing's floor: power-floated concrete, sealed, worn
     grime       tileable, any size (sampled at 9.7 m and 23.3 m)
-All tile (wrap) seamlessly except the ceiling tile, which is one tile.
+All tile (wrap) seamlessly except the ceiling tile and the carpet tile, which are one tile each.
 """
 import os
 import sys
@@ -247,6 +251,126 @@ def ceiling_tile():
     save_nrh("l0_tile", h, 3.0, rough, wrap=False)
 
 
+# ---------------------------------------------------------------- office: paint on plasterboard
+
+def paint():
+    """Emulsion on plasterboard, rollered: a fine stipple, a softer orange peel, faint lap marks running up
+    the wall where the roller overlapped. Near-white: the office's walls are tinted from it."""
+    N = 512                                                          # 1 px per mm
+    stip = spectral(N, N, 0.6, 51, fmin=90)
+    peel = spectral(N, N, 1.8, 52, fmin=10, fmax=70)
+    laps = spectral(N, N, 2.0, 53, sx=0.08, sy=1.0, fmax=14)         # vertical lap bands
+    blotch = spectral(N, N, 2.4, 54, fmax=6)
+    h = norm(0.55 * peel + 0.3 * stip + 0.15 * laps)
+    base = hex_rgb("d9d6cd")
+    alb = base[None, None, :] * (0.985 + 0.02 * laps + 0.015 * blotch - 0.012 * stip)[..., None]
+    rough = 0.74 - 0.08 * peel + 0.04 * stip
+    save_albedo("l0_paint", alb)
+    save_nrh("l0_paint", h, 1.4, rough)
+
+
+# ---------------------------------------------------------------- office: carpet tile
+
+def carpet_tile():
+    """A 500 mm commercial carpet tile: tight cut-loop in a cool grey-blue, the tufting rows running one way
+    (so tiles laid quarter-turned read as a faint chequer), a firmer bound edge, and a little wear."""
+    N = 512
+    rng = np.random.default_rng(61)
+    count = 30000
+    ys = rng.integers(0, N, count)
+    xs = rng.integers(0, N, count)
+    tones = np.array([hex_rgb("3e4650"), hex_rgb("4c5560"), hex_rgb("313840"), hex_rgb("5e646b")])
+    pick = rng.choice(4, count, p=[0.42, 0.28, 0.22, 0.08])
+    hgt = np.zeros((N, N))
+    col = np.zeros((N, N, 3))
+    wsum = np.zeros((N, N))
+    np.add.at(hgt, (ys, xs), rng.uniform(0.6, 1.0, count))
+    np.add.at(wsum, (ys, xs), 1.0)
+    for c in range(3):
+        np.add.at(col[..., c], (ys, xs), tones[pick][:, c])
+    hgt = blur(hgt, 1.2)
+    alb = blur(col, 1.5) / np.maximum(blur(wsum, 1.5), 1e-4)[..., None]
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    rows = 0.5 + 0.5 * np.sin(2 * np.pi * yy / 3.4 + 2.0 * spectral(N, N, 2.0, 62, fmax=6))
+    fuzz = spectral(N, N, 0.8, 63, fmin=120)
+    e = np.minimum(np.minimum(xx, N - 1 - xx), np.minimum(yy, N - 1 - yy))
+    edge = smoothstep(0.0, 5.0, e)
+    h = norm(norm(hgt) * 0.55 + rows * 0.3 + fuzz * 0.15) * (0.55 + 0.45 * edge)
+    alb = alb * (0.78 + 0.22 * h)[..., None] * (0.96 + 0.06 * spectral(N, N, 2.0, 64, fmax=8))[..., None]
+    rough = 0.9 + 0.06 * (1 - h)
+    save_albedo("l0_carpet_tile", alb)
+    save_nrh("l0_carpet_tile", h, 2.6, rough, wrap=False)
+
+
+# ---------------------------------------------------------------- maintenance: painted blockwork
+
+def block():
+    """Concrete blocks, 390 x 190 mm with 10 mm struck joints, laid half-bond, under two coats of grey paint:
+    the block's open texture still shows through, the joints are a shallow groove, the odd chip."""
+    W, H = 1024, 512                                                 # 1.28 px per mm
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float64)
+    mod_w, mod_h = 512.0, 256.0                                      # 400 x 200 mm in px
+    course = np.floor(yy / mod_h)
+    off = (course % 2) * (mod_w * 0.5)
+    bx = (xx + off) % mod_w
+    by = yy % mod_h
+    jd = np.minimum(np.minimum(bx, mod_w - bx), np.minimum(by, mod_h - by))     # distance to a joint (px)
+    joint = 1 - smoothstep(4.0, 8.0, jd)
+    pores = spectral(H, W, 0.7, 71, fmin=80)
+    face = spectral(H, W, 1.9, 72, fmax=40)
+    blk = np.floor((xx + off) / mod_w) + course * 7
+    per = (np.sin(blk * 12.9898) * 43758.5453) % 1.0                 # per-block shade
+    chips = smoothstep(0.86, 0.95, spectral(H, W, 1.2, 73, fmin=20, fmax=120)) * smoothstep(10.0, 3.0, jd)
+    h = 0.62 + 0.12 * face + 0.18 * pores - 0.42 * joint - 0.25 * chips
+    h = np.clip(h, 0, 1)
+    base = hex_rgb("a4a6a2")
+    alb = base[None, None, :] * (0.95 + 0.05 * per + 0.04 * face - 0.05 * (1 - pores))[..., None]
+    alb *= (1 - 0.1 * joint - 0.12 * chips)[..., None]
+    rough = 0.72 + 0.12 * (1 - pores) + 0.1 * joint
+    save_albedo("l0_block", alb)
+    save_nrh("l0_block", h, 2.0, rough)
+
+
+# ---------------------------------------------------------------- maintenance: concrete slab
+
+def slab():
+    """A power-floated concrete floor, sealed long ago: trowel swirls, fine aggregate showing where the seal
+    has worn, hairline shrinkage cracks, rust and oil marks. 2 m square."""
+    N = 1024                                                         # 2 mm per px
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    swirl_f = spectral(N, N, 2.2, 81, fmax=10)
+    ang = np.arctan2(np.sin(yy / N * 2 * np.pi * 3 + swirl_f * 6), np.cos(xx / N * 2 * np.pi * 3 + swirl_f * 6))
+    swirls = 0.5 + 0.5 * np.sin(ang * 9.0 + swirl_f * 20.0)
+    swirls = 0.5 + (swirls - 0.5) * 0.45
+    agg = smoothstep(0.7, 0.9, spectral(N, N, 0.6, 82, fmin=150))
+    cloud = spectral(N, N, 2.4, 83, fmax=12)
+    wear = smoothstep(0.55, 0.85, spectral(N, N, 2.0, 84, fmax=16))
+    rng = np.random.default_rng(85)
+    canvas = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(canvas)
+    for _ in range(9):                                               # hairline cracks, wandering
+        x, y = rng.uniform(0, N), rng.uniform(0, N)
+        a = rng.uniform(0, 2 * np.pi)
+        pts = [(x, y)]
+        for _ in range(rng.integers(14, 34)):
+            a += rng.normal(0, 0.12)
+            step = rng.uniform(5, 11)
+            x, y = x + np.cos(a) * step + rng.normal(0, 1.2), y + np.sin(a) * step + rng.normal(0, 1.2)
+            pts.append((x, y))
+        d.line(pts, fill=255, width=1)
+    crack = np.asarray(canvas.filter(ImageFilter.GaussianBlur(0.7)), dtype=np.float64) / 255.0
+    stain = smoothstep(0.72, 0.9, spectral(N, N, 2.6, 86, fmax=9))
+    h = np.clip(0.6 + 0.08 * swirls + 0.1 * cloud + 0.12 * agg * wear - 0.5 * crack, 0, 1)
+    base = hex_rgb("8d8b85")
+    alb = base[None, None, :] * (0.9 + 0.12 * cloud + 0.03 * swirls)[..., None]
+    alb = alb * (1 - 0.1 * agg[..., None] * wear[..., None]) + hex_rgb("b3aea3") * (0.08 * agg * wear)[..., None]
+    alb *= (1 - 0.35 * crack)[..., None]
+    alb = alb * (1 - stain[..., None] * 0.12) + hex_rgb("5a4a38") * (stain * 0.06)[..., None]
+    rough = 0.45 + 0.3 * wear + 0.1 * (1 - swirls) * 0.5 + 0.15 * crack - 0.1 * stain
+    save_albedo("l0_slab", alb)
+    save_nrh("l0_slab", h, 1.6, rough)
+
+
 # ---------------------------------------------------------------- grime
 
 def grime():
@@ -267,6 +391,9 @@ def grime():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for fn in (wallpaper, carpet, ceiling_tile, grime):
+    only = set(sys.argv[2:])
+    for fn in (wallpaper, carpet, ceiling_tile, paint, carpet_tile, block, slab, grime):
+        if only and fn.__name__ not in only:
+            continue
         fn()
         print("made", fn.__name__)
