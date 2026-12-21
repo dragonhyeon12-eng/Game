@@ -48,7 +48,12 @@ public final class LabAutopilot {
                 level.setWeatherParameters(6000, 0, false, false);
                 player.teleportTo(level, 0.5, groundY(level) + 1.1, -3.2, 0f, 24f);
             }
-            if (ticks == 80) stageScene(level);
+            boolean fxScene = "fx".equals(System.getProperty(PROPERTY + ".scene"));
+            if (ticks == 80) {
+                if (fxScene) stageFxScene(level);
+                else stageScene(level);
+            }
+            if (fxScene && ticks == 120) cutFxScene(level);
             if (ticks == 80 + 160) {
                 for (FragmentEntity f : dev.physicssaber.server.ServerPhysics.get(level).fragments()) {
                     PhysicsSaber.LOGGER.info("Autopilot fragment id={} vol={} pos={} asleep={}", f.getId(),
@@ -89,6 +94,22 @@ public final class LabAutopilot {
         LabOps.spawnShape(level, LabOps.labCube(1), c4, Blocks.OAK_PLANKS.defaultBlockState(), Quaternion.IDENTITY, true);
         cutRandom(level, c4, rnd, 2, 1.5);
         PhysicsSaber.LOGGER.info("Autopilot staged lab scene (stone fragment alive: {})", !stone.isRemoved());
+    }
+
+    private static final Vec3 FX_CUBE = new Vec3(0.5, 0, 0.9);
+
+    /** Effects showcase: one stone cube in front of the camera, cut once diagonally a couple of seconds later. */
+    private static void stageFxScene(ServerLevel level) {
+        Vec3 c = FX_CUBE.add(0, groundY(level) + 0.75, 0);
+        LabOps.spawnShape(level, LabOps.labCube(1), c, Blocks.STONE.defaultBlockState(),
+                Quaternion.fromAxisAngle(Vector3.UNIT_Y, 0.35), true);
+    }
+
+    private static void cutFxScene(ServerLevel level) {
+        Vec3 c = FX_CUBE.add(0, groundY(level) + 0.75, 0);
+        LabOps.cut(level, Plane.throughPoint(new Vector3(1, 0.9, -0.15), new Vector3(c.x, c.y + 0.05, c.z)),
+                f -> f.position().distanceTo(c) < 1.2);
+        PhysicsSaber.LOGGER.info("Autopilot cut the effects cube");
     }
 
     private static void cutRandom(ServerLevel level, Vec3 center, java.util.Random rnd, int cuts, double reach) {

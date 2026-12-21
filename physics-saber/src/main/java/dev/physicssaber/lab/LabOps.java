@@ -8,6 +8,7 @@ import dev.physicssaber.core.geometry.TriMesh;
 import dev.physicssaber.core.math.Quaternion;
 import dev.physicssaber.core.math.Vector3;
 import dev.physicssaber.entity.FragmentEntity;
+import dev.physicssaber.server.CutFx;
 import dev.physicssaber.server.ServerPhysics;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,6 +59,7 @@ public final class LabOps {
             if (!created.isEmpty()) {
                 cut++;
                 pieces.addAll(created);
+                CutFx.emit(level, plane, serial, created, null);
             }
         }
         return new CutReport(cut, pieces);

@@ -8,10 +8,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Area, area-weighted centroid and mean outward normal (in mesh-local coordinates) of each cut surface
- * of a mesh, grouped by cut serial. Used to place and size the light emitted by a hot cut.
+ * Area, area-weighted centroid, mean outward normal and radius (largest distance of a vertex from the
+ * centroid), in mesh-local coordinates, of each cut surface of a mesh, grouped by cut serial. Used to place and size the light emitted by a hot cut.
  */
-public record CutSurfaceStats(int serial, double area, Vector3 centroid, Vector3 normal) {
+public record CutSurfaceStats(int serial, double area, Vector3 centroid, Vector3 normal, double radius) {
 
     public static List<CutSurfaceStats> of(TriMesh mesh) {
         Map<Integer, double[]> acc = new LinkedHashMap<>(); // serial -> {area, sx, sy, sz, nx, ny, nz}
@@ -27,8 +27,16 @@ public record CutSurfaceStats(int serial, double area, Vector3 centroid, Vector3
             v[4] += n2.x(); v[5] += n2.y(); v[6] += n2.z();
         }
         List<CutSurfaceStats> out = new ArrayList<>(acc.size());
-        acc.forEach((serial, v) -> out.add(new CutSurfaceStats(serial, v[0], new Vector3(v[1] / v[0], v[2] / v[0], v[3] / v[0]),
-                new Vector3(v[4], v[5], v[6]).normalize())));
+        acc.forEach((serial, v) -> {
+            Vector3 c = new Vector3(v[1] / v[0], v[2] / v[0], v[3] / v[0]);
+            double r = 0;
+            for (int t = 0; t < mesh.triangleCount(); t++) {
+                int s = mesh.surface(t);
+                if (!SurfaceIds.isCut(s) || SurfaceIds.cutSerial(s) != serial) continue;
+                for (int k = 0; k < 3; k++) r = Math.max(r, mesh.corner(t, k).distance(c));
+            }
+            out.add(new CutSurfaceStats(serial, v[0], c, new Vector3(v[4], v[5], v[6]).normalize(), r));
+        });
         return out;
     }
 }

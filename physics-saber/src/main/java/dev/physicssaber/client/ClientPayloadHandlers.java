@@ -1,6 +1,8 @@
 package dev.physicssaber.client;
 
 import dev.physicssaber.entity.FragmentEntity;
+import dev.physicssaber.client.fx.CutFxManager;
+import dev.physicssaber.network.CutFxPayload;
 import dev.physicssaber.network.FragmentStatePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -16,5 +18,9 @@ public final class ClientPayloadHandlers {
         if (level == null) return;
         Entity e = level.getEntity(payload.entityId());
         if (e instanceof FragmentEntity fragment) fragment.acceptServerState(payload);
+    }
+
+    public static void handleCutFx(CutFxPayload payload, IPayloadContext context) {
+        CutFxManager.spawn(payload);
     }
 }

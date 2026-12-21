@@ -26,6 +26,7 @@ class CutSurfaceStatsTest {
         // The positive half lies above the plane, so its cap faces down (outward).
         assertEquals(-1, s.normal().y(), 1e-9);
         assertEquals(1, CutSurfaceStats.of(r.negative()).get(0).normal().y(), 1e-9);
+        assertEquals(Math.sqrt(0.5), s.radius(), 1e-9); // unit square cap: centre to corner
     }
 
     @Test

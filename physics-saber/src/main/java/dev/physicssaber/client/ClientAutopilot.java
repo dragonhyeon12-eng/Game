@@ -14,7 +14,11 @@ import net.neoforged.neoforge.common.NeoForge;
  * delays after the first cut (fresh glow, cooling, cold) and then closes the game.
  */
 public final class ClientAutopilot {
-    private static final int[] SHOT_DELAYS = {6, 30, 70, 150};
+    private static final int[] SHOT_DELAYS = parseShots(System.getProperty("physicssaber.autopilot.shots", "6,30,70,150"));
+
+    private static int[] parseShots(String spec) {
+        return java.util.Arrays.stream(spec.split(",")).map(String::trim).filter(t -> !t.isEmpty()).mapToInt(Integer::parseInt).toArray();
+    }
     private static long firstCut = -1;
     private static int shot;
     private static int idle;

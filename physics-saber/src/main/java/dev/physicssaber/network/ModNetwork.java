@@ -14,5 +14,7 @@ public final class ModNetwork {
         // The lambda defers loading the client-only handler class until a packet actually arrives on a client.
         registrar.playToClient(FragmentStatePayload.TYPE, FragmentStatePayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleFragmentState(payload, context));
+        registrar.playToClient(CutFxPayload.TYPE, CutFxPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.handleCutFx(payload, context));
     }
 }

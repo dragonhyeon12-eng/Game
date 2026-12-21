@@ -46,6 +46,9 @@ neoForge {
             systemProperty 'physicssaber.autopilot.night', providers.gradleProperty('labNight').getOrElse('false')
             systemProperty 'physicssaber.autopilot.tag', providers.gradleProperty('labTag').getOrElse('')
             systemProperty 'physicssaber.dynamicLights', providers.gradleProperty('dynamicLights').getOrElse('true')
+            // -PlabScene=fx: one cube, one cut, for the cut effects; -PlabShots=0,1,2 sets screenshot ticks after the cut.
+            systemProperty 'physicssaber.autopilot.scene', providers.gradleProperty('labScene').getOrElse('lab')
+            systemProperty 'physicssaber.autopilot.shots', providers.gradleProperty('labShots').getOrElse('6,30,70,150')
         }
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'

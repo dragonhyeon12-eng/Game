@@ -13,6 +13,8 @@ public final class ClientConfig {
     public static final ModConfigSpec.EnumValue<GlowStyle> GLOW_STYLE;
     public static final ModConfigSpec.BooleanValue GLOW_HALO;
     public static final ModConfigSpec.BooleanValue COLORED_LIGHT;
+    public static final ModConfigSpec.BooleanValue CUT_EFFECTS;
+    public static final ModConfigSpec.BooleanValue SCREEN_IMPACT_FRAME;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -37,20 +39,32 @@ public final class ClientConfig {
                         "The lightmap itself has no colour, so this is drawn as an additive layer on nearby block faces.")
                 .define("coloredLight", true);
         b.pop();
+        b.push("effects");
+        CUT_EFFECTS = b.comment("Slash trail, impact starburst, sparks and smoke when something is cut.")
+                .define("cutEffects", true);
+        SCREEN_IMPACT_FRAME = b.comment("Brief full-screen impact frame (darkened frame with red streaks) for nearby cuts.",
+                        "It flashes; turn it off if flashing effects bother you.")
+                .define("screenImpactFrame", true);
+        b.pop();
         SPEC = b.build();
     }
 
     private ClientConfig() {}
 
-    static boolean dynamicLights() { return SPEC.isLoaded() ? DYNAMIC_LIGHTS.get() : DYNAMIC_LIGHTS.getDefault(); }
-    static double intensity() { return SPEC.isLoaded() ? LIGHT_INTENSITY.get() : LIGHT_INTENSITY.getDefault(); }
-    static int maxSources() { return SPEC.isLoaded() ? MAX_LIGHT_SOURCES.get() : MAX_LIGHT_SOURCES.getDefault(); }
-    static GlowStyle glowStyle() {
+    public static boolean dynamicLights() { return SPEC.isLoaded() ? DYNAMIC_LIGHTS.get() : DYNAMIC_LIGHTS.getDefault(); }
+    public static double intensity() { return SPEC.isLoaded() ? LIGHT_INTENSITY.get() : LIGHT_INTENSITY.getDefault(); }
+    public static int maxSources() { return SPEC.isLoaded() ? MAX_LIGHT_SOURCES.get() : MAX_LIGHT_SOURCES.getDefault(); }
+    public static GlowStyle glowStyle() {
         String forced = System.getProperty("physicssaber.glowStyle");
         if (forced != null) return GlowStyle.valueOf(forced.toUpperCase(java.util.Locale.ROOT));
         return SPEC.isLoaded() ? GLOW_STYLE.get() : GLOW_STYLE.getDefault();
     }
-    static boolean coloredLight() { return SPEC.isLoaded() ? COLORED_LIGHT.get() : COLORED_LIGHT.getDefault(); }
-    static boolean glowHalo() { return SPEC.isLoaded() ? GLOW_HALO.get() : GLOW_HALO.getDefault(); }
-    static boolean emissiveOverlay() { return SPEC.isLoaded() ? EMISSIVE_OVERLAY.get() : EMISSIVE_OVERLAY.getDefault(); }
+    public static boolean coloredLight() { return SPEC.isLoaded() ? COLORED_LIGHT.get() : COLORED_LIGHT.getDefault(); }
+    public static boolean glowHalo() { return SPEC.isLoaded() ? GLOW_HALO.get() : GLOW_HALO.getDefault(); }
+    public static boolean cutEffects() { return SPEC.isLoaded() ? CUT_EFFECTS.get() : CUT_EFFECTS.getDefault(); }
+    public static boolean screenImpactFrame() {
+        if ("false".equalsIgnoreCase(System.getProperty("physicssaber.screenImpactFrame"))) return false;
+        return SPEC.isLoaded() ? SCREEN_IMPACT_FRAME.get() : SCREEN_IMPACT_FRAME.getDefault();
+    }
+    public static boolean emissiveOverlay() { return SPEC.isLoaded() ? EMISSIVE_OVERLAY.get() : EMISSIVE_OVERLAY.getDefault(); }
 }

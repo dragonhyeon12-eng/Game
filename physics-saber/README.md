@@ -2,9 +2,9 @@
 
 A Minecraft mod (NeoForge **1.21.1**, Java **21**, Gradle) that introduces genuine geometry
 separation and rigid-body physics. Cutting a body produces **one independent rigid-body entity per
-disconnected piece**, with the newly exposed surfaces reconstructed and glowing white-hot to red. They light the world around them
-with real, shader-compatible dynamic light. No particle
-debris, no automatic shattering.
+disconnected piece**, with the newly exposed surfaces reconstructed and burning white-hot inside a neon-red glow. They light the
+world around them with real, shader-compatible dynamic light. Each cut lands with a slash trail and an
+anime-style impact frame. No particle debris, no automatic shattering.
 
 This first deliverable is the *geometry laboratory*: test cubes and shapes, arbitrary cutting
 planes, watertight mesh separation, connected-component detection and server-authoritative rigid
@@ -18,11 +18,11 @@ bodies. The lightsaber weapon is intentionally **not** implemented yet.
 | Gradle (wrapper) | 9.2.1 |
 | Java | 21 |
 
-![In-game: stone, grass, planks and a stone-brick U-shape cut into rigid bodies; cut faces cool from orange-hot through deep red to charred black](docs/images/ingame_cuts.png)
+![In-game: stone, grass, planks and a stone-brick U-shape cut into rigid bodies; cut faces burn white-hot in a neon-red glow, then cool to charred black](docs/images/ingame_cuts.png)
 
 *Real NeoForge client (headless, Mesa software rendering), captured by the `labClient` autopilot.
-Original block textures and grass tint are preserved on every piece. Exposed faces glow with black-body colour and cool
-to black. (The specks on the horizon are horses from world generation.)*
+Original block textures and grass tint are preserved on every piece. Exposed faces burn white-hot with a
+neon-red halo and red light on the ground, then cool to black. (The specks on the horizon are horses from world generation.)*
 
 | Standalone lab (no Minecraft): cube, two arbitrary cuts → 4 bodies | U-shape, one cut → 3 connected components |
 |---|---|
@@ -31,8 +31,13 @@ to black. (The specks on the horizon are horses from world generation.)*
 ![Night scene: dynamic lights off vs on, then cooling and gone](docs/images/dynamic_lights_night.png)
 
 *The same scripted night scene, with dynamic lights off (top left) and on (the other three). Hot cuts
-light the ground, the blocks and nearby mobs, and the light dims and turns deeper red as the cuts
-cool. Captured with `runLabClient -PlabNight=true` (add `-PdynamicLights=false` for the comparison).*
+light the ground, the blocks and nearby mobs in neon red, and the light goes out as they cool.
+Captured with `runLabClient -PlabNight=true` (add `-PdynamicLights=false` for the comparison).*
+
+![Cut effects: impact frame, slash trail, sparks, clean separation](docs/images/cut_fx.png)
+
+*Cut effects on a single cut (`runLabClient -PlabNight=true -PlabScene=fx -PlabShots=0,3,9,20`). The
+software renderer runs below 20 FPS, so each screenshot is the newest frame at that tick.*
 
 ---
 
@@ -76,14 +81,17 @@ physics-saber/
 │       ├── collision/         ConvexHull (collision proxy), Aabb, StaticWorld, VoxelSetWorld
 │       ├── physics/           RigidBody, PhysicsWorld (solver), ContactGenerator, PhysicsSettings
 │       ├── fragment/          FragmentShape, Cutter, ThermalModel, Incandescence, LifetimePolicy
-│       ├── lighting/          LightField (dynamic point lights, falloff, section footprint)
+│       ├── lighting/          LightField (dynamic point lights), ColoredSplash (red light tint)
+│       ├── fx/                SlashArc, ImpactPattern, FxTiming (cut-effect shapes and timing)
 │       └── lab/               GeometryLab (headless CLI) + SoftwareRenderer
 └── src/main/java/dev/physicssaber/    The NeoForge mod
     ├── PhysicsSaber.java              Common entrypoint (registries, config, events)
     ├── entity/                        FragmentEntity, StateBuffer (client interpolation)
-    ├── server/                        ServerPhysics (per-level world), LevelStaticWorld (block adapter)
-    ├── network/                       FragmentStatePayload, MeshCodec, ModNetwork
+    ├── server/                        ServerPhysics (per-level world), LevelStaticWorld (block adapter),
+    │                                  CutFx (announces cuts to clients)
+    ├── network/                       FragmentStatePayload, CutFxPayload, MeshCodec, ModNetwork
     ├── client/                        FragmentRenderer, DynamicLights, ClientConfig, PhysicsSaberClient
+    ├── client/fx/                     CutFxManager (slash, starburst, sparks, smoke), ImpactFrameOverlay
     ├── mixin/client/                  Lightmap hooks (LevelRenderer / EntityRenderer)
     ├── lab/                           /saberlab commands, LabOps, dev-only autopilot
     ├── config/                        SaberConfig (server config)
@@ -185,12 +193,30 @@ The server records the game time of each cut (`cutTimes`) and exposes the author
 **without per-tick heat packets**. A cut cools over the configured 6.5 s (range 5–8 s by design;
 configurable).
 
-**Glow colour is black-body radiation, not a fixed red.** `Incandescence` maps heat to a surface
-temperature (1750 K → 750 K). It takes the colour from Planck's law integrated against the CIE 1931
-colour-matching functions, then converts to sRGB. Brightness is the log-compressed visible luminance,
-because real luminance falls by about six orders of magnitude over that range. A cut therefore goes
-yellow-orange → orange → deep red, and stops glowing near the Draper point (~800 K), leaving charred
-black rock. The ramp is tabulated once, so lookups are cheap.
+**Glow style** (`core/fragment/GlowStyle`, client config `glowStyle`):
+
+- **NEON** (default) works like a lightsaber cut:
+  - The cut face burns **white** for the first ~3.4 s inside a **neon-red** halo, and the light it
+    casts is neon red.
+  - The face then turns neon red, still at full brightness, and finally collapses through dim
+    crimson to charred black by ~6.5 s.
+  - Brightness holds at maximum for most of the cooling time (`emission`), and the centre's
+    whiteness is a separate curve (`whiteness`).
+- **BLACKBODY** is physically based incandescence (`Incandescence`):
+  - Heat maps to 1750 K → 750 K. The colour is Planck's law integrated against the CIE 1931
+    colour-matching functions, converted to sRGB.
+  - Brightness is log-compressed visible luminance. The cut goes yellow-orange → deep red and stops
+    glowing near the Draper point (~800 K).
+
+On top of the face itself, two extra layers carry the glow:
+
+- **Halo.** A soft camera-facing additive halo, red with a white inner core, stands in for bloom
+  without a shader pack.
+- **Coloured light splash** (`LightSplashRenderer`, math in `core/lighting/ColoredSplash`).
+  Minecraft's lightmap has a single, colourless block-light channel, so the light cast by
+  `DynamicLights` (below) cannot be red by itself. The splash adds the glow colour onto the exposed
+  faces of nearby full blocks, with quadratic falloff and Lambert's cosine, the way vanilla draws
+  entity shadows. That is what turns the ground red.
 
 ### Dynamic lighting (shader-compatible)
 
@@ -229,9 +255,39 @@ light dims and disappears as it cools.
     textures (checked in its 1.21.1 `SimplePBRLoader`), so PBR packs see real emission.
   - The cut triangles are submitted as degenerate quads. Iris computes their normals and tangents
     correctly: it uses the diagonals and the first three vertices.
-- **Client config** (`physicssaber-client.toml`): `dynamicLights` (on/off), `intensity`
-  (0–2), `maxSources` (brightest win, default 48) and `emissiveOverlay`. With the overlay off,
-  the glow is folded into the cut colour and drawn self-lit.
+- **Client config** (`physicssaber-client.toml`), lighting:
+  - `dynamicLights` (on/off) and `intensity` (0–2).
+  - `maxSources`: the brightest lights win; default 48.
+  - `emissiveOverlay`: with the overlay off, the glow is folded into the cut colour and drawn self-lit.
+  - `glowStyle`, `glowHalo` and `coloredLight`.
+
+### Cut effects and impact frames
+
+Every cut is announced to nearby players (within 96 blocks) by one small `CutFxPayload` from the server
+(`server/CutFx`). It carries the centre, normal, sweep direction and radius of the cut cross-section,
+so the effects line up exactly with the authoritative cut. The client (`client/fx`) then plays:
+
+| Effect | What it is | Duration |
+|---|---|---|
+| **Screen impact frame** (`ImpactFrameOverlay`) | The whole frame darkens and is struck by thin red streaks radiating from the impact, plus one white-cored streak across the screen along the cut. Only the strongest impact on screen gets one; it weakens with distance. | held ~1 tick, gone by 3 |
+| **Impact starburst** | Camera-facing sharp spikes: a long pair along the slash, a cross pair, short seeded secondaries. Red with white cores, with a white flash and black ink spikes. | 7 ticks |
+| **Slash trail** | A tapered crescent along the cut, neon red with a white core, drawn along its length in 1.5 ticks and flanked by black ink strokes. Its centreline lies in the cut plane and its width faces the camera. If the plane is seen edge-on, the bow turns toward the viewer so the crescent stays readable. | 10 ticks |
+| **Sparks** | 14 velocity-stretched red streaks thrown out of the cut faces, with gravity and bounces off blocks. | 6–14 ticks |
+| **Smoke** | 5 soft red-tinted puffs rising from the cut line. | ~1.5 s |
+
+Details:
+
+- **Clarity rules** from the effect sheet:
+  - Particle counts are fixed and small.
+  - Several planes cutting one block in the same tick share a single starburst, flash and screen frame.
+  - Everything is front-loaded, so the cut itself is readable within a quarter second.
+- **Rendering.** Everything is drawn at `RenderLevelStageEvent.Stage.AFTER_PARTICLES`.
+  - Additive parts use `RenderType.eyes`, which shader packs render as emissive, so they bloom.
+  - The ink and smoke use `RenderType.entityTranslucent`.
+  - The pure maths (crescent shape, spike pattern, timing curves) lives in `core/fx` and is unit-tested.
+- **Config** (`[effects]`):
+  - `cutEffects` turns everything off.
+  - `screenImpactFrame` turns off just the full-screen flash, for players sensitive to flashing.
 
 ### Fragment lifecycle
 
@@ -261,11 +317,12 @@ the emissive layer described above.
 
 | What | How | Result |
 |---|---|---|
-| Geometry, physics, glow, light field | `./gradlew :core:test` | 32/32 pass |
+| Geometry, physics, glow, light field, effect shapes | `./gradlew :core:test` | 44/44 pass |
 | Standalone lab | `./gradlew :core:runLab` | cube → 4 pieces, U → 3 pieces, all watertight, volume exact, all asleep |
 | In-game (server) | `./gradlew runGameTestServer` | 5/5 GameTests pass (see below) |
 | In-game (client render) | `./gradlew runLabClient` under Xvfb + Mesa | screenshots of the scripted scene |
 | Dynamic lights | `runLabClient -PlabNight=true`, with and without `-PdynamicLights=false` | ground and blocks lit only with lights on; light gone after cooling (section rebuilds verified) |
+| Cut effects | `runLabClient -PlabScene=fx -PlabShots=0,1,2,3,5,9,20,60`, plus the full scene | impact frame on the first frame, slash, sparks and smoke visible, all cleared by ~0.5 s |
 
 GameTests: cube → 2 bodies that settle on the floor and cool to black; U-shape → 3 bodies with
 volumes 0.125/0.125/0.625; small fragments expire at exactly 10 s while cooling at 3.5 s; spawn
@@ -297,10 +354,13 @@ screenshots to `run/screenshots/` and exits. It does nothing unless
 - **Materials:** only full-cube block models are mapped (one sprite per face, 0–1 UVs). Glass,
   leaves and other translucent or non-cube models (phase 5) need their real model quads as input
   geometry plus translucent/cutout render passes, and leaves need special handling.
-- **Dynamic light is not occluded.** It is a Euclidean falloff and passes through walls,
-  as LambDynamicLights-style lights do. The light colour is the lightmap's (or shader pack's) usual
-  block-light colour; vanilla's lightmap has a single block-light channel, so the light cannot be
-  tinted by temperature (the cut surface itself is).
+- **Dynamic light is not occluded.** It is a Euclidean falloff and passes through walls, as in
+  LambDynamicLights-style mods. The red tint is an additive splash on nearby full blocks.
+  - The lightmap itself has no colour, so in its outer ring the light reads as the normal warm
+    block-light colour.
+  - Non-full blocks (slabs, plants) get the brightness but not the tint.
+- **Cut effects are triggered by lab cuts** (`/saberlab`, autopilot). The weapon will pass its real
+  swing direction to `CutFx.emit`; for now the sweep is "down along the cut plane".
 - **Not yet tested with real Sodium/Iris jars.** They are distributed through Modrinth/CurseForge,
   which this build environment cannot reach. Compatibility rests on reading their 1.21.1 source
   (Sodium `LightDataAccess` and section-dirty overwrites, Iris `ShaderKey` eyes mapping, PBR loader
