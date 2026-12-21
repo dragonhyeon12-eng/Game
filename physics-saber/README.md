@@ -34,10 +34,12 @@ neon-red halo and red light on the ground, then cool to black. (The specks on th
 light the ground, the blocks and nearby mobs in neon red, and the light goes out as they cool.
 Captured with `runLabClient -PlabNight=true` (add `-PdynamicLights=false` for the comparison).*
 
-![Cut effects: impact frame, slash trail, sparks, clean separation](docs/images/cut_fx.png)
+![Cut effects: impact frame, starburst, crescent, sparks, clean separation](docs/images/cut_fx.png)
 
-*Cut effects on a single cut (`runLabClient -PlabNight=true -PlabScene=fx -PlabShots=0,3,9,20`). The
-software renderer runs below 20 FPS, so each screenshot is the newest frame at that tick.*
+*Cut effects on a single cut, drawn with the hand-drawn sprite sheets
+(`runLabClient -PlabNight=true -PlabScene=fx -PlabShots=0,2,6,12`). The software renderer runs below
+20 FPS, so each screenshot is the newest frame at that tick. The generated-geometry style
+(`effectStyle = PROCEDURAL`) is in [cut_fx_procedural.png](docs/images/cut_fx_procedural.png).*
 
 ---
 
@@ -82,7 +84,7 @@ physics-saber/
 │       ├── physics/           RigidBody, PhysicsWorld (solver), ContactGenerator, PhysicsSettings
 │       ├── fragment/          FragmentShape, Cutter, ThermalModel, Incandescence, LifetimePolicy
 │       ├── lighting/          LightField (dynamic point lights), ColoredSplash (red light tint)
-│       ├── fx/                SlashArc, ImpactPattern, FxTiming (cut-effect shapes and timing)
+│       ├── fx/                Flipbook (sprite playback, alignment), SlashArc, ImpactPattern, FxTiming
 │       └── lab/               GeometryLab (headless CLI) + SoftwareRenderer
 └── src/main/java/dev/physicssaber/    The NeoForge mod
     ├── PhysicsSaber.java              Common entrypoint (registries, config, events)
@@ -91,11 +93,14 @@ physics-saber/
     │                                  CutFx (announces cuts to clients)
     ├── network/                       FragmentStatePayload, CutFxPayload, MeshCodec, ModNetwork
     ├── client/                        FragmentRenderer, DynamicLights, ClientConfig, PhysicsSaberClient
-    ├── client/fx/                     CutFxManager (slash, starburst, sparks, smoke), ImpactFrameOverlay
+    ├── client/fx/                     CutFxManager (effect state, sparks, smoke), SpriteFxRenderer + FxSprite
+    │                                  (sprite sheets), ImpactFrameOverlay (screen frame)
     ├── mixin/client/                  Lightmap hooks (LevelRenderer / EntityRenderer)
     ├── lab/                           /saberlab commands, LabOps, dev-only autopilot
     ├── config/                        SaberConfig (server config)
     └── gametest/                      FragmentGameTests
+art/fx/                                Source effect sprite sheets (8 frames of 256x256 each)
+tools/import_fx_sprites.py             Turns art/fx into textures/fx/sprite_*.png (+ glow copies)
 ```
 
 The mod compiles `core/src/main/java` into its own jar. `core` is *also* its own Gradle project
@@ -265,11 +270,51 @@ light dims and disappears as it cools.
 
 Every cut is announced to nearby players (within 96 blocks) by one small `CutFxPayload` from the server
 (`server/CutFx`). It carries the centre, normal, sweep direction and radius of the cut cross-section,
-so the effects line up exactly with the authoritative cut. The client (`client/fx`) then plays:
+so the effects line up exactly with the authoritative cut. The client (`client/fx`) then plays the
+effects in one of two styles (`effectStyle`).
+
+#### Sprites (default)
+
+Hand-drawn sprite sheets in `art/fx/`, each a strip of 8 frames of 256x256, played as flipbooks on
+camera-facing quads (`SpriteFxRenderer`). Each sprite is turned so that its main line runs along the
+cut as seen on screen (the projected sweep direction).
+
+| Sprite | Used for | Placement | Plays over |
+|---|---|---|---|
+| `burst_cross` | starburst when the cut is within 22.5° of horizontal or vertical on screen | long arm along the cut | 8 ticks |
+| `burst_diagonal` | starburst for diagonal cuts | slash line along the cut | 8 ticks |
+| `crescent` | slash trail | chord along the cut, bowing the way the cut plane bows on screen | 10 ticks |
+| `slash_line` | the cut line; also kept for merged cuts, so every plane shows | along the cut | 8 ticks (frame 0 blank) |
+| `flash` | expanding red ring with a white-hot centre | centred | 7 ticks |
+| `sparks` | spark spray | fans toward world up on screen, mirrored by seed | 10 ticks |
+
+The screen impact frame (below) is drawn as before. A few physical sparks, which bounce off blocks,
+and the smoke are added in 3D.
+
+How the sprites are drawn:
+- **Two passes per sprite.**
+  - The original sheet is drawn alpha-blended through `RenderType.entityTranslucent`. This keeps the
+    black ink strokes, which read on bright daylight backgrounds.
+  - A premultiplied copy (`*_glow.png`) is added through `RenderType.eyes` at 0.6 strength. This
+    makes the red and white glow at night, and shader packs treat it as emissive, so it blooms. Black
+    adds nothing in this pass.
+- **Texture preparation.**
+  - `tools/import_fx_sprites.py` bleeds colour into transparent pixels so that smooth filtering
+    (`.png.mcmeta` `blur`) leaves no dark fringes.
+  - Anchors, main-line angles and line lengths were measured from the drawings and are listed in
+    `FxSprite`.
+- **Layering.** The layers are pulled toward the camera by slightly different amounts, so they stack
+  in a fixed order: crescent at the back, sparks in front.
+- **Core maths.** Frame timing, choosing the smaller turn for line-like drawings, and the
+  cross-versus-diagonal choice are in `core/fx/Flipbook` and are unit-tested.
+
+#### Procedural
+
+Geometry generated per cut, kept as the `PROCEDURAL` option:
 
 | Effect | What it is | Duration |
 |---|---|---|
-| **Screen impact frame** (`ImpactFrameOverlay`) | The whole frame darkens and is struck by thin red streaks radiating from the impact, plus one white-cored streak across the screen along the cut. Only the strongest impact on screen gets one; it weakens with distance. | held ~1 tick, gone by 3 |
+| **Screen impact frame** (`ImpactFrameOverlay`, both styles) | The whole frame darkens and is struck by thin red streaks radiating from the impact, plus one white-cored streak across the screen along the cut. Only the strongest impact on screen gets one; it weakens with distance. | held ~1 tick, gone by 3 |
 | **Impact starburst** | Camera-facing sharp spikes: a long pair along the slash, a cross pair, short seeded secondaries. Red with white cores, with a white flash and black ink spikes. | 7 ticks |
 | **Slash trail** | A tapered crescent along the cut, neon red with a white core, drawn along its length in 1.5 ticks and flanked by black ink strokes. Its centreline lies in the cut plane and its width faces the camera. If the plane is seen edge-on, the bow turns toward the viewer so the crescent stays readable. | 10 ticks |
 | **Sparks** | 14 velocity-stretched red streaks thrown out of the cut faces, with gravity and bounces off blocks. | 6–14 ticks |
@@ -279,7 +324,8 @@ Details:
 
 - **Clarity rules** from the effect sheet:
   - Particle counts are fixed and small.
-  - Several planes cutting one block in the same tick share a single starburst, flash and screen frame.
+  - Several planes cutting one block in the same tick share a single starburst, flash and screen frame
+    (with sprites, also the crescent and spark spray; each plane keeps its thin cut line).
   - Everything is front-loaded, so the cut itself is readable within a quarter second.
 - **Rendering.** Everything is drawn at `RenderLevelStageEvent.Stage.AFTER_PARTICLES`.
   - Additive parts use `RenderType.eyes`, which shader packs render as emissive, so they bloom.
@@ -287,6 +333,7 @@ Details:
   - The pure maths (crescent shape, spike pattern, timing curves) lives in `core/fx` and is unit-tested.
 - **Config** (`[effects]`):
   - `cutEffects` turns everything off.
+  - `effectStyle`: `SPRITES` (default) or `PROCEDURAL`. In the lab client use `-PeffectStyle=PROCEDURAL`.
   - `screenImpactFrame` turns off just the full-screen flash, for players sensitive to flashing.
 
 ### Fragment lifecycle
@@ -317,12 +364,12 @@ the emissive layer described above.
 
 | What | How | Result |
 |---|---|---|
-| Geometry, physics, glow, light field, effect shapes | `./gradlew :core:test` | 44/44 pass |
+| Geometry, physics, glow, light field, effect shapes, flipbooks | `./gradlew :core:test` | 47/47 pass |
 | Standalone lab | `./gradlew :core:runLab` | cube → 4 pieces, U → 3 pieces, all watertight, volume exact, all asleep |
 | In-game (server) | `./gradlew runGameTestServer` | 5/5 GameTests pass (see below) |
 | In-game (client render) | `./gradlew runLabClient` under Xvfb + Mesa | screenshots of the scripted scene |
 | Dynamic lights | `runLabClient -PlabNight=true`, with and without `-PdynamicLights=false` | ground and blocks lit only with lights on; light gone after cooling (section rebuilds verified) |
-| Cut effects | `runLabClient -PlabScene=fx -PlabShots=0,1,2,3,5,9,20,60`, plus the full scene | impact frame on the first frame, slash, sparks and smoke visible, all cleared by ~0.5 s |
+| Cut effects | `runLabClient -PlabScene=fx -PlabShots=0,2,4,6,8,12`, night and day, plus the full scene; `-PeffectStyle=PROCEDURAL` once | sprites aligned with the cut, ink visible by day and glow by night, cross burst for the horizontal cut and diagonal burst for the diagonal one in the full scene, all cleared by ~0.6 s; procedural style still renders |
 
 GameTests: cube → 2 bodies that settle on the floor and cool to black; U-shape → 3 bodies with
 volumes 0.125/0.125/0.625; small fragments expire at exactly 10 s while cooling at 3.5 s; spawn
@@ -361,6 +408,9 @@ screenshots to `run/screenshots/` and exits. It does nothing unless
   - Non-full blocks (slabs, plants) get the brightness but not the tint.
 - **Cut effects are triggered by lab cuts** (`/saberlab`, autopilot). The weapon will pass its real
   swing direction to `CutFx.emit`; for now the sweep is "down along the cut plane".
+- **Effect sprites are flat billboards.** They always face the camera and are only turned to follow
+  the cut on screen, so they do not foreshorten with the cut plane. Entity textures have no mipmaps,
+  so thin lines can shimmer on very distant cuts.
 - **Not yet tested with real Sodium/Iris jars.** They are distributed through Modrinth/CurseForge,
   which this build environment cannot reach. Compatibility rests on reading their 1.21.1 source
   (Sodium `LightDataAccess` and section-dirty overwrites, Iris `ShaderKey` eyes mapping, PBR loader

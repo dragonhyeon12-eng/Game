@@ -32,7 +32,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Client cut effects, triggered by {@link CutFxPayload} (one per body cut, sent by the server):
+ * Client cut effects, triggered by {@link CutFxPayload} (one per body cut, sent by the server).
+ * With {@link EffectStyle#SPRITES} (the default) the slash, starburst, flash and spark spray are the
+ * hand-drawn sprite animations drawn by {@link SpriteFxRenderer}, plus a few physical sparks and the
+ * smoke from here. {@link EffectStyle#PROCEDURAL} draws everything as generated geometry:
  * <ul>
  *   <li><b>Slash trail</b>: a tapered crescent in the cut plane, neon red with a white core, drawn along
  *       its length in the first ticks, flanked by thin black accent strokes;</li>
@@ -213,6 +216,20 @@ public final class CutFxManager {
 
         for (Effect fx : active) project(fx, cam, right, up, event.getModelViewMatrix(), event.getProjectionMatrix());
 
+        if (ClientConfig.effectStyle() == EffectStyle.SPRITES) {
+            RenderType smoke = RenderType.entityTranslucent(SMOKE_TEXTURE);
+            VertexConsumer vc = buffers.getBuffer(smoke);
+            for (Effect fx : active) drawSmoke(vc, pose, fx, partial, cam, right, up);
+            buffers.endBatch(smoke);
+            SpriteFxRenderer.render(buffers, pose, active, now, cam, right, up);
+            // A few real sparks on top of the drawn spray: they fly in 3D and bounce off blocks.
+            RenderType glow = RenderType.eyes(SLASH_TEXTURE);
+            vc = buffers.getBuffer(glow);
+            for (Effect fx : active) drawSparks(vc, pose, fx, partial, cam, 2);
+            buffers.endBatch(glow);
+            return;
+        }
+
         // Dark layers first (alpha-blended), then the additive light on top.
         RenderType dark = RenderType.entityTranslucent(SLASH_TEXTURE);
         VertexConsumer vc = buffers.getBuffer(dark);
@@ -229,7 +246,7 @@ public final class CutFxManager {
         for (Effect fx : active) {
             double age = fx.age(now);
             drawSlash(vc, pose, fx, age, cam);
-            drawSparks(vc, pose, fx, partial, cam);
+            drawSparks(vc, pose, fx, partial, cam, 1);
             drawBurst(vc, pose, fx, age, cam, right, up);
         }
         buffers.endBatch(glow);
@@ -329,7 +346,7 @@ public final class CutFxManager {
 
     // ---------------------------------------------------------------- impact starburst
 
-    private static double burstSize(Effect fx) {
+    static double burstSize(Effect fx) {
         return 0.6 + fx.radius * 1.4;
     }
 
@@ -338,7 +355,7 @@ public final class CutFxManager {
      * when the plane is seen edge-on that bow points at the camera and the crescent collapses into a
      * straight line, so it is turned to face the viewer as far as needed to stay readable.
      */
-    private static Vector3 bowDirection(Effect fx, Vec3 cam) {
+    static Vector3 bowDirection(Effect fx, Vec3 cam) {
         Vector3 view = new Vector3(fx.centre.x() - cam.x, fx.centre.y() - cam.y, fx.centre.z() - cam.z);
         if (view.length() < 1e-3) return fx.across;
         view = view.normalize();
@@ -352,7 +369,7 @@ public final class CutFxManager {
         return fx.across.scale(k).add(screenPerp.scale(1 - k)).normalize();
     }
 
-    private static Vector3 towardCamera(Vector3 p, Vec3 cam, double amount) {
+    static Vector3 towardCamera(Vector3 p, Vec3 cam, double amount) {
         Vector3 to = new Vector3(cam.x - p.x(), cam.y - p.y(), cam.z - p.z());
         double d = to.length();
         return d < 1e-3 ? p : p.add(to.scale(Math.min(amount, d * 0.5) / d));
@@ -409,8 +426,10 @@ public final class CutFxManager {
 
     // ---------------------------------------------------------------- sparks and smoke
 
-    private static void drawSparks(VertexConsumer vc, PoseStack.Pose pose, Effect fx, float partial, Vec3 cam) {
-        for (Particle s : fx.sparks) {
+    /** Draws every {@code stride}-th spark. */
+    private static void drawSparks(VertexConsumer vc, PoseStack.Pose pose, Effect fx, float partial, Vec3 cam, int stride) {
+        for (int i = 0; i < fx.sparks.size(); i += stride) {
+            Particle s = fx.sparks.get(i);
             if (s.age >= s.life) continue;
             double x = s.px + (s.x - s.px) * partial, y = s.py + (s.y - s.py) * partial, z = s.pz + (s.z - s.pz) * partial;
             Vector3 head = new Vector3(x, y, z);

@@ -1,5 +1,6 @@
 package dev.physicssaber.client;
 
+import dev.physicssaber.client.fx.EffectStyle;
 import dev.physicssaber.core.fragment.GlowStyle;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -15,6 +16,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue COLORED_LIGHT;
     public static final ModConfigSpec.BooleanValue CUT_EFFECTS;
     public static final ModConfigSpec.BooleanValue SCREEN_IMPACT_FRAME;
+    public static final ModConfigSpec.EnumValue<EffectStyle> EFFECT_STYLE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -42,6 +44,8 @@ public final class ClientConfig {
         b.push("effects");
         CUT_EFFECTS = b.comment("Slash trail, impact starburst, sparks and smoke when something is cut.")
                 .define("cutEffects", true);
+        EFFECT_STYLE = b.comment("SPRITES: hand-drawn animated sprites (default). PROCEDURAL: generated geometry.")
+                .defineEnum("effectStyle", EffectStyle.SPRITES);
         SCREEN_IMPACT_FRAME = b.comment("Brief full-screen impact frame (darkened frame with red streaks) for nearby cuts.",
                         "It flashes; turn it off if flashing effects bother you.")
                 .define("screenImpactFrame", true);
@@ -62,6 +66,13 @@ public final class ClientConfig {
     public static boolean coloredLight() { return SPEC.isLoaded() ? COLORED_LIGHT.get() : COLORED_LIGHT.getDefault(); }
     public static boolean glowHalo() { return SPEC.isLoaded() ? GLOW_HALO.get() : GLOW_HALO.getDefault(); }
     public static boolean cutEffects() { return SPEC.isLoaded() ? CUT_EFFECTS.get() : CUT_EFFECTS.getDefault(); }
+    public static EffectStyle effectStyle() {
+        String forced = System.getProperty("physicssaber.effectStyle");
+        if (forced != null) {
+            try { return EffectStyle.valueOf(forced.toUpperCase(java.util.Locale.ROOT)); } catch (IllegalArgumentException ignored) {}
+        }
+        return SPEC.isLoaded() ? EFFECT_STYLE.get() : EFFECT_STYLE.getDefault();
+    }
     public static boolean screenImpactFrame() {
         if ("false".equalsIgnoreCase(System.getProperty("physicssaber.screenImpactFrame"))) return false;
         return SPEC.isLoaded() ? SCREEN_IMPACT_FRAME.get() : SCREEN_IMPACT_FRAME.getDefault();
