@@ -17,12 +17,8 @@ public final class ThermalModel {
         return inv * inv * (1 + 2 * t); // smoothstep-shaped 1 -> 0 with zero slope at both ends
     }
 
-    /** Glow colour (RGB 0..1) for a given heat: bright red-orange when fresh, deep red, then black. */
+    /** Displayed glow colour (sRGB 0..1) for a given heat: black-body hue times perceived brightness. */
     public static float[] glowColor(double heat) {
-        double h = Math.max(0, Math.min(1, heat));
-        float r = (float) Math.min(1, h * 1.8);
-        float g = (float) Math.max(0, (h - 0.5) * 0.7);
-        float b = (float) Math.max(0, (h - 0.8) * 0.4);
-        return new float[]{r, g, b};
+        return Incandescence.glow(heat);
     }
 }

@@ -3,7 +3,7 @@ package dev.physicssaber.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.physicssaber.PhysicsSaber;
-import dev.physicssaber.core.fragment.ThermalModel;
+import dev.physicssaber.core.fragment.Incandescence;
 import dev.physicssaber.core.geometry.SurfaceIds;
 import dev.physicssaber.core.geometry.TriMesh;
 import dev.physicssaber.core.math.Quaternion;
@@ -38,14 +38,22 @@ import java.util.Map;
  * <ul>
  *   <li>Original faces use the material block's own baked-model sprites (per face direction) and
  *       tint (e.g. grass), with the mesh's preserved per-corner UVs mapped into the sprite.</li>
- *   <li>Cut faces use a neutral grain texture coloured by the synchronised thermal state: red-hot
- *       and self-lit when fresh, cooling to charred black.</li>
+ *   <li>Cut faces are charred rock (lit like everything else) plus an additive emissive layer whose
+ *       colour and brightness follow the black-body glow of the synchronised thermal state. The light
+ *       they cast on the world is handled separately by {@link DynamicLights}.</li>
  * </ul>
  * Triangles are submitted to the entity QUADS pipeline as degenerate quads (last vertex repeated).
  */
 public final class FragmentRenderer extends EntityRenderer<FragmentEntity> {
     public static final ResourceLocation CUT_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(PhysicsSaber.MOD_ID, "textures/misc/cut_surface.png");
+
+    /** Additive emission layer for hot cuts (with LabPBR {@code _s} emission map for shader packs). */
+    public static final ResourceLocation GLOW_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(PhysicsSaber.MOD_ID, "textures/misc/cut_surface_glow.png");
+    /** Albedo of a cut once it has cooled: charred, slightly warm black. */
+    private static final float CHAR_R = 0.10f, CHAR_G = 0.09f, CHAR_B = 0.085f;
+    private static final float GLOW_EPSILON = 1f / 255f;
 
     private record FaceMaterial(TextureAtlasSprite sprite, float r, float g, float b) {}
 
@@ -90,19 +98,39 @@ public final class FragmentRenderer extends EntityRenderer<FragmentEntity> {
             FaceMaterial m = faces[Math.floorMod(s, 6)];
             emitTriangle(atlas, last, mesh, t, m.sprite, m.r, m.g, m.b, packedLight);
         }
-        // Pass 2: cut surfaces, coloured and lit by their heat.
+        // Pass 2: cut surfaces. Physically, what we see is reflected light off charred rock plus the
+        // light the hot rock emits, so the emission goes in its own additive layer (pass 3).
         double now = entity.level().getGameTime() + partialTick;
+        boolean overlay = ClientConfig.emissiveOverlay();
         VertexConsumer cut = buffers.getBuffer(RenderType.entitySolid(CUT_TEXTURE));
+        boolean anyGlow = false;
         for (int t = 0; t < mesh.triangleCount(); t++) {
             int s = mesh.surface(t);
             if (!SurfaceIds.isCut(s)) continue;
-            double heat = entity.heat(SurfaceIds.cutSerial(s), now);
-            float[] glow = ThermalModel.glowColor(heat);
-            float k = (float) Math.min(1, heat * 1.6);
-            float r = 0.10f + (glow[0] - 0.10f) * k, g = 0.09f + (glow[1] - 0.09f) * k, b = 0.085f + (glow[2] - 0.085f) * k;
-            int emitted = (int) Math.round(heat * 15);
-            int light = LightTexture.pack(Math.max(LightTexture.block(packedLight), emitted), LightTexture.sky(packedLight));
-            emitTriangle(cut, last, mesh, t, null, r, g, b, light);
+            float[] glow = Incandescence.glow(entity.heat(SurfaceIds.cutSerial(s), now));
+            boolean glowing = glow[0] > GLOW_EPSILON;
+            anyGlow |= glowing;
+            if (overlay || !glowing) {
+                emitTriangle(cut, last, mesh, t, null, CHAR_R, CHAR_G, CHAR_B, packedLight);
+            } else {
+                // No overlay: fold the emission into the albedo and light it as self-illuminated.
+                int light = LightTexture.pack(15, LightTexture.sky(packedLight));
+                emitTriangle(cut, last, mesh, t, null,
+                        Math.min(1, CHAR_R + glow[0]), Math.min(1, CHAR_G + glow[1]), Math.min(1, CHAR_B + glow[2]), light);
+            }
+        }
+        // Pass 3: emission. RenderType.eyes is additive and unlit in vanilla; Iris routes it to the shader
+        // pack's spider-eyes program, which packs treat as emissive (full-bright, bloom). The glow texture
+        // also ships a LabPBR specular map whose alpha marks it emissive for packs that read PBR maps.
+        if (overlay && anyGlow) {
+            VertexConsumer emissive = buffers.getBuffer(RenderType.eyes(GLOW_TEXTURE));
+            for (int t = 0; t < mesh.triangleCount(); t++) {
+                int s = mesh.surface(t);
+                if (!SurfaceIds.isCut(s)) continue;
+                float[] glow = Incandescence.glow(entity.heat(SurfaceIds.cutSerial(s), now));
+                if (glow[0] <= GLOW_EPSILON) continue;
+                emitTriangle(emissive, last, mesh, t, null, glow[0], glow[1], glow[2], LightTexture.FULL_BRIGHT);
+            }
         }
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffers, packedLight);

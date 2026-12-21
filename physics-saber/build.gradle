@@ -42,6 +42,10 @@ neoForge {
             client()
             programArguments.addAll '--quickPlaySingleplayer', 'lab', '--width', '1280', '--height', '720'
             systemProperty 'physicssaber.autopilot', 'true'
+            // -PlabNight=true stages the scene at midnight; -PdynamicLights=false for a comparison shot.
+            systemProperty 'physicssaber.autopilot.night', providers.gradleProperty('labNight').getOrElse('false')
+            systemProperty 'physicssaber.autopilot.tag', providers.gradleProperty('labTag').getOrElse('')
+            systemProperty 'physicssaber.dynamicLights', providers.gradleProperty('dynamicLights').getOrElse('true')
         }
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'

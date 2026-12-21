@@ -24,3 +24,6 @@ Prototype 0.1: geometry laboratory (test cubes, arbitrary cutting planes, rigid-
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+[[mixins]]
+config="${mod_id}.mixins.json"

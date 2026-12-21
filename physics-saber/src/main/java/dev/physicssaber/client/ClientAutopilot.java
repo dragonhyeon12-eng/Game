@@ -42,7 +42,7 @@ public final class ClientAutopilot {
         }
         long now = mc.level.getGameTime();
         if (shot < SHOT_DELAYS.length && now >= firstCut + SHOT_DELAYS[shot]) {
-            String name = String.format("physicssaber_%02d_t%.1fs.png", shot, SHOT_DELAYS[shot] / 20.0);
+            String name = String.format("physicssaber_%s%02d_t%.1fs.png", System.getProperty("physicssaber.autopilot.tag", ""), shot, SHOT_DELAYS[shot] / 20.0);
             Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), msg -> PhysicsSaber.LOGGER.info("Autopilot screenshot: {}", msg.getString()));
             shot++;
         } else if (shot >= SHOT_DELAYS.length && now >= firstCut + SHOT_DELAYS[SHOT_DELAYS.length - 1] + 10) {

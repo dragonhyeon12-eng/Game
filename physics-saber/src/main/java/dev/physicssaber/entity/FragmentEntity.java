@@ -4,6 +4,7 @@ import dev.physicssaber.config.SaberConfig;
 import dev.physicssaber.core.fragment.Cutter;
 import dev.physicssaber.core.fragment.FragmentShape;
 import dev.physicssaber.core.fragment.ThermalModel;
+import dev.physicssaber.core.geometry.CutSurfaceStats;
 import dev.physicssaber.core.geometry.Plane;
 import dev.physicssaber.core.geometry.SurfaceIds;
 import dev.physicssaber.core.geometry.TriMesh;
@@ -60,6 +61,7 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     private TriMesh mesh = TriMesh.EMPTY;
     private BlockState material = Blocks.STONE.defaultBlockState();
     private final Map<Integer, Long> cutTimes = new HashMap<>();
+    @Nullable private List<CutSurfaceStats> cutStats;
     private long birthTime;
     private int lifetimeTicks;
     private float coolSeconds = (float) ThermalModel.DEFAULT_COOL_SECONDS;
@@ -110,6 +112,7 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
 
     private void setMesh(TriMesh m) {
         this.mesh = m;
+        this.cutStats = null;
         double r = 0;
         for (int v = 0; v < m.vertexCount(); v++) r = Math.max(r, m.vertex(v).length());
         this.radius = r;
@@ -125,6 +128,12 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     public long birthTime() { return birthTime; }
     public int lifetimeTicks() { return lifetimeTicks; }
     public Map<Integer, Long> cutTimes() { return Collections.unmodifiableMap(cutTimes); }
+    /** Area and local centroid of each cut surface (computed once; the mesh never changes after spawn). */
+    public List<CutSurfaceStats> cutStats() {
+        List<CutSurfaceStats> s = cutStats;
+        if (s == null) cutStats = s = CutSurfaceStats.of(mesh);
+        return s;
+    }
     @Nullable public RigidBody body() { return body; }
 
     /** Heat (1 hot .. 0 cold) of a cut surface at the given (partial) game time. */

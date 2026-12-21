@@ -43,7 +43,7 @@ public final class LabAutopilot {
             ticks++;
             ServerLevel level = player.serverLevel();
             if (ticks == 5) {
-                level.setDayTime(6000);
+                level.setDayTime(Boolean.getBoolean(PROPERTY + ".night") ? 18000 : 6000);
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, e.getServer());
                 level.setWeatherParameters(6000, 0, false, false);
                 player.teleportTo(level, 0.5, groundY(level) + 1.1, -3.2, 0f, 24f);

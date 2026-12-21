@@ -2,7 +2,8 @@
 
 A Minecraft mod (NeoForge **1.21.1**, Java **21**, Gradle) that introduces genuine geometry
 separation and rigid-body physics. Cutting a body produces **one independent rigid-body entity per
-disconnected piece**, with the newly exposed surfaces reconstructed and glowing red-hot. No particle
+disconnected piece**, with the newly exposed surfaces reconstructed and glowing white-hot to red. They light the world around them
+with real, shader-compatible dynamic light. No particle
 debris, no automatic shattering.
 
 This first deliverable is the *geometry laboratory*: test cubes and shapes, arbitrary cutting
@@ -17,15 +18,21 @@ bodies. The lightsaber weapon is intentionally **not** implemented yet.
 | Gradle (wrapper) | 9.2.1 |
 | Java | 21 |
 
-![In-game: stone, grass, planks and a stone-brick U-shape cut into rigid bodies; cut faces cool from red-hot to black](docs/images/ingame_cuts.png)
+![In-game: stone, grass, planks and a stone-brick U-shape cut into rigid bodies; cut faces cool from orange-hot through deep red to charred black](docs/images/ingame_cuts.png)
 
 *Real NeoForge client (headless, Mesa software rendering), captured by the `labClient` autopilot.
-Original block textures and grass tint are preserved on every piece. Exposed faces glow and cool
+Original block textures and grass tint are preserved on every piece. Exposed faces glow with black-body colour and cool
 to black. (The specks on the horizon are horses from world generation.)*
 
 | Standalone lab (no Minecraft): cube, two arbitrary cuts → 4 bodies | U-shape, one cut → 3 connected components |
 |---|---|
 | ![lab cube](docs/images/lab_cube.png) | ![lab U-shape](docs/images/lab_ushape.png) |
+
+![Night scene: dynamic lights off vs on, then cooling and gone](docs/images/dynamic_lights_night.png)
+
+*The same scripted night scene, with dynamic lights off (top left) and on (the other three). Hot cuts
+light the ground, the blocks and nearby mobs, and the light dims and turns deeper red as the cuts
+cool. Captured with `runLabClient -PlabNight=true` (add `-PdynamicLights=false` for the comparison).*
 
 ---
 
@@ -64,17 +71,20 @@ physics-saber/
 │   └── dev/physicssaber/core/
 │       ├── math/              Vector3, Quaternion, Matrix3
 │       ├── geometry/          TriMesh, MeshSlicer, PolygonTriangulator, ConnectedComponents,
-│       │                      MassProperties, MeshValidation, TestShapes, SurfaceIds, ObjWriter
+│       │                      MassProperties, MeshValidation, TestShapes, SurfaceIds, ObjWriter,
+│       │                      CutSurfaceStats
 │       ├── collision/         ConvexHull (collision proxy), Aabb, StaticWorld, VoxelSetWorld
 │       ├── physics/           RigidBody, PhysicsWorld (solver), ContactGenerator, PhysicsSettings
-│       ├── fragment/          FragmentShape, Cutter, ThermalModel, LifetimePolicy
+│       ├── fragment/          FragmentShape, Cutter, ThermalModel, Incandescence, LifetimePolicy
+│       ├── lighting/          LightField (dynamic point lights, falloff, section footprint)
 │       └── lab/               GeometryLab (headless CLI) + SoftwareRenderer
 └── src/main/java/dev/physicssaber/    The NeoForge mod
     ├── PhysicsSaber.java              Common entrypoint (registries, config, events)
     ├── entity/                        FragmentEntity, StateBuffer (client interpolation)
     ├── server/                        ServerPhysics (per-level world), LevelStaticWorld (block adapter)
     ├── network/                       FragmentStatePayload, MeshCodec, ModNetwork
-    ├── client/                        FragmentRenderer, PhysicsSaberClient, payload handlers
+    ├── client/                        FragmentRenderer, DynamicLights, ClientConfig, PhysicsSaberClient
+    ├── mixin/client/                  Lightmap hooks (LevelRenderer / EntityRenderer)
     ├── lab/                           /saberlab commands, LabOps, dev-only autopilot
     ├── config/                        SaberConfig (server config)
     └── gametest/                      FragmentGameTests
@@ -172,9 +182,56 @@ settling without interpenetration, and energy never increasing.
 The server records the game time of each cut (`cutTimes`) and exposes the authoritative heat
 (`FragmentEntity.maxHeat()`). Clients receive the same table plus `coolSeconds` and evaluate
 `ThermalModel.heat(age)`. Because game time is synchronised, this is the same value the server has
-**without per-tick heat packets**. Fresh cuts render bright red-orange and self-lit (block light
-raised to 15 × heat), then fade through deep red to charred black over the configured 6.5 s
-(range 5–8 s by design; configurable).
+**without per-tick heat packets**. A cut cools over the configured 6.5 s (range 5–8 s by design;
+configurable).
+
+**Glow colour is black-body radiation, not a fixed red.** `Incandescence` maps heat to a surface
+temperature (1750 K → 750 K). It takes the colour from Planck's law integrated against the CIE 1931
+colour-matching functions, then converts to sRGB. Brightness is the log-compressed visible luminance,
+because real luminance falls by about six orders of magnitude over that range. A cut therefore goes
+yellow-orange → orange → deep red, and stops glowing near the Draper point (~800 K), leaving charred
+black rock. The ramp is tabulated once, so lookups are cheap.
+
+### Dynamic lighting (shader-compatible)
+
+Hot cuts emit **real light into the world**: the ground, blocks, mobs and players near a fresh cut are lit, and that
+light dims and disappears as it cools.
+
+- **Light sources** (`client/DynamicLights`, math in `core/lighting/LightField`). Every client
+  tick, each fragment with a glowing cut becomes a point light.
+  - It sits at the area-weighted centroid of its cut faces (`CutSurfaceStats`).
+  - Its luminance is 15 × emission × a size factor, so a sliver does not light a room. Overlapping
+    lights take the maximum.
+  - Falloff is one level per block, like vanilla block light.
+  - Everything is derived from the server-synchronised heat, so every client sees the same light.
+- **Hooks.** The light goes into the **lightmap coordinate** of each vertex through two small
+  MixinExtras `@ModifyReturnValue` mixins:
+  - `LevelRenderer.getLightColor(BlockAndTintGetter, BlockState, BlockPos)`. Vanilla chunk meshing,
+    NeoForge's quad lighters, **Sodium's `LightDataAccess`** (checked in the Sodium 0.6 and 0.8
+    sources for 1.21.1), block entities and particles all call it.
+  - `EntityRenderer.getBlockLightLevel`, for entities.
+- **Why this works with shader packs.** Packs read block light from the lightmap coordinate, so an
+  Iris pack lights these surfaces with its own block-light model, the same as for a torch. Iris
+  needs Sodium, and Sodium's mesher calls the hooked method.
+- **Chunk rebuilds.** Chunk meshes bake light, so a section is rebuilt only when a light that
+  reaches it appears, crosses a block boundary, changes integer level or goes out.
+  - Sources snap to block centres with integer levels, so each rebuild sees the field it was
+    scheduled for.
+  - Rebuilds go through `LevelRenderer.setSectionDirty`, which Sodium redirects to its own renderer.
+  - The field is immutable and published through a volatile reference, so chunk-builder worker
+    threads read it without locks.
+- **The cut surface itself** is drawn physically: charred rock that reflects scene light like
+  anything else, plus an **additive emission layer** in the black-body colour.
+  - That layer uses `RenderType.eyes`, which Iris routes to the pack's emissive *spider-eyes*
+    program (full-bright, so it blooms in packs with bloom).
+  - The glow texture also ships a **LabPBR** specular map (`cut_surface_glow_s.png`, emission in
+    alpha) and the charred texture a non-emissive one. Iris loads `_s` maps for plain entity
+    textures (checked in its 1.21.1 `SimplePBRLoader`), so PBR packs see real emission.
+  - The cut triangles are submitted as degenerate quads. Iris computes their normals and tangents
+    correctly: it uses the diagonals and the first three vertices.
+- **Client config** (`physicssaber-client.toml`): `dynamicLights` (on/off), `intensity`
+  (0–2), `maxSources` (brightest win, default 48) and `emissiveOverlay`. With the overlay off,
+  the glow is folded into the cut colour and drawn self-lit.
 
 ### Fragment lifecycle
 
@@ -195,8 +252,8 @@ so there is no tiny debris. Lab test shapes are persistent until cut.
 
 Original faces use the material block's own **baked-model sprites per face direction** and its
 **tint** (e.g. grass), with the mesh's preserved per-corner UVs mapped into the sprite. Stone,
-grass, planks and bricks work for full-cube models. Cut faces use a neutral grain texture coloured
-by heat.
+grass, planks and bricks work for full-cube models. Cut faces use a charred grain texture plus
+the emissive layer described above.
 
 ---
 
@@ -204,10 +261,11 @@ by heat.
 
 | What | How | Result |
 |---|---|---|
-| Geometry + physics | `./gradlew :core:test` | 18/18 pass |
+| Geometry, physics, glow, light field | `./gradlew :core:test` | 32/32 pass |
 | Standalone lab | `./gradlew :core:runLab` | cube → 4 pieces, U → 3 pieces, all watertight, volume exact, all asleep |
 | In-game (server) | `./gradlew runGameTestServer` | 5/5 GameTests pass (see below) |
 | In-game (client render) | `./gradlew runLabClient` under Xvfb + Mesa | screenshots of the scripted scene |
+| Dynamic lights | `runLabClient -PlabNight=true`, with and without `-PdynamicLights=false` | ground and blocks lit only with lights on; light gone after cooling (section rebuilds verified) |
 
 GameTests: cube → 2 bodies that settle on the floor and cool to black; U-shape → 3 bodies with
 volumes 0.125/0.125/0.625; small fragments expire at exactly 10 s while cooling at 3.5 s; spawn
@@ -239,6 +297,15 @@ screenshots to `run/screenshots/` and exits. It does nothing unless
 - **Materials:** only full-cube block models are mapped (one sprite per face, 0–1 UVs). Glass,
   leaves and other translucent or non-cube models (phase 5) need their real model quads as input
   geometry plus translucent/cutout render passes, and leaves need special handling.
-- **Thermal glow** is vertex-colour plus raised light in the entity solid pipeline, so directional
-  shading still darkens some faces slightly. No bloom, and no light emitted into the world.
+- **Dynamic light is not occluded.** It is a Euclidean falloff and passes through walls,
+  as LambDynamicLights-style lights do. The light colour is the lightmap's (or shader pack's) usual
+  block-light colour; vanilla's lightmap has a single block-light channel, so the light cannot be
+  tinted by temperature (the cut surface itself is).
+- **Not yet tested with real Sodium/Iris jars.** They are distributed through Modrinth/CurseForge,
+  which this build environment cannot reach. Compatibility rests on reading their 1.21.1 source
+  (Sodium `LightDataAccess` and section-dirty overwrites, Iris `ShaderKey` eyes mapping, PBR loader
+  and tangent code). It should be confirmed in a real install with a shader pack (e.g. Complementary
+  or BSL).
+- If another dynamic-lights mod is installed, both raise the same lightmap value. They combine by
+  maximum, which is harmless.
 - Sleeping is per body (no islands).
