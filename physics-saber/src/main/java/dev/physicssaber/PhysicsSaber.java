@@ -2,6 +2,7 @@ package dev.physicssaber;
 
 import com.mojang.logging.LogUtils;
 import dev.physicssaber.config.SaberConfig;
+import dev.physicssaber.lab.LabAutopilot;
 import dev.physicssaber.lab.LabCommands;
 import dev.physicssaber.network.ModNetwork;
 import dev.physicssaber.registry.ModEntities;
@@ -33,5 +34,6 @@ public final class PhysicsSaber {
         NeoForge.EVENT_BUS.addListener(ServerPhysics::onLevelTick);
         NeoForge.EVENT_BUS.addListener(ServerPhysics::onServerStopped);
         NeoForge.EVENT_BUS.addListener(LabCommands::onRegisterCommands);
+        LabAutopilot.registerIfEnabled(); // development-only scripted scene
     }
 }

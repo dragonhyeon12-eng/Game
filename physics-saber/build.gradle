@@ -36,6 +36,13 @@ neoForge {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
+        // Development-only automated visual check: joins the world "lab" (see README), stages a
+        // scene, cuts it and saves screenshots to run/screenshots, then exits.
+        labClient {
+            client()
+            programArguments.addAll '--quickPlaySingleplayer', 'lab', '--width', '1280', '--height', '720'
+            systemProperty 'physicssaber.autopilot', 'true'
+        }
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             logLevel = org.slf4j.event.Level.INFO

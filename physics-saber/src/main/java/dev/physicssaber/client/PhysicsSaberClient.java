@@ -13,5 +13,6 @@ public final class PhysicsSaberClient {
     public PhysicsSaberClient(IEventBus modBus) {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerEntityRenderer(ModEntities.FRAGMENT.get(), FragmentRenderer::new));
+        ClientAutopilot.registerIfEnabled(); // development-only screenshots
     }
 }
