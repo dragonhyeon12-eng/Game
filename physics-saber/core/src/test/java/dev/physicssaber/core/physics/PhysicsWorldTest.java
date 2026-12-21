@@ -192,4 +192,23 @@ class PhysicsWorldTest {
         }
         assertTrue(maxE <= e0 * 1.02, "energy grew: " + maxE + " > " + e0);
     }
+
+    @Test
+    void staticBodiesHoldWhatRestsOnThemAndNeverMove() {
+        // No terrain at all: a static cube floats at y = 2 and catches a dynamic cube dropped on it.
+        PhysicsWorld w = new PhysicsWorld(new PhysicsSettings(), new GridWorld());
+        RigidBody support = cube(1, new Vector3(0, 2, 0), Quaternion.IDENTITY);
+        support.makeStatic();
+        RigidBody box = cube(0.5, new Vector3(0.1, 4, -0.05), Quaternion.IDENTITY);
+        box.restitution = 0.1;
+        w.addBody(support);
+        w.addBody(box);
+        support.applyImpulse(new Vector3(0, 1e6, 0), support.position);
+        support.wake();
+        run(w, 4);
+        assertEquals(new Vector3(0, 2, 0), support.position, "static bodies never move");
+        assertTrue(support.isSleeping() && support.isStatic());
+        assertEquals(2.5, lowestY(box), 0.02, "resting on top of the static body");
+        assertTrue(box.isSleeping());
+    }
 }

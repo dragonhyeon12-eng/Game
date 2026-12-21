@@ -214,7 +214,7 @@ public final class FragmentGameTests {
             Vec3 eye = h.absoluteVec(new Vec3(4.5, 3.5, 0.5));
             // Looking +Z straight through both cubes, vertical swing (screen angle 90 degrees).
             SaberCutService.Report r = SaberCutService.swing(h.getLevel(), new Vector3(eye.x, eye.y, eye.z),
-                    new Vector3(0, 0, 1), Math.PI / 2);
+                    new Vector3(0, 0, 1), Math.PI / 2, false); // fragments only: leave neighbouring tests' blocks alone
             h.assertTrue(r.fragmentsCut() == 1, "only the front cube is cut, got " + r.fragmentsCut());
             h.assertTrue(cubes[0].isRemoved(), "front cube replaced by its pieces");
             h.assertTrue(!cubes[1].isRemoved(), "occluded cube behind it is untouched");

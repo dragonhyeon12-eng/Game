@@ -25,5 +25,18 @@ public final class ModEntities {
                     .updateInterval(20)
                     .build("fragment"));
 
+    /**
+     * Fragments that never expire: anchored stubs that replace removed blocks, and pieces whose
+     * lifetime class is unlimited. Saved with the chunk (same class, see FragmentEntity's NBT).
+     */
+    public static final DeferredHolder<EntityType<?>, EntityType<FragmentEntity>> PERSISTENT_FRAGMENT = ENTITY_TYPES.register("persistent_fragment",
+            () -> EntityType.Builder.<FragmentEntity>of(FragmentEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(20)
+                    .build("persistent_fragment"));
+
     private ModEntities() {}
 }

@@ -67,8 +67,14 @@ public final class FragmentRenderer extends EntityRenderer<FragmentEntity> {
 
     private record FaceMaterial(TextureAtlasSprite sprite, float r, float g, float b) {}
 
+    /**
+     * How one palette entry is drawn: its sprite and tint per face direction, and whether its block
+     * renders in the translucent chunk layer (stained glass, ice...), which needs its own pass.
+     */
+    private record StateMaterial(FaceMaterial[] faces, boolean translucent) {}
+
     /** Per-renderer cache; renderers are rebuilt on resource reload, so sprites never go stale. */
-    private final Map<BlockState, FaceMaterial[]> materials = new HashMap<>();
+    private final Map<BlockState, StateMaterial> materials = new HashMap<>();
 
     public FragmentRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -98,15 +104,30 @@ public final class FragmentRenderer extends EntityRenderer<FragmentEntity> {
         if (scale < 1) pose.scale(scale, scale, scale);
         PoseStack.Pose last = pose.last();
 
-        FaceMaterial[] faces = materialsFor(entity);
-        // Pass 1: original surfaces (block atlas). Each buffer is filled completely before the next
-        // one is requested, as required by immediate-mode buffer sources.
+        StateMaterial[] palette = materialsFor(entity);
+        // Pass 1: original surfaces with their own block's texture (block atlas): opaque and cutout
+        // blocks first, then translucent ones. Each buffer is filled completely before the next one is
+        // requested, as required by immediate-mode buffer sources.
+        boolean anyTranslucent = false;
         VertexConsumer atlas = buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         for (int t = 0; t < mesh.triangleCount(); t++) {
             int s = mesh.surface(t);
             if (SurfaceIds.isCut(s)) continue;
-            FaceMaterial m = faces[SurfaceIds.face(s)];
+            StateMaterial sm = palette[Math.min(SurfaceIds.material(s), palette.length - 1)];
+            if (sm.translucent) { anyTranslucent = true; continue; }
+            FaceMaterial m = sm.faces[SurfaceIds.face(s)];
             emitTriangle(atlas, last, mesh, t, m.sprite, m.r, m.g, m.b, packedLight);
+        }
+        if (anyTranslucent) {
+            VertexConsumer glass = buffers.getBuffer(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS));
+            for (int t = 0; t < mesh.triangleCount(); t++) {
+                int s = mesh.surface(t);
+                if (SurfaceIds.isCut(s)) continue;
+                StateMaterial sm = palette[Math.min(SurfaceIds.material(s), palette.length - 1)];
+                if (!sm.translucent) continue;
+                FaceMaterial m = sm.faces[SurfaceIds.face(s)];
+                emitTriangle(glass, last, mesh, t, m.sprite, m.r, m.g, m.b, packedLight);
+            }
         }
         // Pass 2: cut surfaces. Physically, what we see is reflected light off charred rock plus the
         // light the hot rock emits, so the emission goes in its own additive layer (pass 3).
@@ -250,9 +271,14 @@ public final class FragmentRenderer extends EntityRenderer<FragmentEntity> {
         }
     }
 
-    private FaceMaterial[] materialsFor(FragmentEntity entity) {
-        BlockState state = entity.material();
-        FaceMaterial[] cached = materials.get(state);
+    private StateMaterial[] materialsFor(FragmentEntity entity) {
+        StateMaterial[] out = new StateMaterial[entity.paletteSize()];
+        for (int i = 0; i < out.length; i++) out[i] = materialFor(entity, entity.material(i));
+        return out;
+    }
+
+    private StateMaterial materialFor(FragmentEntity entity, BlockState state) {
+        StateMaterial cached = materials.get(state);
         if (cached != null) return cached;
         Minecraft mc = Minecraft.getInstance();
         BakedModel model = mc.getBlockRenderer().getBlockModel(state);
@@ -274,8 +300,10 @@ public final class FragmentRenderer extends EntityRenderer<FragmentEntity> {
             }
             result[dir.ordinal()] = new FaceMaterial(sprite, r, g, b);
         }
-        materials.put(state, result);
-        return result;
+        boolean translucent = model.getRenderTypes(state, RandomSource.create(42L), ModelData.EMPTY).contains(RenderType.translucent());
+        StateMaterial m = new StateMaterial(result, translucent);
+        materials.put(state, m);
+        return m;
     }
 
     private static BakedQuad firstQuad(List<BakedQuad> quads, Direction dir) {

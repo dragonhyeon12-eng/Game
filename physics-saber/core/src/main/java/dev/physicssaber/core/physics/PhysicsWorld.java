@@ -243,7 +243,7 @@ public final class PhysicsWorld {
     private void revalidateSleepers() {
         List<Contact> scratch = new ArrayList<>();
         for (RigidBody b : bodies) {
-            if (!b.sleeping) continue;
+            if (!b.sleeping || b.isStatic()) continue;
             scratch.clear();
             boxScratch.clear();
             staticWorld.collectBoxes(b.worldBounds.inflate(settings.contactMargin), boxScratch);
@@ -259,6 +259,25 @@ public final class PhysicsWorld {
             }
             if (!supported) b.wake();
         }
+    }
+
+    /**
+     * Whether {@code probe} (a body that need not be in this world) touches static geometry or one of
+     * the bodies accepted by {@code others}, within {@code margin}. Used to decide whether a piece cut
+     * from an anchored fragment is still held in place.
+     */
+    public boolean touches(RigidBody probe, double margin, java.util.function.Predicate<RigidBody> others) {
+        List<Contact> scratch = new ArrayList<>();
+        List<Aabb> boxes = new ArrayList<>();
+        staticWorld.collectBoxes(probe.worldBounds.inflate(margin), boxes);
+        ContactGenerator.bodyVsWorld(probe, boxes, margin, settings.maxContactsPerPair, scratch);
+        if (!scratch.isEmpty()) return true;
+        for (RigidBody o : bodies) {
+            if (o == probe || !others.test(o) || !o.worldBounds.inflate(margin).intersects(probe.worldBounds)) continue;
+            ContactGenerator.bodyVsBody(probe, o, margin, settings.maxContactsPerPair, scratch);
+            if (!scratch.isEmpty()) return true;
+        }
+        return false;
     }
 
     /** Wakes every body touching {@code region} (call after the world changes there). */

@@ -24,6 +24,7 @@ public final class SaberConfig {
     public static final ModConfigSpec.DoubleValue BLADE_HALF_ARC;
     public static final ModConfigSpec.IntValue SWING_COOLDOWN;
     public static final ModConfigSpec.BooleanValue CUT_WORLD;
+    public static final ModConfigSpec.DoubleValue CUT_DEPTH;
     public static final ModConfigSpec.IntValue STRUCTURE_MARGIN;
     public static final ModConfigSpec.IntValue MAX_STRUCTURE_CELLS;
     public static final ModConfigSpec.IntValue MAX_FREE_BLOCKS;
@@ -63,6 +64,9 @@ public final class SaberConfig {
                 .defineInRange("halfArcDegrees", 70.0, 5.0, 89.0);
         SWING_COOLDOWN = b.comment("Server-enforced ticks between swings").defineInRange("swingCooldownTicks", 5, 0, 100);
         CUT_WORLD = b.comment("Whether swings cut world blocks (structures). Fragments are always cut.").define("cutWorld", true);
+        CUT_DEPTH = b.comment("How deep the blade cuts below the surface it meets, in blocks, measured along the surface normal.",
+                "1.0 cuts exactly the front layer of a block wall: only geometry visibly exposed to the player is cut.")
+                .defineInRange("cutDepth", 1.0, 0.25, 8.0);
         STRUCTURE_MARGIN = b.comment("Blocks beyond the blade's reach that are examined to find what a cut structure is attached to")
                 .defineInRange("structureMargin", 6, 1, 12);
         MAX_STRUCTURE_CELLS = b.comment("Largest geometry grid (cells) a single swing may build").defineInRange("maxStructureCells", 300000, 1000, 4000000);

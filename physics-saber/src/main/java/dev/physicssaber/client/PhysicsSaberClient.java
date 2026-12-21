@@ -19,8 +19,10 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class PhysicsSaberClient {
     public PhysicsSaberClient(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) ->
-                e.registerEntityRenderer(ModEntities.FRAGMENT.get(), FragmentRenderer::new));
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerEntityRenderer(ModEntities.FRAGMENT.get(), FragmentRenderer::new);
+            e.registerEntityRenderer(ModEntities.PERSISTENT_FRAGMENT.get(), FragmentRenderer::new);
+        });
         NeoForge.EVENT_BUS.addListener(DynamicLights::onClientTick);
         NeoForge.EVENT_BUS.addListener(BladeController::onClientTick);
         NeoForge.EVENT_BUS.addListener(BladeController::onInteraction);

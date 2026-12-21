@@ -15,7 +15,13 @@ import dev.physicssaber.network.FragmentStatePayload;
 import dev.physicssaber.network.MeshCodec;
 import dev.physicssaber.registry.ModEntities;
 import dev.physicssaber.server.ServerPhysics;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +49,14 @@ import java.util.Set;
 /**
  * One independent rigid-body fragment.
  * <p>
+ * A fragment's triangles can show several block materials: each triangle's surface id holds an index
+ * into the fragment's {@link #palette()} (structure pieces span many blocks). A <b>static</b>
+ * fragment is the anchored stub of a block the cut removed: its body never moves, other bodies and
+ * entities collide with it, and it is saved with the world in place of the block it replaced.
+ * Fragments that never expire (static ones, and pieces whose lifetime class is unlimited) use the
+ * saved entity type {@code persistent_fragment}; temporary debris uses {@code fragment}, which is
+ * never saved.
+ * <p>
  * <b>Server:</b> owns the {@link FragmentShape} (render mesh, collision hull, mass properties), the
  * {@link RigidBody} registered in the level's {@link ServerPhysics}, the thermal state of its cut
  * surfaces (cut serial to creation game time) and its lifetime.
@@ -57,9 +71,14 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     public static final double INTERPOLATION_DELAY_TICKS = 1.5;
     /** Visual shrink before expiry. */
     public static final int DESPAWN_SHRINK_TICKS = 10;
+    /** Contact distance within which a piece counts as touching what anchors it. */
+    public static final double ANCHOR_MARGIN = 0.02;
 
     private TriMesh mesh = TriMesh.EMPTY;
-    private BlockState material = Blocks.STONE.defaultBlockState();
+    private BlockState[] palette = {Blocks.STONE.defaultBlockState()};
+    private boolean isStatic;
+    /** Block positions ({@code BlockPos#asLong}) a static fragment stands in for. */
+    private long[] occupied = new long[0];
     private final Map<Integer, Long> cutTimes = new HashMap<>();
     @Nullable private List<CutSurfaceStats> cutStats;
     private long birthTime;
@@ -88,9 +107,28 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     public static FragmentEntity create(ServerLevel level, FragmentShape shape, BlockState material, Vector3 position,
                                         Quaternion orientation, Vector3 velocity, Vector3 angularVelocity,
                                         Map<Integer, Long> cutTimes, int lifetimeTicks) {
-        FragmentEntity e = new FragmentEntity(ModEntities.FRAGMENT.get(), level);
+        return create(level, shape, new BlockState[]{material}, false, new long[0], position, orientation, velocity,
+                angularVelocity, cutTimes, lifetimeTicks);
+    }
+
+    /**
+     * Server-side factory for multi-material and static fragments.
+     *
+     * @param palette  block states indexed by the material index in each triangle's surface id
+     * @param isStatic an immovable anchored stub (always persistent)
+     * @param occupied block positions a static fragment replaces ({@code BlockPos#asLong})
+     */
+    public static FragmentEntity create(ServerLevel level, FragmentShape shape, BlockState[] palette, boolean isStatic,
+                                        long[] occupied, Vector3 position, Quaternion orientation, Vector3 velocity,
+                                        Vector3 angularVelocity, Map<Integer, Long> cutTimes, int lifetimeTicks) {
+        if (palette.length == 0) throw new IllegalArgumentException("empty palette");
+        if (isStatic) lifetimeTicks = 0;
+        boolean persistent = lifetimeTicks <= 0;
+        FragmentEntity e = new FragmentEntity(persistent ? ModEntities.PERSISTENT_FRAGMENT.get() : ModEntities.FRAGMENT.get(), level);
         e.shape = shape;
-        e.material = material;
+        e.palette = palette.clone();
+        e.isStatic = isStatic;
+        e.occupied = occupied.clone();
         e.setMesh(shape.localMesh());
         e.volume = shape.volume();
         e.orientation = orientation;
@@ -122,7 +160,14 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     // ------------------------------------------------------------------ accessors
 
     public TriMesh mesh() { return mesh; }
-    public BlockState material() { return material; }
+    /** The primary material (palette entry 0). */
+    public BlockState material() { return palette[0]; }
+    public BlockState[] palette() { return palette.clone(); }
+    public int paletteSize() { return palette.length; }
+    /** Material of palette index {@code i}; out-of-range indices fall back to the primary material. */
+    public BlockState material(int i) { return i >= 0 && i < palette.length ? palette[i] : palette[0]; }
+    public boolean isStatic() { return isStatic; }
+    public long[] occupiedBlocks() { return occupied.clone(); }
     public double volume() { return volume; }
     /** Bounding-sphere radius about the centre of mass. */
     public double boundingRadius() { return radius; }
@@ -166,6 +211,7 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
             body.friction = SaberConfig.FRICTION.get();
             body.restitution = SaberConfig.RESTITUTION.get();
             body.userData = this;
+            if (isStatic) body.makeStatic();
             ServerPhysics.get(serverLevel).add(this, body);
         }
     }
@@ -196,6 +242,7 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     /** Server: copies the simulated state onto the entity and streams it to tracking clients. */
     public void syncFromBody() {
         if (body == null) return;
+        if (isStatic && lastSentSleeping) return; // never moves: the spawn data and one snapshot suffice
         orientation = body.orientation;
         setPos(body.position.x(), body.position.y(), body.position.z());
         boolean sleeping = body.isSleeping();
@@ -246,11 +293,18 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
         double separation = SaberConfig.SEPARATION_SPEED.get();
         var policy = SaberConfig.lifetimePolicy();
         List<FragmentEntity> created = new ArrayList<>();
+        ServerPhysics physics = ServerPhysics.get(serverLevel);
+        RigidBody self = body;
         discard();
         for (Cutter.Piece p : pieces) {
-            Vector3 v = p.velocity().addScaled(worldPlane.normal(), separation * 0.5 * p.side());
-            FragmentEntity child = create(serverLevel, p.shape(), material, p.position(), p.orientation(), v,
-                    p.angularVelocity(), times, policy.lifetimeTicks(p.shape().volume()));
+            // A piece of an anchored stub stays anchored while it still touches the world or another
+            // anchored fragment; a piece cut clean off it comes loose.
+            boolean anchored = isStatic && physics.world().touches(p.shape().createBody(1, p.position(), p.orientation()),
+                    ANCHOR_MARGIN, o -> o != self && o.isStatic());
+            Vector3 v = anchored ? Vector3.ZERO : p.velocity().addScaled(worldPlane.normal(), separation * 0.5 * p.side());
+            FragmentEntity child = create(serverLevel, p.shape(), palette, anchored, anchored ? occupied : new long[0],
+                    p.position(), p.orientation(), v, anchored ? Vector3.ZERO : p.angularVelocity(), times,
+                    policy.lifetimeTicks(p.shape().volume()));
             serverLevel.addFreshEntity(child);
             created.add(child);
         }
@@ -281,6 +335,10 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     @Override
     public boolean isPushable() { return false; }
 
+    /** Static stubs are solid for players and mobs (with their bounding box), like the block they replace. */
+    @Override
+    public boolean canBeCollidedWith() { return isStatic && !isRemoved(); }
+
     /** Vanilla movement packets are ignored: fragments follow the mod's interpolated state stream. */
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {}
@@ -288,6 +346,16 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     @Override
     protected AABB makeBoundingBox() {
         if (radius <= 0) return super.makeBoundingBox();
+        if (isStatic) {
+            // Exact bounds: a static fragment is collided with, and it never rotates after spawning.
+            double minX = Double.POSITIVE_INFINITY, minY = minX, minZ = minX, maxX = -minX, maxY = -minX, maxZ = -minX;
+            for (int v = 0; v < mesh.vertexCount(); v++) {
+                Vector3 w = orientation.rotate(mesh.vertex(v));
+                minX = Math.min(minX, w.x()); minY = Math.min(minY, w.y()); minZ = Math.min(minZ, w.z());
+                maxX = Math.max(maxX, w.x()); maxY = Math.max(maxY, w.y()); maxZ = Math.max(maxZ, w.z());
+            }
+            return new AABB(getX() + minX, getY() + minY, getZ() + minZ, getX() + maxX, getY() + maxY, getZ() + maxZ);
+        }
         double r = radius;
         return new AABB(getX() - r, getY() - r, getZ() - r, getX() + r, getY() + r, getZ() + r);
     }
@@ -303,17 +371,84 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
-    /** Fragments are temporary: never written to disk (see {@code noSave()} on the entity type). */
+    /**
+     * Only the {@code persistent_fragment} type is saved ({@code fragment} is {@code noSave()}). The
+     * palette is stored as block state NBT so it survives registry id changes; the entity position
+     * (vanilla's {@code Pos}) is the centre of mass.
+     */
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            MeshCodec.write(buf, mesh);
+            byte[] bytes = new byte[buf.readableBytes()];
+            buf.readBytes(bytes);
+            tag.putByteArray("Mesh", bytes);
+        } finally {
+            buf.release();
+        }
+        ListTag pal = new ListTag();
+        for (BlockState state : palette) pal.add(NbtUtils.writeBlockState(state));
+        tag.put("Palette", pal);
+        tag.putBoolean("Static", isStatic);
+        tag.putLongArray("Occupied", occupied);
+        Quaternion q = body != null ? body.orientation : orientation;
+        tag.putDouble("QW", q.w());
+        tag.putDouble("QX", q.x());
+        tag.putDouble("QY", q.y());
+        tag.putDouble("QZ", q.z());
+        ListTag cuts = new ListTag();
+        cutTimes.forEach((serial, time) -> {
+            CompoundTag c = new CompoundTag();
+            c.putInt("Serial", serial);
+            c.putLong("Time", time);
+            cuts.add(c);
+        });
+        tag.put("Cuts", cuts);
+        tag.putLong("Birth", birthTime);
+        tag.putInt("Lifetime", lifetimeTicks);
+        tag.putFloat("CoolSeconds", coolSeconds);
+    }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        if (!tag.contains("Mesh")) return;
+        TriMesh m;
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(tag.getByteArray("Mesh")));
+        try {
+            m = MeshCodec.read(buf);
+        } finally {
+            buf.release();
+        }
+        ListTag pal = tag.getList("Palette", Tag.TAG_COMPOUND);
+        BlockState[] states = new BlockState[Math.max(1, pal.size())];
+        states[0] = Blocks.STONE.defaultBlockState();
+        for (int i = 0; i < pal.size(); i++) states[i] = NbtUtils.readBlockState(level().holderLookup(Registries.BLOCK), pal.getCompound(i));
+        palette = states;
+        isStatic = tag.getBoolean("Static");
+        occupied = tag.getLongArray("Occupied");
+        orientation = new Quaternion(tag.getDouble("QW"), tag.getDouble("QX"), tag.getDouble("QY"), tag.getDouble("QZ")).normalize();
+        ListTag cuts = tag.getList("Cuts", Tag.TAG_COMPOUND);
+        cutTimes.clear();
+        for (int i = 0; i < cuts.size(); i++) cutTimes.put(cuts.getCompound(i).getInt("Serial"), cuts.getCompound(i).getLong("Time"));
+        birthTime = tag.getLong("Birth");
+        lifetimeTicks = tag.getInt("Lifetime");
+        coolSeconds = tag.getFloat("CoolSeconds");
+        // Positions were stored as floats: recentre exactly on the centre of mass.
+        Vector3[] centroid = new Vector3[1];
+        shape = FragmentShape.fromMesh(m, centroid);
+        Vector3 shift = orientation.rotate(centroid[0]);
+        volume = shape.volume();
+        setMesh(shape.localMesh());
+        setPos(getX() + shift.x(), getY() + shift.y(), getZ() + shift.z());
+    }
 
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buf) {
         MeshCodec.write(buf, mesh);
-        buf.writeVarInt(Block.getId(material));
+        buf.writeVarInt(palette.length);
+        for (BlockState state : palette) buf.writeVarInt(Block.getId(state));
+        buf.writeBoolean(isStatic);
         buf.writeVarInt(cutTimes.size());
         cutTimes.forEach((serial, time) -> {
             buf.writeVarInt(serial);
@@ -337,8 +472,14 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
 
     @Override
     public void readSpawnData(RegistryFriendlyByteBuf buf) {
-        setMesh(MeshCodec.read(buf));
-        material = Block.stateById(buf.readVarInt());
+        TriMesh m = MeshCodec.read(buf);
+        int paletteSize = buf.readVarInt();
+        if (paletteSize < 1 || paletteSize > SurfaceIds.MAX_MATERIAL + 1) throw new IllegalArgumentException("bad palette size " + paletteSize);
+        BlockState[] received = new BlockState[paletteSize];
+        for (int i = 0; i < paletteSize; i++) received[i] = Block.stateById(buf.readVarInt());
+        palette = received;
+        isStatic = buf.readBoolean();
+        setMesh(m);
         int n = buf.readVarInt();
         for (int i = 0; i < n; i++) cutTimes.put(buf.readVarInt(), buf.readVarLong());
         birthTime = buf.readVarLong();

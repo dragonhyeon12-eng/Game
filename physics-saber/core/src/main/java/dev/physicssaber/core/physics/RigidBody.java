@@ -7,7 +7,7 @@ import dev.physicssaber.core.math.Quaternion;
 import dev.physicssaber.core.math.Vector3;
 
 /**
- * A dynamic rigid body. Local frame origin is the centre of mass; {@code position} is the world
+ * A rigid body: dynamic, or static (immovable, see {@link #makeStatic}). Local frame origin is the centre of mass; {@code position} is the world
  * position of the centre of mass and {@code orientation} rotates local to world.
  */
 public final class RigidBody {
@@ -27,6 +27,7 @@ public final class RigidBody {
 
     boolean sleeping;
     double sleepTimer;
+    private boolean isStatic;
     /** Opaque link back to the owner (e.g. the Minecraft entity). */
     public Object userData;
 
@@ -59,7 +60,20 @@ public final class RigidBody {
 
     public boolean isSleeping() { return sleeping; }
 
+    /** Static bodies never move: other bodies collide with them as with an infinitely heavy body. */
+    public boolean isStatic() { return isStatic; }
+
+    /**
+     * Makes the body immovable for good. It is kept permanently asleep, which the solver already treats
+     * as infinite mass and the integrator skips; waking and impulses are ignored.
+     */
+    public void makeStatic() {
+        isStatic = true;
+        putToSleep();
+    }
+
     public void wake() {
+        if (isStatic) return;
         sleeping = false;
         sleepTimer = 0;
     }
@@ -82,6 +96,7 @@ public final class RigidBody {
     }
 
     public void applyImpulse(Vector3 impulse, Vector3 worldPoint) {
+        if (isStatic) return;
         velocity = velocity.addScaled(impulse, invMass);
         angularVelocity = angularVelocity.add(invInertiaWorld.transform(worldPoint.sub(position).cross(impulse)));
         wake();
