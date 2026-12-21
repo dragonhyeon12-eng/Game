@@ -12,6 +12,7 @@ import dev.physicssaber.core.physics.RigidBody;
 import dev.physicssaber.entity.FragmentEntity;
 import dev.physicssaber.lab.LabOps;
 import dev.physicssaber.registry.ModEntities;
+import dev.physicssaber.server.saber.SaberCutService;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -191,6 +192,36 @@ public final class FragmentGameTests {
         h.runAtTickTime(110, () -> {
             h.assertTrue(cube[0].position().y < floorTop(h) - 0.3, "fell through the hole: y=" + cube[0].position().y);
             cube[0].discard();
+            h.succeed();
+        });
+    }
+
+    /**
+     * Milestone 2: the saber swing goes through the server path (blade plane from eye + look +
+     * screen angle, ray fan, first solid run) and cuts only what the blade actually reaches: a cube
+     * directly in front is cut, an identical cube hidden behind it in the same plane is not.
+     */
+    @GameTest(template = FLOOR, timeoutTicks = 60)
+    public static void saberSwingCutsTheVisibleFragmentButNotTheOccludedOne(GameTestHelper h) {
+        FragmentEntity[] cubes = new FragmentEntity[2];
+        h.runAtTickTime(1, () -> {
+            cubes[0] = LabOps.spawnShape(h.getLevel(), LabOps.labCube(0.8), h.absoluteVec(new Vec3(4.5, 3.5, 3.0)),
+                    Blocks.STONE.defaultBlockState(), Quaternion.IDENTITY, false);
+            cubes[1] = LabOps.spawnShape(h.getLevel(), LabOps.labCube(0.8), h.absoluteVec(new Vec3(4.5, 3.5, 5.0)),
+                    Blocks.OAK_PLANKS.defaultBlockState(), Quaternion.IDENTITY, false);
+        });
+        h.runAtTickTime(3, () -> {
+            Vec3 eye = h.absoluteVec(new Vec3(4.5, 3.5, 0.5));
+            // Looking +Z straight through both cubes, vertical swing (screen angle 90 degrees).
+            SaberCutService.Report r = SaberCutService.swing(h.getLevel(), new Vector3(eye.x, eye.y, eye.z),
+                    new Vector3(0, 0, 1), Math.PI / 2);
+            h.assertTrue(r.fragmentsCut() == 1, "only the front cube is cut, got " + r.fragmentsCut());
+            h.assertTrue(cubes[0].isRemoved(), "front cube replaced by its pieces");
+            h.assertTrue(!cubes[1].isRemoved(), "occluded cube behind it is untouched");
+            h.assertTrue(r.pieces().size() == 2, "two halves, got " + r.pieces().size());
+            for (FragmentEntity f : r.pieces()) h.assertTrue(Math.abs(f.volume() - 0.256) < 1e-3, "halves: " + f.volume());
+            for (FragmentEntity f : r.pieces()) f.discard();
+            cubes[1].discard();
             h.succeed();
         });
     }

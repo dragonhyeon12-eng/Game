@@ -124,6 +124,8 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     public TriMesh mesh() { return mesh; }
     public BlockState material() { return material; }
     public double volume() { return volume; }
+    /** Bounding-sphere radius about the centre of mass. */
+    public double boundingRadius() { return radius; }
     public Quaternion orientation() { return orientation; }
     public long birthTime() { return birthTime; }
     public int lifetimeTicks() { return lifetimeTicks; }

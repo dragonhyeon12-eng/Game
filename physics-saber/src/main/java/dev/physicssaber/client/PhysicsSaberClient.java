@@ -22,6 +22,8 @@ public final class PhysicsSaberClient {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerEntityRenderer(ModEntities.FRAGMENT.get(), FragmentRenderer::new));
         NeoForge.EVENT_BUS.addListener(DynamicLights::onClientTick);
+        NeoForge.EVENT_BUS.addListener(BladeController::onClientTick);
+        NeoForge.EVENT_BUS.addListener(BladeController::onInteraction);
         NeoForge.EVENT_BUS.addListener(CutFxManager::onClientTick);
         NeoForge.EVENT_BUS.addListener(CutFxManager::onRenderStage);
         modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(

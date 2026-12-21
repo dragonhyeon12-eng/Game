@@ -1,11 +1,12 @@
 package dev.physicssaber.network;
 
 import dev.physicssaber.client.ClientPayloadHandlers;
+import dev.physicssaber.server.saber.SaberCutService;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class ModNetwork {
-    public static final String PROTOCOL_VERSION = "1";
+    public static final String PROTOCOL_VERSION = "2";
 
     private ModNetwork() {}
 
@@ -16,5 +17,6 @@ public final class ModNetwork {
                 (payload, context) -> ClientPayloadHandlers.handleFragmentState(payload, context));
         registrar.playToClient(CutFxPayload.TYPE, CutFxPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleCutFx(payload, context));
+        registrar.playToServer(SaberSwingPayload.TYPE, SaberSwingPayload.STREAM_CODEC, SaberCutService::handleSwing);
     }
 }

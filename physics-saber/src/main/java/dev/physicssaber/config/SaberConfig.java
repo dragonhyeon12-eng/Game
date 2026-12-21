@@ -20,6 +20,14 @@ public final class SaberConfig {
 
     public static final ModConfigSpec.DoubleValue COOL_SECONDS;
 
+    public static final ModConfigSpec.DoubleValue BLADE_REACH;
+    public static final ModConfigSpec.DoubleValue BLADE_HALF_ARC;
+    public static final ModConfigSpec.IntValue SWING_COOLDOWN;
+    public static final ModConfigSpec.BooleanValue CUT_WORLD;
+    public static final ModConfigSpec.IntValue STRUCTURE_MARGIN;
+    public static final ModConfigSpec.IntValue MAX_STRUCTURE_CELLS;
+    public static final ModConfigSpec.IntValue MAX_FREE_BLOCKS;
+
     public static final ModConfigSpec.DoubleValue SMALL_MAX_VOLUME;
     public static final ModConfigSpec.DoubleValue MEDIUM_MAX_VOLUME;
     public static final ModConfigSpec.DoubleValue LARGE_MAX_VOLUME;
@@ -47,6 +55,19 @@ public final class SaberConfig {
 
         b.comment("Thermal surfaces").push("thermal");
         COOL_SECONDS = b.comment("Seconds for a fresh cut surface to cool from red-hot to black").defineInRange("coolSeconds", 6.5, 0.5, 120.0);
+        b.pop();
+
+        b.comment("Lightsaber").push("saber");
+        BLADE_REACH = b.comment("How far the blade reaches from the eye, in blocks").defineInRange("reach", 5.0, 1.0, 16.0);
+        BLADE_HALF_ARC = b.comment("Half the angular range a swing sweeps, in degrees, either side of the view direction")
+                .defineInRange("halfArcDegrees", 70.0, 5.0, 89.0);
+        SWING_COOLDOWN = b.comment("Server-enforced ticks between swings").defineInRange("swingCooldownTicks", 5, 0, 100);
+        CUT_WORLD = b.comment("Whether swings cut world blocks (structures). Fragments are always cut.").define("cutWorld", true);
+        STRUCTURE_MARGIN = b.comment("Blocks beyond the blade's reach that are examined to find what a cut structure is attached to")
+                .defineInRange("structureMargin", 6, 1, 12);
+        MAX_STRUCTURE_CELLS = b.comment("Largest geometry grid (cells) a single swing may build").defineInRange("maxStructureCells", 300000, 1000, 4000000);
+        MAX_FREE_BLOCKS = b.comment("A swing that would free more blocks than this as moving fragments is refused")
+                .defineInRange("maxFreeBlocks", 512, 1, 32768);
         b.pop();
 
         LifetimePolicy d = LifetimePolicy.DEFAULT;
