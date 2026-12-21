@@ -16,8 +16,8 @@ class VisibilityTest {
     /** Boxes as solids; owner = the box. */
     private static RaySolids boxes(List<Aabb> cuttable, List<Aabb> obstacles) {
         return (o, d, maxT, out) -> {
-            for (Aabb b : cuttable) { double[] t = Visibility.rayBox(o, d, b, maxT); if (t != null) out.add(new SolidInterval(t[0], t[1], SolidInterval.CUTTABLE, b)); }
-            for (Aabb b : obstacles) { double[] t = Visibility.rayBox(o, d, b, maxT); if (t != null) out.add(new SolidInterval(t[0], t[1], SolidInterval.OBSTACLE, b)); }
+            for (Aabb b : cuttable) { SolidInterval i = Visibility.boxInterval(o, d, b, maxT, SolidInterval.CUTTABLE, b); if (i != null) out.add(i); }
+            for (Aabb b : obstacles) { SolidInterval i = Visibility.boxInterval(o, d, b, maxT, SolidInterval.OBSTACLE, b); if (i != null) out.add(i); }
         };
     }
 
@@ -36,11 +36,33 @@ class VisibilityTest {
     }
 
     @Test
-    void touchingLayersAreOneSolidAndAreCutTogetherWithinReach() {
+    void inAThreeLayerWallOnlyTheFrontLayerIsExposed() {
+        // Three touching one-block layers: one solid run, but the blade only goes one block deep.
         Aabb a = new Aabb(-3, -3, 2, 3, 3, 3), b = new Aabb(-3, -3, 3, 3, 3, 4), c = new Aabb(-3, -3, 4, 3, 3, 5);
         RaySolids s = boxes(List.of(a, b, c), List.of());
-        assertTrue(Visibility.reachable(s, Vector3.ZERO, new Vector3(0, 0, 4.5), 10));
-        assertFalse(Visibility.reachable(s, Vector3.ZERO, new Vector3(0, 0, 4.5), 4.0), "beyond the blade's reach");
+        Vector3 eye = Vector3.ZERO;
+        assertTrue(Visibility.reachable(s, eye, new Vector3(0, 0, 2.5), 10, 1.0), "front layer");
+        assertFalse(Visibility.reachable(s, eye, new Vector3(0, 0, 3.5), 10, 1.0), "middle layer is covered by the front one");
+        assertFalse(Visibility.reachable(s, eye, new Vector3(0, 0, 4.5), 10, 1.0), "back layer");
+        // A slanting look travels further through the front layer, but it is still the front layer.
+        assertTrue(Visibility.reachable(s, eye, new Vector3(2.4, 0, 2.9), 10, 1.0), "oblique ray, front layer");
+        assertFalse(Visibility.reachable(s, eye, new Vector3(2.4, 0, 3.2), 10, 1.0), "oblique ray, middle layer");
+        // Without the depth limit the whole run is reachable, still bounded by reach.
+        assertTrue(Visibility.reachable(s, eye, new Vector3(0, 0, 4.5), 10));
+        assertFalse(Visibility.reachable(s, eye, new Vector3(0, 0, 4.5), 4.0), "beyond the blade's reach");
+    }
+
+    @Test
+    void entryNormalsComeFromTheSurfaceTheRayEnters() {
+        Aabb box = new Aabb(-1, -1, 2, 1, 1, 3);
+        SolidInterval i = Visibility.boxInterval(Vector3.ZERO, Vector3.UNIT_Z, box, 10, SolidInterval.CUTTABLE, null);
+        assertEquals(new Vector3(0, 0, -1), i.normalIn());
+        assertNull(Visibility.boxInterval(new Vector3(0, 0, 2.5), Vector3.UNIT_Z, box, 10, SolidInterval.CUTTABLE, null).normalIn(),
+                "ray starting inside has no entry surface");
+        List<SolidInterval> out = new ArrayList<>();
+        Visibility.rayMesh(Vector3.ZERO, Vector3.UNIT_Z, 10, TestShapes.cube(1), new Vector3(0, 0, 3), Quaternion.IDENTITY,
+                SolidInterval.CUTTABLE, null, out);
+        assertEquals(0, out.get(0).normalIn().distance(new Vector3(0, 0, -1)), 1e-9);
     }
 
     @Test

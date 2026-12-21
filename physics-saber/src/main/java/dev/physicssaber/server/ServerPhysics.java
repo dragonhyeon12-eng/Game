@@ -1,5 +1,6 @@
 package dev.physicssaber.server;
 
+import dev.physicssaber.core.geometry.SurfaceIds;
 import dev.physicssaber.config.SaberConfig;
 import dev.physicssaber.core.math.Vector3;
 import dev.physicssaber.core.physics.PhysicsSettings;
@@ -59,7 +60,7 @@ public final class ServerPhysics {
     public List<FragmentEntity> fragments() { return new ArrayList<>(owners.values()); }
 
     /** Unique id for a new cut, used to key the thermal state of its exposed surfaces. */
-    public int nextCutSerial() { return nextCutSerial++; }
+    public int nextCutSerial() { int s = nextCutSerial; nextCutSerial = SurfaceIds.nextSerial(s); return s; }
 
     public PhysicsWorld world() { return world; }
 

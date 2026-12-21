@@ -105,7 +105,7 @@ public final class FragmentRenderer extends EntityRenderer<FragmentEntity> {
         for (int t = 0; t < mesh.triangleCount(); t++) {
             int s = mesh.surface(t);
             if (SurfaceIds.isCut(s)) continue;
-            FaceMaterial m = faces[Math.floorMod(s, 6)];
+            FaceMaterial m = faces[SurfaceIds.face(s)];
             emitTriangle(atlas, last, mesh, t, m.sprite, m.r, m.g, m.b, packedLight);
         }
         // Pass 2: cut surfaces. Physically, what we see is reflected light off charred rock plus the

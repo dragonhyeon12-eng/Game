@@ -33,10 +33,23 @@ public final class Visibility {
      * @param tIn       where the ray enters the run
      * @param tEnd      where the blade's progress ends: the run's far side, the first obstacle, or reach
      * @param members   owners of the cuttable stretches the blade passes through, in ray order
+     * @param entryNormal outward normal of the surface the ray enters the run through; null if the ray
+     *                  starts inside solid geometry
      */
-    public record Run(double tIn, double tEnd, List<Object> members) {
+    public record Run(double tIn, double tEnd, List<Object> members, Vector3 entryNormal) {
         public boolean contains(double t) {
             return t >= tIn - JOIN_TOLERANCE && t <= tEnd + JOIN_TOLERANCE;
+        }
+
+        /**
+         * How far below the visible surface the point at {@code t} along {@code dir} lies, measured
+         * along the surface normal (so a slanting look through a one-block wall is still one block
+         * deep). Without an entry normal, the distance along the ray is used.
+         */
+        public double depth(Vector3 dir, double t) {
+            double along = Math.max(0, t - tIn);
+            if (entryNormal == null) return along;
+            return Math.max(0, -dir.dot(entryNormal)) * along;
         }
     }
 
@@ -54,6 +67,7 @@ public final class Visibility {
         if (sorted.isEmpty()) return null;
         sorted.sort(Comparator.comparingDouble(SolidInterval::tIn));
         double tIn = Math.max(0, sorted.get(0).tIn());
+        Vector3 entryNormal = sorted.get(0).tIn() > 0 ? sorted.get(0).normalIn() : null;
         double reachEnd = sorted.get(0).tOut();
         double end = Math.min(maxT, reachEnd);
         List<Object> members = new ArrayList<>();
@@ -68,8 +82,8 @@ public final class Visibility {
             end = Math.min(maxT, reachEnd);
             if (h.owner() != null && h.tIn() <= maxT && !members.contains(h.owner())) members.add(h.owner());
         }
-        if (end <= tIn) return new Run(tIn, tIn - 1, List.of()); // blocked at the surface: reaches nothing
-        return new Run(tIn, end, members);
+        if (end <= tIn) return new Run(tIn, tIn - 1, List.of(), entryNormal); // blocked at the surface: reaches nothing
+        return new Run(tIn, end, members, entryNormal);
     }
 
     /**
@@ -77,20 +91,35 @@ public final class Visibility {
      * point exactly on a surface counts.
      */
     public static boolean reachable(RaySolids solids, Vector3 eye, Vector3 point, double reach) {
+        return reachable(solids, eye, point, reach, Double.POSITIVE_INFINITY);
+    }
+
+    /**
+     * Whether {@code point} is exposed to the blade: within reach, inside the first solid run of its own
+     * eye ray, and no deeper than {@code depth} below the surface where that ray enters the run
+     * (measured along the surface normal, see {@link Run#depth}). With a depth of one block, a
+     * three-layer wall is cut in its front layer only.
+     */
+    public static boolean reachable(RaySolids solids, Vector3 eye, Vector3 point, double reach, double depth) {
         Vector3 d = point.sub(eye);
         double dist = d.length();
         if (dist > reach) return false;
         if (dist < 1e-9) return true;
         Vector3 dir = d.scale(1 / dist);
         Run run = firstRun(solids, eye, dir, Math.min(reach, dist + 1e-3));
-        return run != null && run.contains(dist);
+        return run != null && run.contains(dist) && run.depth(dir, dist) <= depth + JOIN_TOLERANCE;
     }
 
     // ------------------------------------------------------------------ exact intersections
 
-    /** Ray/box intersection as {@code {tIn, tOut}}, or null if the ray misses or the box is behind. */
+    /**
+     * Ray/box intersection as {@code {tIn, tOut, entry}}, or null if the ray misses or the box is
+     * behind. {@code entry} encodes the face the ray enters through (see {@link #boxEntryNormal}); it
+     * is -1 when the ray starts inside the box.
+     */
     public static double[] rayBox(Vector3 o, Vector3 d, Aabb b, double maxT) {
         double t0 = 0, t1 = maxT;
+        int entryAxis = -1;
         for (int axis = 0; axis < 3; axis++) {
             double origin = o.get(axis), dir = d.get(axis);
             double lo = axis == 0 ? b.minX() : axis == 1 ? b.minY() : b.minZ();
@@ -101,11 +130,25 @@ public final class Visibility {
             }
             double ta = (lo - origin) / dir, tb = (hi - origin) / dir;
             if (ta > tb) { double s = ta; ta = tb; tb = s; }
-            t0 = Math.max(t0, ta);
+            if (ta > t0) { t0 = ta; entryAxis = axis; }
             t1 = Math.min(t1, tb);
             if (t0 > t1) return null;
         }
-        return new double[]{t0, t1};
+        return new double[]{t0, t1, entryAxis};
+    }
+
+    /** Outward normal of the box face a {@link #rayBox} hit entered through, or null if it started inside. */
+    public static Vector3 boxEntryNormal(double[] hit, Vector3 d) {
+        int axis = (int) hit[2];
+        if (axis < 0) return null;
+        double s = d.get(axis) > 0 ? -1 : 1;
+        return axis == 0 ? new Vector3(s, 0, 0) : axis == 1 ? new Vector3(0, s, 0) : new Vector3(0, 0, s);
+    }
+
+    /** A box as a solid interval along a ray, with its entry normal; null if the ray misses it. */
+    public static SolidInterval boxInterval(Vector3 o, Vector3 d, Aabb b, double maxT, int kind, Object owner) {
+        double[] hit = rayBox(o, d, b, maxT);
+        return hit == null ? null : new SolidInterval(hit[0], hit[1], kind, owner, boxEntryNormal(hit, d));
     }
 
     /**
@@ -117,7 +160,7 @@ public final class Visibility {
                                int kind, Object owner, List<SolidInterval> out) {
         Vector3 lo = orientation.inverseRotate(o.sub(position));
         Vector3 ld = orientation.inverseRotate(d);
-        List<double[]> crossings = new ArrayList<>(); // {t, +1 entering / -1 leaving}
+        List<double[]> crossings = new ArrayList<>(); // {t, +1 entering / -1 leaving, local normal xyz}
         for (int t = 0; t < mesh.triangleCount(); t++) {
             Vector3 a = mesh.corner(t, 0), b = mesh.corner(t, 1), c = mesh.corner(t, 2);
             Vector3 e1 = b.sub(a), e2 = c.sub(a);
@@ -134,7 +177,8 @@ public final class Visibility {
             double tt = e2.dot(q) * inv;
             if (tt < -1e-9 || tt > maxT + 1e-9) continue;
             // det = -dir . (e1 x e2): positive when the ray meets the outward face head on, so it enters.
-            crossings.add(new double[]{tt, det > 0 ? 1 : -1});
+            Vector3 n = e1.cross(e2).normalize();
+            crossings.add(new double[]{tt, det > 0 ? 1 : -1, n.x(), n.y(), n.z()});
         }
         if (crossings.isEmpty()) return;
         crossings.sort(Comparator.comparingDouble(c -> c[0]));
@@ -150,15 +194,19 @@ public final class Visibility {
         for (double[] c : unique) { depth += (int) c[1]; minDepth = Math.min(minDepth, depth); }
         depth = -minDepth;
         double start = depth > 0 ? 0 : Double.NaN;
+        Vector3 startNormal = null;
         for (double[] c : unique) {
             int before = depth;
             depth += (int) c[1];
-            if (before <= 0 && depth > 0) start = c[0];
-            else if (before > 0 && depth <= 0 && !Double.isNaN(start)) {
-                out.add(new SolidInterval(Math.max(0, start), c[0], kind, owner));
+            if (before <= 0 && depth > 0) {
+                start = c[0];
+                startNormal = orientation.rotate(new Vector3(c[2], c[3], c[4]));
+            } else if (before > 0 && depth <= 0 && !Double.isNaN(start)) {
+                out.add(new SolidInterval(Math.max(0, start), c[0], kind, owner, startNormal));
                 start = Double.NaN;
+                startNormal = null;
             }
         }
-        if (depth > 0 && !Double.isNaN(start)) out.add(new SolidInterval(Math.max(0, start), maxT, kind, owner));
+        if (depth > 0 && !Double.isNaN(start)) out.add(new SolidInterval(Math.max(0, start), maxT, kind, owner, startNormal));
     }
 }
