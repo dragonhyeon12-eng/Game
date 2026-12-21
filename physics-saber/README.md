@@ -1,4 +1,4 @@
-# PHYSICS SABER — Prototype 0.1: Geometry Laboratory
+# PHYSICS SABER — Geometry Laboratory + Lightsaber (Revision 0.6)
 
 A Minecraft mod (NeoForge **1.21.1**, Java **21**, Gradle) that introduces genuine geometry
 separation and rigid-body physics. Cutting a body produces **one independent rigid-body entity per
@@ -6,9 +6,13 @@ disconnected piece**, with the newly exposed surfaces reconstructed and burning 
 world around them with real, shader-compatible dynamic light. Each cut lands with a slash trail and an
 anime-style impact frame. No particle debris, no automatic shattering.
 
-This first deliverable is the *geometry laboratory*: test cubes and shapes, arbitrary cutting
-planes, watertight mesh separation, connected-component detection and server-authoritative rigid
-bodies. The lightsaber weapon is intentionally **not** implemented yet.
+The *geometry laboratory* (test cubes and shapes, arbitrary cutting planes, watertight mesh
+separation, connected-component detection, server-authoritative rigid bodies) is now driven by the
+**lightsaber**. It cuts world structures as **unified geometry**: one arbitrary-angle swing can
+separate a multi-block structure into large intact rigid bodies that keep every block's texture.
+Only geometry visibly exposed to the player is cut. See
+[docs/ARCHITECTURE_AUDIT.md](docs/ARCHITECTURE_AUDIT.md) for the production audit and the Revision 0.6
+design.
 
 | Versions (from the official NeoForge 1.21.1 ModDevGradle MDK) | |
 |---|---|
@@ -41,14 +45,20 @@ Captured with `runLabClient -PlabNight=true` (add `-PdynamicLights=false` for th
 20 FPS, so each screenshot is the newest frame at that tick. The generated-geometry style
 (`effectStyle = PROCEDURAL`) is in [cut_fx_procedural.png](docs/images/cut_fx_procedural.png).*
 
+![One saber swing through a wall of stone bricks, oak planks, glass and mossy bricks: the cut-off piece comes away as one intact rigid body and slides down its own cut](docs/images/structure_cut.png)
+
+*One real swing (`SaberCutService`, from the player's eye; the camera then steps back): 15 blocks
+become one 8-block rigid body with four materials, plus 12 anchored half-block stubs along the cut.
+The rest of the wall is untouched. Frames at 0.4 s, 0.8 s and 3 s (`runLabClient -PlabScene=structure`).*
+
 ---
 
 ## Quick start
 
 ```bash
-./gradlew :core:test          # 18 unit tests: geometry + physics, no Minecraft needed
+./gradlew :core:test          # 69 unit tests: geometry, structures, visibility, physics; no Minecraft needed
 ./gradlew :core:runLab        # standalone lab: writes OBJ + PNG previews to lab-output/
-./gradlew runGameTestServer   # 5 in-game tests on a headless NeoForge server
+./gradlew runGameTestServer   # 9 in-game tests on a headless NeoForge server
 ./gradlew runClient           # play
 ./gradlew build               # mod jar in build/libs/
 ```
@@ -67,6 +77,34 @@ In game (operator / cheats on):
 Punching a fragment applies an impulse along your view.
 
 Try: `/saberlab ushape`, look at it, `/saberlab cut 90` → three independent bodies.
+
+### The lightsaber
+
+Take **Lightsaber** from the Combat tab (or `/give @s physicssaber:lightsaber`). Left-click swings it.
+Living entities are hit as with a sword; anything else is cut along the swing:
+
+- The blade plane contains your view direction and the direction your view moved on screen during the
+  swing. Swing while turning right for a horizontal cut, while looking down for a vertical one. With no
+  mouse movement, swings alternate between the two diagonals.
+- The client sends only that screen angle. The server takes eye and look from the player, checks the
+  item and its cooldown, and does everything else.
+- **Fragments** the blade reaches first are cut whole.
+- **Structures** are cut as unified geometry:
+  - Pieces that come loose fall as **one rigid body per connected piece**, with every block's own
+    texture.
+  - Their blocks are removed, and the anchored remainders of cut blocks stay as immovable saved
+    "stubs".
+  - Every other block stays a normal block.
+- Only geometry the blade is **exposed** to is cut:
+  - the first solid surface along each blade ray, one block deep by default (`cutDepth`);
+  - never behind an air gap or past an uncuttable block.
+
+  So in a three-layer wall only the front layer is cut, and it stays put, held by the layers behind
+  it.
+- Config is in the `[saber]` section of `physicssaber-server.toml`: `reach`, `halfArcDegrees`,
+  `swingCooldownTicks`, `cutWorld`, `cutDepth`, `structureMargin`, `maxStructureCells`,
+  `maxFreeBlocks`.
+- No world edits in adventure mode or inside spawn protection.
 
 ---
 
@@ -351,12 +389,52 @@ creates new fragments. The volume classes (configurable in `physicssaber-server.
 Fragments shrink away during their last 0.5 s. Pieces below `minVolume` are not simulated at all,
 so there is no tiny debris. Lab test shapes are persistent until cut.
 
-### Materials (groundwork for phase 5)
+### Materials
 
-Original faces use the material block's own **baked-model sprites per face direction** and its
-**tint** (e.g. grass), with the mesh's preserved per-corner UVs mapped into the sprite. Stone,
-grass, planks and bricks work for full-cube models. Cut faces use a charred grain texture plus
-the emissive layer described above.
+Every triangle's surface id carries a **palette index**. Each fragment has a palette of block states:
+one entry for lab shapes, one per block type for structure pieces.
+
+- Original faces use their block's own **baked-model sprite for that face direction** and its
+  **tint** (e.g. grass, leaves), with block-local UVs. The texture lines up exactly as it did on the
+  block.
+- Blocks in the translucent chunk layer (stained glass, ice) are drawn in a separate translucent pass.
+- Cut faces use a charred grain texture plus the emissive layer described above.
+
+### Structure cutting (Revision 0.6)
+
+`core.structure` (pure Java, unit-tested) cuts structures; [the audit](docs/ARCHITECTURE_AUDIT.md),
+section 3, has the full design.
+
+1. **`StructureGrid`** samples a bounded region around the swing (reach + `structureMargin`) into one
+   geometry: a rectilinear grid whose breakpoints are every block and box boundary. Cubes, slabs,
+   stairs and walls therefore share conforming faces.
+2. **`StructureCut`** splits only the crossed cells the blade is exposed to. It joins parts across
+   faces without crossing the plane, then decides what is free:
+   - a piece is **anchored** if it touches an uncuttable block, an unloaded chunk, an existing stub, or
+     solid ground beyond the region;
+   - otherwise it is **free**, but only if the cut actually separated it.
+3. **`StructureMesher`** meshes each free piece and each stub. The mesh is closed and manifold, with
+   no T-junctions; it carries per-face material, direction and UVs, and the cut serial on cut faces.
+4. **`SaberCutService`** applies the result. It removes the blocks of free pieces (no drops), spawns
+   one rigid body per free piece, and replaces the anchored part of each removed block with a static
+   fragment, so blocks and fragments never coexist.
+
+Blocks are classified (`BlockClassifier`) rather than assumed to be cubes:
+
+| Kind | Blocks | Handling |
+|---|---|---|
+| Cut | solid and box-built blocks, leaves, glass | shape boxes become geometry |
+| Obstacle: stops the blade and anchors | block entities (chests, signs, furnaces), redstone components, waterlogged blocks, unbreakable blocks, non-model or dynamic-shape blocks, shapes with more than 16 boxes | not cut |
+| Passed through | air, fluids, plants | not geometry |
+
+### Static fragments and persistence
+
+- **Stubs** are static rigid bodies. They never move, other bodies rest on them, and players collide
+  with their bounding box.
+- Stubs, and pieces whose lifetime class never expires, use the saved entity type
+  `persistent_fragment`. Its NBT holds the mesh, the palette as block-state NBT, the thermal state and
+  the blocks it replaces.
+- Temporary debris uses `fragment`, which is never saved.
 
 ---
 
@@ -364,9 +442,11 @@ the emissive layer described above.
 
 | What | How | Result |
 |---|---|---|
-| Geometry, physics, glow, light field, effect shapes, flipbooks | `./gradlew :core:test` | 47/47 pass |
+| Geometry, physics, glow, light field, effect shapes, flipbooks | `./gradlew :core:test` | 69/69 pass |
+| Structures and visibility (unit) | `StructureCutTest`, `VisibilityTest` | diagonal wall → one piece of 15 blocks, volume 12.5, cut area 5√2; three-layer wall cut only in front, nothing freed; occluded U arm kept; hidden wall cut once exposed; slit, coplanar cut, obstacle anchoring, floating platform, slabs + mixed materials, size limits |
 | Standalone lab | `./gradlew :core:runLab` | cube → 4 pieces, U → 3 pieces, all watertight, volume exact, all asleep |
-| In-game (server) | `./gradlew runGameTestServer` | 5/5 GameTests pass (see below) |
+| In-game (server) | `./gradlew runGameTestServer` | 9/9 GameTests pass (see below) |
+| Structure cut in the real client | `runLabClient -PlabScene=structure` | one swing: 15 blocks → one 8-block, four-material body and 12 stubs; piece slides off and rests |
 | In-game (client render) | `./gradlew runLabClient` under Xvfb + Mesa | screenshots of the scripted scene |
 | Dynamic lights | `runLabClient -PlabNight=true`, with and without `-PdynamicLights=false` | ground and blocks lit only with lights on; light gone after cooling (section rebuilds verified) |
 | Cut effects | `runLabClient -PlabScene=fx -PlabShots=0,2,4,6,8,12`, night and day, plus the full scene; `-PeffectStyle=PROCEDURAL` once | sprites aligned with the cut, ink visible by day and glow by night, cross burst for the horizontal cut and diagonal burst for the diagonal one in the full scene, all cleared by ~0.6 s; procedural style still renders |
@@ -375,6 +455,16 @@ GameTests: cube → 2 bodies that settle on the floor and cool to black; U-shape
 volumes 0.125/0.125/0.625; small fragments expire at exactly 10 s while cooling at 3.5 s; spawn
 data round-trips mesh, material, lifetime and orientation; a sleeping fragment falls when the floor
 under it is removed.
+- A saber swing cuts the visible fragment and leaves the one hidden behind it.
+- A diagonal swing through a 5×5 brick wall gives:
+  - one intact 15-block body of volume 12.5;
+  - exactly those 15 blocks removed;
+  - 5 static half-block stubs;
+  - the other 10 blocks untouched;
+  - the piece slides off and rests on the floor.
+- The same swing at a three-layer wall changes nothing.
+- A glass/planks/bricks piece keeps its 3-material palette through spawn sync, and stubs survive NBT
+  save and load.
 
 `runLabClient` is a development-only check. It joins a world named `lab` in `run/saves`
 (generate one with `runServer` and `level-name=saves/lab`), stages a scene, cuts it, saves
@@ -383,31 +473,41 @@ screenshots to `run/screenshots/` and exits. It does nothing unless
 
 ---
 
-## Known limitations (prototype 0.1)
+## Known limitations
 
 - **Non-convex pieces collide as their convex hull.** An L-shaped fragment cannot nest into
   concave spaces. Next step: convex decomposition (V-HACD-style) into a compound of hulls.
 - **Contact generation is vertex-based plus SAT face axes.** Edge–edge contacts between two
   fragments use a single fallback point, and there is no contact caching or warm starting, so tall
   stacks of fragments are less stable than in a production engine.
-- **No player or mob collision with fragments yet.** Fragments collide with blocks and each other;
-  players can punch them. Entity pushing is planned with the weapon work.
-- **Fragments are not saved.** They vanish on chunk unload or server restart, which is consistent
-  with them being temporary.
+- **Players and mobs collide only with static stubs**, using their bounding box. Moving fragments
+  collide with blocks and each other; players can punch them.
+- **Temporary fragments are not saved.** They vanish on chunk unload or server restart, which is
+  consistent with them being temporary. Stubs and never-expiring pieces are saved.
+- **Structure geometry comes from block outline shapes.** It is exact for cubes and box-built blocks.
+  A modded block whose model differs from its shape gets its sprites on the shape's faces.
+- **Exposure is decided per grid cell** (at most one block, or part of one), from one exact eye ray
+  through the cell's section, so a partly visible cell counts as wholly visible or wholly hidden.
+- **A cut that frees nothing leaves no mark.** Slits and scars in anchored geometry are not recorded
+  in the world.
+- **Structures larger than the extraction region** (reach + `structureMargin`) are treated as
+  anchored where they cross the region boundary.
+- **Material volume** is not tracked yet. When a multi-material fragment is cut again, the new cut
+  faces are tagged with its first material. This is invisible today, because every cut face uses the
+  same charred texture.
 - **Spawn data is a single payload.** Meshes are capped at 65 536 triangles. Very large multi-block
   fragments (phase 5) will need chunked or streamed geometry.
 - **The state stream is per-entity, not batched**, and positions are not quantised. Fine for dozens
   of fragments; batching and delta compression come later.
-- **Materials:** only full-cube block models are mapped (one sprite per face, 0–1 UVs). Glass,
-  leaves and other translucent or non-cube models (phase 5) need their real model quads as input
-  geometry plus translucent/cutout render passes, and leaves need special handling.
+- **Materials:** one sprite per face direction and block-local UVs. This matches vanilla for full and
+  box-built models; multi-texture faces on sculpted models are approximated.
 - **Dynamic light is not occluded.** It is a Euclidean falloff and passes through walls, as in
   LambDynamicLights-style mods. The red tint is an additive splash on nearby full blocks.
   - The lightmap itself has no colour, so in its outer ring the light reads as the normal warm
     block-light colour.
   - Non-full blocks (slabs, plants) get the brightness but not the tint.
-- **Cut effects are triggered by lab cuts** (`/saberlab`, autopilot). The weapon will pass its real
-  swing direction to `CutFx.emit`; for now the sweep is "down along the cut plane".
+- **Cut effects follow the swing**: the weapon passes its real travel direction to `CutFx.emit`. Lab
+  cuts still sweep "down along the cut plane".
 - **Effect sprites are flat billboards.** They always face the camera and are only turned to follow
   the cut on screen, so they do not foreshorten with the cut plane. Entity textures have no mipmaps,
   so thin lines can shimmer on very distant cuts.

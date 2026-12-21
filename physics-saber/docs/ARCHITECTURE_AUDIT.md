@@ -105,7 +105,7 @@ owns all authoritative geometry, has only `VoxelShape`s. So the split is:
 5. **Meshing (`StructureMesher`).** The boundary faces of a set of parts become a closed `TriMesh`. Each
    face carries its material palette index, direction and block-local UVs. Cut faces carry the cut
    serial and their own material.
-6. **Material volume.** Each fragment keeps its cells as material boxes in its local frame, so when it
+6. **Material volume (planned, milestone 8).** Each fragment keeps its cells as material boxes in its local frame, so when it
    is cut again the new cap triangles take the material actually inside it.
 
 ### 3.3 Surface-limited cutting (visibility)
@@ -116,6 +116,9 @@ The blade plane contains the eye and the view direction. A cell is **eligible** 
 - A test point on its section of the plane is **inside the first solid run** of the eye ray through
   that point. The ray enters solid geometry, and the point lies before the ray first leaves it.
 - That point is within blade reach and inside the swing arc.
+- That point is no deeper than `cutDepth` (default 1 block) below the surface where its ray entered
+  the run, measured along that surface's normal. This is what limits a cut to the front layer of a
+  wall: a slanting look through a one-block wall is still one block deep.
 - No non-cuttable block lies between the entry point and the test point.
 
 The intervals along each ray are computed exactly from the real geometry: block boxes and fragment
@@ -205,13 +208,13 @@ silently treated as a cube.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Audit (this document) | done |
-| 2 | Lightsaber item, blade controller, swing packet, server validation; cuts visible fragments | this round |
-| 3 | `core.structure`: grid, cell cut, anchoring, mesher, visibility (unit-tested) | this round |
-| 4 | Multi-material surfaces, material volume; renderer palette and translucent pass | this round |
-| 5 | Static bodies; world integration (removal, free and static fragments, persistence) | this round |
-| 6 | GameTests: multi-block cut, three-layer wall, untouched blocks; in-game screenshots | this round |
+| 2 | Lightsaber item, blade controller, swing packet, server validation; cuts visible fragments | done |
+| 3 | `core.structure`: grid, cell cut, anchoring, mesher, visibility (unit-tested) | done |
+| 4 | Multi-material surfaces; renderer palette and translucent pass | done (material volume moved to 8) |
+| 5 | Static bodies; world integration (removal, free and static fragments, persistence) | done |
+| 6 | GameTests: multi-block cut, three-layer wall, untouched blocks; in-game screenshots | done |
 | 7 | Compound collision for structure fragments | next |
-| 8 | Model-accurate geometry for non-box models; material-specific cut faces | next |
+| 8 | Model-accurate geometry for non-box models; material volume and material-specific cut faces | next |
 | 9 | Multiplayer hardening (rate limits, large-mesh streaming) and profiling | next |
 
 ## 7. Known limitations of the plan

@@ -48,12 +48,20 @@ public final class LabAutopilot {
                 level.setWeatherParameters(6000, 0, false, false);
                 player.teleportTo(level, 0.5, groundY(level) + 1.1, -3.2, 0f, 24f);
             }
-            boolean fxScene = "fx".equals(System.getProperty(PROPERTY + ".scene"));
+            String scene = System.getProperty(PROPERTY + ".scene", "lab");
+            boolean fxScene = "fx".equals(scene), structureScene = "structure".equals(scene);
             if (ticks == 80) {
                 if (fxScene) stageFxScene(level);
+                else if (structureScene) stageStructureScene(level, player);
                 else stageScene(level);
             }
             if (fxScene && ticks == 120) cutFxScene(level);
+            if (structureScene && ticks == 120) swingAtStructure(level, player);
+            if (structureScene && ticks == 121) {
+                // Step back to watch the piece come off.
+                double g = groundY(level);
+                player.teleportTo(level, WALL_X0 + 3.6, g, -7.4, 8f, -14f);
+            }
             if (ticks == 80 + 160) {
                 for (FragmentEntity f : dev.physicssaber.server.ServerPhysics.get(level).fragments()) {
                     PhysicsSaber.LOGGER.info("Autopilot fragment id={} vol={} pos={} asleep={}", f.getId(),
@@ -110,6 +118,49 @@ public final class LabAutopilot {
         LabOps.cut(level, Plane.throughPoint(new Vector3(1, 0.9, -0.15), new Vector3(c.x, c.y + 0.05, c.z)),
                 f -> f.position().distanceTo(c) < 1.2);
         PhysicsSaber.LOGGER.info("Autopilot cut the effects cube");
+    }
+
+    // ------------------------------------------------------------------ structure scene
+
+    /** Wall: x -2..3, y ground..ground+4, z = 1 (one block thick). */
+    private static final int WALL_X0 = -2, WALL_W = 6, WALL_H = 5, WALL_Z = 1;
+
+    /**
+     * A multi-material wall (stone bricks with a band of oak planks, a glass window and a mossy top
+     * course) standing on the ground; the player stands close in front of it with the saber.
+     */
+    private static void stageStructureScene(ServerLevel level, ServerPlayer p) {
+        // Start clean: leftovers of an earlier run (saved stubs) would overlap the rebuilt wall.
+        for (FragmentEntity f : dev.physicssaber.server.ServerPhysics.get(level).fragments()) f.discard();
+        int g = (int) groundY(level);
+        for (int x = WALL_X0; x < WALL_X0 + WALL_W; x++) {
+            for (int y = 0; y < WALL_H; y++) {
+                var state = y == WALL_H - 1 ? Blocks.MOSSY_STONE_BRICKS : y == 2 ? Blocks.OAK_PLANKS : Blocks.STONE_BRICKS;
+                level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, g + y, WALL_Z), state.defaultBlockState());
+            }
+        }
+        for (int x = 1; x <= 2; x++) for (int y = 2; y <= 3; y++)
+            level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, g + y, WALL_Z), Blocks.GLASS.defaultBlockState());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(dev.physicssaber.registry.ModItems.LIGHTSABER.get()));
+        // Eye 2.5 blocks in front of the wall, looking up at (1, g + 3.5) on its face.
+        double eyeY = g + p.getEyeHeight();
+        float pitch = (float) -Math.toDegrees(Math.atan2(g + 3.5 - eyeY, WALL_Z - (-1.5)));
+        p.teleportTo(level, 1.0, g, -1.5, 0f, pitch);
+        PhysicsSaber.LOGGER.info("Autopilot staged structure scene (ground {}, pitch {})", g, pitch);
+    }
+
+    /** The real swing path: the player's eye and look, a 35-degree stroke on screen (down to the right). */
+    private static void swingAtStructure(ServerLevel level, ServerPlayer p) {
+        Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+        var r = dev.physicssaber.server.saber.SaberCutService.swing(level, new Vector3(eye.x, eye.y, eye.z),
+                new Vector3(look.x, look.y, look.z), Math.toRadians(35), true);
+        var s = r.structure();
+        PhysicsSaber.LOGGER.info("Autopilot swing: structure {} note={} removed={} free={} stubs={}", s.outcome(), s.note(),
+                s.removedBlocks(), s.free().size(), s.stubs().size());
+        for (FragmentEntity f : s.free()) {
+            PhysicsSaber.LOGGER.info("Autopilot free piece: volume {} blocks, {} materials {}, {} triangles", String.format("%.3f", f.volume()),
+                    f.paletteSize(), java.util.Arrays.toString(f.palette()), f.mesh().triangleCount());
+        }
     }
 
     private static void cutRandom(ServerLevel level, Vec3 center, java.util.Random rnd, int cuts, double reach) {

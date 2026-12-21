@@ -46,7 +46,8 @@ neoForge {
             systemProperty 'physicssaber.autopilot.night', providers.gradleProperty('labNight').getOrElse('false')
             systemProperty 'physicssaber.autopilot.tag', providers.gradleProperty('labTag').getOrElse('')
             systemProperty 'physicssaber.dynamicLights', providers.gradleProperty('dynamicLights').getOrElse('true')
-            // -PlabScene=fx: one cube, one cut, for the cut effects; -PlabShots=0,1,2 sets screenshot ticks after the cut.
+            // -PlabScene=fx: one cube, one cut, for the cut effects; -PlabScene=structure: a saber swing through a wall.
+            // -PlabShots=0,1,2 sets screenshot ticks after the cut.
             systemProperty 'physicssaber.autopilot.scene', providers.gradleProperty('labScene').getOrElse('lab')
             // -PeffectStyle=PROCEDURAL draws the generated-geometry effects instead of the sprites.
             systemProperty 'physicssaber.effectStyle', providers.gradleProperty('effectStyle').getOrElse('SPRITES')
