@@ -45,7 +45,7 @@ class IncandescenceTest {
     }
 
     @Test
-    void thermalModelGlowUsesBlackBody() {
-        assertArrayEquals(Incandescence.glow(0.7), ThermalModel.glowColor(0.7), 1e-6f);
+    void blackBodyStyleMatchesIncandescence() {
+        assertArrayEquals(Incandescence.glow(0.7), GlowStyle.BLACKBODY.glow(0.7), 1e-6f);
     }
 }

@@ -23,6 +23,9 @@ class CutSurfaceStatsTest {
         assertEquals(mid.x(), s.centroid().x(), 1e-9);
         assertEquals(mid.y() + 0.2, s.centroid().y(), 1e-9);
         assertEquals(mid.z(), s.centroid().z(), 1e-9);
+        // The positive half lies above the plane, so its cap faces down (outward).
+        assertEquals(-1, s.normal().y(), 1e-9);
+        assertEquals(1, CutSurfaceStats.of(r.negative()).get(0).normal().y(), 1e-9);
     }
 
     @Test

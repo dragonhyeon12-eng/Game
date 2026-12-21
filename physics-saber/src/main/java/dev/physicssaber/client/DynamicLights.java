@@ -1,6 +1,6 @@
 package dev.physicssaber.client;
 
-import dev.physicssaber.core.fragment.Incandescence;
+import dev.physicssaber.core.fragment.GlowStyle;
 import dev.physicssaber.core.geometry.CutSurfaceStats;
 import dev.physicssaber.core.lighting.LightField;
 import dev.physicssaber.core.math.Quaternion;
@@ -24,7 +24,7 @@ import java.util.List;
  * Client-side dynamic lighting from hot cut surfaces.
  *
  * <p>Every client tick each fragment with a glowing cut becomes a point light. Its luminance comes from the
- * server-synchronised cut times (heat), the black-body {@link Incandescence#emission emission} curve and
+ * server-synchronised cut times (heat), the configured {@link GlowStyle} emission curve and
  * the cut area; it sits at the area-weighted centroid of the cut faces. The result is published as an
  * immutable {@link LightField}, which two mixins read:
  * <ul>
@@ -88,6 +88,7 @@ public final class DynamicLights {
 
     private static List<Source> collect(ClientLevel level) {
         double intensity = ClientConfig.intensity();
+        GlowStyle style = ClientConfig.glowStyle();
         double now = level.getGameTime();
         List<Source> sources = new ArrayList<>();
         for (Entity e : level.entitiesForRendering()) {
@@ -97,7 +98,7 @@ public final class DynamicLights {
             float best = 0;
             double wx = 0, wy = 0, wz = 0, wsum = 0;
             for (CutSurfaceStats s : stats) {
-                double em = Incandescence.emission(f.heat(s.serial(), now));
+                double em = style.emission(f.heat(s.serial(), now));
                 if (em <= 0) continue;
                 float lum = LightField.luminance(em, s.area(), intensity);
                 if (lum <= 0) continue;

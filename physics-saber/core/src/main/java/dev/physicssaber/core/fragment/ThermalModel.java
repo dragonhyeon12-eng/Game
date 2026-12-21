@@ -17,8 +17,8 @@ public final class ThermalModel {
         return inv * inv * (1 + 2 * t); // smoothstep-shaped 1 -> 0 with zero slope at both ends
     }
 
-    /** Displayed glow colour (sRGB 0..1) for a given heat: black-body hue times perceived brightness. */
+    /** Displayed glow colour (sRGB 0..1) for a given heat in the default style ({@link GlowStyle#NEON}). */
     public static float[] glowColor(double heat) {
-        return Incandescence.glow(heat);
+        return GlowStyle.NEON.glow(heat);
     }
 }
