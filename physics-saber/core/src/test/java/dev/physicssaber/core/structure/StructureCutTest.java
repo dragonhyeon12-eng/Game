@@ -102,6 +102,7 @@ class StructureCutTest {
         assertSolid(piece);
         assertEquals(15, piece.blockCount(), "10 whole blocks + 5 diagonal halves in one body");
         assertEquals(12.5, volume(piece.mesh()), 1e-9, "the triangle above the diagonal");
+        assertArrayEquals(new double[]{12.5}, piece.materialVolumes(), 1e-9, "all of it brick");
         assertEquals(5 * Math.sqrt(2), cutArea(piece.mesh()), 1e-9, "one flat cut face along the diagonal");
         // World edit: the 15 blocks are removed; the 5 lower halves of diagonal blocks stay as static stubs.
         assertEquals(15 * 3, r.removedBlocks().length);
@@ -259,6 +260,8 @@ class StructureCutTest {
         Set<Integer> mats = new HashSet<>();
         for (int m : piece.palette()) mats.add(m);
         assertEquals(Set.of(STONE, BRICK, SLAB), mats, "one body, three materials");
+        assertEquals(volume(piece.mesh()), Arrays.stream(piece.materialVolumes()).sum(), 1e-9, "material volumes add up to the piece");
+        for (double v : piece.materialVolumes()) assertTrue(v > 0, "every palette material has volume");
         double stubs = r.statics().stream().mapToDouble(s -> { assertSolid(s); return volume(s.mesh()); }).sum();
         w.apply(r);
         assertEquals(total, volume(piece.mesh()) + stubs + w.volumeOfBlocks(0, 1, 0, 4, 5, 1), 1e-9, "volume conserved");

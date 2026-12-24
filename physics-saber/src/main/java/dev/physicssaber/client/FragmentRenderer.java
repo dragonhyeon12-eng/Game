@@ -2,6 +2,7 @@ package dev.physicssaber.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.resources.model.ModelBakery;
 import dev.physicssaber.PhysicsSaber;
 import dev.physicssaber.core.fragment.GlowStyle;
 import dev.physicssaber.core.geometry.CutSurfaceStats;
@@ -128,6 +129,13 @@ public final class FragmentRenderer extends EntityRenderer<FragmentEntity> {
                 FaceMaterial m = sm.faces[SurfaceIds.face(s)];
                 emitTriangle(glass, last, mesh, t, m.sprite, m.r, m.g, m.b, packedLight);
             }
+        }
+        // Mining cracks: vanilla's block-breaking stages over every surface, on the mesh's own block-local
+        // UVs, so the cracks line up with each block of the piece.
+        int crack = entity.crackStage();
+        if (crack >= 0) {
+            VertexConsumer cracks = buffers.getBuffer(ModelBakery.DESTROY_TYPES.get(Math.min(crack, ModelBakery.DESTROY_TYPES.size() - 1)));
+            for (int t = 0; t < mesh.triangleCount(); t++) emitTriangle(cracks, last, mesh, t, null, 1, 1, 1, packedLight);
         }
         // Pass 2: cut surfaces. Physically, what we see is reflected light off charred rock plus the
         // light the hot rock emits, so the emission goes in its own additive layer (pass 3).

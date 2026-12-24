@@ -49,7 +49,8 @@ public final class LabAutopilot {
                 player.teleportTo(level, 0.5, groundY(level) + 1.1, -3.2, 0f, 24f);
             }
             String scene = System.getProperty(PROPERTY + ".scene", "lab");
-            boolean fxScene = "fx".equals(scene), structureScene = "structure".equals(scene);
+            boolean fxScene = "fx".equals(scene), miningScene = "mining".equals(scene);
+            boolean structureScene = "structure".equals(scene) || miningScene;
             if (ticks == 80) {
                 if (fxScene) stageFxScene(level);
                 else if (structureScene) stageStructureScene(level, player);
@@ -62,6 +63,7 @@ public final class LabAutopilot {
                 double g = groundY(level);
                 player.teleportTo(level, WALL_X0 + 3.6, g, -7.4, 8f, -14f);
             }
+            if (miningScene && ticks == 190) mineStructurePieces(level, player);
             if (ticks == 80 + 160) {
                 for (FragmentEntity f : dev.physicssaber.server.ServerPhysics.get(level).fragments()) {
                     PhysicsSaber.LOGGER.info("Autopilot fragment id={} vol={} pos={} asleep={}", f.getId(),
@@ -160,6 +162,32 @@ public final class LabAutopilot {
         for (FragmentEntity f : s.free()) {
             PhysicsSaber.LOGGER.info("Autopilot free piece: volume {} blocks, {} materials {}, {} triangles", String.format("%.3f", f.volume()),
                     f.paletteSize(), java.util.Arrays.toString(f.palette()), f.mesh().triangleCount());
+        }
+    }
+
+    /**
+     * Mining scene: with an iron pickaxe, part-mines the free piece (cracks stay visible) and breaks
+     * every stub completely, logging what drops.
+     */
+    private static void mineStructurePieces(ServerLevel level, ServerPlayer p) {
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // creative breaks pieces instantly, with no drops
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+        p.setOnGround(true);
+        for (FragmentEntity f : new java.util.ArrayList<>(dev.physicssaber.server.ServerPhysics.get(level).fragments())) {
+            int hits = 0;
+            if (f.isStatic()) {
+                while (!f.isRemoved() && hits < 100) { f.mineHit(level, p, 1.0); hits++; }
+                PhysicsSaber.LOGGER.info("Autopilot mined stub vol={} removed={} in {} hits", String.format("%.3f", f.volume()), f.isRemoved(), hits);
+            } else {
+                p.attack(f); // the real attack path: Player.attack -> hurt -> mining
+                PhysicsSaber.LOGGER.info("Autopilot attacked piece: progress={}", String.format("%.3f", f.miningProgress()));
+                while (!f.isRemoved() && f.miningProgress() < 0.6 && hits < 100) { f.mineHit(level, p, 1.0); hits++; }
+                PhysicsSaber.LOGGER.info("Autopilot part-mined piece vol={} main={} progress={} crack={}", String.format("%.3f", f.volume()),
+                        f.mainMaterial(), String.format("%.2f", f.miningProgress()), f.crackStage());
+            }
+        }
+        for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(16))) {
+            PhysicsSaber.LOGGER.info("Autopilot drop {}", item.getItem());
         }
     }
 

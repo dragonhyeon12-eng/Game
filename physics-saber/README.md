@@ -389,6 +389,35 @@ creates new fragments. The volume classes (configurable in `physicssaber-server.
 Fragments shrink away during their last 0.5 s. Pieces below `minVolume` are not simulated at all,
 so there is no tiny debris. Lab test shapes are persistent until cut.
 
+### Mining fragments and drops
+
+Every fragment, including the static stubs left in a wall, can be broken into items.
+
+- **Mining.** Hit a fragment with the right tool (pickaxe for stone, axe for wood, shovel for
+  dirt). Each hit adds the tool's dig speed for the piece's main material (its largest share).
+  That speed includes enchantments, Haste, Mining Fatigue and the wrong-tool penalty, and is scaled
+  by the attack cooldown, so spam-clicking does little.
+  - The piece breaks when the total reaches `hardness × miningEffort × volume^(2/3)`.
+  - With the default `miningEffort = 6`, a one-block stone fragment takes 2 iron-pickaxe hits and
+    5 wooden-pickaxe hits. An 8-block piece takes about 4 times as many hits.
+  - Vanilla's block-breaking crack textures appear on the piece as it is mined, lined up with each
+    of its blocks. Progress is forgotten 5 s after the last hit.
+  - The tool loses durability as if it had mined the blocks.
+  - Creative mode breaks a fragment with one hit and drops nothing.
+  - A static stub stands in for world blocks, so it can only be mined where the player may build.
+  - Pieces resting on a mined fragment wake up and fall.
+- **Drops follow vanilla rules.** Loot tables, Fortune and Silk Touch apply, experience drops for
+  ores, and blocks that need a tool (stone, ores) drop nothing without one. A mixed piece drops each
+  of its materials.
+- **Volume is conserved.** A piece drops its blocks in proportion to its volume. Fractions are
+  banked per block type in each dimension, so two half-stone pieces give one cobblestone between
+  them. Cutting a block into many pieces never multiplies its drops.
+- **Expiry drops.** When a temporary fragment's lifetime runs out, it drops what its blocks would
+  drop broken without a tool: stone gives cobblestone, glass gives nothing. You can turn this off
+  with `dropOnExpire = false`.
+- **Other attacks still push.** Arrows, mobs and other non-player attacks shove a fragment
+  instead of mining it.
+
 ### Materials
 
 Every triangle's surface id carries a **palette index**. Each fragment has a palette of block states:
@@ -445,8 +474,9 @@ Blocks are classified (`BlockClassifier`) rather than assumed to be cubes:
 | Geometry, physics, glow, light field, effect shapes, flipbooks | `./gradlew :core:test` | 69/69 pass |
 | Structures and visibility (unit) | `StructureCutTest`, `VisibilityTest` | diagonal wall → one piece of 15 blocks, volume 12.5, cut area 5√2; three-layer wall cut only in front, nothing freed; occluded U arm kept; hidden wall cut once exposed; slit, coplanar cut, obstacle anchoring, floating platform, slabs + mixed materials, size limits |
 | Standalone lab | `./gradlew :core:runLab` | cube → 4 pieces, U → 3 pieces, all watertight, volume exact, all asleep |
-| In-game (server) | `./gradlew runGameTestServer` | 9/9 GameTests pass (see below) |
+| In-game (server) | `./gradlew runGameTestServer` | 14/14 GameTests pass (see below) |
 | Structure cut in the real client | `runLabClient -PlabScene=structure` | one swing: 15 blocks → one 8-block, four-material body and 12 stubs; piece slides off and rests |
+| Mining in the real client | `runLabClient -PlabScene=mining` | a real `Player.attack` with an iron pickaxe mines the piece; cracks shown at stage 6; all 12 stubs mined in 1–3 hits each; stone and mossy bricks dropped, glass nothing; the piece falls once its stubs are gone |
 | In-game (client render) | `./gradlew runLabClient` under Xvfb + Mesa | screenshots of the scripted scene |
 | Dynamic lights | `runLabClient -PlabNight=true`, with and without `-PdynamicLights=false` | ground and blocks lit only with lights on; light gone after cooling (section rebuilds verified) |
 | Cut effects | `runLabClient -PlabScene=fx -PlabShots=0,2,4,6,8,12`, night and day, plus the full scene; `-PeffectStyle=PROCEDURAL` once | sprites aligned with the cut, ink visible by day and glow by night, cross burst for the horizontal cut and diagonal burst for the diagonal one in the full scene, all cleared by ~0.6 s; procedural style still renders |
@@ -465,6 +495,14 @@ under it is removed.
 - The same swing at a three-layer wall changes nothing.
 - A glass/planks/bricks piece keeps its 3-material palette through spawn sync, and stubs survive NBT
   save and load.
+- Mining:
+  - an iron pickaxe breaks a one-block stone fragment in exactly 2 hits, with crack stage 6 after
+    the first;
+  - the break drops one cobblestone and costs one point of durability;
+  - two half-block andesite pieces drop one andesite between them;
+  - a bare hand is much slower than a pickaxe and gets nothing from deepslate;
+  - an expiring oak-planks fragment leaves its plank;
+  - creative mode breaks in one hit with no drops.
 
 `runLabClient` is a development-only check. It joins a world named `lab` in `run/saves`
 (generate one with `runServer` and `level-name=saves/lab`), stages a scene, cuts it, saves
@@ -481,7 +519,7 @@ screenshots to `run/screenshots/` and exits. It does nothing unless
   fragments use a single fallback point, and there is no contact caching or warm starting, so tall
   stacks of fragments are less stable than in a production engine.
 - **Players and mobs collide only with static stubs**, using their bounding box. Moving fragments
-  collide with blocks and each other; players can punch them.
+  collide with blocks and each other; players mine them.
 - **Temporary fragments are not saved.** They vanish on chunk unload or server restart, which is
   consistent with them being temporary. Stubs and never-expiring pieces are saved.
 - **Structure geometry comes from block outline shapes.** It is exact for cubes and box-built blocks.
@@ -492,9 +530,13 @@ screenshots to `run/screenshots/` and exits. It does nothing unless
   in the world.
 - **Structures larger than the extraction region** (reach + `structureMargin`) are treated as
   anchored where they cross the region boundary.
-- **Material volume** is not tracked yet. When a multi-material fragment is cut again, the new cut
-  faces are tagged with its first material. This is invisible today, because every cut face uses the
-  same charred texture.
+- **Material volume is exact for structure pieces.** When a mixed-material fragment is cut again,
+  each child gets the parent's material proportions, not its own exact mix. Volume is still
+  conserved overall, and single-material pieces are exact. Re-cut faces are tagged with the first
+  material; this doesn't show, because every cut face uses the same charred texture.
+- **Drop fractions are kept in memory.** Up to one block's worth per block type can be lost when
+  the server stops. There is no `BlockEvent.BreakEvent` for mining fragments: claim-protection mods
+  are respected only through `mayBuild` and spawn protection.
 - **Spawn data is a single payload.** Meshes are capped at 65 536 triangles. Very large multi-block
   fragments (phase 5) will need chunked or streamed geometry.
 - **The state stream is per-entity, not batched**, and positions are not quantised. Fine for dozens

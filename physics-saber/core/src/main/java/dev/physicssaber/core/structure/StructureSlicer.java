@@ -34,10 +34,11 @@ public final class StructureSlicer {
     /**
      * A piece in world space: its mesh is in grid-local coordinates, offset by {@code origin}.
      *
-     * @param palette material ids (source ids) indexed by the palette index in each triangle's surface
-     * @param blocks  world block positions it was made from, as {x, y, z} triples
+     * @param palette         material ids (source ids) indexed by the palette index in each triangle's surface
+     * @param materialVolumes volume (cubic blocks) of each palette material inside the piece; sums to its volume
+     * @param blocks          world block positions it was made from, as {x, y, z} triples
      */
-    public record Piece(TriMesh mesh, int[] palette, Vector3 origin, int[] blocks) {
+    public record Piece(TriMesh mesh, int[] palette, double[] materialVolumes, Vector3 origin, int[] blocks) {
         public int blockCount() { return blocks.length / 3; }
     }
 
@@ -80,7 +81,28 @@ public final class StructureSlicer {
     private static Piece piece(StructureGrid grid, StructureCut cut, StructureCut.Piece p, Vector3 origin, int cutSerial) {
         MaterialPalette palette = new MaterialPalette();
         TriMesh mesh = StructureMesher.mesh(cut, p.parts(), cutSerial, palette);
-        return new Piece(mesh, palette.materials(), origin, worldBlocks(grid, p.blocks()));
+        return new Piece(mesh, palette.materials(), materialVolumes(cut, p.parts(), palette), origin, worldBlocks(grid, p.blocks()));
+    }
+
+    /**
+     * Exact volume of each material in a set of parts: a whole cell is its box; a half cell is measured
+     * from its own closed mesh (the cell clipped by the plane).
+     */
+    static double[] materialVolumes(StructureCut cut, int[] parts, MaterialPalette palette) {
+        StructureGrid g = cut.grid();
+        double[] out = new double[palette.size()];
+        for (int p : parts) {
+            int c = StructureCut.partCell(p);
+            int m = palette.indexOf(g.cellMaterial(c));
+            if (m >= out.length) out = java.util.Arrays.copyOf(out, m + 1);
+            if (cut.isSplit(c)) {
+                out[m] += dev.physicssaber.core.geometry.MassProperties.of(StructureMesher.mesh(cut, new int[]{p}, 0, new MaterialPalette())).volume();
+            } else {
+                int i = g.cellI(c), j = g.cellJ(c), k = g.cellK(c);
+                out[m] += (g.x(i + 1) - g.x(i)) * (g.y(j + 1) - g.y(j)) * (g.z(k + 1) - g.z(k));
+            }
+        }
+        return out;
     }
 
     private static int[] worldBlocks(StructureGrid grid, int[] blocks) {

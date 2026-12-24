@@ -29,6 +29,8 @@ public final class ServerPhysics {
     private final PhysicsWorld world;
     private final Map<RigidBody, FragmentEntity> owners = new LinkedHashMap<>();
     private int nextCutSerial;
+    /** Fractions of a block not yet paid out as drops, per block state (see {@link #claimDrops}). */
+    private final Map<net.minecraft.world.level.block.state.BlockState, Double> dropCredit = new java.util.HashMap<>();
 
     private ServerPhysics(ServerLevel level) {
         this.level = level;
@@ -63,6 +65,26 @@ public final class ServerPhysics {
     public int nextCutSerial() { int s = nextCutSerial; nextCutSerial = SurfaceIds.nextSerial(s); return s; }
 
     public PhysicsWorld world() { return world; }
+
+    /**
+     * Credits {@code volume} cubic blocks of {@code state} broken off as fragments and returns the drops
+     * for every whole block now owed. Fractions carry over between fragments of the same state in this
+     * level, so cutting a block into pieces never creates extra drops and none are lost (apart from what
+     * is left over when the server stops).
+     *
+     * @return the loot of {@code n} blocks of {@code state}, rolled with {@code tool} (may be empty)
+     */
+    public java.util.List<net.minecraft.world.item.ItemStack> claimDrops(net.minecraft.world.level.block.state.BlockState state,
+            double volume, net.minecraft.core.BlockPos pos, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.Entity breaker,
+            net.minecraft.world.item.ItemStack tool, int[] blocksOut) {
+        double credit = dropCredit.getOrDefault(state, 0.0) + Math.max(0, volume);
+        int whole = (int) Math.floor(credit + 1e-6);
+        dropCredit.put(state, Math.max(0, credit - whole));
+        if (blocksOut != null) blocksOut[0] = whole;
+        java.util.List<net.minecraft.world.item.ItemStack> out = new java.util.ArrayList<>();
+        for (int i = 0; i < whole; i++) out.addAll(net.minecraft.world.level.block.Block.getDrops(state, level, pos, null, breaker, tool));
+        return out;
+    }
 
     private void tick() {
         if (owners.isEmpty()) return;

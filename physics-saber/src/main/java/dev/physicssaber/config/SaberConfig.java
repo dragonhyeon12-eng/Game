@@ -17,6 +17,9 @@ public final class SaberConfig {
     public static final ModConfigSpec.DoubleValue MIN_FRAGMENT_VOLUME;
     public static final ModConfigSpec.DoubleValue SEPARATION_SPEED;
     public static final ModConfigSpec.IntValue MAX_FRAGMENTS_PER_LEVEL;
+    public static final ModConfigSpec.BooleanValue MINEABLE;
+    public static final ModConfigSpec.DoubleValue MINING_EFFORT;
+    public static final ModConfigSpec.BooleanValue DROP_ON_EXPIRE;
 
     public static final ModConfigSpec.DoubleValue COOL_SECONDS;
 
@@ -52,6 +55,17 @@ public final class SaberConfig {
         MIN_FRAGMENT_VOLUME = b.comment("Pieces smaller than this (cubic blocks) are not simulated").defineInRange("minVolume", 0.0005, 0.0, 1.0);
         SEPARATION_SPEED = b.comment("Speed (blocks/s) at which the two sides of a cut are pushed apart").defineInRange("separationSpeed", 0.6, 0.0, 20.0);
         MAX_FRAGMENTS_PER_LEVEL = b.comment("Hard cap on simulated fragments per dimension").defineInRange("maxFragmentsPerLevel", 256, 1, 10000);
+        b.pop();
+
+        b.comment("Breaking fragments into items. Drops always add up to the volume that was cut: half a block",
+                "of stone is half a cobblestone, and two such halves give one.").push("drops");
+        MINEABLE = b.comment("Fragments can be mined by hitting them with the right tool (pickaxe for stone, axe for wood...)")
+                .define("mineable", true);
+        MINING_EFFORT = b.comment("Mining work per block of hardness for a one-block fragment; larger pieces need more.",
+                "6 = a stone block takes 2 hits with an iron pickaxe, 5 with a wooden one.")
+                .defineInRange("miningEffort", 6.0, 0.1, 100.0);
+        DROP_ON_EXPIRE = b.comment("Fragments drop their blocks' items when their lifetime runs out (as if broken without a tool)")
+                .define("dropOnExpire", true);
         b.pop();
 
         b.comment("Thermal surfaces").push("thermal");

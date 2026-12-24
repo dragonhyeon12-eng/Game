@@ -16,6 +16,7 @@ import dev.physicssaber.network.MeshCodec;
 import dev.physicssaber.registry.ModEntities;
 import dev.physicssaber.server.ServerPhysics;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -23,11 +24,18 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -73,12 +81,21 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     public static final int DESPAWN_SHRINK_TICKS = 10;
     /** Contact distance within which a piece counts as touching what anchors it. */
     public static final double ANCHOR_MARGIN = 0.02;
+    /** Mining progress is forgotten this long after the last hit, like a block you stop digging. */
+    public static final int MINING_RESET_TICKS = 100;
+
+    /** Crack overlay stage 0..9 for the client, or -1 when not being mined. */
+    private static final EntityDataAccessor<Byte> DATA_CRACK = SynchedEntityData.defineId(FragmentEntity.class, EntityDataSerializers.BYTE);
 
     private TriMesh mesh = TriMesh.EMPTY;
     private BlockState[] palette = {Blocks.STONE.defaultBlockState()};
     private boolean isStatic;
     /** Block positions ({@code BlockPos#asLong}) a static fragment stands in for. */
     private long[] occupied = new long[0];
+    /** Share of the volume made of each palette material (sums to 1); decides the drops. */
+    private double[] materialShares = {1.0};
+    private double miningProgress; // 0..1
+    private long lastMinedTime;
     private final Map<Integer, Long> cutTimes = new HashMap<>();
     @Nullable private List<CutSurfaceStats> cutStats;
     private long birthTime;
@@ -129,6 +146,7 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
         e.palette = palette.clone();
         e.isStatic = isStatic;
         e.occupied = occupied.clone();
+        e.materialShares = evenShares(palette.length);
         e.setMesh(shape.localMesh());
         e.volume = shape.volume();
         e.orientation = orientation;
@@ -234,8 +252,14 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
                 setPos(s.position().x(), s.position().y(), s.position().z());
                 orientation = s.orientation();
             }
-        } else if (lifetimeTicks > 0 && ageTicks() >= lifetimeTicks) {
-            discard();
+        } else {
+            if (miningProgress > 0 && level().getGameTime() - lastMinedTime > MINING_RESET_TICKS) setMiningProgress(0);
+            if (lifetimeTicks > 0 && ageTicks() >= lifetimeTicks) {
+                if (SaberConfig.DROP_ON_EXPIRE.get() && level() instanceof ServerLevel serverLevel) {
+                    dropMaterials(serverLevel, null, ItemStack.EMPTY);
+                }
+                discard();
+            }
         }
     }
 
@@ -305,6 +329,8 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
             FragmentEntity child = create(serverLevel, p.shape(), palette, anchored, anchored ? occupied : new long[0],
                     p.position(), p.orientation(), v, anchored ? Vector3.ZERO : p.angularVelocity(), times,
                     policy.lifetimeTicks(p.shape().volume()));
+            // Material mix is inherited (exact for one material; proportional for mixed pieces).
+            child.materialShares = materialShares.clone();
             serverLevel.addFreshEntity(child);
             created.add(child);
         }
@@ -318,6 +344,12 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
         if (level().isClientSide || body == null || isInvulnerableTo(source)) return false;
         Entity attacker = source.getEntity();
         if (attacker == null) return false;
+        if (attacker instanceof Player player && source.getDirectEntity() == player && SaberConfig.MINEABLE.get()
+                && level() instanceof ServerLevel serverLevel
+                && mineHit(serverLevel, player, Math.max(0.1, player.getAttackStrengthScale(0.5f)))) {
+            return true;
+        }
+        if (isStatic) return false;
         Vec3 look = attacker.getLookAngle();
         Vector3 dir = new Vector3(look.x, look.y, look.z).normalize();
         Vec3 eye = attacker.getEyePosition();
@@ -327,6 +359,126 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
         Vector3 hit = eyeV.addScaled(dir, toCom.dot(dir));
         body.applyImpulse(dir.scale(body.mass * 3.0).add(0, body.mass * 1.0, 0), hit);
         return true;
+    }
+
+    /**
+     * Server: one hit with whatever the player holds. Works like digging a block, except the work is
+     * done in hits rather than held ticks: each hit adds the tool's dig speed for the piece's main
+     * material (enchantments, haste and the wrong-tool penalty included, scaled by the attack cooldown);
+     * the piece breaks once that reaches {@code hardness * miningEffort * volume^(2/3)}.
+     *
+     * @param strength attack cooldown scale 0..1 (vanilla's {@code getAttackStrengthScale}; still valid
+     *                 inside {@code hurt} because NeoForge resets the ticker after the attack)
+     * @return whether the hit was handled as mining (else the caller pushes the fragment)
+     */
+    public boolean mineHit(ServerLevel level, Player player, double strength) {
+        if (isRemoved()) return false;
+        BlockState main = mainMaterial();
+        BlockPos pos = blockPosition();
+        float hardness = main.getDestroySpeed(level, pos);
+        if (hardness < 0) return false; // unbreakable (bedrock...)
+        if (isStatic && (!player.mayBuild() || !level.mayInteract(player, pos))) return false;
+        ItemStack tool = player.getMainHandItem();
+        boolean creative = player.getAbilities().instabuild;
+        if (!creative) {
+            boolean correct = player.hasCorrectToolForDrops(main, level, pos);
+            double speed = player.getDigSpeed(main, pos) * (correct ? 1.0 : 0.3);
+            double needed = Math.max(1e-3, hardness * SaberConfig.MINING_EFFORT.get() * Math.pow(Math.max(volume, 0.125), 2.0 / 3.0));
+            lastMinedTime = level.getGameTime();
+            setMiningProgress(miningProgress + speed * strength / needed);
+            if (miningProgress < 1) {
+                level.playSound(null, getX(), getY(), getZ(), main.getSoundType(level, pos, player).getHitSound(),
+                        SoundSource.BLOCKS, 0.5f, 0.75f);
+                if (body != null && !isStatic) body.applyImpulse(new Vector3(0, body.mass * 0.4, 0), body.position);
+                return true;
+            }
+        }
+        // Broken: sound and particles of the main material, then the drops (none in creative).
+        level.levelEvent(2001, pos, Block.getId(main));
+        if (!creative) {
+            int blocks = dropMaterials(level, player, tool);
+            for (int i = 0; i < Math.max(1, blocks); i++) tool.mineBlock(level, main, pos, player);
+        }
+        if (body != null && body.worldBounds() != null) {
+            // Whatever rests on it (fragments on a stub) falls.
+            ServerPhysics.get(level).world().wakeBodiesIn(body.worldBounds().inflate(0.1));
+        }
+        discard();
+        return true;
+    }
+
+    /**
+     * Server: gives out the items (and experience) for the blocks this fragment is made of. Volume is
+     * banked per block state in the level ({@link ServerPhysics#claimDrops}), so two half blocks of
+     * stone drop one cobblestone between them. With a player, vanilla's rule applies that some blocks
+     * need the right tool to drop anything; without one (lifetime expiry) the loot is what the block
+     * drops broken without a tool: stone gives cobblestone, glass nothing.
+     *
+     * @return whole blocks paid out
+     */
+    private int dropMaterials(ServerLevel level, @Nullable Player player, ItemStack tool) {
+        ServerPhysics physics = ServerPhysics.get(level);
+        BlockPos pos = blockPosition();
+        int total = 0;
+        int[] owed = new int[1];
+        for (int i = 0; i < palette.length; i++) {
+            BlockState state = palette[i];
+            double v = volume * (i < materialShares.length ? materialShares[i] : 0);
+            if (v <= 0 || state.isAir()) continue;
+            if (player != null && !player.hasCorrectToolForDrops(state, level, pos)) continue;
+            for (ItemStack stack : physics.claimDrops(state, v, pos, player, tool, owed)) {
+                ItemEntity item = new ItemEntity(level, getX(), getY(), getZ(), stack);
+                item.setDefaultPickUpDelay();
+                level.addFreshEntity(item);
+            }
+            total += owed[0];
+            if (player != null && owed[0] > 0) {
+                int xp = 0;
+                for (int k = 0; k < owed[0]; k++) xp += state.getExpDrop(level, pos, null, player, tool);
+                if (xp > 0) ExperienceOrb.award(level, position(), xp);
+            }
+        }
+        return total;
+    }
+
+    /** The material with the largest share: it decides hardness, the right tool and the sounds. */
+    public BlockState mainMaterial() {
+        int best = 0;
+        for (int i = 1; i < palette.length && i < materialShares.length; i++) if (materialShares[i] > materialShares[best]) best = i;
+        return palette[best];
+    }
+
+    /** Server: sets the material mix from per-material volumes (any scale), one per palette entry. */
+    public void setMaterialVolumes(double[] volumes) {
+        double sum = 0;
+        for (double v : volumes) sum += Math.max(0, v);
+        if (volumes.length != palette.length || !(sum > 0)) {
+            materialShares = evenShares(palette.length);
+            return;
+        }
+        materialShares = new double[volumes.length];
+        for (int i = 0; i < volumes.length; i++) materialShares[i] = Math.max(0, volumes[i]) / sum;
+    }
+
+    /** Volume (cubic blocks) of palette material {@code i} in this fragment. */
+    public double materialVolume(int i) {
+        return i < materialShares.length ? volume * materialShares[i] : 0;
+    }
+
+    public double miningProgress() { return miningProgress; }
+
+    private void setMiningProgress(double p) {
+        miningProgress = Math.max(0, Math.min(1, p));
+        entityData.set(DATA_CRACK, (byte) (miningProgress <= 0 ? -1 : Math.min(9, (int) (miningProgress * 10))));
+    }
+
+    /** Client: crack overlay stage 0..9, or -1. */
+    public int crackStage() { return entityData.get(DATA_CRACK); }
+
+    private static double[] evenShares(int n) {
+        double[] s = new double[n];
+        java.util.Arrays.fill(s, 1.0 / n);
+        return s;
     }
 
     @Override
@@ -369,7 +521,9 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
     // ------------------------------------------------------------------ persistence & spawn sync
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_CRACK, (byte) -1);
+    }
 
     /**
      * Only the {@code persistent_fragment} type is saved ({@code fragment} is {@code noSave()}). The
@@ -392,6 +546,9 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
         tag.put("Palette", pal);
         tag.putBoolean("Static", isStatic);
         tag.putLongArray("Occupied", occupied);
+        ListTag shares = new ListTag();
+        for (double d : materialShares) shares.add(net.minecraft.nbt.DoubleTag.valueOf(d));
+        tag.put("MaterialShares", shares);
         Quaternion q = body != null ? body.orientation : orientation;
         tag.putDouble("QW", q.w());
         tag.putDouble("QX", q.x());
@@ -427,6 +584,10 @@ public class FragmentEntity extends Entity implements IEntityWithComplexSpawn {
         palette = states;
         isStatic = tag.getBoolean("Static");
         occupied = tag.getLongArray("Occupied");
+        ListTag shares = tag.getList("MaterialShares", Tag.TAG_DOUBLE);
+        double[] vols = new double[shares.size()];
+        for (int i = 0; i < vols.length; i++) vols[i] = shares.getDouble(i);
+        setMaterialVolumes(vols); // even split when absent or mismatched (older saves)
         orientation = new Quaternion(tag.getDouble("QW"), tag.getDouble("QX"), tag.getDouble("QY"), tag.getDouble("QZ")).normalize();
         ListTag cuts = tag.getList("Cuts", Tag.TAG_COMPOUND);
         cutTimes.clear();

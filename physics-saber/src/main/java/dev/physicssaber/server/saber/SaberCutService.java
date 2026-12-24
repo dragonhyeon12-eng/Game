@@ -211,6 +211,7 @@ public final class SaberCutService {
             Vector3 v = plane.normal().scale(separation * 0.5 * (side == 0 ? 1 : side));
             FragmentEntity e = FragmentEntity.create(level, shape, freePalettes.get(i), false, new long[0], position,
                     Quaternion.IDENTITY, v, Vector3.ZERO, cutTimes, policy.lifetimeTicks(shape.volume()));
+            e.setMaterialVolumes(p.materialVolumes());
             level.addFreshEntity(e);
             free.add(e);
         }
@@ -222,6 +223,7 @@ public final class SaberCutService {
             for (int b = 0; b < occupied.length; b++) occupied[b] = BlockPos.asLong(p.blocks()[b * 3], p.blocks()[b * 3 + 1], p.blocks()[b * 3 + 2]);
             FragmentEntity e = FragmentEntity.create(level, shape, stubPalettes.get(i), true, occupied, p.origin().add(centroid[0]),
                     Quaternion.IDENTITY, Vector3.ZERO, Vector3.ZERO, cutTimes, 0);
+            e.setMaterialVolumes(p.materialVolumes());
             level.addFreshEntity(e);
             stubs.add(e);
         }

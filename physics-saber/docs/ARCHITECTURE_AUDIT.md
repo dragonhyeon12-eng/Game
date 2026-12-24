@@ -105,8 +105,11 @@ owns all authoritative geometry, has only `VoxelShape`s. So the split is:
 5. **Meshing (`StructureMesher`).** The boundary faces of a set of parts become a closed `TriMesh`. Each
    face carries its material palette index, direction and block-local UVs. Cut faces carry the cut
    serial and their own material.
-6. **Material volume (planned, milestone 8).** Each fragment keeps its cells as material boxes in its local frame, so when it
-   is cut again the new cap triangles take the material actually inside it.
+6. **Material volume.** A structure piece's exact volume per material is measured from its cells
+   (half cells from their clipped mesh) and decides its drops. Re-cut children inherit the parent's
+   proportions. Planned for milestone 8: each fragment keeps its cells as material boxes in its
+   local frame, so a re-cut piece knows its exact mix and the new cap triangles take the material
+   actually inside it.
 
 ### 3.3 Surface-limited cutting (visibility)
 
@@ -216,6 +219,7 @@ silently treated as a cube.
 | 7 | Compound collision for structure fragments | next |
 | 8 | Model-accurate geometry for non-box models; material volume and material-specific cut faces | next |
 | 9 | Multiplayer hardening (rate limits, large-mesh streaming) and profiling | next |
+| 9a | Mining fragments with tools, volume-conserving drops, drops on expiry, crack overlay | done |
 
 ## 7. Known limitations of the plan
 
