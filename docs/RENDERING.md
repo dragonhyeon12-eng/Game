@@ -64,7 +64,7 @@ film, instead of clipping to flat white.
 **Lamp colour.** No two tubes match: some a little green, some pink, the same one always the same.
 
 **Motion blur** (`motion_blur.gd`, `.glsl`; desktop, HIGH up). A compute shader. Only what moves by itself smears. Turning your head doesn't blur the world, but for a trace at
-the far edges, which goes when Camera effects is off. Your own hands stay sharp.
+the far edges, which goes when "Camera jolts" is off in Settings. Your own hands stay sharp.
 
 **Subsurface scattering.** The player's skin, desktop only. Nothing else in the game is made of anything that would need it.
 
