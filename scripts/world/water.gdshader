@@ -17,6 +17,9 @@ uniform float wave_height = 0.025;
 uniform float refraction = 0.035;
 uniform float foam_amount = 1.0;
 
+#define ROOM_STEPS 3
+#include "res://scripts/render/wet.gdshaderinc"
+
 varying vec3 wpos;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -46,7 +49,7 @@ void fragment() {
 	float h0 = ripples(p, t);
 	float hx = ripples(p + vec2(e, 0.0), t);
 	float hz = ripples(p + vec2(0.0, e), t);
-	vec3 n_world = normalize(vec3((h0 - hx) * 0.9, 1.0, (h0 - hz) * 0.9));
+	vec3 n_world = normalize(vec3((h0 - hx) * 0.9, 1.0, (h0 - hz) * 0.9) + vec3(1.0, 0.0, 1.0) * wet_normal(p, 0.02));
 	if (!FRONT_FACING) {
 		n_world = -n_world;
 	}
@@ -80,6 +83,10 @@ void fragment() {
 	float foam = (1.0 - smoothstep(0.0, 0.12, thickness)) * smoothstep(0.45, 0.75, vnoise(p * 9.0 + t * 2.0)) * foam_amount;
 
 	EMISSION = col * (1.0 - fres) + vec3(0.85) * foam * 0.35;
+	if (FRONT_FACING) {
+		vec3 seen = wet_reflection(wpos, n_world, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, fres);
+		EMISSION = OUTPUT_IS_SRGB ? pow(pow(max(EMISSION, vec3(0.0)), vec3(2.2)) + seen, vec3(1.0 / 2.2)) : EMISSION + seen;
+	}
 	ALBEDO = mix(deep.rgb * 0.2, vec3(0.9), foam);
 	ROUGHNESS = mix(0.02, 0.6, foam);
 	METALLIC = 0.0;

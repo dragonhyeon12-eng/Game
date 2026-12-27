@@ -31,6 +31,7 @@ const TRIM := Color(0.8, 0.79, 0.75)
 const PLASTIC := Color(0.03, 0.03, 0.035)
 
 
+func skirting() -> Color: return Color(0.42, 0.4, 0.36, 0.1)
 func age() -> float: return 0.6
 func zone_id() -> String: return "bedroom"
 func floor_surface() -> String: return "wood"
@@ -425,6 +426,7 @@ func _house() -> void:
 	if prop("tv_crt", Vector3(0.0, G + 0.6, -1.95), 0.0) == null:
 		box(Vector3(0.0, G + 0.9, -1.98), Vector3(0.7, 0.55, 0.5), PLASTIC)
 	_tv_screen = part("box", Vector3(0.0, G + 0.92, -1.69), Vector3(0.5, 0.38, 0.01), Color(0.5, 0.6, 0.8), null, Vector3.ZERO, 1.6)
+	crt(_tv_screen, 0.9, 1.0, Color(0.6, 0.72, 1.0))
 	_tv_light = omni(Vector3(0.0, G + 1.0, -1.2), Color(0.55, 0.65, 1.0), 1.0, 5.5, false)
 	if morning:
 		_tv_on = false

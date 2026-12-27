@@ -179,8 +179,7 @@ func _water(y: float, r0: float, a0: float, a1: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.position.y = y
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/world/water.gdshader" if Settings.quality >= 1 else "res://scripts/world/water_lite.gdshader")
+	var mat := water_material()
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

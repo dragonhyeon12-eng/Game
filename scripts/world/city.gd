@@ -43,7 +43,7 @@ const CAR_SPOT := Vector3(3.0, 0, -70.0)
 const BUS_STOP := Vector3(6.6, CURB, -104.0)
 const KITE_BASE := Vector3(44, 21, -300)
 
-const ASPHALT := Color(0.09, 0.095, 0.105)
+const ASPHALT := Color(0.42, 0.42, 0.42)
 const PAVEMENT := Color(0.62, 0.6, 0.56)
 const GRASS := Color(0.22, 0.45, 0.12)
 const PATH := Color(0.72, 0.66, 0.55)
@@ -436,8 +436,7 @@ func _lido() -> void:
 	plane.subdivide_width = 60
 	plane.subdivide_depth = 24
 	water.mesh = plane
-	var wm := ShaderMaterial.new()
-	wm.shader = load("res://scripts/world/water.gdshader" if Settings.quality >= 1 else "res://scripts/world/water_lite.gdshader")
+	var wm := water_material()
 	wm.set_shader_parameter("wave_height", 0.002)      # (dead still: no foam, no chop, a clean blue)
 	wm.set_shader_parameter("foam_amount", 0.0)
 	wm.set_shader_parameter("wave_speed", 0.08)
@@ -449,6 +448,7 @@ func _lido() -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water.position = Vector3(pc.x, 0.0, pc.y)
 	add_child(water)
+	reflects(water)
 	# lanes on the bottom, ropes on top
 	for k in 5:
 		var lz := POOL.position.y + 3.5 * (k + 1)
@@ -1005,8 +1005,7 @@ func _fountain_water(pos: Vector3, radius: float) -> void:
 	disc.radial_segments = 48
 	disc.rings = 8
 	mi.mesh = disc
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/world/water.gdshader" if Settings.quality >= 1 else "res://scripts/world/water_lite.gdshader")
+	var mat := water_material()
 	mat.set_shader_parameter("absorb", 0.6)
 	mat.set_shader_parameter("wave_height", 0.004)
 	mat.set_shader_parameter("foam_amount", 0.0)

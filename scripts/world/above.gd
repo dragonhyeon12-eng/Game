@@ -1496,11 +1496,11 @@ func _roof_pool() -> void:
 	plane.subdivide_width = 20
 	plane.subdivide_depth = 14
 	mi.mesh = plane
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/world/water.gdshader" if Settings.quality >= 1 else "res://scripts/world/water_lite.gdshader")
+	var mat := water_material()
 	mi.material_override = mat
 	mi.position = cc + Vector3(0, -0.08, 0)
 	add_child(mi)
+	reflects(mi)
 	omni(cc + Vector3(0, -0.4, 0), Color(0.3, 0.85, 1.0), 1.6, 7.0, false)
 	for k in 3:
 		prop("deckchair", Vector3(r.position.x + 1.5 + k * 3.0, 0, r.position.y - 1.3), 180.0)

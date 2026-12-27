@@ -15,6 +15,9 @@ uniform float wave_height = 0.025;
 uniform float refraction = 0.035;
 uniform float foam_amount = 1.0;
 
+#define ROOM_STEPS 2
+#include "res://scripts/render/wet.gdshaderinc"
+
 varying vec3 wpos;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -36,10 +39,7 @@ void vertex() {
 void fragment() {
 	float t = TIME * wave_speed;
 	vec2 p = wpos.xz;
-	float h0 = ripples(p, t);
-	float hx = ripples(p + vec2(0.05, 0.0), t);
-	float hz = ripples(p + vec2(0.0, 0.05), t);
-	vec3 n_world = normalize(vec3((h0 - hx) * 0.9, 1.0, (h0 - hz) * 0.9));
+	vec3 n_world = wet_normal(p, 0.05);
 	if (!FRONT_FACING) {
 		n_world = -n_world;
 	}
@@ -52,6 +52,10 @@ void fragment() {
 	vec3 tint = mix(shallow.rgb, deep.rgb, murk);
 	ALBEDO = deep.rgb * 0.2;
 	EMISSION = tint * 0.35 * (1.0 - fres);
+	if (FRONT_FACING) {
+		vec3 seen = wet_reflection(wpos, n_world, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, fres);
+		EMISSION = OUTPUT_IS_SRGB ? pow(pow(EMISSION, vec3(2.2)) + seen, vec3(1.0 / 2.2)) : EMISSION + seen;
+	}
 	ROUGHNESS = 0.05;
 	SPECULAR = 0.6;
 	ALPHA = clamp(mix(murk, 1.0, fres), 0.3, 0.97);

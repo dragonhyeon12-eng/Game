@@ -108,7 +108,7 @@ func _attach_model(side: float, slot: String) -> bool:
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.layers = 1 | HAND_LAYER
+		m.layers = HAND_LAYER           # (lamps still light them; mirrors leave them out: Mirror)
 		for si in m.mesh.get_surface_count():
 			var mat := m.mesh.surface_get_material(si)
 			if mat is StandardMaterial3D:

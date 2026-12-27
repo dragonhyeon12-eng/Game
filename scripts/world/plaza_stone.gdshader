@@ -3,9 +3,9 @@ shader_type spatial;
 // grout, a soft cloudy veining, and a near-mirror finish that catches the sky and the sun.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform vec3 stone : source_color = vec3(0.78, 0.78, 0.76);
+uniform vec3 stone : source_color = vec3(0.66, 0.65, 0.62);
 uniform float slab = 1.4;
-uniform float gloss = 0.06;
+uniform float gloss = 0.12;
 
 varying vec3 wpos;
 

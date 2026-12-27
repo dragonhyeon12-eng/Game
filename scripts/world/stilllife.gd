@@ -119,6 +119,8 @@ func build() -> void:
 	_gallery()
 	_upstairs()
 	_car_park()
+	puddle(Vector3(PARK.position.x + 10.5, 0, PARK.position.y + 9.5), Vector2(4.8, 3.4), 5.2)
+	puddle(Vector3(2.5, 0, PARK.position.y + 13.0), Vector2(3.6, 4.4))
 	observer = Observer.new()
 	add_child(observer)
 	observer.hide_now()
@@ -864,8 +866,8 @@ func _car_park() -> void:
 			var lp := Vector3(x0 + 5.0 + k * 10.0, PARK_H - 0.04, z0 + 5.0 + j * 10.0)
 			var dead := (k * 5 + j) % 7 == 3
 			part("box", lp, Vector3(0.15, 0.05, 1.4), Color(0.9, 1.0, 0.92) if not dead else Color(0.25, 0.25, 0.25), null, Vector3.ZERO, 2.2 if not dead else 0.0)
-	for lp in [Vector3(-15, 0, 30), Vector3(15, 0, 30), Vector3(-15, 0, 52), Vector3(15, 0, 52), Vector3(0, 0, 62), Vector3(0, 0, 24)]:
-		omni(Vector3(lp.x, PARK_H - 0.4, lp.z), Color(0.88, 1.0, 0.9), 0.9, 13.0, false)
+			if not dead:                 # each its own pool of light, and gaps where the dead ones are
+				omni(lp - Vector3(0, 0.36, 0), Color(0.88, 1.0, 0.9), 0.62, 8.5, false)
 	ambient("hum", Vector3(0, PARK_H - 0.3, 45.0), true, -16.0, 30.0)
 	ambient("wind", Vector3(0, 1.5, z1), true, -18.0, 30.0)
 	# the cars left overnight

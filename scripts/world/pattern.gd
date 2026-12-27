@@ -80,6 +80,8 @@ static func door_point(i: int) -> Vector3:
 # ------------------------------------------------------------------ build
 
 func build() -> void:
+	puddle(Vector3(1.5, 0, -30.0), Vector2(3.2, 2.6), 3.7)
+	puddle(Vector3(1.0, 0, -61.0), Vector2(4.6, 3.4), 6.1)
 	_crust = Node3D.new()
 	_crust.name = "Crust"
 	add_child(_crust)

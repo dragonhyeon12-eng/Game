@@ -3,6 +3,8 @@ shader_type spatial;
 // mirror glass that reflects the sky, a darker spandrel band at every floor, a few panes a shade off.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
+#include "res://scripts/render/interior.gdshaderinc"
+
 uniform vec3 glass : source_color = vec3(0.28, 0.42, 0.55);
 uniform vec3 frame : source_color = vec3(0.72, 0.75, 0.78);
 uniform float floor_h = 3.8;
@@ -36,5 +38,21 @@ void fragment() {
 		ALBEDO = c;
 		METALLIC = mix(0.85, 0.5, max(mull, band));
 		ROUGHNESS = mix(0.04 + pane * 0.3, 0.35, max(mull, band));
+		// the offices behind the mirror glass, where you look at it square enough to see in: four bays to a room
+		float away = -VERTEX.z;
+		if (away < 70.0 && max(mull, band) < 0.9) {
+			vec3 vd = normalize(wpos - CAMERA_POSITION_WORLD);
+			bool side = abs(wnrm.x) > abs(wnrm.z);
+			vec3 d = side ? vec3(vd.z, vd.y, vd.x * sign(wnrm.x)) : vec3(vd.x, vd.y, vd.z * sign(wnrm.z));
+			float room = floor(g.x / 4.0);
+			vec3 lo = vec3(room * 4.0 * bay, floor(g.y) * floor_h + 0.05, -7.0);
+			vec3 hi = vec3(lo.x + 4.0 * bay, lo.y + floor_h - 0.5, 0.0);
+			float id = h(vec2(room * 1.7 + floor(NODE_POSITION_WORLD.x), floor(g.y) + 11.0 * float(side)));
+			vec3 in_there = room_behind(vec3(u, wpos.y, 0.0), d, lo, hi, id, step(0.6, id) * 0.8, vec3(0.9, 1.0, 0.95));
+			float through = 0.55 * pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.5) * (1.0 - max(mull, band)) * smoothstep(70.0, 40.0, away);
+			ALBEDO *= 1.0 - through * 0.6;
+			vec3 glow = in_there * through * 0.5;
+			EMISSION = OUTPUT_IS_SRGB ? pow(glow, vec3(1.0 / 2.2)) : glow;
+		}
 	}
 }

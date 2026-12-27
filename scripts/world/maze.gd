@@ -2710,12 +2710,7 @@ func _hall_tv() -> void:
 	if not prop("tv_crt", p + Vector3(0, 0.76, 0), 160.0):
 		box(p + Vector3(0, 1.0, 0), Vector3(0.5, 0.45, 0.45), Color(0.12, 0.11, 0.1), false, 160.0)
 	_tv_screen = part("box", p + b * Vector3(0, 1.0, 0.235), Vector3(0.4, 0.3, 0.004), Color(0.6, 0.62, 0.65), null, Vector3(0, 160, 0))
-	var tm := StandardMaterial3D.new()
-	tm.albedo_color = Color(0.6, 0.62, 0.65)
-	tm.emission_enabled = true
-	tm.emission = Color(0.7, 0.72, 0.76)
-	tm.emission_energy_multiplier = 1.4
-	_tv_screen.material_override = tm
+	crt(_tv_screen, 1.0, 1.0, Color(0.85, 0.88, 0.95))
 	ambient("static", p + Vector3(0, 1.0, 0), true, -22.0, 9.0)
 	omni(p + b * Vector3(0, 1.0, 0.8), Color(0.7, 0.75, 0.85), 0.4, 4.0, false)
 	interactable(p + Vector3(0, 1.0, 0), Vector3(0.8, 0.6, 0.8), func(): return "The television",
@@ -2842,7 +2837,7 @@ func _update_way_in(delta: float) -> void:
 			c.position.x = home - 0.75
 	# the static on the TV
 	if _tv_screen and sec == "hall" and Engine.get_frames_drawn() % 3 == 0:
-		(_tv_screen.material_override as StandardMaterial3D).emission_energy_multiplier = randf_range(0.7, 1.8)
+		(_tv_screen.material_override as ShaderMaterial).set_shader_parameter("power", randf_range(0.7, 1.2))
 	# the door that closes itself behind you
 	if _lone_through and _lone_open and not Observation.is_observed(LONE_DOOR + Vector3(0, 1.0, 0), 1.0) and p.distance_to(LONE_DOOR) > 3.0:
 		_lone_open = false

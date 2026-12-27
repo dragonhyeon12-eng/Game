@@ -629,6 +629,9 @@ var _walls: Array = []       # where the built boxes are, for Occlusion and Room
 
 ## How neglected this place looks: dirt, dust, scuffs, dull patches in the floor (1: nobody's cleaned for years).
 func age() -> float: return 1.0
+## Skirting boards along the foot of papered and plastered walls, where they weren't built: their colour, and in alpha how tall
+## they are in metres (0: none here). Drawn on by look.gdshaderinc: a line of shade and a rounded top, no real thickness.
+func skirting() -> Color: return Color(0, 0, 0, 0)
 ## Does dust hang in the air here? (Not out of doors, or under water.)
 func has_dust() -> bool: return true
 
@@ -641,7 +644,8 @@ func dress() -> void:
 	for e in _envs:
 		if e.fog_enabled and e.fog_mode == Environment.FOG_MODE_EXPONENTIAL:
 			haze = maxf(haze, clampf(e.fog_density, 0.004, 0.03))
-	FastLook.set_params({"age": age(), "haze": haze})
+	var sk := skirting()
+	FastLook.set_params({"age": age(), "haze": haze, "skirting": Vector4(sk.srgb_to_linear().r, sk.srgb_to_linear().g, sk.srgb_to_linear().b, sk.a)})
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null or mi.skin != null or (static_batch and static_batch.has(mi)):
@@ -1177,9 +1181,69 @@ func ambient(sound: String, pos: Vector3, positional: bool, volume_db: float, ma
 	return p
 
 
+## Water you look down on: a pool, a flooded room. On LOW the plain sort, which doesn't look at the screen behind it.
+func water_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/world/water.gdshader" if Settings.quality >= 1 else "res://scripts/world/water_lite.gdshader")
+	return _wet(m)
+
+
+static func _wet(m: ShaderMaterial) -> ShaderMaterial:
+	m.set_shader_parameter("ripple_tex", load("res://assets/surface/ripple.png"))
+	FastLook.wants_lamps(m)              # (the plan of the room and the lamp map, for what shows in it)
+	return m
+
+
+var _level_water: Mirror
+
+
+## A level surface that shows what's above it (Mirror; its material reads wet.gdshaderinc).
+func reflects(mi: MeshInstance3D) -> void:
+	if _level_water == null:
+		_level_water = Mirror.new()
+		_level_water.name = "Mirror"
+		add_child(_level_water)
+	_level_water.add(mi)
+
+
+## A puddle: `size` is the patch its outline fits in. Nothing trips on it. `drip`: seconds between drops into it (0: none).
+func puddle(pos: Vector3, size: Vector2, drip := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = size
+	mi.mesh = plane
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/render/puddle.gdshader")
+	m.set_shader_parameter("wear_tex", load("res://assets/surface/wear.png"))
+	m.set_shader_parameter("half_size", size * 0.5)
+	m.set_shader_parameter("drip", drip)
+	mi.material_override = _wet(m)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos + Vector3(0, 0.004, 0)
+	mi.visibility_range_end = 45.0
+	add_child(mi)
+	reflects(mi)
+	return mi
+
+
+## Turn a thin box into the face of an old television (crt.gdshader). `snow`: static, or an empty channel.
+func crt(face: MeshInstance3D, power := 1.0, snow := 1.0, tone := Color(0.72, 0.8, 1.0)) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/render/crt.gdshader")
+	m.set_shader_parameter("power", power)
+	m.set_shader_parameter("snow", snow)
+	m.set_shader_parameter("tone", tone)
+	m.set_shader_parameter("calm", 1.0 if Settings.epilepsy_safe else 0.0)
+	face.material_override = m
+	return m
+
+
 func environment(env: Environment) -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
+	if Settings.modern():
+		we.compositor = Compositor.new()         # (motion blur, from HIGH up: apply_tier)
+		_lenses.append(we.compositor)
 	add_child(we)
 
 
@@ -1212,6 +1276,8 @@ func make_env(ambient_color: Color, ambient_energy: float) -> Environment:
 	return e
 
 
+var _lenses: Array[Compositor] = []
+static var _blur: CompositorEffect
 var _envs: Array[Environment] = []
 const _TIER_PROPS := ["glow_intensity", "glow_bloom", "glow_hdr_threshold", "sdfgi_enabled", "ssil_enabled", "ssr_enabled", "ssao_enabled", "ssao_intensity", "ssao_radius",
 	"volumetric_fog_enabled", "volumetric_fog_density", "volumetric_fog_albedo", "volumetric_fog_length",
@@ -1224,6 +1290,14 @@ const _TIER_PROPS := ["glow_intensity", "glow_bloom", "glow_hdr_threshold", "sdf
 ##   ULTRA   + light bounced between surfaces (SDFGI, SSIL) and reflections of what's on screen (SSR)
 func apply_tier() -> void:
 	var t := Settings.tier()
+	if Settings.modern():
+		if t >= Settings.HIGH and _blur == null:
+			_blur = load("res://scripts/render/motion_blur.gd").new()
+		for c in _lenses:
+			c.compositor_effects = [_blur] if t >= Settings.HIGH else []
+		if _blur:
+			_blur.samples = 14.0 if t >= Settings.ULTRA else 8.0
+			_blur.edges = 0.12 if Settings.camera_shake else 0.0
 	for e in _envs:
 		if not e.has_meta("base"):
 			var base := {}

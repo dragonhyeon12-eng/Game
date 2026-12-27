@@ -55,6 +55,9 @@ func player_start() -> Transform3D:
 # ------------------------------------------------------------------ build
 
 func build() -> void:
+	puddle(Vector3(3.0, 0, -4.0), Vector2(6.0, 4.0))
+	puddle(Vector3(-9.0, 0, 6.0), Vector2(4.4, 3.4))
+	puddle(Vector3(38.0, 0, -31.0), Vector2(5.4, 4.0))
 	# the ground: the car park's tarmac, then grass hills to the horizon
 	box(Vector3(0, -0.1, -20), Vector3(160, 0.2, 200), Color(0.3, 0.3, 0.31), true, 0.0, "asphalt")
 	box(Vector3(0, -0.1, -500), Vector3(70, 0.2, 800), Color(0.32, 0.4, 0.22), true, 0.0, "grass")    # (flat either side of the road)

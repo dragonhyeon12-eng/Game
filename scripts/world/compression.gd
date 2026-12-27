@@ -105,6 +105,8 @@ func _at(c: int, r: int) -> String:
 # ------------------------------------------------------------------ build
 
 func build() -> void:
+	puddle(Vector3(0.6, 0, -5.0), Vector2(2.0, 2.6), 2.7)
+	puddle(Vector3(0.6, 0, -13.0), Vector2(2.4, 1.8), 4.9)
 	for r in H:
 		var row := PackedByteArray()
 		row.resize(W)

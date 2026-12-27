@@ -22,7 +22,7 @@ const WEAR := {
 	"wood": Vector4(0.5, 0.9, 0.7, 0.5), "woodgrain": Vector4(0.4, 0.8, 0.6, 0.7), "metal": Vector4(0.55, 0.9, 0.9, 0.7),
 	"fabric": Vector4(0.45, 0.0, 0.0, 0.5), "leather": Vector4(0.4, 0.8, 0.5, 0.4), "marble": Vector4(0.25, 0.7, 0.35, 0.4),
 	"stone": Vector4(0.4, 0.6, 0.2, 0.5), "ceramic": Vector4(0.25, 0.5, 0.15, 0.3), "grass": Vector4(0.6, 0.0, 0.0, 0.0),
-	"mannequin": Vector4(0.15, 0.5, 0.25, 0.0), "plain": Vector4(0.5, 0.6, 0.45, 0.5),
+	"screen": Vector4(0.1, 0.9, 0.2, 0.7), "mannequin": Vector4(0.15, 0.5, 0.25, 0.0), "plain": Vector4(0.5, 0.6, 0.45, 0.5),
 }
 
 
@@ -77,6 +77,9 @@ static func _new(like := "", thin := false, coat := 0.0) -> ShaderMaterial:
 	m.shader = _shaders[which]
 	m.set_shader_parameter("wear_tex", _wear)
 	m.set_shader_parameter("wear", WEAR.get(like, WEAR["plain"]))
+	if like in ["asphalt", "carpet", "fabric", "grass"]:
+		m.set_shader_parameter("specular", 0.2)
+	m.set_shader_parameter("papered", like == "wallpaper" or like == "plaster")
 	if coat > 0.0 and not on():
 		m.set_shader_parameter("coat", coat)
 	m.set_meta("look", true)
@@ -91,13 +94,15 @@ static func _like(m: Material) -> String:
 		n = n.get_slice("__", 1).get_slice(".", 0)
 	if WEAR.has(n):
 		return n
-	for w in [["rubber", "leather"], ["steel", "metal"], ["chrome", "metal"], ["iron", "metal"], ["cloth", "fabric"], ["cushion", "fabric"], ["wall", "plaster"]]:
+	for w in [["screen", "screen"], ["rubber", "leather"], ["steel", "metal"], ["chrome", "metal"], ["iron", "metal"], ["cloth", "fabric"], ["cushion", "fabric"], ["wall", "plaster"]]:
 		if n.contains(w[0]):
 			return w[1]
 	return "plain"
 
 
 static func _from_standard(s: StandardMaterial3D) -> Material:
+	if s.resource_name in ["glass", "glass_lit"]:
+		return _window(s.resource_name == "glass_lit")
 	if s.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or s.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL \
 			or s.blend_mode != BaseMaterial3D.BLEND_MODE_MIX or s.emission_enabled or s.refraction_enabled or s.detail_enabled \
 			or s.heightmap_enabled or s.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED or s.disable_fog or s.no_depth_test \
@@ -123,6 +128,14 @@ static func _from_standard(s: StandardMaterial3D) -> Material:
 		m.set_shader_parameter("normal_scale", s.normal_scale)
 	# (roughness comes packed in the relief texture's blue: tools/textures/weather.py)
 	m.set_shader_parameter("has_rough", s.roughness_texture != null and s.roughness_texture == s.normal_texture)
+	return m
+
+
+## The panes of the houses' fronts (facade_kit): a room behind each.
+static func _window(lit: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/render/window.gdshader")
+	m.set_shader_parameter("lamp", 1.0 if lit else 0.0)
 	return m
 
 

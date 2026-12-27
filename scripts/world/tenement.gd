@@ -57,6 +57,7 @@ var _duct_pops := 0
 var _leaving := false
 
 
+func skirting() -> Color: return Color(0.46, 0.33, 0.21, 0.11)
 func age() -> float: return 1.25
 func zone_id() -> String: return "tenement"
 func is_nightmare() -> bool: return true
@@ -244,7 +245,7 @@ func _apartment() -> void:
 	else:
 		part("box", Vector3(-4.6, 0.85, -11.9), Vector3(0.8, 0.55, 0.5), Color(0.08, 0.08, 0.08), null, Vector3.ZERO, 0.0, "plain")
 		_tv = part("box", Vector3(-4.6, 0.86, -11.64), Vector3(0.62, 0.42, 0.01), Color(0.7, 0.75, 0.8), null, Vector3.ZERO, 2.0)
-	_tv.material_override = _tv.material_override.duplicate()
+	crt(_tv)
 	omni(Vector3(-4.6, 0.9, -11.2), Color(0.6, 0.7, 0.85), 0.5, 4.0, false)
 	ambient("static", Vector3(-4.6, 0.9, -11.6), true, -14.0, 8.0)
 	if prop("coffee_table", Vector3(-4.6, 0, -9.4), 0.0) == null:
@@ -782,7 +783,7 @@ func _process(delta: float) -> void:
 		return
 	if _tv:
 		var v := randf_range(0.5, 1.0)
-		(_tv.material_override as StandardMaterial3D).emission_energy_multiplier = 1.0 + v * 2.0
+		(_tv.material_override as ShaderMaterial).set_shader_parameter("power", 0.6 + v * 0.6)
 	if Game.in_sequence:
 		return
 	_update_observer()

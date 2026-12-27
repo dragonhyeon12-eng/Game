@@ -128,6 +128,10 @@ static func _in_rect(r: Rect2, p: Vector3) -> bool:
 # ------------------------------------------------------------------ build
 
 func build() -> void:
+	puddle(Vector3(-8.5, 0, 27.0), Vector2(3.4, 2.6), 3.1)
+	puddle(Vector3(-24.0, 0, -11.0), Vector2(4.5, 2.4))
+	puddle(Vector3(6.0, 0, -11.5), Vector2(3.6, 2.2))
+	puddle(Vector3(-6.0, 0, 11.5), Vector2(4.2, 2.4), 4.3)
 	_hall()
 	_way_in()
 	_main_pool()
@@ -231,11 +235,12 @@ func _water(r: Rect2, level: float) -> Node3D:
 	plane.subdivide_width = mini(int(r.size.x * 2.0), 96)
 	plane.subdivide_depth = mini(int(r.size.y * 2.0), 96)
 	mi.mesh = plane
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/world/water.gdshader" if Settings.quality >= 1 else "res://scripts/world/water_lite.gdshader")
+	var mat := water_material()
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
+	if level > -2.0 and r.size.x < 200.0:
+		reflects(mi)
 	return root
 
 

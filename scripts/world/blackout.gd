@@ -85,6 +85,8 @@ func player_start() -> Transform3D:
 # ------------------------------------------------------------------ build
 
 func build() -> void:
+	puddle(Vector3(4.0, 0.0, -30.0), Vector2(4.4, 3.0))
+	puddle(Vector3(9.0, 0.0, 12.5), Vector2(3.2, 2.4))
 	_ground()
 	_houses()
 	_lane_lamps()

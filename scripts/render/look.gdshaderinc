@@ -20,6 +20,7 @@ uniform vec3 uv_scale = vec3(1.0);
 uniform vec3 uv_offset = vec3(0.0);
 uniform float roughness : hint_range(0.0, 1.0) = 0.85;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
+uniform float specular = 0.5;         // (coarse things trap light: tarmac doesn't mirror the sky)
 uniform float normal_scale = 1.0;
 uniform bool has_albedo = false;
 uniform bool has_normal = false;
@@ -28,6 +29,8 @@ uniform bool tinted = false;          // take each copy's own colour
 uniform bool boxy = false;            // the mesh is the 1 m box everything's built from: its edges can be found and softened
 uniform vec4 wear = vec4(0.5, 0.5, 0.3, 0.3);      // dirt, smears in the shine, scratches, dust / runs
 uniform float haze = 0.0;             // how much the air shows the lamps in it
+uniform vec4 skirting = vec4(0.0);    // colour, height in metres (Zone.skirting)
+uniform bool papered = false;         // wallpaper or plaster: a wall that would have one
 uniform float age = 1.0;              // how neglected this area is
 #ifdef LOOK_COAT
 uniform float coat = 0.0;             // a varnish or enamel on top
@@ -190,6 +193,17 @@ void fragment() {
 	rough = clamp(rough + scratch * (rough < 0.5 ? 0.3 : -0.1), 0.05, 1.0);
 #endif
 
+	// ---- a skirting board
+	if (papered && skirting.a > 0.0 && plan.g > 0.0 && abs(up_n.y) < 0.3 && above_floor < skirting.a + 0.012 && above_floor > -0.02) {
+		float k = above_floor / skirting.a;
+		float px = fwidth(above_floor);
+		float on_it = 1.0 - smoothstep(skirting.a - px, skirting.a + px, above_floor);
+		vec3 board = skirting.rgb * (0.75 + 0.5 * smear) * mix(1.0, 0.7, exp(-max(above_floor, 0.0) * 40.0));
+		c = mix(c * 0.6, OUTPUT_IS_SRGB ? pow(board, vec3(1.0 / 2.2)) : board, on_it);              // (just above it, the dust on its top edge)
+		rough = mix(rough, 0.42 + 0.3 * (1.0 - g.g), on_it);
+		n = normalize(mix(n, NORMAL + (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz * smoothstep(0.82, 0.97, k) * 0.9, on_it * near));
+	}
+
 	// ---- edges knocked round
 	if (edge.w > 0.0) {
 		vec3 away = edge_half - abs(edge.xyz);                                    // how far in from each side
@@ -203,6 +217,7 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = c;
 	METALLIC = metallic;
+	SPECULAR = specular;
 	ROUGHNESS = rough;
 	AO = shade;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;

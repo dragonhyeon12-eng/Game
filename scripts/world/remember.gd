@@ -116,7 +116,7 @@ func build() -> void:
 func _ground() -> void:
 	# the whole park is lawn; the street beyond the arch is its own
 	box(Vector3(0, -0.5, -301.5), Vector3(420, 1.0, 603), GRASS, true, 0.0, "grass")
-	box(Vector3(0, -0.5, 40), Vector3(420, 1.0, 80), Color(0.09, 0.095, 0.105), true, 0.0, "asphalt")
+	box(Vector3(0, -0.5, 40), Vector3(420, 1.0, 80), Color(0.42, 0.42, 0.42), true, 0.0, "asphalt")
 	# the park's boundary: hedges (taller round the impossible garden), the railings at the front
 	_hedge(Vector3(-76, 0, -1.0), Vector3(-76, 0, -426), 2.4)
 	_hedge(Vector3(76, 0, -1.0), Vector3(76, 0, -426), 2.4)
@@ -946,7 +946,7 @@ func _street() -> void:
 
 func _street_copy(o: Vector3, far: bool) -> void:
 	var z := STREET_Z
-	box(o + Vector3(0, -0.25, z - 20.0), Vector3(200, 0.5, 64), Color(0.09, 0.095, 0.105), true, 0.0, "asphalt")
+	box(o + Vector3(0, -0.25, z - 20.0), Vector3(200, 0.5, 64), Color(0.42, 0.42, 0.42), true, 0.0, "asphalt")
 	box(o + Vector3(0, 0.075, z + 11.5), Vector3(120, 0.15, 7.0 if not far else 7.0), Color(0.62, 0.6, 0.56), true, 0.0, "pavers")
 	box(o + Vector3(0, 0.075, z - 9.5), Vector3(120, 0.15, 5.0), Color(0.62, 0.6, 0.56), true, 0.0, "pavers")
 	var t := -60.0
@@ -957,7 +957,7 @@ func _street_copy(o: Vector3, far: bool) -> void:
 		facade_building(o + Vector3(x, 0.15, z - 22.0), 22.0, 14.0, 4, ["brick", "plaster", "modern", "plaster"][int(x + 36.0) % 4], Color(0.85, 0.7, 0.55), true)
 	if far:
 		# where the park was: a row of shops, a pavement, nothing else
-		box(o + Vector3(0, -0.25, z + 30.0), Vector3(200, 0.5, 30), Color(0.09, 0.095, 0.105), true, 0.0, "asphalt")
+		box(o + Vector3(0, -0.25, z + 30.0), Vector3(200, 0.5, 30), Color(0.42, 0.42, 0.42), true, 0.0, "asphalt")
 		for x in [-48.0, -24.0, 0.0, 24.0, 48.0]:
 			facade_building(o + Vector3(x, 0.15, z + 23.0), 22.0, 10.0, 3 + int(absf(x)) % 3, ["plaster", "brick", "modern"][int(absf(x) / 24.0) % 3], Color(0.82, 0.74, 0.62), true)
 		blocker(o + Vector3(0, 5, z + 16.0), Vector3(120, 10, 1))
