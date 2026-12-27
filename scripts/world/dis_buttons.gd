@@ -30,6 +30,8 @@ var _cap_mat: StandardMaterial3D
 var _dead_mat: StandardMaterial3D
 
 
+func has_dust() -> bool: return false
+func age() -> float: return 0.2
 func zone_id() -> String: return "dis_buttons"
 func floor_surface() -> String: return "tiles_floor"
 func fear_gain() -> float: return 0.1

@@ -74,6 +74,8 @@ var _water: Node3D
 var _observer_return := -1.0   # seconds until he reappears somewhere far away
 
 
+func has_dust() -> bool: return false
+func age() -> float: return 0.35
 func zone_id() -> String: return "city"
 func allows_manifestation() -> bool: return true
 func fear_gain() -> float: return 0.35
@@ -1072,7 +1074,7 @@ func _lighting() -> void:
 	env.ambient_light_color = Color(0.78, 0.8, 0.86)
 	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = EXPOSURE * 0.55
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.06
 	env.adjustment_contrast = 1.05

@@ -48,6 +48,7 @@ var _lamps: Array[OmniLight3D] = []
 var _noise_t := 8.0
 
 
+func has_dust() -> bool: return false
 func zone_id() -> String: return "abyss"
 func is_nightmare() -> bool: return true
 func allows_manifestation() -> bool: return true

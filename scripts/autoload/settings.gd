@@ -23,16 +23,17 @@ var text_scale := 1.0
 var show_dread_meter := true
 var menu_corruption := true
 var self_unpause := true
-## 0 = low (fast, for older Macs), 1 = high (SDFGI, volumetric fog, SSAO).
-var quality := 0.0 if OS.has_feature("web") else 1.0
+## Graphics: LOW, MEDIUM, HIGH or ULTRA (what each one turns on: docs/RENDERING.md). `quality >= 1` means "not LOW".
+enum {LOW, MEDIUM, HIGH, ULTRA}
+var quality := 0.0 if OS.has_feature("web") else 2.0
+## Which meaning of `quality` a saved file has (0: before the four tiers, when 1 was HIGH and ULTRA a switch of its own).
+var graphics_version := 1
 ## 3D resolution: 1 = full, 0.5 = half (much faster on phones; the HUD stays sharp).
 var render_scale := (0.65 if DisplayServer.is_touchscreen_available() else 0.8) if OS.has_feature("web") else 1.0
 ## LOW: the 3D picture's sharpness follows the frame rate (RangeRender works it out), below what render_scale says.
 var auto_resolution := true
 ## Where that had got to (1: not lowered), so the next session starts there.
 var auto_res := 1.0
-## Every expensive effect on: global illumination, reflections, volumetric fog, MSAA + TAA. Needs a strong GPU.
-var super_shaders := false
 ## Draw distance (see RangeRender): 0 = AUTO (follows the frame rate), 1 = NEAR, 2 = MEDIUM, 3 = FAR, 4 = FULL.
 var draw_distance := 0.0
 ## Where AUTO had got to, in metres (0: not worked out yet), so the next session starts there.
@@ -46,7 +47,7 @@ var touch_controls := 0.0
 var language := 1.0 if OS.get_locale_language() == "ko" else 0.0
 
 const KEYS := ["mouse_sensitivity", "invert_y", "fov", "head_bob", "camera_effects", "visual_intensity",
-	"audio_intensity", "master_volume", "music_volume", "text_scale", "show_dread_meter", "menu_corruption", "self_unpause", "quality", "super_shaders", "show_objectives", "deaths_seen", "touch_controls", "language", "epilepsy_safe", "render_scale", "auto_resolution", "auto_res", "draw_distance", "auto_distance"]
+	"audio_intensity", "master_volume", "music_volume", "text_scale", "show_dread_meter", "menu_corruption", "self_unpause", "quality", "graphics_version", "show_objectives", "deaths_seen", "touch_controls", "language", "epilepsy_safe", "render_scale", "auto_resolution", "auto_res", "draw_distance", "auto_distance"]
 
 
 func _ready() -> void:
@@ -64,6 +65,9 @@ func load_settings() -> void:
 			set(k, cfg.get_value("settings", k, get(k)))
 		if migrate and OS.has_feature("web"):
 			quality = 0.0     # settings saved before the performance pass: start the browser on LOW
+		elif not cfg.has_section_key("settings", "graphics_version"):
+			quality = 3.0 if cfg.get_value("settings", "super_shaders", false) else (2.0 if quality >= 1.0 else 0.0)
+		graphics_version = 1
 	apply()
 
 
@@ -77,21 +81,44 @@ func save_settings() -> void:
 func apply() -> void:
 	var bus := AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master_volume, 0.0001)))
+	var t := tier()
 	var vp := get_viewport()
 	if vp:
-		vp.msaa_3d = Viewport.MSAA_4X if super_shaders else Viewport.MSAA_DISABLED
-		vp.use_taa = super_shaders
+		# (TAA is what makes ULTRA's noisy effects - volumetric fog, reflections - settle into a still picture)
+		vp.msaa_3d = Viewport.MSAA_2X if t == ULTRA else Viewport.MSAA_DISABLED
+		vp.use_taa = t == ULTRA
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		apply_resolution()
-		vp.positional_shadow_atlas_size = 2048 if quality >= 1 else 1024
-		vp.mesh_lod_threshold = 1.0 if quality >= 1 else 5.0     # LOW: models drop to simpler versions sooner
-	# LOW: a shadow's edge from one sample, not several
-	var soft := RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if quality >= 1 else RenderingServer.SHADOW_QUALITY_HARD
+		vp.positional_shadow_atlas_size = [1024, 2048, 4096, 4096][t]
+		vp.mesh_lod_threshold = [5.0, 2.0, 1.0, 0.7][t]     # LOW: models drop to simpler versions sooner
+	# how many samples soften a shadow's edge (LOW: one)
+	var soft: int = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+		RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][t]
 	RenderingServer.directional_soft_shadow_filter_set_quality(soft)
-	RenderingServer.directional_shadow_atlas_set_size(4096 if quality >= 1 else 2048, true)
+	RenderingServer.positional_soft_shadow_filter_set_quality(soft)
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 4096][t], true)
+	# the desktop renderer's own effects (areas switch them on: Zone.make_env); here, how finely each is worked out
+	RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW,
+		RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][t], t < HIGH, 0.5, 2, 50.0, 300.0)
+	RenderingServer.environment_set_volumetric_fog_volume_size([48, 48, 64, 128][t], [48, 48, 64, 96][t])
+	RenderingServer.environment_set_volumetric_fog_filter_active(t >= HIGH)
+	RenderingServer.sub_surface_scattering_set_quality([RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_DISABLED,
+		RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW, RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM,
+		RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_HIGH][t])
 	changed.emit()
 
 
+## The graphics setting as a whole number: LOW, MEDIUM, HIGH or ULTRA.
+func tier() -> int:
+	return clampi(roundi(quality), LOW, ULTRA)
+
+
+## The desktop renderer (Forward+), which has effects the browser's doesn't: volumetric fog, SSR, SDFGI, shadows that soften.
+func modern() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
+const TIER_NAMES := ["LOW", "MEDIUM", "HIGH", "ULTRA"]
 const RES_MIN := 0.35
 const WEB_PIXELS := 1250000.0        # a tablet's screen has 4 million: far more than its chip can light sixty times a second
 

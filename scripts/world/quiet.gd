@@ -46,6 +46,7 @@ var _fig_hint := 0
 var no_figures := false
 
 
+func age() -> float: return 0.85
 func zone_id() -> String: return "quiet"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 8.0

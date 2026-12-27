@@ -37,6 +37,7 @@ var _obs_t := 20.0
 var _sheltered := false
 
 
+func has_dust() -> bool: return false
 func zone_id() -> String: return "openspace"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 10.0
@@ -85,6 +86,7 @@ func build() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.8, 0.78, 0.75)
 	env.fog_density = 0.0016
+	env.tonemap_exposure = EXPOSURE * 0.68
 	environment(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-12, 140, 0)

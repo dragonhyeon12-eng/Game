@@ -22,6 +22,11 @@ var _mm: Array = []                  # MultiMesh it's in
 var _index := PackedInt32Array()
 var _gone := PackedByteArray()
 var _at := 0
+var _taken := {}
+
+
+func has(mi: MeshInstance3D) -> bool:
+	return _taken.has(mi)
 
 
 func start(z: Node3D) -> void:
@@ -132,6 +137,7 @@ func _batch(g: Array) -> void:
 			mm.set_instance_color(i, (own as BaseMaterial3D).albedo_color.srgb_to_linear())
 		box = box.expand(mi.global_position)
 		_things.append(mi)
+		_taken[mi] = true
 		_xf.append(xf)
 		_over.append(mi.material_override)
 		_mm.append(mm)
@@ -140,17 +146,18 @@ func _batch(g: Array) -> void:
 		RenderingServer.instance_set_visible(mi.get_instance(), false)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	var box_mesh := first.mesh is BoxMesh
 	if plain:
-		var k := _mat_key(mat)
+		var k := _mat_key(mat) + ("box" if box_mesh else "")
 		if not _plain_mats.has(k):
-			var m := FastLook.of(mat).duplicate() as ShaderMaterial
+			var m := (FastLook.of_box(mat) if box_mesh else FastLook.of(mat)).duplicate() as ShaderMaterial
 			m.set_shader_parameter("albedo", Color.WHITE)
 			m.set_shader_parameter("tinted", true)
 			FastLook.wants_lamps(m)
 			_plain_mats[k] = m
 		mmi.material_override = _plain_mats[k]
 	elif mat:
-		mmi.material_override = FastLook.of(mat)
+		mmi.material_override = FastLook.of_box(mat) if box_mesh else FastLook.of(mat)
 	mmi.cast_shadow = first.cast_shadow
 	if first.visibility_range_end > 0.0:
 		mmi.visibility_range_end = first.visibility_range_end + box.size.length() * 0.5     # (measured to the middle)

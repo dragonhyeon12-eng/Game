@@ -64,6 +64,8 @@ var _bell_done := false
 var _hedges_shown := 0
 
 
+func has_dust() -> bool: return false
+func age() -> float: return 0.3
 func zone_id() -> String: return "remember"
 func allows_manifestation() -> bool: return true      # (a dream inside the dream: you can still picture things)
 func fear_gain() -> float: return 0.15
@@ -1034,7 +1036,7 @@ func _lighting() -> void:
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	_env.tonemap_exposure = 1.05
+	_env.tonemap_exposure = EXPOSURE * 0.52
 	_env.adjustment_enabled = true
 	_env.adjustment_saturation = 1.08
 	_env.adjustment_contrast = 1.04

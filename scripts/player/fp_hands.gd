@@ -118,10 +118,9 @@ func _attach_model(side: float, slot: String) -> bool:
 					sm.subsurf_scatter_enabled = true
 					sm.subsurf_scatter_strength = 0.35
 					sm.subsurf_scatter_skin_mode = true
-					sm.roughness = 0.58
-					sm.rim_enabled = true
-					sm.rim = 0.12
-					sm.rim_tint = 0.6
+					sm.roughness = 0.72            # (dry: a wet sheen is what made them look cast in metal)
+					sm.metallic_specular = 0.35
+					sm.metallic = 0.0
 					sm.normal_scale = 0.5          # pores and creases: there, not leathery
 				m.set_surface_override_material(si, sm)
 	hand["inst"] = inst

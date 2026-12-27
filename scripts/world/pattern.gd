@@ -54,6 +54,7 @@ static var _pit_mat: ShaderMaterial
 static var _pod_mat: StandardMaterial3D
 
 
+func age() -> float: return 1.1
 func zone_id() -> String: return "pattern"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 12.0

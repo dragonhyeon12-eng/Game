@@ -51,6 +51,8 @@ var fade_world := 1.0           # (FORGET: the light going out behind you)
 var _fade_mats: Array = []      # [material, base] of everything that dims
 
 
+func has_dust() -> bool: return false
+func age() -> float: return 0.0
 func zone_id() -> String: return "destination"
 func floor_surface() -> String: return "concrete"
 func fear_gain() -> float: return 0.0

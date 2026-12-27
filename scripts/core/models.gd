@@ -194,6 +194,9 @@ static func surface_material(surface: String, tint := Color.WHITE) -> Material:
 		var low := (f as String).to_lower()
 		if not low.get_extension() in ["png", "jpg", "jpeg", "webp", "tga", "exr", "bmp"]:
 			continue
+		if low.get_basename().ends_with("_nr"):          # relief with the roughness packed in its blue (tools/textures/weather.py)
+			maps["packed"] = dir + f
+			continue
 		for role in ["normal", "rough", "albedo"]:   # normal first: "nor_gl" files may contain "col"
 			if maps.has(role):
 				continue
@@ -209,6 +212,12 @@ static func surface_material(surface: String, tint := Color.WHITE) -> Material:
 		m.vertex_color_use_as_albedo = true   # MultiMesh instance colours
 		m.albedo_color = tint
 	m.roughness = 1.0
+	m.resource_name = surface
+	if maps.has("packed"):
+		m.normal_enabled = true
+		m.normal_texture = load(maps["packed"])
+		m.roughness_texture = m.normal_texture
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	if maps.has("rough"):
 		m.roughness_texture = load(maps["rough"])
 		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN

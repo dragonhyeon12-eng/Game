@@ -20,6 +20,8 @@ var _hint := 0
 var _leaving := false
 
 
+func has_dust() -> bool: return false
+func age() -> float: return 0.3
 func zone_id() -> String: return "rest%d" % index
 func is_nightmare() -> bool: return false
 func fear_floor() -> float: return 0.0
@@ -216,7 +218,7 @@ func _sky() -> void:
 	var env := make_env(Color(0.9, 0.92, 0.95), 0.55)
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.tonemap_exposure = 0.82
+	env.tonemap_exposure = EXPOSURE * 0.52
 	env.glow_intensity = 0.25
 	environment(env)
 	# the clouds the room floats over: big, soft, white, sunlit

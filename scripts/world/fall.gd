@@ -20,6 +20,8 @@ var _tess: Array = []            # [root, size, edges[], verts[]]
 var _t := 0.0
 
 
+func has_dust() -> bool: return false
+func age() -> float: return 0.3
 func zone_id() -> String: return "fall"
 func fear_gain() -> float: return 0.0
 func player_start() -> Transform3D:

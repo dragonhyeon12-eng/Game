@@ -83,8 +83,11 @@ func _build() -> void:
 
 	_post = _full(ColorRect.new())
 	_post_mat = ShaderMaterial.new()
-	_post_mat.shader = load("res://scripts/ui/post.gdshader" if Settings.quality >= 1 else "res://scripts/ui/post_lite.gdshader")
-	Settings.changed.connect(func(): _post_mat.shader = load("res://scripts/ui/post.gdshader" if Settings.quality >= 1 else "res://scripts/ui/post_lite.gdshader"))
+	var pick := func():
+		_post_mat.shader = load("res://scripts/ui/post.gdshader" if Settings.quality >= 1 else "res://scripts/ui/post_lite.gdshader")
+		_post_mat.set_shader_parameter("streak", [0.0, 0.0, 0.10, 0.13][Settings.tier()])
+	pick.call()
+	Settings.changed.connect(pick)
 	_post.material = _post_mat
 	root.add_child(_post)
 
@@ -736,11 +739,10 @@ func _settings(back: Callable) -> void:
 		["DREAD meter", flag.call("show_dread_meter")],
 		["Menu corruption", flag.call("menu_corruption")],
 		["Game may unpause itself", flag.call("self_unpause")],
-		["Graphics quality (next area)", num.call("quality", 0.0, 1.0, 1.0, func(v): return "HIGH" if v >= 1 else "LOW")],
+		["Graphics quality (next area)", num.call("quality", 0.0, 3.0, 1.0, func(_v): return Settings.TIER_NAMES[Settings.tier()])],
 		["Resolution (lower = faster)", num.call("render_scale", 0.5, 1.0, 0.05, pct)],
 		["Automatic resolution (LOW)", flag.call("auto_resolution")],
 		["Draw distance (lower = faster)", num.call("draw_distance", 0.0, 4.0, 1.0, func(_v): return RangeRender.label())],
-		["Super duper shaders (strong GPU)", flag.call("super_shaders")],
 		["Show objectives", flag.call("show_objectives")],
 		["Touch controls", num.call("touch_controls", 0.0, 2.0, 1.0, func(v): return ["AUTO", "ON", "OFF"][clampi(roundi(v), 0, 2)])],
 		["Language / 언어", num.call("language", 0.0, 1.0, 1.0, func(v): return Loc.NAMES[clampi(roundi(v), 0, 1)])],

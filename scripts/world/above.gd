@@ -81,6 +81,7 @@ var _path_started := false
 var _path_tiles: Array = []
 
 
+func age() -> float: return 0.6
 func zone_id() -> String: return "above"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 15.0

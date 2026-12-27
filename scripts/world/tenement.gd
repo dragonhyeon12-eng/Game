@@ -57,6 +57,7 @@ var _duct_pops := 0
 var _leaving := false
 
 
+func age() -> float: return 1.25
 func zone_id() -> String: return "tenement"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 15.0

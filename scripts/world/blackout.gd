@@ -63,6 +63,7 @@ var _obs_t := 25.0
 var no_dark_death := false       # (tests and screenshots)
 
 
+func age() -> float: return 1.0
 func zone_id() -> String: return "blackout"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 12.0

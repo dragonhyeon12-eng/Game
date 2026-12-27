@@ -31,6 +31,7 @@ const TRIM := Color(0.8, 0.79, 0.75)
 const PLASTIC := Color(0.03, 0.03, 0.035)
 
 
+func age() -> float: return 0.6
 func zone_id() -> String: return "bedroom"
 func floor_surface() -> String: return "wood"
 func fear_gain() -> float: return 0.5
@@ -220,7 +221,7 @@ func _lighting() -> void:
 		envd.background_mode = Environment.BG_COLOR
 		envd.background_color = Color(0.6, 0.78, 1.0)
 		envd.glow_intensity = 0.8
-		envd.tonemap_exposure = 1.1
+		envd.tonemap_exposure = EXPOSURE * 1.05
 		environment(envd)
 		spot(Vector3(0.6, 3.4, -4.6), Vector3(1.2, 0, 0.6), Color(1.0, 0.88, 0.7), 4.0, 9.0, 24.0)
 		omni(Vector3(0.6, 1.6, -1.6), Color(1.0, 0.9, 0.75), 0.6, 6.0, false)
@@ -229,7 +230,7 @@ func _lighting() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
 	env.glow_intensity = 0.9
-	env.tonemap_exposure = 0.95
+	env.tonemap_exposure = EXPOSURE * 0.95
 	environment(env)
 	# moonlight through the window, a sodium street lamp below it
 	spot(Vector3(0.6, 2.4, -3.2), Vector3(0.6, 0, 0.2), Color(0.55, 0.65, 1.0), 0.45, 7.0, 20.0)
@@ -523,8 +524,7 @@ func _morning_light() -> void:
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = EXPOSURE * 0.66
 	env.glow_intensity = 0.55
 	environment(env)
 	var sun := DirectionalLight3D.new()

@@ -82,6 +82,7 @@ var _obs_t := 30.0
 var _seated := false
 
 
+func age() -> float: return 0.55
 func zone_id() -> String: return "stilllife"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 10.0

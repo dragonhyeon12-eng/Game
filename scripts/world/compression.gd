@@ -68,6 +68,7 @@ var _tight := 0.0
 var _knock_t := 6.0
 
 
+func age() -> float: return 1.35
 func zone_id() -> String: return "compression"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 15.0

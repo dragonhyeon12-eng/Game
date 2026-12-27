@@ -1,5 +1,5 @@
 // The lamps, painted (lamp_bake.gd): a stack of floor plans, light then direction. EMISSION = lamp_glow(colour, light, shine,
-// OUTPUT_IS_SRGB) adds what they light to a surface. `lamps` is false until there's a map to read (and always, on HIGH).
+// OUTPUT_IS_SRGB) adds what they light to a surface. `lamps` is false until there's a map to read (and always, where lamps shine for real).
 uniform bool lamps = false;
 uniform sampler2D lamp_map : hint_default_black, filter_linear, repeat_disable;
 uniform vec3 lamp_min = vec3(0.0);
@@ -51,4 +51,12 @@ vec3 lamp_light_shine(vec3 p, vec3 n, vec3 v, float rough, out vec3 shine) {
 vec3 lamp_light(vec3 p, vec3 n) {
 	vec3 none;
 	return lamp_light_shine(p, n, n, 1.0, none);
+}
+
+// How much lamplight there is in the air at a point.
+vec3 lamp_air(vec3 p) {
+	vec3 g = (p - lamp_min) / lamp_cell;
+	vec2 xz = clamp(g.xz, vec2(0.5), lamp_dim.xz - 0.5);
+	float y = clamp(g.y - 0.5, 0.0, lamp_dim.y - 1.001);
+	return mix(lamp_at(xz, floor(y), 0.0).rgb, lamp_at(xz, floor(y) + 1.0, 0.0).rgb, fract(y));
 }

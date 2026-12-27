@@ -69,6 +69,7 @@ const VIEW_X := 0.5                 # the lobby's window onto the pool hall
 const HALL_DOOR_Z := -14.5          # the door in from the pool rooms, in the hall's west wall
 
 
+func age() -> float: return 0.9
 func zone_id() -> String: return "deep"
 func is_nightmare() -> bool: return true
 func fear_floor() -> float: return 15.0

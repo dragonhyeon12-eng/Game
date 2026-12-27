@@ -32,6 +32,7 @@ var _hint := 0
 var _heart := 0.0
 
 
+func has_dust() -> bool: return false
 func zone_id() -> String: return "seabed"
 func is_nightmare() -> bool: return true
 func allows_manifestation() -> bool: return true

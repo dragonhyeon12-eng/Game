@@ -1,12 +1,13 @@
 class_name LampBake
 extends Node
-## LOW graphics: light baking. Most lamps never change, yet each one costs something at every pixel it touches, every
+## Light baking, on LOW and everywhere in the browser (whose renderer lights a thing with four lamps at most). Most lamps never change, yet each one costs something at every pixel it touches, every
 ## frame. So the graphics chip paints them once: how much light there is, what colour and from where, on a one-metre
 ## grid around you (lamp_bake.gdshader), and the fast materials read that. However many lamps there are, it costs the
 ## same. It's painted again as you move along, and when a lamp comes on, goes out or changes. A lamp that won't sit
 ## still (flickering, swinging, carried) is left to shine for real.
 ##
-## It also ends the old limit of four lamps to a stretch of wall: the map has all of them.
+## It also ends the old limit of four lamps to a stretch of wall: the map has all of them. And walls stop the light, going by
+## the plan of the room (RoomMap): three tenths still gets through, for what would come round off other walls.
 
 const CELL := Vector3(1.0, 1.0, 1.0)
 const DIM := Vector3i(96, 14, 96)            # metres (across, up, along) with CELL
@@ -20,6 +21,8 @@ const MAX_LIVE := 8
 static var _works := -1                      # can this device paint one at all? -1: not known yet
 
 var zone: Node3D
+var room: RoomMap                            # (walls)
+var _room_seen := 0
 var _lamps: Array = []                       # [light, last state, changes lately, live, last change (ms), static data]
 var _views: Array = []                       # two pictures: one being read, one to paint next
 var _mats: Array[ShaderMaterial] = []
@@ -140,6 +143,8 @@ func _process(_delta: float) -> void:
 	_at = (_at + 1) % 3
 	if _painting > 0:
 		return
+	if room and room.painted != _room_seen and not room.plan().is_empty():
+		_dirty = true
 	var p := _eye()
 	if _origin.x == INF or absf(p.x - _origin.x) > STEP or absf(p.z - _origin.z) > STEP or absf(p.y - _origin.y) > 2.0:
 		_dirty = true
@@ -231,6 +236,12 @@ func _paint(p: Vector3) -> void:
 	for k in grid:
 		m.set_shader_parameter(k, grid[k])
 	m.set_shader_parameter("count", near.size())
+	var plan: Dictionary = room.plan() if room else {}
+	m.set_shader_parameter("room_size", plan.get("room_size", 0.0))
+	if not plan.is_empty():
+		m.set_shader_parameter("room_map", plan.room_map)
+		m.set_shader_parameter("room_min", plan.room_min)
+	_room_seen = room.painted if room else 0
 	if not near.is_empty():
 		m.set_shader_parameter("where", where)
 		m.set_shader_parameter("what", what)

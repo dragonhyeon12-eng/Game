@@ -332,7 +332,7 @@ func finish_batches() -> void:
 		var parts: PackedStringArray = key.split("|", true, 1)
 		var mesh := Shapes.mesh(parts[0])
 		var custom: Array = custom_surfaces.get(parts[1], [])
-		var mat: Material = custom[0] if not custom.is_empty() else FastLook.of(Shapes.surface(parts[1]))
+		var mat: Material = custom[0] if not custom.is_empty() else (FastLook.of_box(Shapes.surface(parts[1])) if parts[0] == "box" else FastLook.of(Shapes.surface(parts[1])))
 		var chunks := {}
 		for it in _batches[key]:
 			var xf: Transform3D = it[0]
@@ -348,7 +348,7 @@ func finish_batches() -> void:
 			mmi.material_override = mat
 			if not custom.is_empty():
 				mmi.layers = custom[1]
-			if FastLook.on() and parts[0] == "box" and _opaque(parts[1], custom):
+			if parts[0] == "box" and _opaque(parts[1], custom):
 				for it in chunks[k]:
 					_walls.append(it[0])
 	_batches.clear()
@@ -621,30 +621,76 @@ func cheapen() -> void:
 
 var static_batch: StaticBatch
 var lamp_bake: LampBake
+var room_map: RoomMap
 var occlusion: Occlusion
 var _far_trees := {}         # tree -> where they stand, for Impostor
-var _walls: Array = []       # where the built boxes are, for Occlusion
+var _walls: Array = []       # where the built boxes are, for Occlusion and RoomMap
+
+
+## How neglected this place looks: dirt, dust, scuffs, dull patches in the floor (1: nobody's cleaned for years).
+func age() -> float: return 1.0
+## Does dust hang in the air here? (Not out of doors, or under water.)
+func has_dust() -> bool: return true
+
+
+## The finished area gets its surfaces' look: the shared materials (FastLook) on everything built from plain ones, and the
+## plan of the room they read (RoomMap).
+func dress() -> void:
+	# the air shows the lamps in it: as much as the area's own fog is thick
+	var haze := 0.0
+	for e in _envs:
+		if e.fog_enabled and e.fog_mode == Environment.FOG_MODE_EXPONENTIAL:
+			haze = maxf(haze, clampf(e.fog_density, 0.004, 0.03))
+	FastLook.set_params({"age": age(), "haze": haze})
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.skin != null or (static_batch and static_batch.has(mi)):
+			continue
+		var box := mi.mesh is BoxMesh
+		if mi.material_override:
+			var m := FastLook.of_box(mi.material_override) if box else FastLook.of(mi.material_override)
+			if m != mi.material_override:
+				mi.material_override = m
+		else:
+			for i in mi.get_surface_override_material_count():
+				var o := mi.get_surface_override_material(i)
+				if o and FastLook.of(o) != o:
+					mi.set_surface_override_material(i, FastLook.of(o))
+	if has_dust() and Game.player:
+		add_child(Dust.new())
+	if Settings.tier() >= Settings.HIGH and Settings.modern():
+		var ls := LampShadows.new()
+		ls.name = "LampShadows"
+		add_child(ls)
+		ls.start(self)
+	room_map = RoomMap.new()
+	room_map.name = "RoomMap"
+	add_child(room_map)
+	room_map.start(self, _walls)
 
 
 ## LOW graphics quality, the rest of it: identical still things drawn together (StaticBatch), and the lamps that never
 ## change painted into a map (LampBake), which everything in a fast material reads.
 func lighten() -> void:
-	if not FastLook.on():
-		return
-	for g in find_children("*", "GeometryInstance3D", true, false):
-		FastLook.sort_layer(g)
-	static_batch = StaticBatch.new()
-	static_batch.name = "StaticBatch"
-	add_child(static_batch)
-	static_batch.start(self)
-	lamp_bake = LampBake.new()
-	lamp_bake.name = "LampBake"
-	add_child(lamp_bake)
-	lamp_bake.start(self)
-	occlusion = Occlusion.new()
-	occlusion.name = "Occlusion"
-	add_child(occlusion)
-	occlusion.start(self, _walls)
+	if FastLook.on():
+		static_batch = StaticBatch.new()
+		static_batch.name = "StaticBatch"
+		add_child(static_batch)
+		static_batch.start(self)
+	dress()
+	if FastLook.baked():
+		for g in find_children("*", "GeometryInstance3D", true, false):
+			FastLook.sort_layer(g)
+		lamp_bake = LampBake.new()
+		lamp_bake.name = "LampBake"
+		lamp_bake.room = room_map
+		add_child(lamp_bake)
+		lamp_bake.start(self)
+	if FastLook.on():
+		occlusion = Occlusion.new()
+		occlusion.name = "Occlusion"
+		add_child(occlusion)
+		occlusion.start(self, _walls)
 	_walls = []
 
 
@@ -882,7 +928,7 @@ func group(pos: Vector3, yaw_deg := 0.0) -> Node3D:
 func omni(pos: Vector3, color: Color, energy: float, rng: float, shadows := true) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.position = pos
-	l.light_color = color
+	l.light_color = lamp_colour(color, pos)
 	l.light_energy = energy
 	l.omni_range = rng
 	l.omni_attenuation = 1.2
@@ -890,6 +936,17 @@ func omni(pos: Vector3, color: Color, energy: float, rng: float, shadows := true
 	_fade_with_distance(l, rng)
 	add_child(l)
 	return l
+
+
+## No two tubes in an old building match: one's gone a little green, its neighbour's a newer, pinker one. (The same
+## lamp always comes out the same. Coloured lights are left as they are.)
+static func lamp_colour(c: Color, pos: Vector3) -> Color:
+	if c.s > 0.55:
+		return c
+	var h := fposmod(sin(pos.x * 12.9898 + pos.y * 4.137 + pos.z * 78.233) * 43758.5453, 1.0)
+	var k := fposmod(h * 7.31, 1.0) * 0.8 + 0.2
+	var shift := Color(0.93, 1.0, 0.92) if h < 0.4 else (Color(1.0, 0.94, 0.95) if h < 0.65 else (Color(0.95, 0.97, 1.0) if h < 0.8 else Color.WHITE))
+	return Color(c.r * lerpf(1.0, shift.r, k), c.g * lerpf(1.0, shift.g, k), c.b * lerpf(1.0, shift.b, k), c.a)
 
 
 ## Lights far from the camera are skipped entirely (performance); shadows stop even sooner.
@@ -1126,62 +1183,80 @@ func environment(env: Environment) -> void:
 	add_child(we)
 
 
+const EXPOSURE := 1.8      # what AgX needs to put a lit room at the brightness the areas were built for
+
+
 ## Common environment settings, respecting the quality setting.
 func make_env(ambient_color: Color, ambient_energy: float) -> Environment:
 	var e := Environment.new()
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# One way of turning light into picture everywhere: AgX, which lets bright things go pale the way film does, instead
+	# of clipping to flat white or neon. (Two scenes made of pure light, DESTINATION and the fall, keep their own.)
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure = EXPOSURE
+	e.tonemap_agx_white = 8.0        # (lamps are drawn at 3 to 8 here, not the 16 the default expects: this is where white is)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = ambient_color
 	e.ambient_light_energy = ambient_energy
 	e.glow_enabled = true
 	e.glow_intensity = 0.6
 	e.glow_bloom = 0.05
-	if Settings.quality >= 1:
-		e.ssao_enabled = true
-		e.ssao_intensity = 1.5
+	# (small and soft: it's for where things touch. The shade of whole corners is the room map's, on every setting)
+	e.ssao_enabled = true
+	e.ssao_radius = 0.6
+	e.ssao_intensity = 1.6
+	e.ssao_power = 1.4
 	if _envs.is_empty():
-		Settings.changed.connect(apply_super_shaders)
-		apply_super_shaders.call_deferred()  # after the zone has finished configuring its environments
+		Settings.changed.connect(apply_tier)
+		apply_tier.call_deferred()       # after the zone has finished configuring its environments
 	_envs.append(e)
 	return e
 
 
 var _envs: Array[Environment] = []
-const _SUPER_PROPS := ["sdfgi_enabled", "ssil_enabled", "ssr_enabled", "ssao_enabled", "ssao_intensity",
-	"volumetric_fog_enabled", "volumetric_fog_density", "glow_intensity", "glow_bloom", "adjustment_enabled",
-	"adjustment_contrast", "adjustment_saturation"]
+const _TIER_PROPS := ["glow_intensity", "glow_bloom", "glow_hdr_threshold", "sdfgi_enabled", "ssil_enabled", "ssr_enabled", "ssao_enabled", "ssao_intensity", "ssao_radius",
+	"volumetric_fog_enabled", "volumetric_fog_density", "volumetric_fog_albedo", "volumetric_fog_length",
+	"volumetric_fog_gi_inject", "volumetric_fog_anisotropy"]
 
 
-## "Super duper shaders": every expensive effect Godot has, on top of whatever the zone set up.
-## Turning it off restores the zone's own settings.
-func apply_super_shaders() -> void:
+## The effects each graphics setting adds to what the area set up (all of them the desktop renderer's own; the browser's
+## has the shade in corners, and simply ignores the rest). Changing the setting takes effect at once.
+##   MEDIUM  shade in corners (SSAO)     HIGH  + air that catches the light (volumetric fog)
+##   ULTRA   + light bounced between surfaces (SDFGI, SSIL) and reflections of what's on screen (SSR)
+func apply_tier() -> void:
+	var t := Settings.tier()
 	for e in _envs:
 		if not e.has_meta("base"):
 			var base := {}
-			for k in _SUPER_PROPS:
+			for k in _TIER_PROPS:
 				base[k] = e.get(k)
 			e.set_meta("base", base)
 		var b: Dictionary = e.get_meta("base")
-		for k in _SUPER_PROPS:
+		for k in _TIER_PROPS:
 			e.set(k, b[k])
-		if not Settings.super_shaders:
-			continue
-		e.sdfgi_enabled = true
-		e.sdfgi_use_occlusion = true
-		e.ssil_enabled = true
-		e.ssr_enabled = true
-		e.ssr_max_steps = 64
-		e.ssao_enabled = true
-		e.ssao_intensity = maxf(b.ssao_intensity, 2.0)
-		e.volumetric_fog_enabled = true
-		if not b.volumetric_fog_enabled:
-			e.volumetric_fog_density = 0.004 if not e.fog_enabled else minf(e.fog_density * 0.4, 0.004)
-		e.volumetric_fog_albedo = e.fog_light_color if e.fog_enabled else Color(0.9, 0.9, 0.95)
-		e.glow_intensity = b.glow_intensity * 1.3
-		e.glow_bloom = b.glow_bloom + 0.05
-		e.adjustment_enabled = true
-		e.adjustment_contrast = 1.06
-		e.adjustment_saturation = 1.08
+		if e.tonemap_mode == Environment.TONE_MAPPER_AGX and t >= Settings.MEDIUM:
+			# bloom is for lamps and screens, and only just: a lens's glow, not a soft-focus filter
+			e.glow_intensity = minf(b.glow_intensity, 1.0) * (0.4 if Settings.modern() else 0.22)
+			e.glow_bloom = minf(b.glow_bloom, 0.02)
+			e.glow_hdr_threshold = maxf(b.glow_hdr_threshold, 1.3)
+		e.ssao_enabled = t >= Settings.MEDIUM and b.ssao_enabled
+		if t < Settings.HIGH:                # (some areas ask for these themselves)
+			e.ssil_enabled = false
+			e.ssr_enabled = false
+		if t >= Settings.HIGH and not b.volumetric_fog_enabled and e.fog_enabled:
+			# the same haze the distance has, lit by the lamps it hangs under
+			e.volumetric_fog_enabled = true
+			e.volumetric_fog_density = clampf(e.fog_density * 0.3, 0.002, 0.012)
+			e.volumetric_fog_albedo = Color(0.92, 0.92, 0.94)
+			e.volumetric_fog_length = 48.0
+			e.volumetric_fog_anisotropy = 0.35
+			e.volumetric_fog_gi_inject = 0.0
+		if t >= Settings.ULTRA:
+			e.sdfgi_enabled = true
+			e.sdfgi_use_occlusion = true
+			e.ssil_enabled = true
+			e.ssil_intensity = 0.8
+			e.ssr_enabled = true
+			e.ssr_max_steps = 64
 
 
 func ground_y(pos: Vector3, fallback := 0.0) -> float:

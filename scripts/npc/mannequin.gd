@@ -76,6 +76,7 @@ func _build_model(col: Color, realism: int, h: float) -> bool:
 	if not parts.has("Torso"):
 		return false
 	var gloss := StandardMaterial3D.new()     # glossy fibreglass, tinted per figure
+	gloss.resource_name = "mannequin"
 	gloss.albedo_color = col
 	gloss.roughness = 0.2
 	gloss.metallic_specular = 0.7

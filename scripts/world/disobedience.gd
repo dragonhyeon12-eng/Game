@@ -27,6 +27,8 @@ var _done := false
 var _said := {}
 
 
+func has_dust() -> bool: return false
+func age() -> float: return 0.3
 func zone_id() -> String: return "disobedience"
 func floor_surface() -> String: return "wet"
 func fear_gain() -> float: return 0.2
@@ -205,7 +207,7 @@ func _sky() -> void:
 	env.fog_sky_affect = 0.0
 	env.glow_intensity = 0.9
 	env.glow_bloom = 0.12
-	env.tonemap_exposure = 0.95
+	env.tonemap_exposure = EXPOSURE * 0.6
 	environment(env)
 
 

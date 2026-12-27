@@ -85,11 +85,12 @@ static func _textured(kind: String, orig: BaseMaterial3D) -> Material:
 		return _kind_mats[key]
 	var spec: Array = KINDS[kind]
 	var m := StandardMaterial3D.new()
+	m.resource_name = orig.resource_name
 	m.albedo_color = orig.albedo_color
 	m.roughness = orig.roughness
 	m.metallic = orig.metallic
 	m.cull_mode = orig.cull_mode
-	if float(spec[3]) > 0.0 and Settings.quality >= 1:
+	if float(spec[3]) > 0.0:                # (LOW's fast look leaves it out)
 		m.clearcoat_enabled = true          # a polish: a second, sharp highlight on top
 		m.clearcoat = float(spec[3])
 		m.clearcoat_roughness = 0.1
@@ -100,14 +101,13 @@ static func _textured(kind: String, orig: BaseMaterial3D) -> Material:
 			if not low.ends_with(".png") and not low.ends_with(".jpg"):
 				continue
 			var tex := load(dir + f) as Texture2D
-			if low.contains("nor"):
+			if low.contains("_nr."):              # (its blue is the roughness)
 				m.normal_enabled = true
 				m.normal_texture = tex
 				m.normal_scale = 0.6
-			elif low.contains("rough"):
 				if spec[2]:
 					m.roughness_texture = tex
-					m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+					m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 					m.roughness = 1.0
 			elif (low.contains("diff") or low.contains("albedo") or low.contains("col")) and (spec.size() < 5 or spec[4]):
 				m.albedo_texture = tex
@@ -253,6 +253,5 @@ static func _windy(name: String, m: BaseMaterial3D, mesh: Mesh) -> Material:
 	sm.set_shader_parameter("wind", _wind)
 	sm.resource_name = m.resource_name
 	_wind_mats.append(sm)
-	if FastLook.on():
-		FastLook.wants_lamps(sm)
+	FastLook.wants_lamps(sm)
 	return sm
