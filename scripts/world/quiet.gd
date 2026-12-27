@@ -283,18 +283,25 @@ func _corridor() -> void:
 	# the flood: pool water over the floor, the tiles under it the pool's tiles
 	var fz := (FLOOD.x + FLOOD.y) * 0.5
 	var fl := FLOOD.x - FLOOD.y
-	box(Vector3(0, 0.0, fz), Vector3(CORR_X * 2.0, 0.02, fl), Color(0.75, 0.85, 0.9), false, 0.0, "tiles_pool")
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.2, 0.45, 0.55, 0.55)
-	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wm.roughness = 0.04
-	wm.metallic = 0.3
+	box(Vector3(0, 0.0, fz), Vector3(CORR_X * 2.0, 0.02, fl), Color(0.78, 0.76, 0.7), false, 0.0, "tiles_pool")
+	var wm := water_material()
+	wm.set_shader_parameter("absorb", 0.25)
+	wm.set_shader_parameter("clarity", 0.0)
+	wm.set_shader_parameter("shallow", Color(0.66, 0.72, 0.68))     # (ankle-deep, and not as clean as the pool's)
+	wm.set_shader_parameter("deep", Color(0.16, 0.25, 0.25))
+	wm.set_shader_parameter("wave_height", 0.005)
+	wm.set_shader_parameter("foam_amount", 0.15)
 	var water := MeshInstance3D.new()
-	water.mesh = Shapes.mesh("box")
-	water.scale = Vector3(CORR_X * 2.0, 0.01, fl + 1.0)
-	water.position = Vector3(0, 0.14, fz)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(CORR_X * 2.0, fl + 1.0)
+	plane.subdivide_width = 8
+	plane.subdivide_depth = 28
+	water.mesh = plane
+	water.position = Vector3(0, 0.145, fz)
 	water.material_override = wm
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
+	reflects(water)
 	omni(Vector3(0, 0.4, fz), Color(0.35, 0.7, 0.9), 0.6, 6.0, false)
 	trigger(Vector3(0, 1.2, FLOOD.x + 1.0), Vector3(3, 2.4, 2), func():
 		Sfx.play("splash", -4.0, 1.3)

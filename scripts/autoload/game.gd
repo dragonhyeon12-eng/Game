@@ -187,8 +187,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 23
-const UPDATE_NAME := "Twelve Words"
+const UPDATE_NUMBER := 24
+const UPDATE_NAME := "Found Photographs"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3", "destination"]

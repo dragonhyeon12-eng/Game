@@ -26,6 +26,12 @@ vec4 room_at(vec3 p, vec3 n) {
 float room_floor(vec4 plan) { return room_min.y + (plan.g * 255.0 - 128.0) * ROOM_STEP; }
 float room_ceiling(vec4 plan) { return plan.b > 0.0 ? room_min.y + plan.b * 255.0 * ROOM_STEP : room_min.y + 99.0; }
 
+float falls(float x) {                    // exp(-5x), nearly, for less
+	float t = max(1.0 - x * 1.25, 0.0);
+	t *= t;
+	return t * t;
+}
+
 // How open a spot is to the light from all round: less in corners, along the skirting, under furniture. 1 where the
 // map doesn't know. `corner`: how close to a wall (1: right at it).
 float room_shade(vec4 plan, vec3 p, vec3 n, out float corner) {
@@ -46,11 +52,11 @@ float room_shade(vec4 plan, vec3 p, vec3 n, out float corner) {
 	if (n.y < -0.6 && k < 0.3) {          // the ceiling
 		return mix(0.6, 1.0, smoothstep(0.0, 0.7, d));
 	}
-	float s = mix(0.62, 1.0, 1.0 - exp(-max(h, 0.0) * 5.0));                          // near the floor
+	float s = mix(0.62, 1.0, 1.0 - falls(max(h, 0.0)));                          // near the floor
 	if (abs(n.y) < 0.6) {
 		s *= mix(0.62, 1.0, smoothstep(0.05, 0.29, d));                              // where two walls meet
 		if (k < 90.0) {
-			s *= mix(0.75, 1.0, 1.0 - exp(-max(k, 0.0) * 5.0));                      // under the ceiling
+			s *= mix(0.75, 1.0, 1.0 - falls(max(k, 0.0)));                      // under the ceiling
 		}
 	}
 	return s;
@@ -78,8 +84,11 @@ vec3 room_reflection(vec3 p, vec3 n, vec3 to_eye, float rough, float ceil_y) {
 	}
 	q *= 0.5;
 	float soft = rough * rough * t * 0.9;            // how wide (in metres) the reflection spreads by the time it's up there
+#ifndef LOOK_RICH
+	// (LOW: the sharp picture or the blurred one, whichever's nearer)
+	vec3 lamp = texture(room_map, q + vec2(0.5, soft > 0.3 ? 0.5 : 0.0)).rgb;
+#else
 	vec3 lamp = mix(texture(room_map, q + vec2(0.5, 0.0)).rgb, texture(room_map, q + vec2(0.5, 0.5)).rgb, smoothstep(0.03, 0.75, soft));
-#ifdef LOOK_RICH
 	// a rough floor smears a lamp toward you, not sideways
 	vec2 along = to / room_size * 0.5 * rough * 0.5;
 	lamp = lamp * 0.5 + texture(room_map, q + vec2(0.5, 0.5) + along).rgb * 0.25 + texture(room_map, q + vec2(0.5, 0.5) - along).rgb * 0.25;

@@ -23,7 +23,7 @@ for d, dirs, files in os.walk(root):
         if "compress/mode=0" not in s or name.endswith("_nrh.png") or os.path.getsize(src) < 60_000:
             kept += 1
             continue
-        relief = "nor" in name
+        relief = "nor" in name or name.endswith("_nr.png") or name == "ripple.png"
         s = s.replace("compress/mode=0", "compress/mode=1")
         s = re.sub(r"compress/lossy_quality=[\d.]+", "compress/lossy_quality=%s" % (0.92 if relief else 0.85), s)
         open(p, "w").write(s)

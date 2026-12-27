@@ -14,14 +14,23 @@ vec4 lamp_at(vec2 xz, float layer, float down) {
 	return texture(lamp_map, (tile + xz + vec2(0.0, down)) / lamp_px);
 }
 
+// Screen colours to amounts of light and back, without pow(), which adds up at every pixel (within 1% of the real curve).
+vec3 to_light(vec3 c) { return c * (c * (c * 0.305306 + 0.682171) + 0.012523); }
+vec3 to_screen(vec3 l) {
+	vec3 a = sqrt(max(l, vec3(0.0)));
+	vec3 b = sqrt(a);
+	return max(0.662003 * a + 0.684122 * b - 0.323584 * sqrt(b) - 0.022541 * l, vec3(0.0));
+}
+
 // The surface's colour under that light. In the browser's renderer a shader deals in screen colours, not amounts of
 // light (`srgb`), so there it's worked out in light and turned back.
 vec3 lamp_glow(vec3 colour, vec3 light, vec3 shine, bool srgb) {
-	return srgb ? pow(pow(colour, vec3(2.2)) * light + shine, vec3(1.0 / 2.2)) : colour * light + shine;
+	return srgb ? to_screen(to_light(colour) * light + shine) : colour * light + shine;
 }
 
 // How much lamplight falls on a point facing n; with `v` (toward the eye) and a roughness, `shine` is the highlight.
-vec3 lamp_light_shine(vec3 p, vec3 n, vec3 v, float rough, out vec3 shine) {
+// `air`: all the light there is there, whichever way it goes.
+vec3 lamp_light_shine(vec3 p, vec3 n, vec3 v, float rough, out vec3 shine, out vec3 air) {
 	vec3 g = (p - lamp_min) / lamp_cell;
 	vec2 xz = clamp(g.xz, vec2(0.5), lamp_dim.xz - 0.5);
 	float y = clamp(g.y - 0.5, 0.0, lamp_dim.y - 1.001);
@@ -36,6 +45,7 @@ vec3 lamp_light_shine(vec3 p, vec3 n, vec3 v, float rough, out vec3 shine) {
 	dir /= max(l, 1e-4);
 	float nl = max(dot(n, dir), 0.0);
 	shine = vec3(0.0);
+	air = c;
 	if (rough < 0.75 && nl > 0.0) {
 		// the same highlight a real lamp gives (GGX, a dull surface's 4%, half strength as lamps have it)
 		vec3 h = normalize(v + dir);
@@ -50,7 +60,8 @@ vec3 lamp_light_shine(vec3 p, vec3 n, vec3 v, float rough, out vec3 shine) {
 
 vec3 lamp_light(vec3 p, vec3 n) {
 	vec3 none;
-	return lamp_light_shine(p, n, n, 1.0, none);
+	vec3 air;
+	return lamp_light_shine(p, n, n, 1.0, none, air);
 }
 
 // How much lamplight there is in the air at a point.

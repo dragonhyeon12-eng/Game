@@ -1277,7 +1277,7 @@ func make_env(ambient_color: Color, ambient_energy: float) -> Environment:
 
 
 var _lenses: Array[Compositor] = []
-static var _blur: CompositorEffect
+var _blur: CompositorEffect             # (one for each area, gone with it: it holds things on the graphics chip that mustn't outlive the renderer)
 var _envs: Array[Environment] = []
 const _TIER_PROPS := ["glow_intensity", "glow_bloom", "glow_hdr_threshold", "sdfgi_enabled", "ssil_enabled", "ssr_enabled", "ssao_enabled", "ssao_intensity", "ssao_radius",
 	"volumetric_fog_enabled", "volumetric_fog_density", "volumetric_fog_albedo", "volumetric_fog_length",
@@ -1297,7 +1297,7 @@ func apply_tier() -> void:
 			c.compositor_effects = [_blur] if t >= Settings.HIGH else []
 		if _blur:
 			_blur.samples = 14.0 if t >= Settings.ULTRA else 8.0
-			_blur.edges = 0.12 if Settings.camera_shake else 0.0
+			_blur.edges = 0.12 if Settings.camera_effects else 0.0
 	for e in _envs:
 		if not e.has_meta("base"):
 			var base := {}
@@ -1309,7 +1309,7 @@ func apply_tier() -> void:
 			e.set(k, b[k])
 		if e.tonemap_mode == Environment.TONE_MAPPER_AGX and t >= Settings.MEDIUM:
 			# bloom is for lamps and screens, and only just: a lens's glow, not a soft-focus filter
-			e.glow_intensity = minf(b.glow_intensity, 1.0) * (0.4 if Settings.modern() else 0.22)
+			e.glow_intensity = minf(b.glow_intensity, 1.0) * (0.28 if Settings.modern() else 0.22)
 			e.glow_bloom = minf(b.glow_bloom, 0.02)
 			e.glow_hdr_threshold = maxf(b.glow_hdr_threshold, 1.3)
 		e.ssao_enabled = t >= Settings.MEDIUM and b.ssao_enabled

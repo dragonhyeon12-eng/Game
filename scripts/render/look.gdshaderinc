@@ -13,7 +13,11 @@
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+#ifdef LOOK_RICH
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;     // red, green: relief; blue: roughness
+#else
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+#endif
 uniform sampler2D wear_tex : hint_default_white, filter_linear_mipmap, repeat_enable;            // tools/textures/weather.py
 uniform int project = 0;              // 0: the mesh's own UVs; 1: projected in the world; 2: projected on the model
 uniform vec3 uv_scale = vec3(1.0);
@@ -47,21 +51,25 @@ varying vec3 proj;                    // where on the textures
 varying vec3 on;                      // where on the dirt map: metres along the thing (walls: in the world)
 varying vec3 on_n;                    // the way it faces, in the same terms
 varying vec3 tint;
+#ifdef LOOK_RICH
 varying vec4 edge;                    // boxes: where on the box in metres; w: how wide its worn edges are (0: none)
 varying flat vec3 edge_half;
 varying flat vec3 side_x;             // which ways the box's sides run
 varying flat vec3 side_y;
 varying flat vec3 side_z;
+#endif
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	tint = tinted ? COLOR.rgb : vec3(1.0);
 	vec3 size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+#ifdef LOOK_RICH
 	edge = vec4(0.0);
 	edge_half = vec3(1.0);
 	side_x = vec3(1.0, 0.0, 0.0);
 	side_y = vec3(0.0, 1.0, 0.0);
 	side_z = vec3(0.0, 0.0, 1.0);
+#endif
 	if (project == 1) {
 		on = world;
 		on_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
@@ -72,6 +80,7 @@ void vertex() {
 		on_n = NORMAL;
 	}
 	proj = ((project == 1 ? world : VERTEX) * uv_scale + uv_offset) * vec3(1.0, -1.0, 1.0);
+#ifdef LOOK_RICH
 	if (boxy) {
 		float big = max(size.x, max(size.y, size.z));
 		float small = min(size.x, min(size.y, size.z));
@@ -83,6 +92,7 @@ void vertex() {
 		side_y = MODEL_MATRIX[1].xyz / size.y;
 		side_z = MODEL_MATRIX[2].xyz / size.z;
 	}
+#endif
 	if (project > 0) {
 		vec3 a = abs(on_n);
 		vec3 t = vec3(a.y + a.z, 0.0, -a.x);
@@ -170,7 +180,7 @@ void fragment() {
 	rough = clamp(rough + (smear - 0.5) * 0.36 * wear.y * (0.5 + 0.5 * age), 0.05, 1.0);
 	if (plan.g > 0.0) {
 		// walls get dirty from the floor up; floors along their edges, where the mop doesn't reach
-		float low = (abs(up_n.y) < 0.6 ? exp(-max(above_floor, 0.0) * 7.0) * step(-0.1, above_floor)
+		float low = (abs(up_n.y) < 0.6 ? falls(max(above_floor, 0.0) * 1.4) * step(-0.1, above_floor)
 				: (up_n.y > 0.6 && abs(above_floor) < 0.12 ? corner * corner : 0.0)) * (0.35 + 0.9 * blot) * dirt;
 		c *= mix(vec3(1.0), vec3(0.62, 0.56, 0.48), clamp(low * 0.8, 0.0, 0.85));
 		rough = mix(rough, 0.9, clamp(low, 0.0, 1.0) * 0.6);
@@ -204,6 +214,7 @@ void fragment() {
 		n = normalize(mix(n, NORMAL + (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz * smoothstep(0.82, 0.97, k) * 0.9, on_it * near));
 	}
 
+#ifdef LOOK_RICH
 	// ---- edges knocked round
 	if (edge.w > 0.0) {
 		vec3 away = edge_half - abs(edge.xyz);                                    // how far in from each side
@@ -213,6 +224,7 @@ void fragment() {
 		float worn = max(abs(bend.x), max(abs(bend.y), abs(bend.z))) * smoothstep(0.35, 0.75, g.g + g.r * 0.4) * wear.z * age;
 		c = mix(c, c * 1.35 + 0.04, worn * 0.6);
 	}
+#endif
 
 	NORMAL = n;
 	ALBEDO = c;
@@ -223,18 +235,27 @@ void fragment() {
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	vec3 to_eye = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	vec3 glow = vec3(0.0);
+#ifndef LOOK_RICH
+	if (-VERTEX.z < 18.0)                 // (LOW: further off, the lamps in the floor are a few pixels)
+#endif
 	if (up_n.y > 0.7 && rough < 0.66 && plan.g > 0.0 && abs(above_floor) < 0.12) {
 		glow = room_reflection(world, wn, to_eye, rough, room_ceiling(plan)) * mix(vec3(1.0), c, metallic) * shade;
 	}
 #ifdef LOOK_BAKED
 	if (lamps) {
 		vec3 shine;
-		vec3 light = lamp_light_shine(world + up_n * 0.45, wn, to_eye, rough, shine);
+		vec3 here;
+		vec3 light = lamp_light_shine(world + up_n * 0.45, wn, to_eye, rough, shine, here);
 		float dim = mix(1.0, shade, 0.85);
-		// The air between here and there, lit by the lamps it hangs under: one look at the lamp map two thirds of the way.
+		// The air between here and there, lit by the lamps it hangs under. LOW takes it that it's as lit as the air right here,
+		// which has been read already; above it, one look at the lamp map two thirds of the way.
 		// (The desktop's HIGH and up do this properly, all along the way, with volumetric fog.)
 		float away = min(-VERTEX.z, 30.0);
+#ifdef LOOK_RICH
 		vec3 air = lamp_air(world + to_eye * away * 0.35) * ((1.0 - exp(-away * haze)) * 0.10);
+#else
+		vec3 air = here * min(away * haze, 0.5) * 0.08;
+#endif
 		EMISSION = lamp_glow(c, light * ((1.0 - metallic) * dim), shine * mix(vec3(1.0), c * 25.0, metallic) * dim + glow + air, OUTPUT_IS_SRGB);
 	} else {
 		EMISSION = lamp_glow(vec3(0.0), vec3(0.0), glow, OUTPUT_IS_SRGB);

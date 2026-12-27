@@ -120,7 +120,7 @@ func modern() -> bool:
 
 const TIER_NAMES := ["LOW", "MEDIUM", "HIGH", "ULTRA"]
 const RES_MIN := 0.35
-const WEB_PIXELS := 1250000.0        # a tablet's screen has 4 million: far more than its chip can light sixty times a second
+const WEB_PIXELS := 1150000.0        # a tablet's screen has 4 million: far more than its chip can light sixty times a second
 
 
 ## The share of the screen's resolution the 3D picture is drawn at (the text on top stays sharp).

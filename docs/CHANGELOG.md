@@ -2,6 +2,19 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 24: "Found Photographs"
+A rendering overhaul for every area, on every graphics setting. The aim: a real, empty building that somebody has photographed. How it's done, and what's a shortcut, is in docs/RENDERING.md.
+- **Everything has been used.** Walls, floors, doors and furniture have dirt along the skirting, smears in the shine, scratches, dust on top and worn edges, more or less of it depending on how long a place has been left. The stains that used to repeat every few metres are gone.
+- **Polished floors show the lamps overhead,** smeared and broken up by the wear, on LOW too. Corners, wall feet and the floor under furniture sit in soft shade.
+- **Puddles** in THE DEEP, COMPRESSION, THE PATTERN, BLACKOUT, OPEN SPACE and STILL LIFE's car park, some with a drip, and the flooded corridor in THE QUIET is real water. From MEDIUM up, puddles and pools are true mirrors of the room above them. On LOW they show the lamps.
+- **Rooms behind the windows.** Shops, houses, office towers and the falling city have interiors behind the glass that shift as you walk past. Nearly all of them are empty.
+- **Televisions** are proper tubes: a bulging face, scan lines, colour stripes up close, a band rolling slowly up the static.
+- **Light and air.** One film-like response to light in every area, so lamps go pale instead of flat white. No two tubes are quite the same colour. Light no longer comes through walls on LOW or in the browser. Haze glows near lamps, and a little dust hangs in it. Every working tube in the car park gives light now.
+- **Four graphics settings:** LOW, MEDIUM, HIGH and ULTRA. ("Super duper shaders" is now ULTRA.) Your old choice carries over.
+- **On a computer (not in the browser):** from HIGH up, fog that catches the light, soft shadows from the lamps nearest you, a faint lens streak, and motion blur on things that move, never on the whole picture. ULTRA adds bounced light and more reflections.
+- **What it costs on LOW:** about 5% more work a frame than Update 23 in our measurements. In the browser LOW's picture is drawn at 1.15 million pixels instead of 1.25 to pay for it, which is a touch softer.
+- **Fixed:** black walls in the browser's higher settings, where one wall was lit by more lamps than it could take.
+
 ## Update 23: "Twelve Words"
 The lag update: twelve ways of drawing less, put through the whole game. Nearly all of it is on LOW graphics, which is what the browser, phones and tablets use; HIGH looks as it did.
 - **Frustum culling.** What's behind you isn't drawn. (Already so; the batches below are kept small enough that it goes on working.)
