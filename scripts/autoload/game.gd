@@ -187,8 +187,8 @@ func _cancel_sequences() -> void:
 # ------------------------------------------------------------------ zones
 
 ## The current update, by number and name (see docs/CHANGELOG.md). Shown on the title screen.
-const UPDATE_NUMBER := 22
-const UPDATE_NAME := "The Way In"
+const UPDATE_NUMBER := 23
+const UPDATE_NAME := "Twelve Words"
 
 const ZONES := ["bedroom", "bedroom_dream", "city", "remember", "maze", "deep", "seabed", "abyss", "compression", "tenement", "above",
 	"blackout", "stilllife", "openspace", "pattern", "quiet", "rest1", "rest2", "rest3", "destination"]
@@ -271,12 +271,14 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 			zone_type = ""
 			return
 	zone_type = type
+	FastLook.sync()
 	zone.name = "Zone_" + type
 	main.add_child(zone)
 	zone.build()
 	zone.finish_batches()
 	zone.cull_far()
 	zone.cheapen()
+	zone.lighten()
 	RangeRender.on_zone(zone)       # the draw distance (Settings > Draw distance)
 	player.teleport(zone.player_start())
 	if from_save:
@@ -289,6 +291,10 @@ func enter_zone(type: String, from_save := false, waking := false) -> void:
 	var pacing := zone.anomaly_pacing()
 	if pacing.x >= 0.0:
 		Anomalies.set_pacing(pacing.x, pacing.y)
+	if FastLook.on() and OS.has_feature("web"):
+		var warm := WarmUp.new()
+		zone.add_child(warm)
+		warm.start(zone)
 	zone.on_player_entered(from_save)
 	if title_preview:
 		print("Entered zone: ", type, " (title)")

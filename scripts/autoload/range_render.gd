@@ -26,6 +26,10 @@ const SOLID := 3.5               # ...and things are cut where it reaches 97%
 const CURVE := 2.5               # depth fog's ease: 2% a third of the way out, 18% halfway, solid at the edge
 const SLOW_FPS := 26.0
 const FAST_FPS := 50.0
+const SOFTEN_FPS := 42.0         # LOW: under this, the picture gives up some sharpness
+const RES_STEP := 0.86
+const RES_LOW := 0.5             # ...down to half of what the settings say
+const NEAR_ENOUGH := 60.0        # metres: drawn in closer than this, the distance comes back before the sharpness
 const WINDOW := 2.0              # seconds per frame-rate reading
 const FOG_KEYS := ["fog_enabled", "fog_mode", "fog_density", "fog_depth_begin", "fog_depth_end", "fog_depth_curve",
 	"fog_light_color", "fog_sky_affect", "fog_aerial_perspective"]
@@ -42,6 +46,11 @@ var _win_t := 0
 var _win_frames := 0
 var _fast := 0
 var _headless := false
+var _trial_fps := 0.0            # the reading before the picture was last softened (0: no trial on)
+var _trial_res := 1.0
+var _res_stuck := false          # softening it didn't help in this area
+var _res_top := 1.0              # ...and past this it was too slow again
+var _raised := false
 
 
 func _ready() -> void:
@@ -79,6 +88,10 @@ func on_zone(z: Node) -> void:
 	_lights.clear()
 	_pending.clear()
 	_fog.clear()
+	_trial_fps = 0.0
+	_res_stuck = false
+	_res_top = 1.0
+	_raised = false
 	_settle = 4.0                # (loading hitches aren't the device being slow)
 	_win_frames = 0
 	_win_t = Time.get_ticks_msec()
@@ -284,10 +297,14 @@ func _process(delta: float) -> void:
 	_adapt(delta)
 
 
-## AUTO: one reading of the frame rate every couple of seconds of play. One slow reading draws the world in by a
-## quarter; three quick ones in a row let it out by a quarter.
+## AUTO: one reading of the frame rate every couple of seconds of play. On LOW a slow reading first softens the
+## picture a little (Settings.auto_res) - if the graphics chip was the trouble, that's the cure that shows least. If
+## the next reading is no better it wasn't, and the sharpness is put back. After that the world draws in by a
+## quarter. Three quick readings in a row undo one step.
 func _adapt(delta: float) -> void:
-	if _headless or roundi(Settings.draw_distance) != 0 or not _cuttable():
+	var reach := roundi(Settings.draw_distance) == 0 and _cuttable()
+	var sharp: bool = Settings.auto_resolution and Settings.quality < 1.0
+	if _headless or not (reach or sharp):
 		return
 	if Game.mode != "game" or get_tree().paused or Game.title_preview or Game.in_sequence:
 		_settle = maxf(_settle, 1.0)
@@ -304,21 +321,54 @@ func _adapt(delta: float) -> void:
 	var fps := _win_frames / secs
 	_win_frames = 0
 	_win_t = Time.get_ticks_msec()
+	_reading(fps, reach, sharp)
+
+
+func _reading(fps: float, reach: bool, sharp: bool) -> void:
 	var d := distance
-	if fps < SLOW_FPS:
+	var res: float = Settings.auto_res
+	if _trial_fps > 0.0:
+		if fps < _trial_fps * 1.06:      # softer, and no faster: that's not where the time goes
+			res = _trial_res
+			_res_stuck = true
+		_trial_fps = 0.0
+	if fps < SLOW_FPS or (sharp and not _res_stuck and fps < SOFTEN_FPS):
 		_fast = 0
-		d = maxf(AUTO_MIN, (AUTO_MAX if is_inf(d) else d) * 0.75)
-	elif fps > FAST_FPS and not is_inf(d):
+		if _raised:                      # (it had only just been sharpened: too far)
+			_res_top = res * RES_STEP
+		_raised = false
+		if sharp and not _res_stuck and res > RES_LOW + 0.01:
+			_trial_fps = fps
+			_trial_res = res
+			res = maxf(RES_LOW, res * RES_STEP)
+		elif reach and fps < SLOW_FPS:
+			d = maxf(AUTO_MIN, (AUTO_MAX if is_inf(d) else d) * 0.75)
+	elif fps > FAST_FPS:
 		_fast += 1
 		if _fast >= 3:
 			_fast = 0
-			d = d * 1.25
+			_raised = false
+			if reach and d < NEAR_ENOUGH:
+				d *= 1.25
+			elif sharp and res < _res_top - 0.01:
+				res = minf(_res_top, res / RES_STEP)
+				_raised = true
+			elif reach and not is_inf(d):
+				d *= 1.25
 			if d >= AUTO_MAX:
 				d = INF
 	else:
 		_fast = 0
+		_raised = false
+	var moved := false
+	if not is_equal_approx(res, Settings.auto_res):
+		Settings.auto_res = res
+		Settings.apply_resolution()
+		moved = true
 	if d != distance:
 		Settings.auto_distance = AUTO_MAX if is_inf(d) else d
+		_refresh()
+		moved = true
+	if moved:
 		Settings.save_settings()
 		_settle = 1.0            # (re-cutting costs a frame; don't read it as slowness)
-		_refresh()

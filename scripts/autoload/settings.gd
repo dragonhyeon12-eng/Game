@@ -27,6 +27,10 @@ var self_unpause := true
 var quality := 0.0 if OS.has_feature("web") else 1.0
 ## 3D resolution: 1 = full, 0.5 = half (much faster on phones; the HUD stays sharp).
 var render_scale := (0.65 if DisplayServer.is_touchscreen_available() else 0.8) if OS.has_feature("web") else 1.0
+## LOW: the 3D picture's sharpness follows the frame rate (RangeRender works it out), below what render_scale says.
+var auto_resolution := true
+## Where that had got to (1: not lowered), so the next session starts there.
+var auto_res := 1.0
 ## Every expensive effect on: global illumination, reflections, volumetric fog, MSAA + TAA. Needs a strong GPU.
 var super_shaders := false
 ## Draw distance (see RangeRender): 0 = AUTO (follows the frame rate), 1 = NEAR, 2 = MEDIUM, 3 = FAR, 4 = FULL.
@@ -42,13 +46,14 @@ var touch_controls := 0.0
 var language := 1.0 if OS.get_locale_language() == "ko" else 0.0
 
 const KEYS := ["mouse_sensitivity", "invert_y", "fov", "head_bob", "camera_effects", "visual_intensity",
-	"audio_intensity", "master_volume", "music_volume", "text_scale", "show_dread_meter", "menu_corruption", "self_unpause", "quality", "super_shaders", "show_objectives", "deaths_seen", "touch_controls", "language", "epilepsy_safe", "render_scale", "draw_distance", "auto_distance"]
+	"audio_intensity", "master_volume", "music_volume", "text_scale", "show_dread_meter", "menu_corruption", "self_unpause", "quality", "super_shaders", "show_objectives", "deaths_seen", "touch_controls", "language", "epilepsy_safe", "render_scale", "auto_resolution", "auto_res", "draw_distance", "auto_distance"]
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	load_settings()
+	get_viewport().size_changed.connect(apply_resolution)
 
 
 func load_settings() -> void:
@@ -77,10 +82,36 @@ func apply() -> void:
 		vp.msaa_3d = Viewport.MSAA_4X if super_shaders else Viewport.MSAA_DISABLED
 		vp.use_taa = super_shaders
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		vp.scaling_3d_scale = clampf(render_scale, 0.5, 1.0)
+		apply_resolution()
 		vp.positional_shadow_atlas_size = 2048 if quality >= 1 else 1024
 		vp.mesh_lod_threshold = 1.0 if quality >= 1 else 5.0     # LOW: models drop to simpler versions sooner
+	# LOW: a shadow's edge from one sample, not several
+	var soft := RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW if quality >= 1 else RenderingServer.SHADOW_QUALITY_HARD
+	RenderingServer.directional_soft_shadow_filter_set_quality(soft)
+	RenderingServer.directional_shadow_atlas_set_size(4096 if quality >= 1 else 2048, true)
 	changed.emit()
+
+
+const RES_MIN := 0.35
+const WEB_PIXELS := 1250000.0        # a tablet's screen has 4 million: far more than its chip can light sixty times a second
+
+
+## The share of the screen's resolution the 3D picture is drawn at (the text on top stays sharp).
+func resolution() -> float:
+	var s := clampf(render_scale, 0.5, 1.0)
+	if quality >= 1.0 or not auto_resolution:
+		return s
+	if OS.has_feature("web"):
+		var px := Vector2(get_window().size)
+		if px.x * px.y > 0.0:
+			s = minf(s, sqrt(WEB_PIXELS / (px.x * px.y)))
+	return maxf(s * clampf(auto_res, 0.5, 1.0), RES_MIN)
+
+
+func apply_resolution() -> void:
+	var vp := get_viewport()
+	if vp and not is_equal_approx(vp.scaling_3d_scale, resolution()):
+		vp.scaling_3d_scale = resolution()
 
 
 ## How strong flashing/flicker/distortion effects may be: 0 in epilepsy-safe mode.

@@ -1,6 +1,9 @@
 extends Node
-## Procedural audio. Every sound in the game is synthesized once at startup into an AudioStreamWAV,
-## so there are no audio asset files. Loops are generated with whole cycles so they wrap cleanly.
+## Procedural audio. The sounds are maths (the functions below), but the maths is done ahead of time:
+## tools/audio/bake_synth.gd runs it and saves assets/audio/synth/*.res, and the game loads those. (It used to be
+## done at every start; without threads, as in a browser, composing the music froze the game for ~20 s in all.)
+## After changing a sound here, run that tool again. With the files missing, everything is synthesized as before.
+## Loops are generated with whole cycles so they wrap cleanly.
 
 const RATE := 22050
 
@@ -19,6 +22,7 @@ var _music_fade_speed := 0.5
 var _music_levels := [0.0, 0.0]
 var _music_targets := [0.0, 0.0]
 var _music_thread: Thread
+const BAKED := "res://assets/audio/synth/"
 var _lowpass_index := -1
 var _muffled := false
 
@@ -32,7 +36,9 @@ func set_muffled(on: bool) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_rng.seed = 1337
-	_build_all()
+	if not _load_baked():
+		_build_all()
+	_load_recorded()
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
@@ -43,7 +49,9 @@ func _ready() -> void:
 		m.volume_db = -80.0
 		add_child(m)
 		_music_players.append(m)
-	if OS.has_feature("web") and not OS.has_feature("threads"):
+	if _baking() or ResourceLoader.exists(BAKED + "music_title.res"):
+		pass                      # baked: each track is read when it's first asked for
+	elif OS.has_feature("web") and not OS.has_feature("threads"):
 		_build_music_stepwise()   # browsers without threads: one track at a time, between frames
 	else:
 		_music_thread = Thread.new()
@@ -71,7 +79,7 @@ func play_music(track: String, fade_seconds := 2.5) -> void:
 		return
 	_music_target_name = track
 	_music_targets[_music_current] = 0.0
-	if track == "" or not music.has(track):
+	if track == "" or track_stream(track) == null:
 		return  # silence now; if the track is still being generated it starts when ready
 	_music_current = 1 - _music_current
 	var p := _music_players[_music_current]
@@ -79,6 +87,13 @@ func play_music(track: String, fade_seconds := 2.5) -> void:
 	p.play()
 	_music_levels[_music_current] = 0.0
 	_music_targets[_music_current] = 1.0
+
+
+## A music track's stream (a radio in the world can play one too). Null while it's still being generated.
+func track_stream(track: String) -> AudioStream:
+	if not music.has(track) and ResourceLoader.exists(BAKED + "music_%s.res" % track):
+		music[track] = load(BAKED + "music_%s.res" % track)
+	return music.get(track)
 
 
 func stop_music(fade_seconds := 2.0) -> void:
@@ -93,6 +108,7 @@ func _music_ready(track: String, stream: AudioStreamWAV) -> void:
 
 
 func _process(delta: float) -> void:
+	_follow_pool()
 	var vol := Settings.music_volume * music_gain
 	for i in 2:
 		_music_levels[i] = move_toward(_music_levels[i], _music_targets[i], _music_fade_speed * delta)
@@ -347,20 +363,54 @@ func play(name: String, volume_db := 0.0, pitch := 1.0) -> void:
 	p.play()
 
 
-## Play a positional one-shot somewhere in the world.
+const POOL_3D := 24
+var _pool_3d: Array = []         # [player, the thing it's on, where on it, busy]: the same few players, over and over
+
+
+## Play a positional one-shot somewhere in the world. It moves with `parent`, and stops if that's freed.
+## (Pooled: making and freeing a player for every footstep and drip was work for nothing.)
 func play_at(name: String, parent: Node, position: Vector3, volume_db := 0.0, max_distance := 40.0, pitch := 1.0) -> void:
-	if not streams.has(name) or parent == null:
+	if not streams.has(name) or parent == null or not parent.is_inside_tree():
 		return
-	var p := AudioStreamPlayer3D.new()
+	var e: Array = []
+	for it in _pool_3d:
+		if not it[3]:
+			e = it
+			break
+	if e.is_empty():
+		if _pool_3d.size() < POOL_3D:
+			var n := AudioStreamPlayer3D.new()
+			n.process_mode = Node.PROCESS_MODE_PAUSABLE       # (sounds in the world stop while the game is paused)
+			n.unit_size = 6.0
+			add_child(n)
+			e = [n, null, Vector3.ZERO, false]
+			n.finished.connect(func(): e[3] = false)
+			_pool_3d.append(e)
+		else:
+			e = _pool_3d.pop_front()                          # all busy: the longest-playing one gives way
+			_pool_3d.append(e)
+			(e[0] as AudioStreamPlayer3D).stop()
+	var p: AudioStreamPlayer3D = e[0]
 	p.stream = _oneshot(name)
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
 	p.max_distance = max_distance
-	p.unit_size = 6.0
-	parent.add_child(p)
 	p.global_position = position
-	p.finished.connect(p.queue_free)
+	e[1] = parent
+	e[2] = (parent as Node3D).global_transform.affine_inverse() * position if parent is Node3D else position
+	e[3] = true
 	p.play()
+
+
+func _follow_pool() -> void:
+	for e in _pool_3d:
+		if not e[3]:
+			continue
+		if not is_instance_valid(e[1]) or not (e[1] as Node).is_inside_tree():
+			(e[0] as AudioStreamPlayer3D).stop()
+			e[3] = false
+		elif e[1] is Node3D:
+			(e[0] as AudioStreamPlayer3D).global_position = (e[1] as Node3D).global_transform * (e[2] as Vector3)
 
 
 static func _looping(st: AudioStream) -> AudioStream:
@@ -481,7 +531,20 @@ func _build_all() -> void:
 	streams["gate_slam"] = _to_wav(_gate_slam(), false)
 	streams["bars_rattle"] = _to_wav(_bars_rattle(), false)
 	print("Sfx: synthesized %d sounds in %d ms" % [streams.size(), Time.get_ticks_msec() - t0])
-	_load_recorded()
+
+
+static func _baking() -> bool:
+	return OS.get_cmdline_args().has("res://tools/audio/bake_synth.tscn")
+
+
+## The effects as tools/audio/bake_synth.gd saved them. False if they aren't there.
+func _load_baked() -> bool:
+	if _baking() or not ResourceLoader.exists(BAKED + "effects.res"):
+		return false
+	var lib := load(BAKED + "effects.res")
+	for n in lib.get_meta_list():
+		streams[n] = lib.get_meta(n)
+	return streams.size() > 0
 
 
 ## Recorded sounds (assets/audio). A name already synthesized ("hit") is replaced by the recording;

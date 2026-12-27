@@ -1412,9 +1412,7 @@ func _change(what: String) -> void:
 						for si in mi.mesh.get_surface_count():
 							var m: Material = mi.mesh.surface_get_material(si)
 							if m and String(m.resource_name).ends_with("paint"):
-								var nm := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
-								nm.albedo_color = tint
-								mi.set_surface_override_material(si, nm)
+								mi.set_surface_override_material(si, FastLook.recoloured(m, tint))
 			Game.hud.show_thought("Blue. No - that colour. Exactly that colour.", 3.5)
 		"lamps":
 			for g in _lantern_glow:

@@ -1913,6 +1913,8 @@ func _expedition() -> void:
 	interactable(bench_c + Vector3(0, 0.6, 0), Vector3(2.0, 1.2, 1.0), func(): return "Park bench",
 		func(): Game.hud.show_thought("Mr. Halvorsen's bench. From the park. There are still breadcrumbs on it.", 4.0))
 	var sign_c: Vector3 = cell_center(spots[1].x, spots[1].y) + Vector3(1.2, 0, 1.2)
+	for k in 3:
+		_no_hazard[spots[k]] = true      # (no debris in here: you'd sidestep it into the signpost)
 	shape_at("cylinder", sign_c + Vector3(0, 1.4, 0), Vector3(0.06, 2.8, 0.06), Color(0.3, 0.32, 0.3), true, Vector3.ZERO, "metal")
 	box(sign_c + Vector3(0.45, 2.6, 0), Vector3(0.9, 0.22, 0.03), Color(0.1, 0.35, 0.18), false, 0.0, "metal")
 	label(sign_c + Vector3(0.45, 2.6, 0.02), 0, "PARK AVE", 0.09, Color(0.95, 0.95, 0.9), false)
@@ -1930,7 +1932,7 @@ func _expedition() -> void:
 		"\"%s last. Or it hears you.\"" % _order[3]]
 	for k in 3:
 		_no_hazard[spots[3 + k]] = true
-		var nc: Vector3 = cell_center(spots[3 + k].x, spots[3 + k].y) + Vector3(1.0, 0, -1.2)
+		var nc: Vector3 = cell_center(spots[3 + k].x, spots[3 + k].y) + Vector3(1.2, 0, -1.2)      # (clear of the line you run in the chase)
 		var desk_top := 0.75
 		if furnish("desk_wood", nc, 0.0, Vector3(1.5, 0.74, 0.72), Vector3(0, 0.37, 0)):
 			desk_top = 0.742
@@ -2795,8 +2797,8 @@ func _update_way_in(delta: float) -> void:
 		pl.dread.add_fear(5.0, "no way back")
 	# the radio: playing whatever Sfx calls muzak, quietly, until you turn it off (and then, later, again)
 	if _radio:
-		if not _radio.playing and _radio_off_t < 0.0 and Sfx.music.has("muzak"):
-			_radio.stream = Sfx.music["muzak"]
+		if not _radio.playing and _radio_off_t < 0.0 and Sfx.track_stream("muzak"):
+			_radio.stream = Sfx.track_stream("muzak")
 			_radio.play()
 		if _radio_off_t >= 0.0:
 			_radio_off_t += delta

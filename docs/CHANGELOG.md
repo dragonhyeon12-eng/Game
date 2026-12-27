@@ -2,6 +2,27 @@
 
 Every update has a name. The newest is at the top, and the title screen shows the current one.
 
+## Update 23: "Twelve Words"
+The lag update: twelve ways of drawing less, put through the whole game. Nearly all of it is on LOW graphics, which is what the browser, phones and tablets use; HIGH looks as it did.
+- **Frustum culling.** What's behind you isn't drawn. (Already so; the batches below are kept small enough that it goes on working.)
+- **Occlusion culling.** What's behind a wall isn't drawn either: the game works out what the walls hide from where you're standing.
+- **Draw call batching.** Identical things that stand still go to the graphics chip as one order. At its worst THE DEEP went from 413 orders a frame to 148, ABOVE from 427 to 208, the tenement from 194 to 86, THE CITY from 488 to 364.
+- **Level of detail.** Far-off models drop to simpler versions (already so).
+- **Billboard impostors.** Trees further off are flat pictures that turn to face you, so they no longer vanish at 80 metres.
+- **Light baking.** Lamps that never change are painted into a light map around you once, not worked out again for every pixel of every frame. Lamps that flicker still do.
+- **Object pooling.** Sounds in the world reuse the same players.
+- **Mesh quantization.** Every model is stored in its compact form (already so).
+- **Trim sheets.** Walls and floors share one small set of materials, and LOW has a lighter shader for them.
+- **Tree shaking.** Nothing unused is in the download, and the browser version's pictures are compressed properly: 59 MB instead of 98.
+- **Audio synthesis.** The music and effects are still made from maths, but beforehand. Your device used to compose them while you played, and that was one of the big freezes.
+- **Procedural generation.** Areas are still built from code, with the slowest lookups worked out in advance.
+
+Also:
+- **Automatic resolution (LOW).** If the frame rate drops, the 3D picture softens a little until it recovers. The text stays sharp. There's a switch for it in Settings.
+- **Fewer stops when something new comes into view:** in the browser, an area's shaders are prepared while the screen is still black.
+- **Cheaper sun shadows on LOW:** walls, buildings and trees still cast them, small things don't.
+- **Fixed: the Backrooms chase.** In some mazes a desk or a signpost stuck out into the way you run.
+
 ## Update 22: "The Way In"
 The visual overhaul reaches the rest of THE BACKROOMS: everything between where you wake and the yellow rooms, and the maintenance wing behind them, now built and lit to the same standard.
 - **Every room lit by its own fixtures,** worked out per pixel as in the yellow rooms. The office has a cool grid of 2x4 troffers and daylight coming in at the windows; the corridor of doors and the last corridor have warm lines of troffers down the middle; room 207 has a single bare bulb; the pillar hall has hundreds of troffers on a lattice, a few dead or stuttering, a whole far corner gone dark. The light stops at walls and spills through doorways into the next room, so a lit corridor shows past a door into a dark one. Each room bounces its own colour back: warm off the hall's yellow, grey in the concrete wing, white off the office walls.

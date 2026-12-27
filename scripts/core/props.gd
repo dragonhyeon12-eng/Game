@@ -31,7 +31,27 @@ const KINDS := {     # kind: [texture folder, metres per tile, use the texture's
 	"ceramic": ["", 1.0, false, 0.8],
 }
 static var _kind_mats := {}
-static var _avg := {}
+## The textures' average colours, worked out beforehand (reading a texture back from the graphics chip to add it up
+## held up loading). One that isn't listed is still worked out.
+const AVERAGES := {
+	"res://models/textures/asphalt/asphalt_diff.png": Color(0.8861, 0.8861, 0.8861),
+	"res://models/textures/carpet/carpet_diff.png": Color(0.8726, 0.8683, 0.8597),
+	"res://models/textures/concrete/concrete_diff.png": Color(0.8857, 0.8769, 0.8682),
+	"res://models/textures/fabric/fabric_diff.png": Color(0.9304, 0.9304, 0.9304),
+	"res://models/textures/grass/grass_diff.png": Color(0.2185, 0.3650, 0.1056),
+	"res://models/textures/marble/marble_diff.png": Color(0.8878, 0.8784, 0.8498),
+	"res://models/textures/metal/metal_diff.png": Color(0.8682, 0.8644, 0.8623),
+	"res://models/textures/pavers/pavers_diff.png": Color(0.8958, 0.8960, 0.8958),
+	"res://models/textures/plaster/plaster_diff.png": Color(0.9195, 0.9059, 0.8923),
+	"res://models/textures/stone/stone_diff.png": Color(0.4806, 0.4717, 0.4677),
+	"res://models/textures/tiles_ceiling/tiles_ceiling_diff.png": Color(0.9386, 0.9341, 0.9201),
+	"res://models/textures/tiles_floor/tiles_floor_diff.png": Color(0.9374, 0.9374, 0.9374),
+	"res://models/textures/tiles_pool/tiles_pool_diff.png": Color(0.9243, 0.9243, 0.9243),
+	"res://models/textures/wallpaper/wallpaper_diff.png": Color(0.9529, 0.9253, 0.8910),
+	"res://models/textures/wood/wood_diff.png": Color(0.8487, 0.7679, 0.6628),
+	"res://models/textures/woodgrain/woodgrain_diff.png": Color(0.7080, 0.6089, 0.4934),
+}
+static var _avg := AVERAGES.duplicate()
 
 
 static func _dress(ps: PackedScene) -> void:
@@ -53,6 +73,7 @@ static func _dress(ps: PackedScene) -> void:
 			var t := _textured(String(m.resource_name).get_slice("__", 1).get_slice(".", 0), m)
 			if t:
 				mesh.surface_set_material(i, t)
+		FastLook.dress(mesh)
 	root.free()
 
 
@@ -144,10 +165,17 @@ static func mesh(slot: String, mesh_name := "", tint_walls := false) -> Mesh:
 		found = found.duplicate()
 		for i in found.get_surface_count():
 			var m := found.surface_get_material(i)
-			if m is BaseMaterial3D and String(m.resource_name).contains("wall"):
-				var t := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
-				t.vertex_color_use_as_albedo = true
-				found.surface_set_material(i, t)
+			if m == null or not String(m.resource_name).contains("wall"):
+				continue
+			var t := m.duplicate() as Material
+			if t is BaseMaterial3D:
+				(t as BaseMaterial3D).vertex_color_use_as_albedo = true
+			elif FastLook.is_fast(t):
+				(t as ShaderMaterial).set_shader_parameter("tinted", true)
+				FastLook.wants_lamps(t)
+			else:
+				continue
+			found.surface_set_material(i, t)
 	_meshes[key] = found
 	return found
 
@@ -225,4 +253,6 @@ static func _windy(name: String, m: BaseMaterial3D, mesh: Mesh) -> Material:
 	sm.set_shader_parameter("wind", _wind)
 	sm.resource_name = m.resource_name
 	_wind_mats.append(sm)
+	if FastLook.on():
+		FastLook.wants_lamps(sm)
 	return sm

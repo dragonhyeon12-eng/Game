@@ -19,6 +19,9 @@ varying float v_vary;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
+#include "res://scripts/render/lamp_map.gdshaderinc"
+varying vec3 v_world;
+
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -31,6 +34,7 @@ void vertex() {
 	// back into the plant's own space (lean and shiver are in world metres; undo its scale and turn)
 	mat3 inv = inverse(mat3(MODEL_MATRIX[0].xyz, MODEL_MATRIX[1].xyz, MODEL_MATRIX[2].xyz));
 	VERTEX += inv * (lean + shiver);
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_vary = hash(origin.xz * 0.37) - 0.5;
 }
 
@@ -42,4 +46,8 @@ void fragment() {
 	ROUGHNESS = roughness;
 	SPECULAR = 0.3;
 	BACKLIGHT = backlight_color;
+	if (lamps) {
+		// (a leaf lets light through: lit whichever side the lamp's on)
+		EMISSION = lamp_glow(ALBEDO, lamp_light(v_world, vec3(0.0, 1.0, 0.0)) * 0.7, vec3(0.0), OUTPUT_IS_SRGB);
+	}
 }

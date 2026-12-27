@@ -36,6 +36,7 @@
 		"Text size": "글자 크기",
 		"Graphics quality (next area)": "그래픽 품질 (다음 구역부터)",
 		"Resolution (lower = faster)": "해상도 (낮을수록 빠름)",
+		"Automatic resolution (LOW)": "자동 해상도 (낮은 그래픽)",
 		"Draw distance (lower = faster)": "시야 거리 (짧을수록 빠름)",
 		"PROTOTYPE: THE SHIFT (WIP)": "프로토타입: 변화하는 방 (제작 중)",
 		"Find the EXIT (it moves if you leave it alone)": "출구를 찾아라 (내버려 두면 옮겨 간다)",

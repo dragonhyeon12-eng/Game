@@ -190,6 +190,10 @@ func scatter_prop(slot: String, pos: Vector3, yaw_deg := 0.0, s := 1.0, shadows 
 		if not _scatter.has(key):
 			_scatter[key] = [ps[i][0], [], shadows]
 		_scatter[key][1].append([xf * (ps[i][1] as Transform3D), Color.WHITE])
+	if FastLook.on() and Impostor.mesh(slot):
+		if not _far_trees.has(slot):
+			_far_trees[slot] = []
+		_far_trees[slot].append([xf, Color.WHITE])
 	return true
 
 
@@ -295,6 +299,9 @@ func _finish_scatter() -> void:
 			if tree:
 				mmi.visibility_range_end = 150.0 if Settings.quality >= 1 else 80.0     # trees: a stand of them per cell
 				mmi.visibility_range_end_margin = 10.0
+				if _far_trees.has(slot):
+					mmi.visibility_range_end = Impostor.SWAP
+					mmi.visibility_range_end_margin = 2.0
 			elif not small and Settings.quality < 1:
 				mmi.visibility_range_end = 135.0      # LOW: building modules etc. are left out far away (the haze hides it)
 				mmi.visibility_range_end_margin = 10.0
@@ -303,6 +310,14 @@ func _finish_scatter() -> void:
 				mmi.visibility_range_end_margin = 10.0
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	_scatter.clear()
+	for slot in _far_trees:                   # LOW: further off, the same stands as flat pictures
+		for cell in _cells(_far_trees[slot], 32.0).values():
+			var mmi := _multimesh(Impostor.mesh(slot), cell)
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_begin = Impostor.SWAP
+			mmi.visibility_range_begin_margin = 2.0
+			mmi.visibility_range_end = Impostor.FAR
+	_far_trees.clear()
 
 
 const CHUNK := 24.0         # static shapes are batched per 24 m square, so the camera culls what's behind it
@@ -317,7 +332,7 @@ func finish_batches() -> void:
 		var parts: PackedStringArray = key.split("|", true, 1)
 		var mesh := Shapes.mesh(parts[0])
 		var custom: Array = custom_surfaces.get(parts[1], [])
-		var mat: Material = custom[0] if not custom.is_empty() else Shapes.surface(parts[1])
+		var mat: Material = custom[0] if not custom.is_empty() else FastLook.of(Shapes.surface(parts[1]))
 		var chunks := {}
 		for it in _batches[key]:
 			var xf: Transform3D = it[0]
@@ -333,7 +348,23 @@ func finish_batches() -> void:
 			mmi.material_override = mat
 			if not custom.is_empty():
 				mmi.layers = custom[1]
+			if FastLook.on() and parts[0] == "box" and _opaque(parts[1], custom):
+				for it in chunks[k]:
+					_walls.append(it[0])
 	_batches.clear()
+
+
+## Boxes of this surface can hide what's behind them.
+static func _opaque(surface: String, custom: Array) -> bool:
+	if surface.begins_with("glass") or surface.begins_with("water"):
+		return false
+	if custom.is_empty():
+		return true
+	var m: Material = custom[0]
+	if m is ShaderMaterial:
+		var code := (m as ShaderMaterial).shader.code
+		return not code.contains("ALPHA") and not code.contains("discard")
+	return m is BaseMaterial3D and (m as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 
 
 ## Z-fighting: where two built boxes have a face on the same plane, facing the same way and overlapping, but
@@ -541,14 +572,23 @@ func _owned_by_creature(n: Node) -> bool:
 func cheapen() -> void:
 	if Settings.quality >= 1:
 		return
+	var sunny := false
 	for l in find_children("*", "Light3D", true, false):
 		if l is DirectionalLight3D:
 			l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 			l.directional_shadow_max_distance = minf(l.directional_shadow_max_distance, 40.0)
+			sunny = sunny or l.shadow_enabled
 		else:
 			l.shadow_enabled = false
 			if l.distance_fade_enabled:
 				l.distance_fade_begin = minf(l.distance_fade_begin, 30.0)
+	if sunny:
+		# The sun's shadow draws whatever casts one a second time: 40% of the city's draw calls. Walls, roofs, houses
+		# and trees still do (without a roof's shadow the moon shines indoors); furniture and the like don't.
+		for n in find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and mi.mesh and mi.get_aabb().size.length() * mi.global_basis.get_scale().x < 7.0:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for e in _envs:
 		e.glow_enabled = false
 		e.ssao_enabled = false
@@ -577,6 +617,35 @@ func cheapen() -> void:
 		if far > 0.0:
 			gi.visibility_range_end = far
 			gi.visibility_range_end_margin = 6.0
+
+
+var static_batch: StaticBatch
+var lamp_bake: LampBake
+var occlusion: Occlusion
+var _far_trees := {}         # tree -> where they stand, for Impostor
+var _walls: Array = []       # where the built boxes are, for Occlusion
+
+
+## LOW graphics quality, the rest of it: identical still things drawn together (StaticBatch), and the lamps that never
+## change painted into a map (LampBake), which everything in a fast material reads.
+func lighten() -> void:
+	if not FastLook.on():
+		return
+	for g in find_children("*", "GeometryInstance3D", true, false):
+		FastLook.sort_layer(g)
+	static_batch = StaticBatch.new()
+	static_batch.name = "StaticBatch"
+	add_child(static_batch)
+	static_batch.start(self)
+	lamp_bake = LampBake.new()
+	lamp_bake.name = "LampBake"
+	add_child(lamp_bake)
+	lamp_bake.start(self)
+	occlusion = Occlusion.new()
+	occlusion.name = "Occlusion"
+	add_child(occlusion)
+	occlusion.start(self, _walls)
+	_walls = []
 
 
 ## An individual mesh (for things that change at runtime).
@@ -770,12 +839,8 @@ func _door_model(d: Node3D, color: Color, width: float, height: float) -> bool:
 	if frame_mesh == null or leaf_mesh == null:
 		return false
 	var sc := Vector3(width / 0.92, height / 2.05, 1.0)
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = color
-	paint.roughness = 0.45
-	var frame_paint := StandardMaterial3D.new()
-	frame_paint.albedo_color = color.darkened(0.25)
-	frame_paint.roughness = 0.5
+	var paint := FastLook.of(Shapes.material(color, 0.45))
+	var frame_paint := FastLook.of(Shapes.material(color.darkened(0.25), 0.5))
 	var fm := MeshInstance3D.new()
 	fm.mesh = frame_mesh
 	fm.scale = sc

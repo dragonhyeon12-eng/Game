@@ -251,10 +251,8 @@ func _house_model(center: Vector3, face: float, col: Color, number: int) -> bool
 			continue
 		for k in m.mesh.get_surface_count():
 			var mat := m.mesh.surface_get_material(k)
-			if mat and String(mat.resource_name).contains("wall") and mat is StandardMaterial3D:
-				var tinted := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
-				tinted.albedo_color = col
-				m.set_surface_override_material(k, tinted)
+			if mat and String(mat.resource_name).contains("wall"):
+				m.set_surface_override_material(k, FastLook.recoloured(mat, col))
 	blocker(center + Vector3(0, 2.6, 0), Vector3(10.0, 5.2, 12.0))
 	var fx := center.x + face * 5.0
 	label(Vector3(fx + face * 0.12, 2.9, center.z + 0.9), 90.0 * face, str(number), 0.12, Color(0.85, 0.8, 0.6), false)
@@ -913,8 +911,8 @@ func _process(delta: float) -> void:
 	_update_wave(delta)
 	if _drum:
 		_drum.rotate_z(delta * 3.0)
-	if _shop_radio and not _shop_radio.playing and Sfx.music.has("muzak"):
-		_shop_radio.stream = Sfx.music["muzak"]
+	if _shop_radio and not _shop_radio.playing and Sfx.track_stream("muzak"):
+		_shop_radio.stream = Sfx.track_stream("muzak")
 		_shop_radio.play()
 	_update_dark(delta, p)
 	_hints(p)
