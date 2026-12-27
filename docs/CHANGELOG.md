@@ -12,7 +12,7 @@ A rendering overhaul for every area, on every graphics setting. The aim: a real,
 - **Light and air.** One film-like response to light in every area, so lamps go pale instead of flat white. No two tubes are quite the same colour. Light no longer comes through walls on LOW or in the browser. Haze glows near lamps, and a little dust hangs in it. Every working tube in the car park gives light now.
 - **Four graphics settings:** LOW, MEDIUM, HIGH and ULTRA. ("Super duper shaders" is now ULTRA.) Your old choice carries over.
 - **On a computer (not in the browser):** from HIGH up, fog that catches the light, soft shadows from the lamps nearest you, a faint lens streak, and motion blur on things that move, never on the whole picture. ULTRA adds bounced light and more reflections.
-- **What it costs on LOW:** about 5% more work a frame than Update 23 in our measurements. In the browser LOW's picture is drawn at 1.15 million pixels instead of 1.25 to pay for it, which is a touch softer.
+- **What it costs on LOW:** about 6% more work a frame than Update 23 on average in our measurements; most in the resting rooms (26%) and STILL LIFE's car park (up to 14%). In the browser LOW's picture is drawn at 1.15 million pixels instead of 1.25 to pay for it, which is a touch softer.
 - **Fixed:** black walls in the browser's higher settings, where one wall was lit by more lamps than it could take.
 - **Fixed (computer version):** quitting just after arriving somewhere could lock the game up. It now goes black and, if it has to, waits a few seconds first.
 

@@ -77,7 +77,11 @@ Measured with old and new running side by side on a software renderer (so it's a
 | THE DEEP | -3% to +10% |
 | Tenement, bedroom, Backrooms | -2% to +1% |
 | ABOVE, THE CITY, THE PATTERN, OPEN SPACE, THE PLACE WE REMEMBER | +4% to +9% |
+| COMPRESSION, the abyss, solitary | +4% to +8% |
 | STILL LIFE's car park (every tube has its own light now) | +4% to +14% |
+| The resting rooms (sunlit, polished boards; still among the lighter areas) | +26% |
+
+That's about 6% on average. For the first second or so after arriving an area costs several times this, as it did in Update 23.
 
 Draw calls are the same to within one or two. Because it's nearly all per pixel, `Settings.WEB_PIXELS` came down from 1.25 to 1.15 million to pay for it. MEDIUM costs clearly more
 than LOW: a mirror draws the room twice, so draw calls can double or treble next to water. It has not been timed on a real phone, tablet or graphics card.
