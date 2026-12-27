@@ -14,6 +14,7 @@ A rendering overhaul for every area, on every graphics setting. The aim: a real,
 - **On a computer (not in the browser):** from HIGH up, fog that catches the light, soft shadows from the lamps nearest you, a faint lens streak, and motion blur on things that move, never on the whole picture. ULTRA adds bounced light and more reflections.
 - **What it costs on LOW:** about 5% more work a frame than Update 23 in our measurements. In the browser LOW's picture is drawn at 1.15 million pixels instead of 1.25 to pay for it, which is a touch softer.
 - **Fixed:** black walls in the browser's higher settings, where one wall was lit by more lamps than it could take.
+- **Fixed (computer version):** quitting just after arriving somewhere could lock the game up. It now goes black and, if it has to, waits a few seconds first.
 
 ## Update 23: "Twelve Words"
 The lag update: twelve ways of drawing less, put through the whole game. Nearly all of it is on LOW graphics, which is what the browser, phones and tablets use; HIGH looks as it did.

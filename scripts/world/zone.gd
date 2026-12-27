@@ -1277,7 +1277,7 @@ func make_env(ambient_color: Color, ambient_energy: float) -> Environment:
 
 
 var _lenses: Array[Compositor] = []
-var _blur: CompositorEffect             # (one for each area, gone with it: it holds things on the graphics chip that mustn't outlive the renderer)
+var _blur: CompositorEffect             # (each area has its own, gone with it)
 var _envs: Array[Environment] = []
 const _TIER_PROPS := ["glow_intensity", "glow_bloom", "glow_hdr_threshold", "sdfgi_enabled", "ssil_enabled", "ssr_enabled", "ssao_enabled", "ssao_intensity", "ssao_radius",
 	"volumetric_fog_enabled", "volumetric_fog_density", "volumetric_fog_albedo", "volumetric_fog_length",

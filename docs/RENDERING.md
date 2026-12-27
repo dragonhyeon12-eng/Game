@@ -82,6 +82,12 @@ Measured with old and new running side by side on a software renderer (so it's a
 Draw calls are the same to within one or two. Because it's nearly all per pixel, `Settings.WEB_PIXELS` came down from 1.25 to 1.15 million to pay for it. MEDIUM costs clearly more
 than LOW: a mirror draws the room twice, so draw calls can double or treble next to water. It has not been timed on a real phone, tablet or graphics card.
 
+## What has been checked
+
+Every area was photographed on LOW, most on MEDIUM. HIGH was run in STILL LIFE, THE BACKROOMS, THE QUIET, THE DEEP and COMPRESSION, ULTRA in THE DEEP, THE CITY and THE PATTERN, all on a software
+renderer: no shader errors, but nothing is known yet about frame rates on a real graphics card. The other areas haven't been seen on HIGH or ULTRA.
+The engine can lock up if it's told to quit while it is still preparing shaders (older than this overhaul). `Game.quit_game()` waits for that; closing the window with its own X doesn't.
+
 ## What isn't here, and why
 
 - **Volumetric fog, light shafts through it, SSR, SSIL, SDFGI, soft lamp shadows and motion blur in the browser.** WebGL 2 can't. The haze there is one look at the lamp map along

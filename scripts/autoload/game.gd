@@ -36,6 +36,13 @@ var self_unpause_used := false
 
 
 func _ready() -> void:
+	if Settings.modern():
+		var t := Timer.new()          # (see quit_game)
+		t.wait_time = 0.5
+		t.autostart = true
+		t.process_mode = Node.PROCESS_MODE_ALWAYS
+		t.timeout.connect(_count_shaders)
+		add_child(t)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
@@ -548,7 +555,28 @@ func return_to_title() -> void:
 	show_title()
 
 
+var _shaders := 0                 # how many shaders the desktop renderer has begun to prepare ...
+var _shaders_at := 0              # ... and when the last one was, in ms
+
+func _count_shaders() -> void:
+	var n := 0
+	for k in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		n += RenderingServer.get_rendering_info(k)
+	if n != _shaders:
+		_shaders = n
+		_shaders_at = Time.get_ticks_msec()
+
+
 func quit_game() -> void:
+	if Settings.modern():
+		# The desktop renderer prepares shaders in the background as things first come into view, and the engine locks up if it's
+		# told to quit while it's at it. It says when it begins one, not when it's done. So: black, nothing more to draw, and
+		# if it has begun one in the last few seconds, a wait.
+		hud.set_fade(1.0)
+		get_viewport().disable_3d = true
+		_count_shaders()
+		await get_tree().create_timer(clampf(8.0 - (Time.get_ticks_msec() - _shaders_at) / 1000.0, 0.3, 8.0), true, false, true).timeout
 	get_tree().quit()
 
 
