@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Daydream Protocol</title>
-<meta name="claude:search" content="A peaceful first-person healing game that runs in the browser: a quiet prequel to Dream Protocol. The player rides a train full of grass and daisies to five gentle dreams (a pink house on a green hill, a road under telegraph wires, a long pool at sunset, a tea terrace by the sea, a room above the clouds), sits down, breathes, and flowers grow. No enemies, no timer, no way to lose. Pastel, dreamcore, liminal, cozy walking simulator. Touch or keyboard, English and Korean.">
+<title>SOLAS 0:37</title>
+<meta name="claude:search" content="SOLAS 0:37. A peaceful first-person healing game that runs in the browser: a quiet prequel to Dream Protocol. The player rides a train full of grass and daisies to five gentle dreams (a pink house on a green hill, a road under telegraph wires, a long pool at sunset, a tea terrace by the sea, a room above the clouds), sits down, breathes, and flowers grow. No enemies, no timer, no way to lose. Pastel, dreamcore, liminal, cozy walking simulator. Touch or keyboard, English and Korean.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">
@@ -17,7 +17,7 @@ body { margin: 0; background: #d8c9a8; color: var(--cream); color-scheme: light;
 #start::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(78, 46, 62, .52), rgba(78, 46, 62, .34) 36%, rgba(64, 48, 40, .14) 58%, rgba(56, 42, 36, .62)); }
 main, footer { position: relative; padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right)); text-align: center; text-shadow: 0 1px 14px rgba(70, 36, 52, .55); }
 main { align-self: center; padding-top: max(16px, env(safe-area-inset-top)); }
-h1 { margin: 0; font-weight: 400; font-size: clamp(32px, 6.4vw, 72px); line-height: 1.1; letter-spacing: .10em; text-indent: .10em; }
+h1 { margin: 0; font-weight: 400; font-size: clamp(46px, 9.4vw, 108px); line-height: 1.1; letter-spacing: .10em; text-indent: .10em; }
 main p { margin: .5em auto 1.6em; max-width: 34em; font-size: clamp(16px, 1.8vw, 20px); }
 button { font: inherit; border: 0; cursor: pointer; border-radius: 999px; color: var(--plum); transition: transform .2s, background .2s; }
 button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -42,7 +42,7 @@ details ul { margin: 0 auto 8px; padding: 12px 18px 12px 34px; max-width: 40em; 
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="start">
 	<main>
-		<h1>DAYDREAM PROTOCOL</h1>
+		<h1>SOLAS 0:37</h1>
 		<p data-t="sub">A quiet ride, before Dream Protocol. Sit down, breathe, and flowers grow.</p>
 		<button id="play" data-t="play">Get on</button>
 		<button id="lang">한국어로</button>
@@ -103,8 +103,8 @@ details ul { margin: 0 auto 8px; padding: 12px 18px 12px 34px; max-width: 40em; 
 			how: '왼손으로 걷고, 오른손으로 둘러보세요. 키보드는 WASD와 마우스, 행동은 E. 쫓아오는 것도, 지는 일도 없습니다.', new: '업데이트 기록', first: '첫 번째 게임, 드림 프로토콜', of: (a, b) => b + 'MB 중 ' + a + 'MB', soon: '거의 다 왔어요', no: '이 브라우저에는 게임에 필요한 기능이 없습니다: ' },
 	};
 	const log = {
-		en: ['<b>1.1, The Terrace.</b> A fifth stop: tea for two under a pergola, one blossoming tree, and a long sunset over still water.', 'Evening light in the Long Pool and the Room above the Clouds. Songs no longer stay in memory after you leave, so long rides stay smooth.', '<b>1.0, First ride.</b> THE 00:47 and its first four stops: the House on the Hill, the Wires, the Long Pool, and the Room above the Clouds.', 'Sit anywhere and breathe. What grows there stays, and some of it follows you onto the train.', 'Its own music, one melody heard six ways. English and Korean.'],
-		ko: ['<b>1.1, 테라스.</b> 다섯 번째 정차역: 퍼걸러 아래 두 사람 몫의 차, 꽃이 핀 나무 한 그루, 잔잔한 물 위로 지는 긴 노을.', '긴 수영장과 구름 위의 방에 저녁빛이 생겼습니다. 떠난 곳의 음악은 메모리에 남지 않아 오래 타도 부드럽습니다.', '<b>1.0, 첫 운행.</b> 00:47 열차와 첫 네 정차역: 언덕 위의 집, 전깃줄, 긴 수영장, 구름 위의 방.', '어디서든 앉아 숨을 쉬어 보세요. 그곳에 자란 꽃은 그대로 남고, 일부는 열차까지 따라옵니다.', '하나의 멜로디를 여섯 가지로 들려주는 음악. 한국어와 영어 지원.'],
+		en: ['<b>1.2, SOLAS 0:37.</b> A new name, and the train is now the 0:37. Your flowers are still where you left them.', '<b>1.1, The Terrace.</b> A fifth stop: tea for two under a pergola, one blossoming tree, and a long sunset over still water.', 'Evening light in the Long Pool and the Room above the Clouds. Songs no longer stay in memory after you leave, so long rides stay smooth.', '<b>1.0, First ride.</b> THE 0:37 and its first four stops: the House on the Hill, the Wires, the Long Pool, and the Room above the Clouds.', 'Sit anywhere and breathe. What grows there stays, and some of it follows you onto the train.', 'Its own music, one melody heard six ways. English and Korean.'],
+		ko: ['<b>1.2, SOLAS 0:37.</b> 새 이름이 생겼고, 열차는 이제 0:37입니다. 심어 둔 꽃은 그대로 있습니다.', '<b>1.1, 테라스.</b> 다섯 번째 정차역: 퍼걸러 아래 두 사람 몫의 차, 꽃이 핀 나무 한 그루, 잔잔한 물 위로 지는 긴 노을.', '긴 수영장과 구름 위의 방에 저녁빛이 생겼습니다. 떠난 곳의 음악은 메모리에 남지 않아 오래 타도 부드럽습니다.', '<b>1.0, 첫 운행.</b> 0:37 열차와 첫 네 정차역: 언덕 위의 집, 전깃줄, 긴 수영장, 구름 위의 방.', '어디서든 앉아 숨을 쉬어 보세요. 그곳에 자란 꽃은 그대로 남고, 일부는 열차까지 따라옵니다.', '하나의 멜로디를 여섯 가지로 들려주는 음악. 한국어와 영어 지원.'],
 	};
 	const $ = (id) => document.getElementById(id), play = $('play'), status = $('status'), mb = (n) => (n / 1048576).toFixed(0);
 	let lang = /^ko/i.test(navigator.language || '') ? 'ko' : 'en', busy = false;

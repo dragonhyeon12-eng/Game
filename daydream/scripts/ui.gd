@@ -92,7 +92,7 @@ func title() -> void:
 	_veil.move_to_front()
 	_title = _layer(); _root.move_child(_title, _veil.get_index()); _menu_b.visible = false
 	var box := VBoxContainer.new(); box.alignment = BoxContainer.ALIGNMENT_CENTER; box.add_theme_constant_override("separation", 12); box.set_anchors_preset(Control.PRESET_FULL_RECT); box.mouse_filter = Control.MOUSE_FILTER_IGNORE; _title.add_child(box)
-	var big := _line("DAYDREAM PROTOCOL", 62); var fv := FontVariation.new(); fv.base_font = font; fv.spacing_glyph = 9; big.add_theme_font_override("font", fv); box.add_child(big)
+	var big := _line("SOLAS 0:37", 84); var fv := FontVariation.new(); fv.base_font = font; fv.spacing_glyph = 9; big.add_theme_font_override("font", fv); box.add_child(big)
 	box.add_child(_line(Words.t("sub"), 23)); box.add_child(_gap(26))
 	var on := not Keep.done.is_empty() or Keep.breaths > 0
 	box.add_child(_mid(pill(Words.t("resume" if on else "start"), func(): main.begin(), 30, true)))

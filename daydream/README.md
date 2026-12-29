@@ -1,12 +1,12 @@
-# DAYDREAM PROTOCOL
+# SOLAS 0:37
 
-A quiet prequel to DREAM PROTOCOL. You ride THE 00:47 through dreams that were still kind. Sit down, breathe, and flowers grow; some of them follow you onto the train. Nothing chases you, there's no timer, and you can't lose.
+A quiet prequel to DREAM PROTOCOL. You ride THE 0:37 through dreams that were still kind. Sit down, breathe, and flowers grow; some of them follow you onto the train. Nothing chases you, there's no timer, and you can't lose.
 
 It's its own Godot 4.7 project (this folder); the first game doesn't know it's here.
 
 | Stop | What there is |
 | --- | --- |
-| THE 00:47 | the train between stops: more overgrown after each one |
+| THE 0:37 | the train between stops: more overgrown after each one |
 | The House on the Hill | a kite, a very big soft hill, a pink house on top |
 | The Wires | whistle, and birds come and sit where the notes should go |
 | The Long Pool | five paper boats with candles; evening falls as they go |
@@ -38,6 +38,8 @@ tools/web/build.sh <godot> <output folder>
 ```
 
 ## Update log
+
+**1.2, SOLAS 0:37.** The game has its name (it was DAYDREAM PROTOCOL while it was being made; this folder still is). The train is the 0:37.
 
 **1.1, The Terrace.** The fifth stop. Evening light in the Long Pool and the Room above the Clouds. In a browser, songs leave memory when you leave a place.
 

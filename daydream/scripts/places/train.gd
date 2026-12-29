@@ -1,5 +1,5 @@
 extends Place
-## THE 00:47. Between one dream and the next. Whatever has grown where you've been grows here too.
+## THE 0:37. Between one dream and the next. Whatever has grown where you've been grows here too.
 
 const STEPS_Z := [-7.2, -6.7, -4.0, -3.2, -2.4, -1.6, 1.6, 2.4, 3.2, 4.0, 6.7, 7.2]
 var speed := 15.0

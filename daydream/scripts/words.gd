@@ -16,7 +16,7 @@ const T := {
 	"kite": ["Pick up the kite", "연 줍기"], "tie": ["Tie the kite to the post", "연을 기둥에 묶기"], "whistle": ["Whistle", "휘파람 불기"], "crawl": ["Into the drain", "배수관 안으로"],
 	"boat": ["Take a paper boat", "종이배 집기"], "float": ["Set it on the water", "물에 띄우기"], "tea": ["Pour the tea", "차 따르기"], "lie": ["Close your eyes", "눈 감기"],
 	# the stops
-	"train": ["THE 00:47", "00:47 열차"], "hill": ["The House on the Hill", "언덕 위의 집"], "verge": ["The Wires", "전깃줄"], "pool": ["The Long Pool", "긴 수영장"],
+	"train": ["THE 0:37", "0:37 열차"], "hill": ["The House on the Hill", "언덕 위의 집"], "verge": ["The Wires", "전깃줄"], "pool": ["The Long Pool", "긴 수영장"],
 	"terrace": ["The Terrace", "테라스"], "cloud": ["The Room above the Clouds", "구름 위의 방"],
 	"next": ["Next stop", "다음 정차역"],
 	# thoughts
@@ -25,7 +25,7 @@ const T := {
 	"train_2": ["There were fewer flowers yesterday.", "어제는 꽃이 더 적었는데."],
 	"train_3": ["They're the ones from outside. They followed me in.", "밖에 있던 꽃들이다. 나를 따라 들어왔다."],
 	"train_4": ["I should tell somebody about this place. I never remember to.", "누군가에게 이곳 얘기를 해야 하는데, 늘 잊어버린다."],
-	"train_5": ["Somewhere past the last stop, a clock says 00:47. It always says that.", "마지막 정차역 너머 어딘가의 시계는 00:47이다. 언제나 그렇다."],
+	"train_5": ["Somewhere past the last stop, a clock says 0:37. It always says that.", "마지막 정차역 너머 어딘가의 시계는 0:37이다. 언제나 그렇다."],
 	"hill_0": ["Somebody lives up there. I think it's me, later on.", "저 위에 누가 산다. 아마 나중의 나일 것이다."],
 	"hill_1": ["It pulls, a little. Like it wants to show me something.", "연이 살짝 당긴다. 뭔가 보여 주고 싶은 것처럼."],
 	"hill_2": ["From up here you can't see any roads at all.", "여기서는 길이 하나도 보이지 않는다."],

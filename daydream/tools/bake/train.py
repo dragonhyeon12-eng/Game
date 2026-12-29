@@ -1,4 +1,4 @@
-"""THE 00:47: one carriage. Yellow doors, blue benches, lit panels along both sides of the ceiling."""
+"""THE 0:37: one carriage. Yellow doors, blue benches, lit panels along both sides of the ceiling."""
 from kit import *
 
 W, H, L = 1.42, 2.26, 8.0           # half the width, the height, half the length
