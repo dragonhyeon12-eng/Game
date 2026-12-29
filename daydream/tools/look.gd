@@ -26,6 +26,12 @@ func _initialize() -> void:
 					for i in 900:
 						if m.count >= int(w[1]): break
 						await process_frame
+				if w[0] == "end":
+					m.ui._veil.visible = true; Keep.done = Keep.STOPS.duplicate(); m.place._meadow(1.0); m.walker.set_physics_process(true); m.sit_here(); Engine.time_scale = 3.0; m.finale()
+					for i in 2000:
+						if i % 10 == 9: root.get_texture().get_image().save_png(out + "/" + q[0] + "_%d.png" % i)
+						if not m.busy and i > 20: break
+						await process_frame
 				if w[0] == "menu": m.menu(true)
 				if w[0] == "choose": m.menu(true); m.ui.choose(m.ride)
 				if w[0] == "sail":

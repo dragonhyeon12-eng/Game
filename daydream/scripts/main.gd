@@ -133,7 +133,7 @@ func _bloom() -> void:
 
 ## After the last stop, sitting on the train: what happened next.
 func finale() -> void:
-	busy = true; walker.held = true; await ui.last_words(["end_1", "end_2", "end_3"], "end_4"); Keep.ended = true; Keep.save()
+	busy = true; walker.held = true; ui.quiet(); await ui.last_words(["end_1", "end_2", "end_3"], "end_4"); Keep.ended = true; Keep.save()
 	walker.held = false; busy = false; ui.veil(0.0, 4.0); ui.say("end_5", 4.0)
 
 
