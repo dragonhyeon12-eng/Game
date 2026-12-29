@@ -10,9 +10,13 @@ var _t := 0.0
 
 func build() -> void:
 	tune = "terrace"; air = "shore"; under = "stone"; haze = Vector4(0.99, 0.84, 0.76, 0.0016); bed = 5; dusk_time = 34.0
+	beams = {"beam": Vector4(1.0, 0.82, 0.58, 0.0), "sun_day": Vector3(0.88, 0.17, 0.42).normalized(), "sun_late": Vector3(0.93, 0.06, 0.36).normalized()}
+	room = {"around": Kit.pic("terrace_pano"), "around2": Kit.later("terrace_pano", "_late"), "taken_at": Vector3(0.4, 1.4, -1.0), "room_min": Vector3(-40, -0.05, -50), "room_max": Vector3(40, 30, 40)}
+	motes = {"box": 7.0, "amount": 0.55, "open": 1.0, "colour": Vector3(1.0, 0.84, 0.66), "drift": Vector3(-0.05, 0.01, 0.03)}
+	sunny = Vector4(0.88, 0.17, 0.42, 0.5); sunny_late = Vector4(0.93, 0.055, 0.36, 0.7)
 	model("terrace", {"rest": "terrace_rest", "floor": "terrace_floor", "palm": "terrace_palm"}, "_late", 0.86, 0.72)
 	var sun := Vector3(0.88, 0.17, 0.42).normalized(); var late := Vector3(0.93, 0.055, 0.36).normalized()
-	sky({"top": Vector3(0.50, 0.62, 0.80), "middle": Vector3(0.80, 0.80, 0.84), "low": Vector3(1.0, 0.86, 0.74), "top2": Vector3(0.34, 0.36, 0.60), "middle2": Vector3(0.72, 0.52, 0.66), "low2": Vector3(1.0, 0.66, 0.54), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.80, 0.54), "glow": 0.65, "disc": 1.0, "stars": 0.25})
+	sky({"top": Vector3(0.50, 0.62, 0.80), "middle": Vector3(0.80, 0.80, 0.84), "low": Vector3(1.0, 0.86, 0.74), "top2": Vector3(0.34, 0.36, 0.60), "middle2": Vector3(0.72, 0.52, 0.66), "low2": Vector3(1.0, 0.66, 0.54), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.80, 0.54), "glow": 0.65, "disc": 1.0, "wisp": Kit.grain(), "wisps": 0.5, "stars": 0.25})
 	for c in [[0, Vector3(-260, 66, -520), 150], [2, Vector3(160, 50, -560), 170], [3, Vector3(560, 60, -120), 200], [1, Vector3(470, 96, 330), 170]]: cloud(c[0], c[1], c[2], Vector3(1.0, 0.92, 0.88), Vector3(0.92, 0.60, 0.62), 0.7)
 	var sea := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(2400, 2400); sea.mesh = pm; sea.position = Vector3(0, -0.45, 0); add_child(sea)
 	sea.material_override = Kit.mat("sea", {"ripples": Kit.ripples(), "deep": Vector3(0.48, 0.62, 0.66), "far_c": Vector3(0.98, 0.86, 0.78), "deep2": Vector3(0.36, 0.36, 0.52), "far2": Vector3(0.94, 0.66, 0.62), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.80, 0.56), "scale": 0.24})

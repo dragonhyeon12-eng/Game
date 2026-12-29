@@ -39,6 +39,8 @@ tools/web/build.sh <godot> <output folder>
 
 ## Update log
 
+**1.3, Through a lens.** You now see everything through a camera: a slight fisheye, soft film colours, and a little static that swells when you arrive somewhere (both have a slider in the menu, down to none). Sunbeams hang in the air of the train, the Long Pool and the Room above the Clouds, with dust in them; trees going by dim the sun on the seats. Steel, glass, polished floors and wet stone reflect the room they're in. Cloud shadows and wind cross the grass, and there's high cloud in the sky. Picture quality: AUTO, LOW, MEDIUM, HIGH or ULTRA.
+
 **1.2, SOLAS 0:37.** The game has its name (it was DAYDREAM PROTOCOL while it was being made; this folder still is). The train is the 0:37.
 
 **1.1, The Terrace.** The fifth stop. Evening light in the Long Pool and the Room above the Clouds. In a browser, songs leave memory when you leave a place.

@@ -108,3 +108,18 @@ static func kinds() -> Array:
 
 static func ripples() -> Texture2D: return load("res://places/ripples.png")
 static func grain() -> Texture2D: return load("res://places/grain.png")
+static func relief() -> Texture2D: return load("res://places/relief.png")
+
+
+static var _known := {}
+## Has this shader got a value called that?
+static func knows(s: Shader, k: String) -> bool:
+	if not _known.has(s): var d := {}; _known[s] = d; for u in s.get_shader_uniform_list(): d[u.name] = true
+	return _known[s].has(k)
+
+
+## An all-round picture of a plain sky over plain ground, for things to reflect where nobody's taken one.
+static func plain_sky(top: Color, low: Color, ground: Color) -> Texture2D:
+	var img := Image.create(4, 64, false, Image.FORMAT_RGB8)
+	for y in 64: for x in 4: img.set_pixel(x, y, low.lerp(top, smoothstep(0.0, 1.0, 1.0 - y / 31.0)) if y < 32 else ground)
+	img.generate_mipmaps(); return ImageTexture.create_from_image(img)

@@ -121,4 +121,5 @@ if __name__ == "__main__":
             eyes = [(x, y, z) for z in np.linspace(-16, 4.2, 9) for x in (-6.5, -2.2, 0.5, 3.0) for y in (0.8, 1.7)]
             a = ready("rest", eyes); b = ready("floor", eyes); c = join("palm"); unwrap(c)
             bake(a, 2048, OUT + "/terrace_rest%s.png" % tag); bake(b, 2048, OUT + "/terrace_floor%s.png" % tag); bake(c, 512, OUT + "/terrace_palm%s.png" % tag)
+            look(OUT + "/terrace_pano%s.png" % tag, (0.4, 1.4, -1.0), (0.4, 1.4, -5), size=(1024, 512), samples=64, pano=True)
             if st == 0: export("terrace", ["rest", "floor", "palm"])

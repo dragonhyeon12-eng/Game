@@ -4,7 +4,11 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var out := a[0]; Keep.auto = false
 	var m = load("res://main.tscn").instantiate(); root.add_child(m)
 	for i in 3: await process_frame
-	Keep.auto = false; m.ui._veil.visible = false
+	Keep.auto = false; m.ui._veil.visible = false; Keep.picture = int(OS.get_environment("TIER")) if OS.has_environment("TIER") else Lens.MEDIUM
+	if OS.has_environment("HISS"): Keep.hiss = float(OS.get_environment("HISS"))
+	if OS.has_environment("BEND"): Keep.fisheye = float(OS.get_environment("BEND"))
+	m.lens.like(); m.place.like()
+	if OS.has_environment("THICK"): set_meta("thick", float(OS.get_environment("THICK")))
 	for s in a.slice(1):
 		var q := s.split(":"); if m.mode == "title" and q[0] != "title": m.begin()
 		if q.size() > 6: Keep.lang = q[6]
@@ -45,6 +49,11 @@ func _initialize() -> void:
 				if w[0] == "wait": Engine.time_scale = 6.0; var t := 0.0; while t < float(w[1]): await process_frame; t += root.get_process_delta_time()
 				Engine.time_scale = 1.0
 		m.ui._thought.visible = q[0] == "title"; m.ui._card.visible = false
+		if OS.has_environment("BARE"): m.ui.visible = false
+		if has_meta("thick"):
+			for n in m.place.find_children("*", "GeometryInstance3D", true, false):
+				if n.material_override is ShaderMaterial and n.material_override.get_shader_parameter("beam") != null: var v: Vector4 = n.material_override.get_shader_parameter("beam"); n.material_override.set_shader_parameter("beam", Vector4(v.x, v.y, v.z, v.w * get_meta("thick")))
+		m.lens._swell = 0.0; m.lens._glass.set_shader_parameter("swell", 0.0)
 		for i in 12: await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out + "/" + q[0] + ".png"); print("shot ", q[0], " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

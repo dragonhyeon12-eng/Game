@@ -135,15 +135,20 @@ func menu(on: bool) -> void:
 	var dim := ColorRect.new(); dim.color = Color(0.97, 0.90, 0.87, 0.62); dim.set_anchors_preset(Control.PRESET_FULL_RECT); dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; _menu.add_child(dim)
 	var box := VBoxContainer.new(); box.alignment = BoxContainer.ALIGNMENT_CENTER; box.set_anchors_preset(Control.PRESET_FULL_RECT); box.add_theme_constant_override("separation", 14); _menu.add_child(box)
 	box.add_child(_mid(pill(Words.t("back"), func(): main.menu(false), 27, true)))
-	for k in ["sound", "look"]: box.add_child(_mid(_slider(k)))
-	box.add_child(_mid(pill(Words.t("language"), swap_language, 21)))
+	for k in ["sound", "look", "fisheye", "hiss"]: box.add_child(_mid(_slider(k)))
+	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 14); box.add_child(row)
+	var q := pill(_quality(), func(): pass, 21); q.pressed.connect(func(): Keep.picture = Keep.picture + 1 if Keep.picture < 3 else -1; Keep.fine = 1.0; Keep.save(); main.lens.like(); main.place.like(); q.text = _quality()); row.add_child(q)
+	row.add_child(pill(Words.t("language"), swap_language, 21))
 	if main.place.id != "train": box.add_child(_mid(pill(Words.t("to_train"), func(): main.menu(false); main.get_up(); main.ride("train"), 21)))
 	else: box.add_child(_mid(pill(Words.t("to_title"), func(): get_tree().reload_current_scene(), 21)))
 
 
+func _quality() -> String: return Words.t("picture") + (Words.t("q%d" % Keep.picture) if Keep.picture >= 0 else Words.t("q_auto") + " (" + Words.t("q%d" % Keep.tier()) + ")")
+
+
 func _slider(k: String) -> Control:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); var l := Label.new(); l.text = Words.t(k); l.custom_minimum_size.x = 150; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; l.add_theme_color_override("font_color", INK); l.add_theme_font_size_override("font_size", 22); row.add_child(l)
-	var s := HSlider.new(); s.custom_minimum_size = Vector2(300, 44); s.min_value = 0.0 if k == "sound" else 0.3; s.max_value = 1.0 if k == "sound" else 2.2; s.step = 0.01; s.value = Keep.volume if k == "sound" else Keep.look; s.focus_mode = Control.FOCUS_NONE
+	var s := HSlider.new(); s.custom_minimum_size = Vector2(300, 44); s.min_value = 0.3 if k == "look" else 0.0; s.max_value = 2.2 if k == "look" else 1.0; s.step = 0.01; s.value = {"sound": Keep.volume, "look": Keep.look, "fisheye": Keep.fisheye, "hiss": Keep.hiss}[k]; s.focus_mode = Control.FOCUS_NONE
 	var g := StyleBoxFlat.new(); g.bg_color = Color(1, 1, 1, 0.85); g.set_corner_radius_all(6); g.content_margin_top = 5; g.content_margin_bottom = 5; s.add_theme_stylebox_override("slider", g); var f := g.duplicate(); f.bg_color = Color(0.98, 0.80, 0.38); s.add_theme_stylebox_override("grabber_area", f); s.add_theme_stylebox_override("grabber_area_highlight", f)
 	var knob := GradientTexture2D.new(); knob.width = 34; knob.height = 34; knob.fill = GradientTexture2D.FILL_RADIAL; knob.fill_from = Vector2(0.5, 0.5); knob.fill_to = Vector2(1.0, 0.5); var gr := Gradient.new(); gr.offsets = [0.0, 0.86, 0.96]; gr.colors = [Color(1, 1, 1), Color(1, 0.98, 0.95), Color(1, 1, 1, 0)]; knob.gradient = gr
 	for n in ["grabber", "grabber_highlight"]: s.add_theme_icon_override(n, knob)
@@ -152,8 +157,11 @@ func _slider(k: String) -> Control:
 
 
 func _slid(v: float, k: String) -> void:
-	if k == "sound": Keep.volume = v; main.sound.level(v)
-	else: Keep.look = v
+	match k:
+		"sound": Keep.volume = v; main.sound.level(v)
+		"look": Keep.look = v
+		"fisheye": Keep.fisheye = v; main.lens.like()
+		"hiss": Keep.hiss = v; main.lens.like()
 
 
 ## Which stop to get off at, once you've seen them all.

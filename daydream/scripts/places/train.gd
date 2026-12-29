@@ -5,7 +5,6 @@ const STEPS_Z := [-7.2, -6.7, -4.0, -3.2, -2.4, -1.6, 1.6, 2.4, 3.2, 4.0, 6.7, 7
 var speed := 15.0
 var gone := 0.0
 var _out: ShaderMaterial
-var _outs: Array = []
 var _signs: Array = []
 var _ends: Array = []
 var _asked := false
@@ -13,6 +12,10 @@ var _asked := false
 
 func build() -> void:
 	start = Vector3(0, 0.02, 6.3); bounds = Rect2(-1.06, -7.6, 2.12, 15.2); under = "grass"; tune = "theme"; air = "train"; haze = Vector4(1.0, 0.86, 0.72, 0.006)
+	var sun := Vector3(0.82, 0.42, 0.34).normalized()
+	beams = {"holes": Kit.pic("train_holes"), "gobo": Kit.pic("gobo"), "pane": Vector4(1, 0, 0, 1.42), "pane_at": Vector4(-8.0, 0.0, 1.0 / 16.0, 1.0 / 2.26), "air_lo": Vector3(-1.42, 0, -8), "air_hi": Vector3(1.42, 2.26, 8), "beam": Vector4(1.0, 0.86, 0.66, 0.36), "sun_day": sun, "sun_late": sun, "trees": 0.8}
+	room = {"around": Kit.pic("train_pano"), "around2": Kit.pic("train_pano"), "taken_at": Vector3(0, 1.25, 0), "room_min": Vector3(-1.42, 0, -8), "room_max": Vector3(1.42, 2.26, 8)}
+	motes = {"box": 4.5, "amount": 0.9, "colour": Vector3(1.0, 0.92, 0.78), "drift": Vector3(0.01, -0.010, 0.035)}
 	model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
 	sky({"top": Vector3(0.62, 0.74, 0.90), "middle": Vector3(0.86, 0.82, 0.86), "low": Vector3(1.0, 0.86, 0.76), "glow": 0.0, "disc": 0.0})
 	_out = Kit.mat("passing", {"grain": Kit.grain()})
@@ -21,7 +24,7 @@ func build() -> void:
 	for s in [-1, 1]:                                                                    # (behind the join over the doors)
 		var b := BoxMesh.new(); b.size = Vector3(0.02, 0.22, 16.0); var mi := MeshInstance3D.new(); mi.mesh = b; mi.position = Vector3(s * 1.53, 1.99, 0); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.40, 0.36, 0.30); mi.material_override = m; add_child(mi)
 	for s in [-1, 1]:
-		var q := QuadMesh.new(); q.size = Vector2(3.4, 2.6); var mi := MeshInstance3D.new(); mi.mesh = q; var m := Kit.mat("passing", {"grain": Kit.grain(), "ahead": -float(s)}); mi.material_override = m; mi.position = Vector3(0, 1.3, s * 8.3); add_child(mi); _outs.append(m)
+		var q := QuadMesh.new(); q.size = Vector2(3.4, 2.6); var mi := MeshInstance3D.new(); mi.mesh = q; var m := Kit.mat("passing", {"grain": Kit.grain(), "ahead": -float(s)}); mi.material_override = m; mi.position = Vector3(0, 1.3, s * 8.3); add_child(mi)
 	garden.light_map = load("res://places/train_plan.png"); garden.light_rect = Rect2(-1.6, -8.2, 3.2, 16.4); garden.gain = 1.0; garden.density = 0.7
 	_meadow(Keep.grown())
 	for z in STEPS_Z:
@@ -57,8 +60,7 @@ func breathed(n: int) -> void:
 
 
 func tick(delta: float) -> void:
-	speed = lerpf(speed, 0.0 if main.busy else 15.0, 1.0 - exp(-delta * 1.1)); gone += speed * delta; _out.set_shader_parameter("gone", gone)
-	for m in _outs: m.set_shader_parameter("gone", gone)
+	speed = lerpf(speed, 0.0 if main.busy else 15.0, 1.0 - exp(-delta * 1.1)); gone += speed * delta; RenderingServer.global_shader_parameter_set("gone", gone)
 
 
 ## The floor's grass: the more dreams, the more of it. It comes in from the walls and doors, and thins where you walk (a little).
@@ -81,7 +83,7 @@ func _meadow(k: float) -> void:
 			var c: Color = sets[i][2][pick % sets[i][2].size()]; var p := Vector3(x, 0.0, z); var l := garden.light_at(p)
 			mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size * (1.0 if i < 2 else 1.12)), p)); mm.set_instance_color(n, Color(l.r, l.g, l.b, 1)); mm.set_instance_custom_data(n, Color(c.r, c.g, c.b, -10.0)); n += 1
 		mm.visible_instance_count = n
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("sprout", {"wind": 1.25, "now": 0.0}); mi.custom_aabb = AABB(Vector3(-2, 0, -8.5), Vector3(4, 1.5, 17)); mi.add_to_group("meadow"); add_child(mi)
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("sprout", {"wind": 1.25, "now": 0.0}); mi.custom_aabb = AABB(Vector3(-2, 0, -8.5), Vector3(4, 1.5, 17)); mi.add_to_group("meadow"); add_child(mi); share(mi)
 
 
 ## The line map over the windows, and the sign over each end door.

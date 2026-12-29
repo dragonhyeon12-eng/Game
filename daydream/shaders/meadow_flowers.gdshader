@@ -34,8 +34,9 @@ void vertex() {
 	float lit = dot(textureLod(day, uv, 3.0).rgb, vec3(0.3, 0.6, 0.1));
 	tint = COLOR.rgb * INSTANCE_CUSTOM.rgb * clamp(0.62 + lit * 0.9, 0.0, 1.12);
 	if (COLOR.a < 0.5) { tint = COLOR.rgb * clamp(0.62 + lit * 0.9, 0.0, 1.12); }                 // stems and hearts keep their own colour
+	tint = airy_to(tint * clouded(p), VERTEX - CAMERA_POSITION_WORLD, dist);
 }
 
 void fragment() {
-	ALBEDO = to_out(airy(tint, dist));
+	ALBEDO = to_out(tint);
 }

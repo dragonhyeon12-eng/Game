@@ -17,8 +17,12 @@ var _t := 0.0
 func build() -> void:
 	var sun := Vector3(0.88, 0.38, 0.28).normalized(); tune = "hill"; air = "wind"; under = "grass"; haze = Vector4(0.66, 0.82, 0.97, 0.0016); bed = 1
 	field = Field.new(); add_child(field); field.setup("hill", sun, Vector4(0, Z, 3.3, 2.8), HUE, 0.92, 0.78, 0.92); field.footing(Rect2(-75, -135, 150, 178), 2)
-	var parts := model("hill", {"house": "hill_house", "ground": "hill_ground"}); parts.ground.material_override = Kit.mat("ground", {"day": Kit.pic("hill_ground"), "grain": Kit.grain(), "gain": HUE, "rich": 0.92})
-	sky({"top": Vector3(0.20, 0.40, 0.79), "middle": Vector3(0.40, 0.61, 0.90), "low": Vector3(0.70, 0.85, 0.97), "sun": sun, "glow": 0.35, "disc": 0.6})
+	sunny = Vector4(sun.x, sun.y, sun.z, 0.55); cloudy = 0.85; film = {"sat": 0.90, "high": Vector3(1.02, 1.0, 0.95), "low": Vector3(0.96, 1.0, 1.04)}
+	beams = {"beam": Vector4(1.0, 0.94, 0.82, 0.0), "sun_day": sun, "sun_late": sun}
+	room = {"around": Kit.plain_sky(Color(0.22, 0.42, 0.80), Color(0.70, 0.85, 0.97), Color(0.30, 0.44, 0.16)), "around2": null, "room_min": Vector3.ONE * -900, "room_max": Vector3.ONE * 900}
+	motes = {"box": 8.0, "amount": 0.45, "open": 1.0, "size": 1.3, "colour": Vector3(1.0, 0.98, 0.86), "drift": Vector3(0.22, 0.02, 0.10)}
+	var parts := model("hill", {"house": "hill_house", "ground": "hill_ground"}); parts.ground.material_override = Kit.mat("ground", {"day": Kit.pic("hill_ground"), "grain": Kit.grain(), "relief": Kit.relief(), "gain": HUE, "rich": 0.92})
+	sky({"top": Vector3(0.20, 0.40, 0.79), "middle": Vector3(0.40, 0.61, 0.90), "low": Vector3(0.70, 0.85, 0.97), "sun": sun, "glow": 0.35, "wisp": Kit.grain(), "wisps": 0.62, "disc": 0.6})
 	cloud(0, Vector3(-300, 120, -560), 90, Vector3.ONE, Vector3.ONE, 0.95); cloud(2, Vector3(420, 90, -420), 120, Vector3.ONE, Vector3.ONE, 0.8)
 	y = field.height(0, Z); start = Vector3(0.6, field.height(0.6, 26) + 0.05, 26); bounds = Rect2(-70, -130, 140, 168); garden.light = Color(1.0, 0.98, 0.92)
 	kite = prop("kite"); kite.scale = Vector3.ONE * 1.25; _at = Vector3(-2.0, field.height(-2.0, 17.5) + 0.40, 17.5); kite.position = _at; kite.rotation = Vector3(-1.05, 0.5, 0.2)

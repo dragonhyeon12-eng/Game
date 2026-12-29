@@ -41,9 +41,10 @@ void vertex() {
 	vec3 base = textureLod(day, uv, 2.0).rgb * gain; base = mix(vec3(dot(base, vec3(0.35, 0.55, 0.10))), base, rich);
 	float through = pow(max(dot(to / dist, sun), 0.0), 3.0);                      // light coming through the blades toward you
 	base *= 0.92 + (COLOR.r - 0.5) * 0.30;
-	tint = mix(base * 0.74, base * vec3(1.28, 1.20, 0.98) + vec3(0.10, 0.09, 0.0) * (0.35 + through * 1.6), up);
+	tint = mix(base * 0.60, base * vec3(1.28, 1.20, 0.98) + vec3(0.10, 0.09, 0.0) * (0.35 + through * 1.6), up) * clouded(p);
+	tint = airy_to(tint, to, dist);
 }
 
 void fragment() {
-	ALBEDO = to_out(airy(tint, dist));
+	ALBEDO = to_out(tint);
 }

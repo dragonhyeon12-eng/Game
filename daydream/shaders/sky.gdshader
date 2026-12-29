@@ -17,6 +17,8 @@ uniform sampler2D around : filter_linear, repeat_enable;
 uniform float use_around = 0.0;
 uniform vec3 around_evening = vec3(1.0);
 uniform float stars = 0.0;
+uniform sampler2D wisp : filter_linear_mipmap, repeat_enable, hint_default_black;
+uniform float wisps = 0.0;                              // thin high cloud, combed out by the wind
 varying vec3 dir;
 
 void vertex() { dir = VERTEX - NODE_POSITION_WORLD; }
@@ -34,6 +36,11 @@ void fragment() {
 	}
 	vec3 s = normalize(mix(sun, sun2, dusk)); float a = max(dot(d, s), 0.0);
 	c += sun_colour * (glow * (pow(a, 6.0) * 0.35 + pow(a, 60.0) * 0.5) + disc * smoothstep(0.99955, 0.9997, a));
+	if (wisps > 0.0 && d.y > 0.0) {
+		vec2 q = d.xz / (d.y + 0.22); q = vec2(q.x * 0.9 + q.y * 0.35, q.y - q.x * 0.35); vec2 t = vec2(TIME * 0.0007, 0.0);
+		float w = textureLod(wisp, q * vec2(0.10, 0.34) + t, 0.0).b * 0.62 + textureLod(wisp, q * vec2(0.27, 1.1) + t * 1.4 + 0.3, 1.0).b * 0.38; w += (textureLod(wisp, q * vec2(0.30, 2.6) + t * 2.0, 1.0).g - 0.5) * 0.22;
+		c = mix(c, mix(mix(vec3(1.0), low, 0.35), low2, dusk) + sun_colour * pow(a, 8.0) * 0.10, smoothstep(0.46, 0.92, w) * wisps * smoothstep(0.02, 0.22, d.y));
+	}
 	if (stars > 0.0) {
 		vec2 q = vec2(atan(d.x, d.z) * 60.0, d.y * 70.0); vec2 i = floor(q); float r = hash1(i);
 		vec2 o = fract(q) - 0.5 - (vec2(hash1(i + 3.1), hash1(i + 7.7)) - 0.5) * 0.6;

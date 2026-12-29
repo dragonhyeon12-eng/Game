@@ -49,3 +49,19 @@ dusk={
 "type": "float",
 "value": 0.0
 }
+fine={
+"type": "float",
+"value": 1.0
+}
+cloudy={
+"type": "float",
+"value": 0.0
+}
+sunny={
+"type": "vec4",
+"value": Quaternion(0, 1, 0, 0)
+}
+gone={
+"type": "float",
+"value": 0.0
+}

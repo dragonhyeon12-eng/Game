@@ -107,4 +107,4 @@ if __name__ == "__main__":
     else:
         eyes = [(x, y, z) for z in np.linspace(-7.6, 7.6, 9) for x in (-0.75, 0.0, 0.75) for y in (0.5, 1.2, 1.75)]
         a = ready("shell", eyes); b = ready("fit", eyes)
-        bake(a, 2048, OUT + "/train_shell.png"); bake(b, 2048, OUT + "/train_fit.png"); export("train", ["shell", "fit"])
+        bake(a, 2048, OUT + "/train_shell.png"); bake(b, 2048, OUT + "/train_fit.png"); look(OUT + "/train_pano.png", (0, 1.25, 0), (0, 1.25, -5), size=(1024, 512), samples=64, pano=True); export("train", ["shell", "fit"])

@@ -2,8 +2,9 @@ shader_type spatial;
 // Out of the train's windows: hills behind hills, a field, a wire that dips and rises between poles, all sliding by at their own speed.
 render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/around.gdshaderinc"
+#include "res://shaders/air.gdshaderinc"
 uniform float ahead = 0.0;                             // 1, -1: out of the front or back window instead
-uniform float gone = 0.0;                              // metres travelled
 uniform vec3 sky_top = vec3(0.56, 0.72, 0.90);
 uniform vec3 sky_low = vec3(1.0, 0.86, 0.76);
 uniform vec3 hill_far = vec3(0.78, 0.80, 0.88);
@@ -54,5 +55,11 @@ void fragment() {
 		c = mix(c, vec3(0.42, 0.38, 0.42), max(t * 0.55, pole * 0.85));
 	}
 	c = mix(c, sky_low, 0.16);
-	ALBEDO = to_out(c);
+	if (fine > 0.5) {                                      // the glass: the carriage in it, faintly, and where it's been wiped
+		vec3 v = normalize(d); vec3 n = ahead == 0.0 ? vec3(sign(d.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(d.z)); float nv = abs(dot(v, n)); vec3 g = e + v * ((ahead == 0.0 ? 1.42 - e.x * n.x : 7.97 - e.z * n.z) / nv);
+		float f = 0.05 + 0.95 * pow(1.0 - nv, 5.0); c = mix(c, seen_from(g, reflect(v, n), 1.0), min(f * 0.85, 0.8));
+		float smear = texture(grain, (ahead == 0.0 ? g.zy : g.xy) * vec2(0.9, 0.55)).b * texture(grain, (ahead == 0.0 ? g.zy : g.xy) * 3.1).r;
+		c += vec3(1.0, 0.92, 0.80) * smoothstep(0.24, 0.7, smear) * (0.05 + 0.13 * pow(max(dot(v, sun_day), 0.0), 2.0)) * passing_trees(way_in(g, sun_day).xy);
+	}
+	ALBEDO = to_out(min(with_beams(c, e, at, FRAGCOORD.xy), vec3(1.0)));
 }

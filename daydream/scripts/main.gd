@@ -10,6 +10,7 @@ var walker: Walker
 var ui: Ui
 var touch: Touch
 var sound: Sound
+var lens: Lens
 var place: Place
 var busy := false                       # between places
 var mode := "title"                     # title / play / menu
@@ -27,6 +28,7 @@ func _ready() -> void:
 	Keep.open()
 	sound = Sound.new(); add_child(sound)
 	walker = Walker.new(); add_child(walker); walker.stepped.connect(func(): sound.step(place.under)); walker.wants_up.connect(get_up)
+	lens = Lens.new(); lens.main = self; add_child(lens)
 	touch = Touch.new(); touch.main = self; add_child(touch)
 	ui = Ui.new(); ui.main = self; add_child(ui)
 	get_viewport().size_changed.connect(_fit); _fit()
@@ -39,10 +41,7 @@ func _ready() -> void:
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.daydreamReady && window.daydreamReady()")
 
 
-## A screen can have far more dots than a dream needs. Draw this many at most, and fewer if it can't keep up.
-func _fit() -> void:
-	var s := Vector2(DisplayServer.window_get_size()); var most := 2.1e6 if OS.has_feature("web") else 4.0e6
-	get_viewport().scaling_3d_scale = clampf(sqrt(most / maxf(s.x * s.y, 1.0)), 0.3, 1.0) * Keep.fine
+func _fit() -> void: lens.fit()
 
 
 func _watch(delta: float) -> void:
@@ -50,7 +49,10 @@ func _watch(delta: float) -> void:
 	if _since < 1.5: return
 	var fps := _frames / _since; _frames = 0; _since = 0.0
 	if not Keep.auto or busy: _good = 0; return
-	if fps < 46.0 and Keep.fine > 0.5: Keep.fine = maxf(0.5, Keep.fine - 0.12); _good = -8; _fit()
+	# too slow: fewer dots first, then (if it's been left to find its own) the next setting down
+	if fps < 46.0 and Keep.fine > 0.62: Keep.fine = maxf(0.62, Keep.fine - 0.12); _good = -8; _fit()
+	elif fps < 46.0 and Keep.picture < 0 and Keep.tier() > Lens.LOW: Keep.found = Keep.tier() - 1; Keep.fine = 0.86; _good = -8; Keep.save(); lens.like(); place.like()
+	elif fps < 34.0 and Keep.fine > 0.5: Keep.fine = 0.5; _good = -8; _fit()
 	elif fps > 57.0:
 		_good += 1
 		if _good > 8 and Keep.fine < 1.0: Keep.fine = minf(1.0, Keep.fine + 0.06); _good = 0; _fit()
@@ -60,7 +62,7 @@ func _arrive(to: String) -> void:
 	if place: remove_child(place); place.queue_free()
 	near = null; breath = -1.0; count = 0
 	place = PLACES[to].new(); place.id = to; place.main = self; walker.place = place
-	add_child(place); place.setup(); walker.put(place.start, place.start_yaw); sound.arrive(place.tune, place.air)
+	add_child(place); place.setup(); walker.put(place.start, place.start_yaw); sound.arrive(place.tune, place.air); lens.arrive()
 
 
 func ride(to: String) -> void:

@@ -16,8 +16,12 @@ var _end: StandardMaterial3D
 func build() -> void:
 	var sun := Vector3(0.46, 0.78, 0.42).normalized(); tune = "verge"; air = "summer"; under = "stone"; haze = Vector4(0.60, 0.80, 0.98, 0.0022); bed = 2
 	field = Field.new(); add_child(field); field.setup("verge", sun, Vector4(-2.0, PIPE + 0.35, 2.1, 1.9), HUE, 0.62, 0.55, 0.70); field.footing(Rect2(-22, -64, 38, 82))
-	var parts := model("verge", {"road": "verge_road", "ground": "verge_ground"}); parts.ground.material_override = Kit.mat("ground_pipe", {"day": Kit.pic("verge_ground"), "grain": Kit.grain(), "gain": HUE, "rich": 0.70, "pipe": Vector4(-3.7, 0.40, PIPE + 0.15, 0.56)})
-	sky({"top": Vector3(0.15, 0.34, 0.76), "middle": Vector3(0.33, 0.57, 0.90), "low": Vector3(0.62, 0.82, 0.98), "sun": sun, "glow": 0.25, "disc": 0.4})
+	sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.8; film = {"sat": 0.90, "high": Vector3(1.02, 1.0, 0.96), "low": Vector3(0.96, 0.99, 1.05)}
+	beams = {"beam": Vector4(1.0, 0.96, 0.86, 0.0), "sun_day": sun, "sun_late": sun}
+	room = {"around": Kit.plain_sky(Color(0.17, 0.36, 0.78), Color(0.62, 0.82, 0.98), Color(0.34, 0.42, 0.22)), "around2": null, "room_min": Vector3.ONE * -900, "room_max": Vector3.ONE * 900}
+	motes = {"box": 8.0, "amount": 0.35, "open": 1.0, "size": 1.3, "colour": Vector3(1.0, 0.98, 0.88), "drift": Vector3(0.16, 0.02, 0.08)}
+	var parts := model("verge", {"road": "verge_road", "ground": "verge_ground"}); parts.ground.material_override = Kit.mat("ground_pipe", {"day": Kit.pic("verge_ground"), "grain": Kit.grain(), "relief": Kit.relief(), "gain": HUE, "rich": 0.70, "pipe": Vector4(-3.7, 0.40, PIPE + 0.15, 0.56)})
+	sky({"top": Vector3(0.15, 0.34, 0.76), "middle": Vector3(0.33, 0.57, 0.90), "low": Vector3(0.62, 0.82, 0.98), "sun": sun, "glow": 0.25, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.4})
 	cloud(1, Vector3(-130, 190, -420), 34, Vector3.ONE, Vector3.ONE, 0.95)
 	start = Vector3(3.9, 0.05, 6.0); start_yaw = 0.12; bounds = Rect2(-16, -58, 28, 70); garden.light = Color(1.02, 1.0, 0.94)
 	_string()

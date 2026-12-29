@@ -21,27 +21,62 @@ var bed := -1                           # which kind of flower grows here most
 var haze := Vector4(0.8, 0.85, 0.9, 0.0)
 var tune := "theme"
 var air := ""                           # what you hear
+var film := {}                          # how the camera sees this place (Lens.like)
+var beams := {}                         # how the sun gets in, and the air it lights (shaders/air.gdshaderinc)
+var room := {}                          # what its shiny things show of it (shaders/around.gdshaderinc)
+var sunny := Vector4(0, 1, 0, 0)        # out of doors: toward the sun, and how much the haze shines round it
+var sunny_late := Vector4(0, 1, 0, 0)
+var cloudy := 0.0                       # the shadows of clouds
+var motes := {}                         # dust, or pollen: the values for shaders/motes.gdshader
+var _dust: MultiMesh
 var _glow: MeshInstance3D
 
 
 func build() -> void: pass
 func tick(_delta: float) -> void: pass
 func breathed(_n: int) -> void: pass
+
+
+## The picture quality: how much of what's worked out as you look (sunbeams, reflections, relief) there is.
+func like() -> void:
+	var t := Keep.tier(); RenderingServer.global_shader_parameter_set("fine", float(t))
+	if _dust: _dust.visible_instance_count = [0, 90, 170, 300][t]
+
+
 func carry(_w: Walker, _delta: float) -> bool: return false
 
 
 func setup() -> void:
 	garden = Garden.new(); garden.ground = _where; add_child(garden)
 	build()
-	RenderingServer.global_shader_parameter_set("haze", haze); RenderingServer.global_shader_parameter_set("dusk", dusk)
+	RenderingServer.global_shader_parameter_set("haze", haze); RenderingServer.global_shader_parameter_set("dusk", dusk); RenderingServer.global_shader_parameter_set("cloudy", cloudy); RenderingServer.global_shader_parameter_set("sunny", sunny)
+	if not motes.is_empty(): _motes()
+	share(self); like()
 	for b in Keep.beds.get(id, []): garden.ring(Vector3(b[0], b[1], b[2]), 0.25, 0.7 + 0.42 * float(b[3]), int(26 * float(b[3])), true, bed)
 
 
 func _process(delta: float) -> void:
 	if not is_equal_approx(dusk, dusk_to):
 		dusk = move_toward(dusk, dusk_to, delta / dusk_time); RenderingServer.global_shader_parameter_set("dusk", smoothstep(0.0, 1.0, dusk))
+		if sunny_late.w > 0.0: RenderingServer.global_shader_parameter_set("sunny", sunny.lerp(sunny_late, smoothstep(0.0, 1.0, dusk)))
 	if field: field.follow(main.walker.cam)
 	tick(delta)
+
+
+## Everything in here that knows about sunbeams and reflections is told the same things about them.
+func share(n: Node) -> void:
+	var m = n.material_override if n is GeometryInstance3D else null
+	if m is ShaderMaterial:
+		for from in [beams, room]: for k in from: if Kit.knows(m.shader, k) and m.get_shader_parameter(k) == null: m.set_shader_parameter(k, from[k])
+	for c in n.get_children(): share(c)
+
+
+## Specks in the air: one draw, all of it worked out on the graphics chip.
+func _motes() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 5; var q := QuadMesh.new(); _dust = MultiMesh.new()
+	_dust.transform_format = MultiMesh.TRANSFORM_3D; _dust.use_custom_data = true; _dust.mesh = q; _dust.instance_count = 300
+	for i in 300: _dust.set_instance_transform(i, Transform3D.IDENTITY); _dust.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = _dust; mi.custom_aabb = AABB(Vector3.ONE * -600, Vector3.ONE * 1200); mi.material_override = Kit.mat("motes", motes); mi.material_override.render_priority = 20; add_child(mi)
 
 
 ## The baked things in a model: `parts` = {node name: picture}; an evening picture's used if there is one (its name + `later`).
@@ -51,8 +86,13 @@ func model(file: String, parts: Dictionary, later := "", lift := 1.0, rich := 1.
 		var mi: MeshInstance3D = s.find_child(n, true, false)
 		if mi == null: push_warning("no %s in %s" % [n, file]); continue
 		var two = Kit.pic(parts[n] + later) if later != "" else null
-		mi.material_override = Kit.mat("baked", {"day": Kit.pic(parts[n]), "evening": two if two else Kit.pic(parts[n]), "two": 1.0 if two else 0.0, "grain": Kit.grain(), "lift": lift, "rich": rich}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; out[n] = mi
+		mi.material_override = Kit.mat("baked", {"day": Kit.pic(parts[n]), "evening": two if two else Kit.pic(parts[n]), "two": 1.0 if two else 0.0, "grain": Kit.grain(), "lift": lift, "rich": rich}); _surface(mi.material_override, parts[n]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; out[n] = mi
 	return out
+
+
+func _surface(m: ShaderMaterial, n: String) -> void:
+	var s = Kit.pic(n + "_surf")
+	if s: m.set_shader_parameter("surf", s); m.set_shader_parameter("relief", Kit.relief()); m.set_shader_parameter("shiny", 1.0)
 
 
 func sky(values: Dictionary) -> MeshInstance3D:

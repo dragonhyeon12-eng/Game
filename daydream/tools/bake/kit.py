@@ -1,6 +1,7 @@
 """The baking kit: builds a place out of meshes, lights it with Cycles, and writes what the game loads:
     places/<place>.glb        the meshes (one per picture), with collision meshes named *-colonly
     places/<place>_<part>.png the finished picture of each mesh: colour and light together, as a camera would see it
+    places/<place>_<part>_surf.png what it's made of (run with SURF=1): red = how rough, green = how metal, blue = how much sun falls on it
 So the game itself works out no light at all. Everything here is in the GAME's axes (x right, y up, z toward you).
 """
 import math, os, sys, time
@@ -320,6 +321,7 @@ def pixels(img):
 
 def look(path, eye, at, fov=75, size=(600, 400), exposure=1.0, samples=48, contrast=1.0, pano=False):
     """A photograph of the place, straight from Cycles (to compare with the reference pictures; or a panorama for reflections)."""
+    if SURF and os.path.exists(path): return
     s = bpy.context.scene
     c = bpy.data.cameras.new("eye"); o = bpy.data.objects.new("eye", c); bpy.context.collection.objects.link(o)
     o.location = g(*eye); d = g(*at) - g(*eye)
@@ -422,7 +424,54 @@ def unwrap(o, margin=0.0025, planar=None):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
+SURF = bool(os.environ.get("SURF"))           # only what things are made of; the light and the meshes are done
+METAL = {"steel": (0.30, 1.0), "brass": (0.22, 1.0), "metal": (0.45, 1.0), "lamp": (0.30, 0.0), "glass": (0.06, 0.0), "glassy": (0.06, 0.0)}
+
+
+def in_game(built):
+    """The mesh the game has already (its picture is laid out on it), made of what the one just built is made of."""
+    from mathutils.bvhtree import BVHTree
+    had = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, bpy.context.scene.name + ".glb")); new = [x for x in bpy.data.objects if x not in had]
+    o = next(x for x in new if x.type == "MESH" and x.name.split(".")[0] == built.name); o.data = o.data.copy(); o.data.transform(o.matrix_world); o.parent = None; o.matrix_world = Matrix.Identity(4)
+    for x in new:
+        if x is not o: bpy.data.objects.remove(x)
+    o.data.materials.clear(); faces = []; mats = []
+    bm = bmesh.new(); bm.from_mesh(built.data); tree = BVHTree.FromBMesh(bm); bm.free()
+    for m in built.data.materials: o.data.materials.append(m)
+    for f in o.data.polygons:
+        best = None
+        for q, n, i, d in tree.find_nearest_range(f.center, 0.02) or [tree.find_nearest(f.center)]:
+            k = d - 0.02 * f.normal.dot(n)                              # (nearest, and facing the same way)
+            if best is None or k < best[0]: best = (k, i)
+        f.material_index = built.data.polygons[best[1]].material_index
+    built.hide_render = True
+    return o
+
+
+def surf(built, size, path, margin=6):
+    """What a mesh is made of, laid out like its picture. Quick: only the sun is worked out, and only where it falls straight on something."""
+    t = time.time(); o = in_game(built); s = bpy.context.scene; img = bpy.data.images.new("surf", size, size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
+    b = s.render.bake; b.margin = margin; b.margin_type = "EXTEND"; s.cycles.use_denoising = False
+    for x in bpy.context.selected_objects: x.select_set(False)
+    o.select_set(True); bpy.context.view_layer.objects.active = o; ends = []
+    for m in o.data.materials:
+        nt = m.node_tree; n = nt.nodes.new("ShaderNodeTexImage"); n.image = img; nt.nodes.active = n; p = nt.nodes["Principled BSDF"]; k = m.name.split(".")[0]
+        r, me = METAL.get(k, (p.inputs["Roughness"].default_value, p.inputs["Metallic"].default_value))
+        e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (r, me, 0, 1); out = next(q for q in nt.nodes if q.type == "OUTPUT_MATERIAL"); ends.append((nt, out, p)); nt.links.new(e.outputs[0], out.inputs[0])
+    keep = s.cycles.samples; s.cycles.samples = 4; bpy.ops.object.bake(type="EMIT"); a = pixels(img).copy()
+    for nt, out, p in ends: nt.links.new(p.outputs[0], out.inputs[0])
+    lit = [m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"] for m in bpy.data.materials if m.use_nodes and "Principled BSDF" in m.node_tree.nodes]; was = [e.default_value for e in lit]
+    for e in lit: e.default_value = 0.0
+    w = s.world; s.world = None; s.cycles.samples = 48; bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT"}); l = pixels(img)[..., :3].max(-1); s.world = w; s.cycles.samples = keep; s.cycles.use_denoising = True
+    for e, v in zip(lit, was): e.default_value = v
+    top = float(np.percentile(l[l > 0.02], 98)) if (l > 0.02).any() else 1.0; a[..., 2] = np.clip(l / top, 0, 1); bpy.data.images.remove(img)
+    save_png(path, fill(a[..., :3])); print("surf %s %d in %.0f s, sun up to %.2f" % (os.path.basename(path), size, time.time() - t, top), flush=True)
+
+
 def bake(o, size, path, exposure=1.0, samples=None, contrast=1.0, margin=6):
+    if SURF:
+        if not any(q in path for q in ("_dusk", "_late", "ground")): surf(o, size // 2, path.replace(".png", "_surf.png"))
+        return
     t = time.time(); s = bpy.context.scene
     img = bpy.data.images.new("bake", size, size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
     for m in o.data.materials:
@@ -453,6 +502,7 @@ def export(place, groups):
             o.hide_render = False; o.select_set(True); names.append(o.name)
             o.data.materials.clear()
             if "dens" in o.data.attributes: o.data.attributes.remove(o.data.attributes["dens"])
+    if SURF: return
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, place + ".glb"), use_selection=True, export_format="GLB", export_yup=True, export_apply=True,
         export_materials="NONE", export_animations=False, export_tangents=False)
     print("exported", place, names, os.path.getsize(os.path.join(OUT, place + ".glb")) // 1024, "KB", flush=True)
