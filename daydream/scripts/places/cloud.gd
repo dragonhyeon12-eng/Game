@@ -14,6 +14,7 @@ func build() -> void:
 	var twin: MeshInstance3D = MeshInstance3D.new(); twin.mesh = parts.chair.mesh; twin.transform = parts.chair.transform; twin.material_override = Kit.mat("upside_down", {"day": Kit.pic("cloud_chair"), "evening": Kit.later("cloud_chair", "_late"), "amount": 0.30}); twin.material_override.render_priority = 1; twin.extra_cull_margin = 4.0; add_child(twin)
 	start = Vector3(-2.3, 0.02, 3.7); start_yaw = -0.36; bounds = Rect2(-4.3, -3.95, 8.6, 8.3); garden.light_map = load("res://places/cloud_plan.png"); garden.light_rect = Rect2(-4.6, -4.6, 9.2, 9.2); garden.evening = Vector3(1.0, 0.82, 0.84)
 	seat(CHAIR + Vector3(0, 1.15, 0.05), 0.0, CHAIR + Vector3(0, 0.02, 0.75), 1.7, 0.02)
+	var sill := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(1.5, 0.34, 0.06); sill.mesh = bm; sill.position = Vector3(-2.4, -0.03, 4.635); var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(0.36, 0.20, 0.26); sill.material_override = sm; add_child(sill)       # (behind the crack by the door)
 	door(Vector3(-2.4, 1.15, 4.56), PI)
 	main.ui.say("cloud_0", 5.0)
 

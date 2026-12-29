@@ -47,7 +47,7 @@ func _water_near() -> Variant:
 func _float() -> void:
 	var p = _water_near()
 	if p == null: return
-	var b: Dictionary = boats[holding]; holding = -1; b.state = 2; b.at = p; b.t = 0.0; b.glow.visible = true; b.twin.visible = true; b["lane"] = [-0.3, 0.75, -1.05, 1.35, 0.2][sent]; b["end"] = -14.7 + [0.0, 0.5, 0.35, 0.8, 1.0][sent]
+	var b: Dictionary = boats[holding]; holding = -1; b.state = 2; b.at = p; b.t = 0.0; b.glow.visible = true; b.twin.visible = true; b["lane"] = [-0.3, 0.75, -1.05, 1.35, 0.2][sent]; b["end"] = -14.7 + [0.0, 1.2, 2.3, 3.3, 4.6][sent]
 	sent += 1; dusk_to = sent / 5.0; main.sound.play("plip"); main.sound.note(sent + 2, "bell", -12.0)
 	if sent <= 4: main.ui.say("pool_%d" % (sent + 1 if sent < 4 else 4), 2.0) if sent < 4 else main.ui.say("pool_4", 2.0)
 	else: main.ui.say("pool_5", 3.0); get_tree().create_timer(6.0).timeout.connect(finish)

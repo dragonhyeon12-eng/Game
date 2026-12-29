@@ -161,7 +161,7 @@ func choose(act: Callable) -> void:
 	main.mode = "menu"; main.walker.held = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _menu: _menu.queue_free()
 	_menu_b.visible = false; _prompt.visible = false; _sit.visible = false; _menu = _layer(); _menu.mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new(); dim.color = Color(0.97, 0.90, 0.87, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT); dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; _menu.add_child(dim)
+	var dim := ColorRect.new(); dim.color = Color(0.97, 0.90, 0.87, 0.68); dim.set_anchors_preset(Control.PRESET_FULL_RECT); dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; _menu.add_child(dim)
 	var box := VBoxContainer.new(); box.alignment = BoxContainer.ALIGNMENT_CENTER; box.set_anchors_preset(Control.PRESET_FULL_RECT); box.add_theme_constant_override("separation", 13); _menu.add_child(box)
 	for s in Keep.STOPS: box.add_child(_mid(pill(Words.t(s), func(): main.menu(false); act.call(s), 25, s == Keep.next_stop())))
 	box.add_child(_gap(6)); box.add_child(_mid(pill(Words.t("back"), func(): main.menu(false), 20)))

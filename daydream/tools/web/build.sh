@@ -6,6 +6,9 @@ GODOT=$1; OUT=$2; ROOT=$(cd "$(dirname "$0")/../.." && pwd); mkdir -p "$OUT/raw"
 "$GODOT" --headless --path "$ROOT" --export-release "Web" "$OUT/raw/index.html"
 SIZE=$(stat -c %s "$OUT/raw/index.pck"); PARTS=$(( (SIZE + 13999999) / 14000000 )); WASM=$(stat -c %s "$OUT/raw/index.wasm")
 cp "$OUT/raw/index.js" "$OUT/raw/index.audio.worklet.js" "$OUT/raw/index.audio.position.worklet.js" "$ROOT/tools/web/poster.jpg" "$OUT/"
+# (so the game can take a finished song back out of the browser's memory: scripts/sound.gd)
+HOOK='static delete(id){GodotAudio.samples.delete(id)}'; grep -qF "$HOOK" "$OUT/index.js" || { echo "the engine's script has changed: no place for daydreamForget"; exit 1; }
+sed -i 's/godot_audio_sample_register_stream(streamObjectIdStrPtr,framesPtr[^{]*{/&globalThis.daydreamForget=(id)=>GodotAudio.samples.delete(id);/' "$OUT/index.js"; grep -q daydreamForget "$OUT/index.js"
 [ "$OUT/engine.wasm" -nt "$OUT/raw/.engine" ] 2>/dev/null || { gzip -9 -n -c "$OUT/raw/index.wasm" > "$OUT/engine.wasm"; touch "$OUT/raw/.engine"; }
 split -n $PARTS -d -a 1 "$OUT/raw/index.pck" "$OUT/data"; for f in "$OUT"/data[0-9]; do mv "$f" "$f.wasm"; done
 sed -E "s/(const DATA_PARTS = )[0-9]+/\1$PARTS/; s/('index.pck': )[0-9]+/\1$SIZE/; s/('index.wasm': )[0-9]+/\1$WASM/" "$ROOT/tools/web/index.html" > "$OUT/index.html"

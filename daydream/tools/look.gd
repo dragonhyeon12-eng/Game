@@ -19,6 +19,23 @@ func _initialize() -> void:
 					if w[0] == "whistle": m.place._flying = 0
 				if w[0] == "grown": m.place._meadow(1.0)
 				if w[0] == "bare": m.ui._root.visible = false
+				if w[0] == "rest":
+					m.walker.set_physics_process(true)
+					for i in 20: await process_frame
+					m.walker.pitch = float(q[4]); m.sit_here(); Engine.time_scale = 6.0
+					for i in 900:
+						if m.count >= int(w[1]): break
+						await process_frame
+				if w[0] == "menu": m.menu(true)
+				if w[0] == "choose": m.menu(true); m.ui.choose(m.ride)
+				if w[0] == "sail":
+					var back: Vector3 = m.walker.position; var by: float = m.walker.yaw; Engine.time_scale = 4.0
+					for n in int(w[1]):
+						m.place._take(n); m.walker.put(Vector3(-2.75, 0.02, -2.0 - n), -PI * 0.5)
+						for i in 12: await process_frame
+						m.place._float()
+						for i in 30: await process_frame
+					m.walker.put(back, by)
 				if w[0] == "wait": Engine.time_scale = 6.0; var t := 0.0; while t < float(w[1]): await process_frame; t += root.get_process_delta_time()
 				Engine.time_scale = 1.0
 		m.ui._thought.visible = q[0] == "title"; m.ui._card.visible = false

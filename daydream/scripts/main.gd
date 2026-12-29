@@ -122,7 +122,7 @@ func _breathe(delta: float) -> void:
 func _bloom() -> void:
 	var f: Vector3 = place.foot_of(walker.seat.foot); var r := 0.25 + 0.42 * (count - 1)
 	if r > 3.2: return
-	place.garden.ring(f, r, r + 0.75, 26 + 8 * count, false, place.bed); sound.bloom(count)
+	place.garden.ring(f, r, r + 0.75, 36 + 12 * count, false, place.bed); sound.bloom(count)
 	var beds: Array = Keep.beds.get_or_add(place.id, [])
 	for b in beds:
 		if Vector3(b[0], b[1], b[2]).distance_to(f) < 0.9: b[3] = clampi(maxi(int(b[3]), count), 1, 6); Keep.save(); return

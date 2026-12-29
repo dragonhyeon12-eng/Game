@@ -8,6 +8,7 @@ var _pool: Array = []
 var _on := 0
 var _now := ""
 var _melt: Tween
+var _small := {}
 var _air_now := ""
 const NOTES := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]      # (everything that chimes is in the music's own scale)
 
@@ -26,15 +27,21 @@ func _file(n: String) -> AudioStream:
 	return load(p) if ResourceLoader.exists(p) else null
 
 
+## In a browser every sound is handed over whole, and the browser keeps it. So small ones are loaded once and held on to,
+## and long ones are taken back when they're done (tools/web/build.sh adds daydreamForget to the engine's script).
+func _let_go(s: AudioStream) -> void:
+	if s and OS.has_feature("web"): JavaScriptBridge.eval("window.daydreamForget && daydreamForget('%d')" % s.get_instance_id(), true)
+
+
 func arrive(tune: String, air: String) -> void:
 	if tune != _now:
 		_now = tune; var old: AudioStreamPlayer = _music[_on]; _on = 1 - _on; var p: AudioStreamPlayer = _music[_on]; p.stream = _file("music_" + tune)
 		if p.stream: p.stream.loop = true; p.volume_db = -30; p.play()
 		if _melt: _melt.kill()
-		_melt = create_tween().set_parallel(); var w := _melt; w.tween_property(old, "volume_db", -60.0, 3.0); w.tween_property(p, "volume_db", -5.0, 3.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.chain().tween_callback(func(): old.stop(); old.stream = null)      # (let go of it: in a browser a song sits in memory whole)
+		_melt = create_tween().set_parallel(); var w := _melt; w.tween_property(old, "volume_db", -60.0, 3.0); w.tween_property(p, "volume_db", -5.0, 3.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.chain().tween_callback(func(): old.stop(); _let_go(old.stream); old.stream = null)
 	else: create_tween().tween_property(_music[_on], "volume_db", -5.0, 3.0)
 	if air != _air_now:
-		_air_now = air; _air.stop(); _air.stream = _file("air_" + air) if air != "" else null
+		_air_now = air; _air.stop(); _let_go(_air.stream); _air.stream = _file("air_" + air) if air != "" else null
 		if _air.stream: _air.stream.loop = true; _air.volume_db = -40; _air.play(); create_tween().tween_property(_air, "volume_db", -9.0, 3.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 
@@ -42,7 +49,8 @@ func hush() -> void: create_tween().tween_property(_music[_on], "volume_db", -18
 
 
 func play(n: String, db := -6.0, pitch := 1.0) -> void:
-	var s := _file(n)
+	if not _small.has(n): _small[n] = _file(n)
+	var s: AudioStream = _small[n]
 	if s == null: return
 	for p: AudioStreamPlayer in _pool:
 		if not p.playing: p.stream = s; p.volume_db = db; p.pitch_scale = pitch; p.play(); return
