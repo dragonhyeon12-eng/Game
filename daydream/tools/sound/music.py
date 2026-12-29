@@ -1,0 +1,274 @@
+"""All the music and sounds, made from nothing: soft detuned pads, a small old game-machine voice, bells, tape.
+One melody (TUNE) runs through everything; each place hears it its own way. Slow, warm, a little out of focus.
+usage: music.py [names...]   -> audio/*.ogg"""
+import numpy as np, sys, os, subprocess
+from scipy import signal
+SR = 44100
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../audio")
+ROOT = 61                                     # D flat
+PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]
+TUNE = [3, 4, 6, 5, 3, 2, 1, 2]               # (scripts/places/verge.gd sings the same)
+rng = np.random.default_rng(1247)
+hz = lambda m: 440.0 * 2 ** ((np.asarray(m, float) - 69) / 12)
+
+
+def env(n, a, d, s, r, hold):
+    """attack, decay, sustain level, release; `hold` seconds held"""
+    t = np.arange(n) / SR; e = np.where(t < a, t / max(a, 1e-4), s + (1 - s) * np.exp(-(t - a) / max(d, 1e-4))); off = np.clip((t - hold) / max(r, 1e-4), 0, None); return e * np.exp(-off * 3.2)
+
+
+def lp(x, f, order=2): return signal.sosfilt(signal.butter(order, min(f, SR * 0.45) / (SR / 2), output="sos"), x, axis=0)
+def hp(x, f, order=2): return signal.sosfilt(signal.butter(order, f / (SR / 2), "high", output="sos"), x, axis=0)
+def pan(x, p): a = (p + 1) * np.pi / 4; return np.stack([x * np.cos(a), x * np.sin(a)], 1)
+
+
+def put(mix, x, at, g=1.0):
+    """Into a loop: what runs past the end comes in again at the start."""
+    i = int(at * SR) % len(mix); n = len(x)
+    while n > 0:
+        k = min(n, len(mix) - i); mix[i:i + k] += x[:k] * g; x = x[k:]; n -= k; i = 0
+
+
+def saw(f, t, ph=0.0, bright=9):
+    """A few harmonics only: soft from the start."""
+    p = 2 * np.pi * np.cumsum(np.broadcast_to(f, t.shape)) / SR + ph; o = np.zeros_like(t)
+    for k in range(1, bright): o += np.sin(p * k) / k * np.exp(-k * 0.16)
+    return o
+
+
+def pad(notes, dur, warm=900, a=1.8, r=2.6):
+    n = int((dur + r) * SR); t = np.arange(n) / SR; o = np.zeros((n, 2))
+    for m in notes:
+        for v in range(4):
+            cents = [-9, -3, 4, 10][v]; f = hz(m + cents / 100) * (1 + 0.0016 * np.sin(2 * np.pi * (0.11 + 0.07 * v) * t + rng.random() * 6)); o += pan(saw(f, t, rng.random() * 6), [-0.85, 0.35, -0.3, 0.9][v])
+    e = env(n, a, 3.0, 0.85, r, dur)[:, None]; w = warm * (1 + 0.25 * np.sin(2 * np.pi * 0.05 * rng.random()))
+    return lp(o, w, 2) * e / (len(notes) * 4) * 1.7
+
+
+def chip(m, dur, duty=0.25, vib=0.006, g=1.0, slide=None):
+    """The old game machine: a narrow pulse, late vibrato, stepped a little, then heard through a wall."""
+    n = int((dur + 0.5) * SR); t = np.arange(n) / SR; f = hz(m) * (1 + vib * np.sin(2 * np.pi * 4.6 * t) * np.clip((t - 0.25) / 0.4, 0, 1))
+    if slide is not None: f = f * 2 ** ((slide - m) / 12 * np.exp(-t / 0.045))
+    p = np.cumsum(f) / SR; o = np.zeros(n)
+    for k in range(1, 14):
+        if hz(m) * k > 7000: break
+        o += np.sin(np.pi * k * duty) / k * np.cos(2 * np.pi * k * p)
+    e = env(n, 0.012, 0.5, 0.55, 0.28, dur); e = np.round(e * 15) / 15; e = lp(e, 60, 1); return lp(o, 2600, 1) * e * 0.8 * g
+
+
+def bell(m, dur=3.2, g=1.0):
+    n = int(dur * SR); t = np.arange(n) / SR; f = hz(m); o = sum(a * np.sin(2 * np.pi * f * k * t + rng.random() * 0.2) * np.exp(-t / d) for k, a, d in ((1, 1.0, 1.1), (2.001, 0.35, 0.6), (3.01, 0.16, 0.30), (5.4, 0.07, 0.10)))
+    return o * np.clip(t / 0.004, 0, 1) * g * 0.6
+
+
+def keys(m, dur, g=1.0):
+    """An electric piano, tired."""
+    n = int((dur + 1.2) * SR); t = np.arange(n) / SR; f = hz(m); i = 1.6 * np.exp(-t / 0.5) + 0.25; o = np.sin(2 * np.pi * f * t + i * np.sin(2 * np.pi * f * t)) + 0.10 * np.sin(2 * np.pi * f * 7 * t) * np.exp(-t / 0.05)
+    return o * env(n, 0.006, 1.6, 0.25, 0.7, dur) * g * 0.6 * (1 + 0.10 * np.sin(2 * np.pi * 3.1 * t))
+
+
+def bass(m, dur, g=1.0):
+    n = int((dur + 0.4) * SR); t = np.arange(n) / SR; f = hz(m); return np.tanh((np.sin(2 * np.pi * f * t) + 0.22 * np.sin(4 * np.pi * f * t)) * 1.2) * env(n, 0.03, 2.0, 0.7, 0.4, dur) * g
+
+
+def kick(): n = int(0.5 * SR); t = np.arange(n) / SR; return np.sin(2 * np.pi * (46 * t + 9 * (1 - np.exp(-t / 0.03)))) * np.exp(-t / 0.14)
+def snap():
+    """8-bit noise: held, so it crunches; then softened."""
+    n = int(0.32 * SR); x = np.repeat(rng.choice([-1.0, 1.0], n // 6 + 1), 6)[:n]; return lp(hp(x, 700), 3000) * np.exp(-np.arange(n) / SR / 0.065) * 0.5
+def tick(): n = int(0.06 * SR); x = np.repeat(rng.choice([-1.0, 1.0], n // 2 + 1), 2)[:n]; return lp(hp(x, 3000), 6500) * np.exp(-np.arange(n) / SR / 0.012) * 0.2
+
+
+def reverb(x, secs, dark=2600, seed=3):
+    """A big soft room: noise that dies away, duller as it goes. Goes round the loop."""
+    r = np.random.default_rng(seed); n = int(secs * 1.6 * SR); t = np.arange(n) / SR; ir = r.normal(size=(n, 2)) * np.exp(-t / (secs / 3.4))[:, None]; ir *= np.clip(t / 0.03, 0, 1)[:, None]
+    ir = lp(ir, dark, 1); late = np.clip(t / (secs * 0.6), 0, 1)[:, None]; ir = ir * (1 - late) + lp(ir, dark * 0.35, 1) * late * 1.6; ir = hp(ir, 160, 1); ir /= np.sqrt((ir ** 2).sum(0))
+    L = len(x); m = L
+    while m < n: m += L
+    pad_ir = np.zeros((L, 2)); 
+    for i in range(0, n, L): k = min(L, n - i); pad_ir[:k] += ir[i:i + k]
+    return np.fft.irfft(np.fft.rfft(x, axis=0) * np.fft.rfft(pad_ir, axis=0), n=L, axis=0)
+
+
+def echo(x, time, fb=0.45, taps=5, dark=1800):
+    o = np.zeros_like(x); s = x
+    for k in range(1, taps + 1): s = lp(np.roll(s[:, ::-1], int(time * SR), 0), dark, 1); o += s * fb ** k
+    return o
+
+
+def tape(x, wow=0.0016, hiss=0.0011):
+    """It wanders, very slightly, a whole number of times each loop, so the join can't be heard."""
+    L = len(x); t = np.arange(L) / L; secs = L / SR; d = np.zeros(L)
+    for f, a in ((round(secs * 0.55), 1.0), (round(secs * 0.21), 1.4), (round(secs * 6.1), 0.05)): d += a * np.sin(2 * np.pi * f * t + rng.random() * 6) / max(f / secs, 0.1) / (2 * np.pi) * wow
+    idx = np.arange(L) + d * SR; i = np.floor(idx).astype(int); u = (idx - i)[:, None]; x = x[i % L] * (1 - u) + x[(i + 1) % L] * u
+    h = rng.normal(size=(L, 2)); return x + lp(hp(h, 900, 1), 5000, 1) * hiss
+
+
+def master(x, level=-17.0, top=7000):
+    x = np.concatenate([x[-SR:], x]); x = hp(lp(x, top, 1), 32, 2)[SR:]; rms = np.sqrt((x ** 2).mean()); x = x * 10 ** (level / 20) / rms; return np.tanh(x * 1.25) / 1.25
+
+
+def save(name, x, q=2, fade=False):
+    x = np.clip(x, -0.98, 0.98); ch = 1 if x.ndim == 1 else 2; os.makedirs(OUT, exist_ok=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(ch), "-i", "-", "-c:a", "libvorbis", "-q:a", str(q), "-map_metadata", "-1", "%s/%s.ogg" % (OUT, name)], input=x.astype(np.float32).tobytes(), check=True)
+    print("%-16s %5.1f s %5d KB" % (name, len(x) / SR, os.path.getsize("%s/%s.ogg" % (OUT, name)) // 1024), flush=True)
+
+
+# ---------------------------------------------------------------- the songs. Chords as semitones from D flat; a bar is four slow beats.
+A = [[0, 7, 11, 14, 16], [-3, 4, 7, 12, 14], [-7, 0, 5, 9, 16], [-5, 2, 7, 12, 14]]                      # I maj9, vi 9, IV maj9, V sus
+B = [[-7, 0, 4, 9, 14], [-8, -1, 4, 7, 14], [-10, -3, 5, 7, 12], [-5, 2, 5, 12, 14]]                    # IV, iii, ii, V: the turn
+C = [[-7, 0, 4, 9, 11], [-7, 0, 3, 8, 14], [0, 7, 11, 14, 16], [0, 7, 9, 14, 16]]                      # IV, iv (it catches), home
+
+
+def room(bars, bpm): b = 60 / bpm; return np.zeros((int(bars * 4 * b * SR), 2)), b
+
+
+def tune_at(bus, voice, t0, b, octave=0, notes=TUNE, lens=(1, 1, 1.5, 0.5, 1, 1, 1, 1), g=1.0, spread=0.25):
+    t = t0; prev = None
+    for i, (k, l) in enumerate(zip(notes, lens)):
+        m = ROOT + 12 * octave + PENTA[k % 10] + 12 * (k // 10); x = voice(m, l * b * 0.92, prev); put(bus, pan(x, spread * (-1) ** i), t, g); t += l * b; prev = m
+
+
+def theme():
+    """The train: everything at once, but far away. 57 beats a minute, felt in half time."""
+    x, b = room(24, 57); bus = np.zeros_like(x); dry = np.zeros_like(x); lead = np.zeros_like(x)
+    form = A + A + B + A + C + A[:2] + C[2:]
+    for i, c in enumerate(form):
+        t = i * 4 * b; put(bus, pad([ROOT - 12 + n for n in c], 4 * b, 820), t, 0.9); put(dry, pan(bass(ROOT - 24 + (c[0] if c[0] > -8 else c[0] + 12), 3.4 * b), 0), t, 0.30)
+        for k in range(8):                    # a bell pattern that never quite lands on the beat
+            n = c[[1, 3, 4, 2, 3, 4, 1, 3][k]]; put(bus, pan(bell(ROOT + 12 + n, 2.4), 0.6 * np.sin(k * 2.1 + i)), t + (k * 0.5 + 0.02 * rng.normal()) * b, 0.15 if i > 3 else 0.09)
+        if 4 <= i < 22:
+            for k, v in ((0, 1.0), (2.5, 0.55)): put(dry, pan(kick(), 0), t + k * b, 0.42 * v)
+            put(dry, pan(snap(), 0.1), t + 2 * b, 0.20)
+            for k in range(8): put(dry, pan(tick(), 0.4), t + (k * 0.5 + (0.09 if k % 2 else 0)) * b, 0.35 if k % 2 else 0.2)
+    v = lambda m, d, p: chip(m, d, slide=p)
+    for bar, notes, lens in ((4, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (6, [3, 4, 6, 7, 6, 4, 3], (1, 1, 1.5, 0.5, 1, 1, 2)), (8, [4, 6, 5, 4, 3, 2, 3, 4], (1.5, 0.5, 1, 1, 1.5, 0.5, 1, 1)), (10, [2, 3, 4, 3, 1, 2], (1, 1, 1, 1, 1, 3)), (12, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (14, [3, 4, 6, 8, 7, 6, 5], (1, 1, 1.5, 0.5, 1, 1, 2)), (16, [6, 5, 4, 3, 4, 5], (2, 1, 1, 2, 1, 1)), (18, [3, 2, 0], (2, 2, 4)), (20, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1))):
+        tune_at(lead, v, bar * 4 * b, b, 1, notes, lens, 0.17)
+    low = lambda m, d, p: chip(m, d, 0.5, 0.004); tune_at(lead, low, 12 * 4 * b, b, 0, [1, 2, 4, 3, 1, 0, 0, 0], (1, 1, 1.5, 0.5, 1, 1, 1, 1), 0.10)
+    wet = bus + lead * 0.9; y = bus * 0.8 + dry + lead * 0.75 + echo(lead, 0.75 * b, 0.5) * 0.7 + reverb(wet, 4.5) * 0.85; return master(tape(y, 0.0022, 0.0016), -17.0, 5200)
+
+
+def hill():
+    """Up a hill with a kite: plucks that skip, the tune high and small, no drums."""
+    x, b = room(16, 66); bus = np.zeros_like(x); lead = np.zeros_like(x); form = A + B + A + C
+    for i, c in enumerate(form):
+        t = i * 4 * b; put(bus, pad([ROOT - 12 + n for n in c[:4]], 4 * b, 1000), t, 0.62); put(bus, pan(bass(ROOT - 24 + (c[0] if c[0] > -8 else c[0] + 12), 3.0 * b), 0), t, 0.16)
+        for k, s in enumerate((0, .75, 1.5, 2, 2.75, 3.5)): put(lead, pan(chip(ROOT + 12 + c[[1, 3, 2, 4, 3, 2][k]], 0.10, 0.125, 0.0), 0.5 * np.sin(k * 1.7)), t + s * b, 0.085)
+    v = lambda m, d, p: bell(m, 3.0) * 1.1
+    for bar, notes, lens in ((2, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (6, [6, 7, 8, 7, 6, 4, 5], (1, 1, 1, 1, 1.5, 0.5, 2)), (10, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (13, [4, 6, 8, 6, 5], (1, 1, 2, 2, 2))): tune_at(lead, v, bar * 4 * b, b, 1, notes, lens, 0.24)
+    y = bus + lead + echo(lead, 0.75 * b, 0.5) * 0.8 + reverb(bus * 0.6 + lead, 5.0, 3400) * 0.95; return master(tape(y, 0.0014, 0.0008), -19.0, 7000)
+
+
+def verge():
+    """Mostly room for the birds: two chords, a drone, a note now and then."""
+    x, b = room(12, 54); bus = np.zeros_like(x); lead = np.zeros_like(x)
+    for i in range(6): c = [[0, 7, 14, 16], [-7, 0, 9, 14], [0, 7, 11, 16], [-7, 0, 7, 9], [-3, 4, 7, 14], [-5, 2, 7, 12]][i]; put(bus, pad([ROOT - 12 + n for n in c], 8 * b, 760, 3.0, 4.0), i * 8 * b, 0.8)
+    for i in range(18): put(lead, pan(keys(ROOT + PENTA[rng.choice([0, 1, 2, 3, 4, 5])] + 12 * rng.integers(0, 2), 0.7), rng.uniform(-0.7, 0.7)), (i * 2.6 + rng.random()) * b, 0.12)
+    return master(tape(bus + lead + echo(lead, 1.0 * b, 0.5) + reverb(bus * 0.5 + lead, 5.5) * 0.9, 0.0018, 0.0010), -21.5, 5000)
+
+
+def pool():
+    """Under water: everything low and round, drops of bells, the tune slowed to half."""
+    x, b = room(16, 50); bus = np.zeros_like(x); lead = np.zeros_like(x); form = C + A + C + B
+    for i, c in enumerate(form):
+        t = i * 4 * b; put(bus, pad([ROOT - 12 + n for n in c], 4 * b, 560, 2.4, 3.6), t, 1.0); put(bus, pan(bass(ROOT - 24 + (c[0] if c[0] > -8 else c[0] + 12), 3.6 * b), 0), t, 0.22)
+        for k in range(3): put(lead, pan(bell(ROOT + 24 + c[rng.integers(1, 5)], 2.6), rng.uniform(-0.8, 0.8)), t + rng.uniform(0, 4) * b, 0.10)
+    v = lambda m, d, p: chip(m, d, 0.5, 0.008, slide=p)
+    tune_at(lead, v, 4 * 4 * b, b, 0, TUNE, (2, 2, 3, 1, 2, 2, 2, 2), 0.17); tune_at(lead, v, 12 * 4 * b, b, 0, [4, 6, 5, 4, 2, 3], (3, 1, 2, 2, 3, 3), 0.15)
+    y = bus + lp(lead, 1700, 1) + echo(lead, 1.5 * b, 0.55, 5, 1200) * 0.9 + reverb(bus * 0.7 + lead, 7.0, 1700) * 1.1; return master(tape(y, 0.0030, 0.0010), -18.5, 3400)
+
+
+def terrace():
+    """An electric piano somebody left on, brushed drums, the tune in no hurry."""
+    x, b = room(16, 58); bus = np.zeros_like(x); lead = np.zeros_like(x); dry = np.zeros_like(x); form = A + C + B + A[:2] + C[2:]
+    for i, c in enumerate(form):
+        t = i * 4 * b; put(bus, pad([ROOT - 12 + n for n in c[:3]], 4 * b, 620), t, 0.45); put(dry, pan(bass(ROOT - 24 + (c[0] if c[0] > -8 else c[0] + 12), 1.8 * b), 0), t, 0.24); put(dry, pan(bass(ROOT - 24 + c[1], 1.0 * b), 0), t + 2.5 * b, 0.15)
+        for s, g in ((0, 1.0), (1.55, 0.55), (2.98, 0.4)):
+            for j, n in enumerate(c[1:]): put(bus, pan(keys(ROOT + n, 1.3 * b if s == 0 else 0.6 * b), -0.4 + 0.27 * j), t + s * b + j * 0.018 + rng.random() * 0.01, 0.105 * g)
+        if 2 <= i < 15:
+            put(dry, pan(lp(snap(), 1500, 1), 0.1), t + 1 * b, 0.10); put(dry, pan(lp(snap(), 1500, 1), 0.1), t + 3 * b, 0.13); put(dry, pan(kick(), 0), t, 0.28); put(dry, pan(kick(), 0), t + 2.5 * b, 0.16)
+    v = lambda m, d, p: keys(m, d, 1.2)
+    for bar, notes, lens in ((4, [6, 5, 4, 3, 4], (2, 1, 1, 2, 2)), (6, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (10, [4, 3, 2, 1, 2, 3], (1.5, 0.5, 2, 1.5, 0.5, 2)), (12, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1))): tune_at(lead, v, bar * 4 * b, b, 1, notes, lens, 0.17)
+    y = bus + dry + lead + echo(lead, 0.75 * b, 0.4) * 0.6 + reverb(bus * 0.6 + lead, 3.6, 2400) * 0.7; return master(tape(y, 0.0024, 0.0018), -18.0, 5000)
+
+
+def cloud():
+    """Nearly nothing: long chords going over, one voice at the very top."""
+    x, b = room(12, 46); bus = np.zeros_like(x); lead = np.zeros_like(x)
+    for i, c in enumerate(A + C + A[:2] + C[2:]):
+        t = i * 4 * b; put(bus, pad([ROOT - 12 + n for n in c] + [ROOT + 12 + c[-1]], 4 * b, 1150, 3.0, 4.5), t, 0.9)
+        n = int(5 * b * SR); tt = np.arange(n) / SR; f = hz(ROOT + 12 + c[3]); put(lead, pan(np.sin(2 * np.pi * f * tt + 0.8 * np.sin(2 * np.pi * 4.2 * tt) * 0.3) * np.sin(np.pi * tt / tt[-1]) ** 2, 0.5 * (-1) ** i), t, 0.05)
+    v = lambda m, d, p: bell(m, 4.5); tune_at(lead, v, 4 * 4 * b, b, 1, TUNE, (2, 2, 3, 1, 2, 2, 2, 2), 0.13); tune_at(lead, v, 10 * 4 * b, b, 1, [4, 2, 0], (2, 2, 4), 0.12)
+    y = bus + lead + echo(lead, 1.0 * b, 0.55) * 0.8 + reverb(bus + lead, 8.0, 3000) * 1.2; return master(tape(y, 0.0016, 0.0008), -20.0, 5600)
+
+
+SONGS = {"music_theme": theme, "music_hill": hill, "music_verge": verge, "music_pool": pool, "music_terrace": terrace, "music_cloud": cloud}
+
+
+# ---------------------------------------------------------------- air: ten or so seconds of each place, that join up
+def loopnoise(secs, lo, hi, tilt=0.5, seed=0):
+    r = np.random.default_rng(seed); n = int(secs * SR); f = np.fft.rfftfreq(n, 1 / SR); out = []
+    for c in range(2): a = np.where((f > lo * 0.5) & (f < hi * 2), 1 / np.maximum(f, 20) ** tilt, 0) / (1 + (lo / np.maximum(f, 1)) ** 4) / (1 + (f / hi) ** 4); x = np.fft.irfft(a * np.exp(2j * np.pi * r.random(len(f))), n); out.append(x / x.std())
+    return np.stack(out, 1)
+
+
+def swell(secs, turns, lo, seed=0):
+    r = np.random.default_rng(seed); t = np.arange(int(secs * SR)) / SR / secs; s = sum(np.sin(2 * np.pi * k * t + r.random() * 6) / (1 + 0.3 * i) for i, k in enumerate(turns)); s = (s - s.min()) / (s.max() - s.min()); return (lo + (1 - lo) * s)[:, None]
+
+
+def air(name):
+    if name == "wind": s = 24; return loopnoise(s, 120, 700, 0.6, 1) * swell(s, (2, 3, 5), 0.25, 1) * 0.10 + loopnoise(s, 1800, 5200, 0.4, 2) * swell(s, (3, 5, 7), 0.0, 2) ** 2 * 0.018
+    if name == "summer":
+        s = 26; x = loopnoise(s, 150, 900, 0.7, 3) * swell(s, (2, 3), 0.4, 3) * 0.045 + loopnoise(s, 2500, 6000, 0.3, 4) * swell(s, (3, 5), 0.2, 4) * 0.007; r = np.random.default_rng(9); t = np.arange(int(0.05 * SR)) / SR
+        for i in range(9):                    # a cicada or two, a long way off
+            at = r.uniform(0, s); g = r.uniform(0.004, 0.010); p = r.uniform(-0.8, 0.8)
+            for k in range(int(r.integers(14, 40))): put(x, pan(np.sin(2 * np.pi * 4300 * t) * np.sin(np.pi * t / t[-1]) ** 2, p), at + k * 0.062, g)
+        return x
+    if name in ("sea", "shore"):
+        s = 28; f = (300, 1600) if name == "sea" else (400, 3600); x = loopnoise(s, 90, 420, 0.8, 5) * swell(s, (3, 4), 0.35, 5) * 0.07
+        for k, sd in ((3, 6), (4, 7)): x += loopnoise(s, *f, 0.5, sd) * swell(s, (k,), 0.0, sd) ** 2.6 * (0.050 if name == "sea" else 0.065)
+        return lp(np.concatenate([x[-SR:], x]), 1500, 1)[SR:] if name == "sea" else x
+    if name == "high": s = 24; return loopnoise(s, 180, 520, 0.5, 8) * swell(s, (1, 2, 3), 0.35, 8) * 0.055
+    if name == "train":
+        s = 22.4; x = loopnoise(s, 45, 260, 0.9, 10) * swell(s, (3, 5), 0.7, 10) * 0.095 + loopnoise(s, 400, 1500, 0.8, 11) * 0.012; r = np.random.default_rng(12); t = np.arange(int(0.22 * SR)) / SR
+        for k in range(16):                   # over the joins in the rails, two by two
+            for d, g in ((0, 1.0), (0.17, 0.75)): h = lp(r.normal(size=len(t)), 420, 2) * np.exp(-t / 0.035) + np.sin(2 * np.pi * 62 * t) * np.exp(-t / 0.05) * 0.5; put(x, pan(h, r.uniform(-0.2, 0.2)), k * 1.4 + d, 0.15 * g)
+        return x
+
+
+# ---------------------------------------------------------------- small sounds
+def small(name):
+    t = lambda s: np.arange(int(s * SR)) / SR; r = np.random.default_rng(abs(hash(name)) % 1000 if name == "" else sum(map(ord, name)))
+    def tail(x, secs=1.6, wet=0.4, dark=3000): x = np.concatenate([x, np.zeros(int(secs * SR))]); y = np.stack([x, x], 1); y = y + reverb(y, secs, dark) * wet; n = len(y); return y * np.clip((n - np.arange(n)) / (0.4 * SR), 0, 1)[:, None]
+    if name == "bell": return tail(bell(ROOT + 12, 2.6), 2.0, 0.5) * 0.55
+    if name == "whistle": x = t(0.62); f = hz(ROOT + 12) * (1 + 0.010 * np.sin(2 * np.pi * 5.5 * x) * np.clip(x / 0.3, 0, 1) - 0.06 * np.exp(-x / 0.03)); return tail((np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.04 * lp(r.normal(size=len(x)), 3000)) * np.clip(x / 0.04, 0, 1) * np.clip((0.62 - x) / 0.14, 0, 1), 1.6, 0.35) * 0.30
+    if name == "chirp":
+        x = t(0.30); f = hz(ROOT + 24) * (1 + 0.16 * np.exp(-x / 0.02) + 0.028 * np.sin(2 * np.pi * 24 * x) * np.clip(x / 0.1, 0, 1)); y = (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.18 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.clip(x / 0.012, 0, 1) * np.exp(-x / 0.12); return tail(y, 1.8, 0.45) * 0.42
+    if name == "chime": y = np.zeros(int(3.6 * SR)); [y.__setitem__(slice(int(a * SR), int(a * SR) + int(2.4 * SR)), y[int(a * SR):int(a * SR) + int(2.4 * SR)] + bell(ROOT + 12 + n, 2.4) * g) for a, n, g in ((0, 7, 1.0), (0.34, 4, 0.9), (0.68, 0, 1.0))]; return tail(y, 2.0, 0.45) * 0.40
+    if name == "open": y = np.zeros(int(4.2 * SR)); [y.__setitem__(slice(int(i * 0.17 * SR), int(i * 0.17 * SR) + int(2.6 * SR)), y[int(i * 0.17 * SR):int(i * 0.17 * SR) + int(2.6 * SR)] + bell(ROOT + 12 + n, 2.6) * (0.5 + 0.06 * i)) for i, n in enumerate((0, 4, 7, 9, 14, 16))]; return tail(y, 2.6, 0.6) * 0.42
+    if name == "tap": x = t(0.12); return np.sin(2 * np.pi * 620 * x) * np.exp(-x / 0.022) * 0.35
+    if name == "sit": x = t(0.7); return lp(r.normal(size=len(x)), 900) * np.sin(np.pi * np.clip(x / 0.7, 0, 1)) ** 2 * 0.45
+    if name in ("in", "out"): s = 3.4 if name == "in" else 4.6; x = t(s); c = 900 if name == "in" else 620; n = hp(lp(r.normal(size=len(x)), c, 1), 260, 1); e = np.sin(np.pi * (x / s) ** (1.4 if name == "in" else 0.55)) ** 1.6; return n * e * 0.55
+    if name == "step_grass": x = t(0.26); return hp(lp(r.normal(size=len(x)), 3600, 1), 500, 1) * np.sin(np.pi * np.clip(x / 0.26, 0, 1)) ** 1.5 * (0.7 + 0.3 * np.sin(x * 210 + np.sin(x * 90) * 4)) * 0.5
+    if name == "step_stone": x = t(0.20); return (lp(r.normal(size=len(x)), 1100) * np.exp(-x / 0.028) * 1.2 + np.sin(2 * np.pi * 96 * x) * np.exp(-x / 0.03) * 0.5) * np.clip(x / 0.004, 0, 1) * 0.7
+    if name == "whoosh": x = t(1.5); f = np.sin(np.pi * x / 1.5) ** 2; return lp(hp(r.normal(size=len(x)), 300, 1), 1500, 1) * f * 0.5
+    if name == "paper": x = t(0.4); e = sum(np.exp(-np.abs(x - a) / 0.018) * g for a, g in ((0.05, 0.6), (0.13, 1.0), (0.22, 0.5), (0.30, 0.3))); return hp(r.normal(size=len(x)), 2200) * e * 0.22
+    if name in ("plip", "drip"): x = t(0.34); f = (420 if name == "plip" else 700) * (1 + 1.1 * np.clip(x / 0.12, 0, 1)); return tail(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / 0.05) * np.clip(x / 0.004, 0, 1), 1.8, 0.7, 2600) * 0.40
+    if name == "splash": x = t(1.3); y = lp(r.normal(size=len(x)), 1400, 1) * np.clip(x / 0.05, 0, 1) * np.exp(-x / 0.35) * 0.6; return tail(y, 2.0, 0.6, 2200) * 0.55
+    if name == "tea":
+        s = 7.2; x = t(s); y = np.zeros(len(x))
+        for a in (1.5, 4.7):                  # two cups: the pitch climbs as each one fills
+            for k in range(130): at = a + k * 0.0108 + r.random() * 0.012; q = t(0.05); f = (520 + 520 * k / 130) * r.uniform(0.75, 1.35); i = int(at * SR); y[i:i + len(q)] += np.sin(2 * np.pi * f * q * (1 + 2.0 * q)) * np.exp(-q / 0.010) * r.uniform(0.2, 0.8)
+            m = (x > a) & (x < a + 1.45); y[m] += hp(lp(r.normal(size=m.sum()), 5000), 900)[: m.sum()] * 0.10 * np.sin(np.pi * np.linspace(0, 1, m.sum())) ** 0.4
+        for at in (0.95, 6.6): i = int(at * SR); c = bell(ROOT + 31, 0.5) * 0.18; y[i:i + len(c)] += c[: len(y) - i]
+        return tail(y, 1.0, 0.25) * 0.42
+
+
+SMALL = ["bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "step_grass", "step_stone", "whoosh", "paper", "plip", "drip", "splash", "tea"]
+AIR = ["wind", "summer", "sea", "shore", "high", "train"]
+
+if __name__ == "__main__":
+    want = sys.argv[1:] or list(SONGS) + ["air_" + a for a in AIR] + SMALL
+    for w in want:
+        if w in SONGS: save(w, SONGS[w](), 2)
+        elif w.startswith("air_"): save(w, air(w[4:]), 1)
+        else: save(w, small(w), 2)

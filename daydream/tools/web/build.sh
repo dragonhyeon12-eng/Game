@@ -1,0 +1,12 @@
+#!/bin/bash
+# Build the browser version, ready to publish: tools/web/build.sh <godot 4.7.1> <output folder>
+# Needs the export templates, and an export_presets.cfg with a "Web" preset (no threads; leaves out tools/*). It's git-ignored.
+set -e
+GODOT=$1; OUT=$2; ROOT=$(cd "$(dirname "$0")/../.." && pwd); mkdir -p "$OUT/raw"; rm -f "$OUT"/data[0-9]*.wasm
+"$GODOT" --headless --path "$ROOT" --export-release "Web" "$OUT/raw/index.html"
+SIZE=$(stat -c %s "$OUT/raw/index.pck"); PARTS=$(( (SIZE + 13999999) / 14000000 )); WASM=$(stat -c %s "$OUT/raw/index.wasm")
+cp "$OUT/raw/index.js" "$OUT/raw/index.audio.worklet.js" "$OUT/raw/index.audio.position.worklet.js" "$ROOT/tools/web/poster.jpg" "$OUT/"
+[ "$OUT/engine.wasm" -nt "$OUT/raw/.engine" ] 2>/dev/null || { gzip -9 -n -c "$OUT/raw/index.wasm" > "$OUT/engine.wasm"; touch "$OUT/raw/.engine"; }
+split -n $PARTS -d -a 1 "$OUT/raw/index.pck" "$OUT/data"; for f in "$OUT"/data[0-9]; do mv "$f" "$f.wasm"; done
+sed -E "s/(const DATA_PARTS = )[0-9]+/\1$PARTS/; s/('index.pck': )[0-9]+/\1$SIZE/; s/('index.wasm': )[0-9]+/\1$WASM/" "$ROOT/tools/web/index.html" > "$OUT/index.html"
+echo "game data $SIZE bytes in $PARTS part(s), engine $(stat -c %s "$OUT/engine.wasm") bytes"

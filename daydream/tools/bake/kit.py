@@ -1,0 +1,458 @@
+"""The baking kit: builds a place out of meshes, lights it with Cycles, and writes what the game loads:
+    places/<place>.glb        the meshes (one per picture), with collision meshes named *-colonly
+    places/<place>_<part>.png the finished picture of each mesh: colour and light together, as a camera would see it
+So the game itself works out no light at all. Everything here is in the GAME's axes (x right, y up, z toward you).
+"""
+import math, os, sys, time
+import bpy, bmesh
+import numpy as np
+from mathutils import Vector, Matrix
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+OUT = os.path.join(ROOT, "places")
+
+
+def g(x, y, z):                      # game axes -> Blender's
+    return Vector((x, -z, y))
+
+
+def reset(name, samples=96):
+    _mats.clear()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene
+    s.name = name
+    s.render.engine = "CYCLES"
+    s.cycles.device = "CPU"
+    s.cycles.samples = samples
+    s.cycles.use_denoising = True
+    s.cycles.max_bounces = 8
+    s.cycles.diffuse_bounces = 6
+    s.cycles.caustics_reflective = False
+    s.cycles.caustics_refractive = False
+    s.cycles.sample_clamp_indirect = 4.0
+    s.view_settings.view_transform = "Raw"
+    s.world = bpy.data.worlds.new("sky")
+    return s
+
+
+# ---------------------------------------------------------------- materials
+
+_mats = {}
+
+
+def srgb(c):
+    return tuple(((v / 12.92) if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in c[:3]) + (1.0,)
+
+
+def mat(name, color, rough=0.8, emit=0.0, noise=0.0, noise_scale=3.0, tiles=None, metal=0.0, alpha=1.0):
+    """`color` as you'd pick it on screen. noise: gentle unevenness. tiles: (size x, size y, line width, line colour, axis)"""
+    key = bpy.context.scene.name + name
+    if key in _mats and _mats[key].name in bpy.data.materials:
+        return _mats[key]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    col = nt.nodes.new("ShaderNodeRGB")
+    col.outputs[0].default_value = srgb(color)
+    out = col.outputs[0]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    if tiles:
+        sx, sy, line, lc, axis = tiles
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(geo.outputs["Position"], sep.inputs[0])
+        pick = {"floor": ("X", "Y"), "wx": ("Y", "Z"), "wz": ("X", "Z")}[axis]
+        masks = []
+        for ax, size in zip(pick, (sx, sy)):
+            a = nt.nodes.new("ShaderNodeMath"); a.operation = "DIVIDE"; a.inputs[1].default_value = size
+            nt.links.new(sep.outputs[ax], a.inputs[0])
+            f = nt.nodes.new("ShaderNodeMath"); f.operation = "FRACT"; nt.links.new(a.outputs[0], f.inputs[0])
+            c = nt.nodes.new("ShaderNodeMath"); c.operation = "LESS_THAN"; c.inputs[1].default_value = line / size
+            nt.links.new(f.outputs[0], c.inputs[0]); masks.append(c)
+        mx = nt.nodes.new("ShaderNodeMath"); mx.operation = "MAXIMUM"
+        nt.links.new(masks[0].outputs[0], mx.inputs[0]); nt.links.new(masks[1].outputs[0], mx.inputs[1])
+        mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
+        nt.links.new(mx.outputs[0], mix.inputs["Factor"]); nt.links.new(out, mix.inputs[6]); mix.inputs[7].default_value = srgb(lc)
+        out = mix.outputs[2]
+    if noise > 0.0:
+        n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = noise_scale; n.inputs["Detail"].default_value = 8.0
+        nt.links.new(geo.outputs["Position"], n.inputs["Vector"])
+        r = nt.nodes.new("ShaderNodeMapRange"); r.inputs["From Min"].default_value = 0.3; r.inputs["From Max"].default_value = 0.7
+        r.inputs["To Min"].default_value = 1.0 - noise; r.inputs["To Max"].default_value = 1.0 + noise * 0.4
+        nt.links.new(n.outputs["Fac" if "Fac" in n.outputs else 0], r.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(out, mul.inputs[6]); nt.links.new(r.outputs[0], mul.inputs[7])
+        out = mul.outputs[2]
+    nt.links.new(out, b.inputs["Base Color"])
+    if emit > 0.0:
+        nt.links.new(out, b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = emit
+    _mats[key] = m
+    return m
+
+
+# ---------------------------------------------------------------- shapes (each returns the object)
+
+def _obj(name, me, m, group, density=1.0):
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    if m:
+        me.materials.clear(); me.materials.append(m)
+    o["group"] = group
+    o["density"] = density
+    return o
+
+
+def mesh(name, verts, faces, m, group, density=1.0, smooth=False):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([g(*v) for v in verts], [], faces)
+    me.update()
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    if smooth:
+        for p in me.polygons: p.use_smooth = True
+    return _obj(name, me, m, group, density)
+
+
+def box(c, size, m, group, bevel=0.0, density=1.0, rot=0.0, segs=2):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(size[0], size[2], size[1]), verts=bm.verts)
+    if bevel > 0.0:
+        bmesh.ops.bevel(bm, geom=bm.edges[:] , offset=min(bevel, min(size) * 0.49), segments=segs, affect="EDGES", profile=0.5)
+    me = bpy.data.meshes.new("box"); bm.to_mesh(me); bm.free()
+    if bevel > 0.0:
+        for p in me.polygons: p.use_smooth = len(p.vertices) == 4 and p.area < max(size) * bevel * 2.2
+    o = _obj("box", me, m, group, density)
+    o.location = g(*c)
+    o.rotation_euler = (0, 0, math.radians(rot))
+    return o
+
+
+def tube(pts, r, m, group, sides=10, density=1.0, closed=False, round_corners=0.0):
+    pts = [Vector(p) for p in pts]
+    if round_corners > 0.0:
+        new = [pts[0]]
+        for i in range(1, len(pts) - 1):
+            a, b, c = pts[i - 1], pts[i], pts[i + 1]
+            d1 = (a - b).normalized() * min(round_corners, (a - b).length * 0.49); d2 = (c - b).normalized() * min(round_corners, (c - b).length * 0.49)
+            for k in range(6):
+                t = k / 5.0
+                new.append((b + d1) * (1 - t) ** 2 + b * 2 * t * (1 - t) + (b + d2) * t * t)
+        pts = new + [pts[-1]]
+    cu = bpy.data.curves.new("tube", "CURVE"); cu.dimensions = "3D"
+    sp = cu.splines.new("POLY"); sp.points.add(len(pts) - 1); sp.use_cyclic_u = closed
+    for p, q in zip(sp.points, pts): p.co = (*g(*q), 1.0)
+    cu.bevel_depth = r; cu.bevel_resolution = max((sides - 4) // 2, 0); cu.use_fill_caps = True
+    return _curve(cu, m, group, density, True)
+
+
+def _curve(cu, m, group, density, smooth):
+    o = bpy.data.objects.new("c", cu); bpy.context.collection.objects.link(o)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    bpy.data.objects.remove(o)
+    for p in me.polygons: p.use_smooth = smooth
+    return _obj("curve", me, m, group, density)
+
+
+def rrect(cx, cy, w, h, r, n=8):
+    """A rounded rectangle's outline (counter-clockwise)."""
+    r = min(r, w * 0.5, h * 0.5); out = []
+    for (sx, sy, a0) in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for k in range(n + 1):
+            a = math.radians(a0 + 90.0 * k / n)
+            out.append((cx + sx * (w * 0.5 - r) + math.cos(a) * r, cy + sy * (h * 0.5 - r) + math.sin(a) * r))
+    return out
+
+
+def arch(cx, y0, w, h, n=20):
+    """A doorway with a round top."""
+    r = w * 0.5
+    return [(cx - r, y0), (cx + r, y0)] + [(cx + math.cos(math.pi * k / n) * r, y0 + h - r + math.sin(math.pi * k / n) * r) for k in range(n + 1)]
+
+
+def sheet(outer, holes, thick, at, facing, m, group, density=1.0, bevel=0.0):
+    """A flat panel with holes, drawn as (across, up). facing: "x" (across = z) or "z" (across = x) or "y" (lying: across = x, up = z)"""
+    cu = bpy.data.curves.new("sheet", "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"
+    cu.extrude = thick * 0.5; cu.bevel_depth = bevel; cu.bevel_resolution = 1
+    for loop in [outer] + list(holes):
+        sp = cu.splines.new("POLY"); sp.points.add(len(loop) - 1); sp.use_cyclic_u = True
+        for p, q in zip(sp.points, loop): p.co = (q[0], q[1], 0.0, 1.0)
+    o = _curve(cu, m, group, density, False)
+    to = {"x": lambda v: g(at[0] + v.z, at[1] + v.y, at[2] + v.x), "z": lambda v: g(at[0] + v.x, at[1] + v.y, at[2] + v.z),
+          "y": lambda v: g(at[0] + v.x, at[1] + v.z, at[2] + v.y)}[facing]
+    for v in o.data.vertices: v.co = to(v.co.copy())
+    o.data.update()
+    fix_normals(o)
+    return o
+
+
+def fix_normals(o):
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
+
+
+def profile(points, z0, z1, m, group, axis="z", density=1.0, smooth=True, close=True):
+    """A closed outline (x, y) pulled along z (or, axis x: outline is (z, y) pulled along x)."""
+    n = len(points); v = []
+    for z in (z0, z1):
+        for p in points: v.append((p[0], p[1], z) if axis == "z" else (z, p[1], p[0]))
+    f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n if close else n - 1)]
+    if close: f += [tuple(range(n)), tuple(range(n, 2 * n))]
+    o = mesh("profile", v, f, m, group, density)
+    if smooth: shade(o, 40)
+    return o
+
+
+def shade(o, angle=40):
+    bpy.context.view_layer.objects.active = o
+    for x in bpy.context.selected_objects: x.select_set(False)
+    o.select_set(True)
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(angle))
+
+
+def lathe(prof, at, m, group, segs=24, density=1.0):
+    v = []; f = []; n = len(prof)
+    for i in range(segs):
+        a = math.tau * i / segs
+        for r, y in prof: v.append((at[0] + math.cos(a) * r, at[1] + y, at[2] + math.sin(a) * r))
+    for i in range(segs):
+        for j in range(n - 1):
+            f.append((i * n + j, i * n + j + 1, ((i + 1) % segs) * n + j + 1, ((i + 1) % segs) * n + j))
+    o = mesh("lathe", v, f, m, group, density); fix_normals(o); shade(o, 40)
+    return o
+
+
+def col(c, size, rot=0.0):
+    """A box you can't walk through (not drawn)."""
+    o = box(c, size, None, "col-colonly", rot=rot)
+    o.hide_render = True
+    return o
+
+
+def terrain(h, x0, z0, x1, z1, step, m, group, name=None):
+    """Ground: a grid at height h(x, z) (numpy arrays in, array out). Also writes the heights for the game's grass and footing."""
+    nx = int(round((x1 - x0) / step)) + 1; nz = int(round((z1 - z0) / step)) + 1
+    X, Z = np.meshgrid(np.linspace(x0, x1, nx), np.linspace(z0, z1, nz)); Y = h(X, Z)
+    v = [(float(a), float(b), float(c)) for a, b, c in zip(X.ravel(), Y.ravel(), Z.ravel())]
+    f = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(nz - 1) for i in range(nx - 1)]
+    me = bpy.data.meshes.new("ground"); me.from_pydata([g(*q) for q in v], [], [t[::-1] for t in f]); me.update()
+    for p in me.polygons: p.use_smooth = True
+    if name:
+        with open(os.path.join(OUT, name + "_heights.bin"), "wb") as fh:
+            fh.write(np.array([nx, nz], np.int32).tobytes() + np.array([x0, z0, x1, z1], np.float32).tobytes() + Y.astype(np.float32).tobytes())
+    o = _obj("ground", me, m, group)
+    if o.data.polygons[0].normal.z < 0: o.data.flip_normals()
+    return o
+
+
+def fbm(x, z, scale, seed=0, octaves=5):
+    """Smooth noise about -1..1"""
+    rng = np.random.default_rng(seed); out = np.zeros_like(x, dtype=np.float64); amp = 1.0; tot = 0.0
+    for k in range(octaves):
+        t = rng.random((64, 64)); a = x / scale * 2 ** k + 13.7 * k; b = z / scale * 2 ** k + 7.1 * k
+        i = np.floor(a).astype(int); j = np.floor(b).astype(int); u = a - i; w = b - j; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w)
+        s = lambda p, q: t[p % 64, q % 64]
+        out += amp * ((s(i, j) * (1 - u) + s(i + 1, j) * u) * (1 - w) + (s(i, j + 1) * (1 - u) + s(i + 1, j + 1) * u) * w - 0.5) * 2; tot += amp; amp *= 0.5
+    return out / tot
+
+
+# ---------------------------------------------------------------- light
+
+def sun(direction, strength, color=(1, 1, 1), soft=0.6):
+    """direction: where the light travels, in the game's axes"""
+    l = bpy.data.lights.new("sun", "SUN"); l.energy = strength; l.color = srgb(color)[:3]; l.angle = math.radians(soft)
+    o = bpy.data.objects.new("sun", l); bpy.context.collection.objects.link(o)
+    o.rotation_euler = g(*direction).to_track_quat("-Z", "Y").to_euler()
+    return o
+
+
+def sky(zenith, horizon, ground, strength=1.0):
+    """A plain sky to light by: three colours from the top down."""
+    w = bpy.context.scene.world; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear()
+    tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = -1.0; nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB"); e = ramp.color_ramp.elements
+    e[0].position = 0.47; e[0].color = srgb(ground); e[1].position = 1.0; e[1].color = srgb(zenith)
+    x = ramp.color_ramp.elements.new(0.505); x.color = srgb(horizon)
+    nt.links.new(mr.outputs[0], ramp.inputs[0])
+    bg = nt.nodes.new("ShaderNodeBackground"); bg.inputs["Strength"].default_value = strength
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    nt.links.new(ramp.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], out.inputs[0])
+
+
+# ---------------------------------------------------------------- pictures
+
+def tone(x, exposure=1.0, contrast=1.0):
+    """Light -> screen colour: a soft shoulder, so bright things go pale and never clip."""
+    x = np.maximum(x[..., :3], 0.0) * exposure
+    x = x * (1.0 + x / 9.0) / (1.0 + x * 0.55)
+    x = np.clip(x, 0.0, 1.0)
+    s = np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(np.maximum(x, 1e-8), 1 / 2.4) - 0.055)
+    if contrast != 1.0:
+        s = np.clip(0.5 + (s - 0.5) * contrast, 0, 1)
+    return s
+
+
+def save_png(path, a):
+    from PIL import Image
+    d = np.random.default_rng(1).random(a.shape[:2])[..., None] - 0.5          # (a little noise: no steps in soft gradients)
+    Image.fromarray((np.clip(a, 0, 1) * 255.0 + 0.5 + d * 0.9).clip(0, 255).astype(np.uint8)).save(path, optimize=True)
+
+
+def fill(a):
+    """Nothing black between the pieces: every empty pixel takes the colour of what's nearest, so smaller mip levels don't bleed dark."""
+    full = (a.sum(-1, keepdims=True) > 0.004).astype(np.float32); lv = [(a * full, full)]
+    while lv[-1][0].shape[0] > 1:
+        c, w = lv[-1]; n = c.shape[0] // 2; c = c.reshape(n, 2, n, 2, 3).sum((1, 3)); w = w.reshape(n, 2, n, 2, 1).sum((1, 3)); k = np.maximum(w, 1e-6); lv.append((np.where(w > 0, c / k, 0), (w > 0).astype(np.float32)))
+    out = lv[-1][0]
+    for c, w in reversed(lv[:-1]): out = np.where(w > 0, c, out.repeat(2, 0).repeat(2, 1))
+    return out
+
+
+def pixels(img):
+    a = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32); img.pixels.foreach_get(a)
+    return a.reshape(img.size[1], img.size[0], 4)[::-1]
+
+
+def look(path, eye, at, fov=75, size=(600, 400), exposure=1.0, samples=48, contrast=1.0, pano=False):
+    """A photograph of the place, straight from Cycles (to compare with the reference pictures; or a panorama for reflections)."""
+    s = bpy.context.scene
+    c = bpy.data.cameras.new("eye"); o = bpy.data.objects.new("eye", c); bpy.context.collection.objects.link(o)
+    o.location = g(*eye); d = g(*at) - g(*eye)
+    if pano:
+        c.type = "PANO"
+        try: c.panorama_type = "EQUIRECTANGULAR"
+        except Exception: c.cycles.panorama_type = "EQUIRECTANGULAR"
+        o.rotation_euler = (math.pi / 2, 0, 0)       # the picture's middle looks along the game's -z
+    else:
+        c.lens_unit = "FOV"; c.angle = math.radians(fov); o.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+    s.camera = o; s.render.resolution_x, s.render.resolution_y = size; s.render.resolution_percentage = 100
+    keep = s.cycles.samples; s.cycles.samples = samples
+    s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_depth = "32"; s.render.filepath = path + ".exr"
+    bpy.ops.render.render(write_still=True)
+    s.cycles.samples = keep
+    img = bpy.data.images.load(path + ".exr"); a = pixels(img).copy(); bpy.data.images.remove(img); os.remove(path + ".exr")
+    if s.render.film_transparent:
+        k = np.clip(a[..., 3:4], 0, 1); save_png(path, np.concatenate((tone(a[..., :3] / np.maximum(k, 1e-3), exposure, contrast), k), -1))
+    else: save_png(path, tone(a, exposure, contrast))
+    bpy.data.objects.remove(o)
+
+
+# ---------------------------------------------------------------- joining, unwrapping, baking, exporting
+
+def join(group):
+    objs = [o for o in bpy.data.objects if o.type == "MESH" and o.get("group") == group]
+    for x in bpy.context.selected_objects: x.select_set(False)
+    for o in objs:
+        at = o.data.attributes.new("dens", "FLOAT", "FACE"); at.data.foreach_set("value", [float(o["density"])] * len(o.data.polygons)); o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if len(objs) > 1: bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active; o.name = group; o.data.name = group
+    return o
+
+
+def ready(group, eyes=None, others=(), planar=None, margin=0.0025):
+    """Join, cull, unwrap. What's culled stays in the light's way as a second mesh, shrunk back a hair from the first."""
+    o = join(group)
+    if eyes:
+        ghost = o.copy(); ghost.data = o.data.copy(); ghost["group"] = "ghost"; ghost.name = "ghost_" + group; bpy.context.collection.objects.link(ghost)
+        n = len(o.data.polygons); keep = [p.center.copy() for p in o.data.polygons]
+        cull(o, eyes, list(others))
+        left = {tuple(round(c, 4) for c in p.center) for p in o.data.polygons}
+        bm = bmesh.new(); bm.from_mesh(ghost.data); bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.faces[i] for i, c in enumerate(keep) if tuple(round(v, 4) for v in c) in left], context="FACES"); bm.to_mesh(ghost.data); bm.free()
+    unwrap(o, margin, planar)
+    return o
+
+
+def cull(o, eyes, block=None):
+    """Drop every face that can't be seen from any of `eyes` (places the player's head can be): no picture spent on it."""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); trees = []
+    for x in [o] + (block or []): bm = bmesh.new(); bm.from_mesh(x.data); trees.append(BVHTree.FromBMesh(bm)); bm.free()
+    eyes = [g(*e) for e in eyes]; rng = np.random.default_rng(3); me = o.data; dead = []
+    for p in me.polygons:
+        vs = [me.vertices[i].co for i in p.vertices]; pts = [p.center + p.normal * 0.004]
+        n = 3 if p.area < 0.02 else (10 if p.area < 1.0 else 40)
+        for w in rng.dirichlet([0.7] * len(vs), n):
+            q = Vector((0, 0, 0))
+            for a, v in zip(w, vs): q += v * float(a)
+            pts.append(q + p.normal * 0.004)
+        seen = False
+        for q in pts:
+            for e in eyes:
+                d = e - q; l = d.length
+                if d.dot(p.normal) > 0.0 and all(t.ray_cast(q, d / l, l)[0] is None for t in trees): seen = True; break
+            if seen: break
+        if not seen: dead.append(p.index)
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); n = len(bm.faces)
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in dead], context="FACES"); bm.to_mesh(me); bm.free()
+    print("%s: %d of %d faces can be seen" % (o.name, n - len(dead), n), flush=True)
+
+
+def unwrap(o, margin=0.0025, planar=None):
+    """One picture for the whole mesh: every patch at its true size (times its density). planar=(x0, z0, x1, z1): straight down instead."""
+    me = o.data
+    while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
+    me.uv_layers.new(name="light")
+    if planar:
+        x0, z0, x1, z1 = planar; uv = me.uv_layers[0].data
+        for l in me.loops:
+            v = me.vertices[l.vertex_index].co; uv[l.index].uv = ((v.x - x0) / (x1 - x0), 1.0 - (-v.y - z0) / (z1 - z0))
+        return
+    bpy.context.view_layer.objects.active = o
+    for x in bpy.context.selected_objects: x.select_set(False)
+    o.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0.0, area_weight=0.0, correct_aspect=False, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    d = me.attributes["dens"].data; uv = me.uv_layers[0].data
+    for p in me.polygons:
+        k = d[p.index].value
+        if k != 1.0:
+            for li in p.loop_indices: uv[li].uv *= k
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", margin=margin, shape_method="CONVEX")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def bake(o, size, path, exposure=1.0, samples=None, contrast=1.0, margin=6):
+    t = time.time(); s = bpy.context.scene
+    img = bpy.data.images.new("bake", size, size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
+    for m in o.data.materials:
+        n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; n.name = "BAKE"; m.node_tree.nodes.active = n
+    for x in bpy.context.selected_objects: x.select_set(False)
+    o.select_set(True); bpy.context.view_layer.objects.active = o
+    keep = s.cycles.samples
+    if samples: s.cycles.samples = samples
+    b = s.render.bake; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_diffuse = True; b.use_pass_glossy = False
+    b.use_pass_transmission = False; b.use_pass_emit = True; b.margin = margin; b.margin_type = "EXTEND"
+    bpy.ops.object.bake(type="COMBINED")
+    s.cycles.samples = keep
+    a = pixels(img)
+    for m in o.data.materials: m.node_tree.nodes.remove(m.node_tree.nodes["BAKE"])
+    bpy.data.images.remove(img)
+    save_png(path, fill(tone(a, exposure, contrast)))
+    print("baked %s %d in %.0f s" % (os.path.basename(path), size, time.time() - t), flush=True)
+    return a
+
+
+def export(place, groups):
+    for x in bpy.context.selected_objects: x.select_set(False)
+    names = []
+    cols = [o for o in bpy.data.objects if o.get("group") == "col-colonly"]
+    if cols: join("col-colonly")
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.get("group") in groups + ["col-colonly"]:
+            o.hide_render = False; o.select_set(True); names.append(o.name)
+            o.data.materials.clear()
+            if "dens" in o.data.attributes: o.data.attributes.remove(o.data.attributes["dens"])
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, place + ".glb"), use_selection=True, export_format="GLB", export_yup=True, export_apply=True,
+        export_materials="NONE", export_animations=False, export_tangents=False)
+    print("exported", place, names, os.path.getsize(os.path.join(OUT, place + ".glb")) // 1024, "KB", flush=True)

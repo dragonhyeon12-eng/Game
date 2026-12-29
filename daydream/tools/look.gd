@@ -1,0 +1,19 @@
+extends SceneTree
+## Photographs for checking: godot --path daydream -s res://tools/look.gd -- <out dir> <name:place:x,y,z:yaw:pitch[:dusk[:lang]]> ...
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args(); var out := a[0]; Keep.auto = false
+	var m = load("res://main.tscn").instantiate(); root.add_child(m)
+	for i in 3: await process_frame
+	Keep.auto = false; m.ui._veil.visible = false
+	for s in a.slice(1):
+		var q := s.split(":"); if m.mode == "title" and q[0] != "title": m.begin()
+		if q.size() > 6: Keep.lang = q[6]
+		if q[1] != m.place.id: m._arrive(q[1])
+		if q.size() > 2 and q[2] != "":
+			var p := q[2].split_floats(","); m.walker.put(Vector3(p[0], p[1], p[2]), float(q[3]), float(q[4])); m.walker.set_physics_process(false)
+		if q.size() > 5: m.place.dusk = float(q[5]) - 0.001; m.place.dusk_to = float(q[5])
+		m.ui._thought.visible = q[0] == "title"; m.ui._card.visible = false
+		for i in 12: await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(out + "/" + q[0] + ".png"); print("shot ", q[0], " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	quit()

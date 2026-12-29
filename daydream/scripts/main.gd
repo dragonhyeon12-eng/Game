@@ -1,0 +1,179 @@
+class_name Main
+extends Node3D
+## Keeps it all together: which place you're in, getting from one to the next, sitting down and breathing.
+
+const PLACES := {"train": preload("res://scripts/places/train.gd"), "hill": preload("res://scripts/places/hill.gd"), "verge": preload("res://scripts/places/verge.gd"),
+	"pool": preload("res://scripts/places/pool.gd"), "terrace": preload("res://scripts/places/terrace.gd"), "cloud": preload("res://scripts/places/cloud.gd")}
+const IN := 4.0                         # seconds breathing in, and out
+const OUT := 6.0
+var walker: Walker
+var ui: Ui
+var touch: Touch
+var sound: Sound
+var place: Place
+var busy := false                       # between places
+var mode := "title"                     # title / play / menu
+var near = null                         # the thing you could do now
+var breath := -1.0                      # where in the breath you are, or -1
+var count := 0                          # breaths since you sat down
+var _slow := 0.0
+var _frames := 0
+var _since := 0.0
+var _good := 0
+static var _been := false
+
+
+func _ready() -> void:
+	Keep.open()
+	sound = Sound.new(); add_child(sound)
+	walker = Walker.new(); add_child(walker); walker.stepped.connect(func(): sound.step(place.under)); walker.wants_up.connect(get_up)
+	touch = Touch.new(); touch.main = self; add_child(touch)
+	ui = Ui.new(); ui.main = self; add_child(ui)
+	get_viewport().size_changed.connect(_fit); _fit()
+	sound.level(Keep.volume)
+	var said := OS.get_cmdline_user_args(); var aboard := "--aboard" in said and not _been       # (the web page already asked)
+	for a in said: if a.begins_with("--lang=") and not _been: Keep.lang = a.trim_prefix("--lang=")
+	_been = true; _arrive("train"); walker.held = true
+	if aboard: ui.board()
+	else: ui.title()
+	if OS.has_feature("web"): JavaScriptBridge.eval("window.daydreamReady && window.daydreamReady()")
+
+
+## A screen can have far more dots than a dream needs. Draw this many at most, and fewer if it can't keep up.
+func _fit() -> void:
+	var s := Vector2(DisplayServer.window_get_size()); var most := 2.1e6 if OS.has_feature("web") else 4.0e6
+	get_viewport().scaling_3d_scale = clampf(sqrt(most / maxf(s.x * s.y, 1.0)), 0.3, 1.0) * Keep.fine
+
+
+func _watch(delta: float) -> void:
+	_frames += 1; _since += delta
+	if _since < 1.5: return
+	var fps := _frames / _since; _frames = 0; _since = 0.0
+	if not Keep.auto or busy: _good = 0; return
+	if fps < 46.0 and Keep.fine > 0.5: Keep.fine = maxf(0.5, Keep.fine - 0.12); _good = -8; _fit()
+	elif fps > 57.0:
+		_good += 1
+		if _good > 8 and Keep.fine < 1.0: Keep.fine = minf(1.0, Keep.fine + 0.06); _good = 0; _fit()
+
+
+func _arrive(to: String) -> void:
+	if place: remove_child(place); place.queue_free()
+	near = null; breath = -1.0; count = 0
+	place = PLACES[to].new(); place.id = to; place.main = self; walker.place = place
+	add_child(place); place.setup(); walker.put(place.start, place.start_yaw); sound.arrive(place.tune, place.air)
+
+
+func ride(to: String) -> void:
+	if busy: return
+	busy = true; walker.held = true; sound.play("chime"); sound.hush()
+	await ui.veil(1.0, 1.6)
+	_arrive(to)
+	for i in 3: await get_tree().process_frame
+	walker.held = false; busy = false
+	ui.name_card(Words.t(to)); ui.veil(0.0, 2.4)
+
+
+func visited(id: String) -> void:
+	if not id in Keep.done and id in Keep.STOPS: Keep.done.append(id); Keep.save()
+	sound.play("open")
+
+
+func begin() -> void:
+	mode = "play"; walker.held = false; ui.play(); sound.play("chime")
+	if place.has_method("begin"): place.begin()
+
+
+func menu(on: bool) -> void:
+	if mode == "title" or (busy and on): return
+	mode = "menu" if on else "play"; walker.held = on; ui.menu(on); get_tree().paused = false
+	if on: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func sit(s: Dictionary) -> void:
+	if busy or walker.seat != null: return
+	walker.sit(s); breath = -1.2; count = 0; sound.play("sit"); near = null
+
+
+## Down where you are.
+func sit_here() -> void:
+	if mode != "play" or busy or walker.seat != null or walker.in_water or not walker.is_on_floor() or not place.can_sit: return
+	var p := walker.position; var f := -walker.cam.global_basis.z
+	sit({"eye": p + Vector3(0, 0.82, 0), "yaw": walker.yaw, "pitch": clampf(walker.pitch, -0.3, 0.4), "stand": p, "foot": p + Vector3(f.x, 0, f.z).normalized() * 0.5})
+
+
+func get_up() -> void:
+	if walker.seat == null or walker.held: return
+	walker.stand(); breath = -1.0; ui.ring(-1.0, false)
+	if place.has_method("got_up"): place.got_up()
+
+
+func _breathe(delta: float) -> void:
+	if walker.seat == null: return
+	var was := breath; breath += delta
+	if breath < 0.0: return
+	if was < 0.0: sound.play("in", -14.0)
+	if was < IN and breath >= IN: sound.play("out", -14.0)
+	if breath >= IN + OUT:
+		breath = 0.0; count += 1; Keep.breaths += 1; sound.play("in", -14.0); _bloom(); place.breathed(count)
+	ui.ring(breath / IN if breath < IN else 1.0 - (breath - IN) / OUT, breath < IN, count < 2)
+
+
+## A breath, and things grow.
+func _bloom() -> void:
+	var f: Vector3 = place.foot_of(walker.seat.foot); var r := 0.25 + 0.42 * (count - 1)
+	if r > 3.2: return
+	place.garden.ring(f, r, r + 0.75, 26 + 8 * count, false, place.bed); sound.bloom(count)
+	var beds: Array = Keep.beds.get_or_add(place.id, [])
+	for b in beds:
+		if Vector3(b[0], b[1], b[2]).distance_to(f) < 0.9: b[3] = clampi(maxi(int(b[3]), count), 1, 6); Keep.save(); return
+	beds.append([snappedf(f.x, 0.01), snappedf(f.y, 0.01), snappedf(f.z, 0.01), 1])
+	if beds.size() > 9: beds.pop_front()
+	Keep.save()
+
+
+## After the last stop, sitting on the train: what happened next.
+func finale() -> void:
+	busy = true; walker.held = true; await ui.last_words(["end_1", "end_2", "end_3"], "end_4"); Keep.ended = true; Keep.save()
+	walker.held = false; busy = false; ui.veil(0.0, 4.0); ui.say("end_5", 4.0)
+
+
+func _process(delta: float) -> void:
+	_watch(delta)
+	if mode != "play" or busy: ui.prompt(""); return
+	_breathe(delta)
+	near = null
+	if walker.seat == null and not walker.held:
+		var e := walker.cam.global_position; var f := -walker.cam.global_basis.z; var best := 0.0
+		for s in place.spots:
+			if s.when.is_valid() and not s.when.call(): continue
+			var to: Vector3 = s.at - e; var flat := Vector2(to.x, to.z).length()
+			if flat > s.r or absf(to.y) > 2.6: continue
+			var k: float = f.dot(to.normalized()) + (1.0 - flat / s.r) * 0.35
+			if k > 0.35 and k > best: best = k; near = s
+	if near: ui.prompt(near.say.call() if near.say is Callable else Words.t(near.say))
+	elif walker.seat != null and count >= 1: ui.prompt(Words.t("stand"), true)
+	else: ui.prompt("")
+
+
+func act() -> void:
+	if mode != "play" or busy: return
+	if walker.seat != null: get_up(); return
+	if near: var s = near; near = null; s.act.call()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.physical_keycode:
+			KEY_E, KEY_ENTER, KEY_F: act()
+			KEY_C, KEY_SPACE: if walker.seat != null: get_up()
+			else: sit_here()
+			KEY_ESCAPE, KEY_TAB, KEY_P: menu(mode == "play")
+			KEY_L: ui.swap_language()
+	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and mode == "play": walker.turn(e.relative)
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and mode == "play" and not touch.used and e.device != InputEvent.DEVICE_ID_EMULATION:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else: act()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and mode == "play" and walker and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: menu(true)

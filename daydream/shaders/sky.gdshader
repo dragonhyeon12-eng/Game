@@ -1,0 +1,44 @@
+shader_type spatial;
+render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never, world_vertex_coords, fog_disabled;
+#include "res://shaders/common.gdshaderinc"
+
+uniform vec3 top = vec3(0.2, 0.4, 0.8);
+uniform vec3 middle = vec3(0.5, 0.7, 0.95);
+uniform vec3 low = vec3(0.8, 0.9, 1.0);
+uniform vec3 top2 = vec3(0.2, 0.2, 0.4);
+uniform vec3 middle2 = vec3(0.6, 0.4, 0.6);
+uniform vec3 low2 = vec3(1.0, 0.6, 0.6);
+uniform vec3 sun = vec3(0.0, 1.0, 0.0);
+uniform vec3 sun2 = vec3(0.0, -1.0, 0.0);
+uniform vec3 sun_colour = vec3(1.0, 0.95, 0.8);
+uniform float disc = 1.0;
+uniform float glow = 0.4;
+uniform sampler2D around : filter_linear, repeat_enable;
+uniform float use_around = 0.0;
+uniform vec3 around_evening = vec3(1.0);
+uniform float stars = 0.0;
+varying vec3 dir;
+
+void vertex() { dir = VERTEX - NODE_POSITION_WORLD; }
+
+vec3 grade(vec3 a, vec3 b, vec3 c, float h) {
+	return h < 0.28 ? mix(c, b, smoothstep(0.0, 0.28, h)) : mix(b, a, smoothstep(0.28, 1.0, h));
+}
+
+void fragment() {
+	vec3 d = normalize(dir); float h = max(d.y, 0.0);
+	vec3 c = mix(grade(top, middle, low, h), grade(top2, middle2, low2, h), dusk);
+	if (use_around > 0.5) {
+		vec2 uv = vec2(atan(d.x, -d.z) / 6.28318 + 0.5 + TIME * 0.00022, acos(clamp(d.y, -1.0, 1.0)) / 3.14159);
+		c = textureLod(around, uv, 0.0).rgb * mix(vec3(1.0), around_evening, dusk);
+	}
+	vec3 s = normalize(mix(sun, sun2, dusk)); float a = max(dot(d, s), 0.0);
+	c += sun_colour * (glow * (pow(a, 6.0) * 0.35 + pow(a, 60.0) * 0.5) + disc * smoothstep(0.99955, 0.9997, a));
+	if (stars > 0.0) {
+		vec2 q = vec2(atan(d.x, d.z) * 60.0, d.y * 70.0); vec2 i = floor(q); float r = hash1(i);
+		vec2 o = fract(q) - 0.5 - (vec2(hash1(i + 3.1), hash1(i + 7.7)) - 0.5) * 0.6;
+		c += step(0.93, r) * smoothstep(0.09, 0.0, length(o)) * h * stars * dusk * (0.7 + 0.3 * sin(TIME * (1.0 + r * 2.0) + r * 90.0));
+	}
+	c += (hash1(FRAGCOORD.xy) - 0.5) / 160.0;
+	ALBEDO = to_out(min(c, vec3(1.0)));
+}
