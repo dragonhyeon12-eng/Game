@@ -8,6 +8,8 @@ bedroom → the summer **CITY** → the **BACKROOMS** → **THE DEEP** → **COM
 **BLACKOUT** → **STILL LIFE** → **OPEN SPACE** → **PATTERN** → **THE QUIET**. (The ending, THE DESTINATION, is next.)
 Every area has an **objectives** list in the top-right corner.
 
+**DAYDREAM PROTOCOL**, a peaceful prequel, is its own small project in [`daydream/`](daydream/README.md).
+
 ---
 
 ## How to play it (Mac)

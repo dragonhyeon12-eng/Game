@@ -39,4 +39,6 @@ tools/web/build.sh <godot> <output folder>
 
 ## Update log
 
-**1.0, First ride.** The train and its five stops, sitting and breathing, flowers that stay, the ending, six pieces of music, English and Korean.
+**1.1, The Terrace.** The fifth stop. Evening light in the Long Pool and the Room above the Clouds. In a browser, songs leave memory when you leave a place.
+
+**1.0, First ride.** The train and its first four stops, sitting and breathing, flowers that stay, the ending, six pieces of music, English and Korean.

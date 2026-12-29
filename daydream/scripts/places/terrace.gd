@@ -37,14 +37,14 @@ func _blossom(sun: Vector3) -> void:
 	for v in [[Vector3(-0.045, 0, 0), 0.85], [Vector3(0, 0.022, 0.008), 1.0], [Vector3(0.045, 0, 0), 1.05], [Vector3(-0.045, 0, 0), 0.85], [Vector3(0.045, 0, 0), 1.05], [Vector3(0, -0.022, 0.008), 0.95]]: st.set_color(Color(v[1], v[1], v[1])); st.add_vertex(v[0])
 	var one := st.commit(); var tones := [Color(0.97, 0.66, 0.56), Color(1.0, 0.76, 0.58), Color(0.96, 0.60, 0.60), Color(1.0, 0.82, 0.70)]
 	for k in 3:
-		var n: int = [1250, 60, 130][k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = cluster if k == 0 else one; mm.instance_count = n
+		var n: int = [1250, 60, 130][k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = cluster if k == 0 else one; mm.instance_count = n
 		for i in n:
 			var d := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(); var r := pow(rng.randf(), 0.42); var p := TREE + d * Vector3(1.85, 1.35, 1.85) * r + Vector3(sin(i * 1.7), 0, cos(i * 2.3)) * 0.12
 			if k == 1: p = TREE + Vector3(rng.randf_range(-1.7, 1.7), rng.randf_range(-0.8, 0.4), rng.randf_range(-1.7, 1.7))
 			var lit := clampf(0.80 + 0.26 * d.dot(sun) + 0.10 * d.y - 0.16 * (1.0 - r), 0.5, 1.12)
 			if k == 2: var a := rng.randf() * TAU; var q := sqrt(rng.randf()) * 3.6; p = Vector3(TREE.x + cos(a) * q + 0.3, 0.062 if q < 2.2 else 0.012, TREE.z + sin(a) * q); lit = 0.92
 			var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf() * TAU if k != 2 else PI * 0.5); var c: Color = tones[rng.randi() % 4]
-			mm.set_instance_transform(i, Transform3D(basis.scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), p)); mm.set_instance_custom_data(i, Color(c.r * lit, c.g * lit, c.b * lit, rng.randf()))
+			mm.set_instance_transform(i, Transform3D(basis.scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), p)); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, Color(c.r * lit, c.g * lit, c.b * lit, rng.randf()))
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("leaves", {"falling": 1.0 if k == 1 else 0.0}); mi.custom_aabb = AABB(Vector3(-6, 0, -18), Vector3(12, 8, 12)); add_child(mi)
 
 
