@@ -14,5 +14,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = to_out(mix(texture(day, UV).rgb, texture(evening, UV).rgb, dusk)); ALPHA = amount * clamp(1.15 - high * 0.55, 0.0, 1.0);
+	vec3 c = mix(texture(day, UV).rgb, texture(evening, UV).rgb, dusk);
+	ALBEDO = to_out(clamp(mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.7) * 1.9, 0.0, 1.0)); ALPHA          // (stronger, or it only greys the floor)
+		 = amount * clamp(1.15 - high * 0.55, 0.0, 1.0);
 }

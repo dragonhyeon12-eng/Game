@@ -51,9 +51,10 @@ func tick(delta: float) -> void:
 	for i in 17: var k := i / 16.0; var p := hand.lerp(_at, k); p.y -= sin(k * PI) * 0.55; _line.surface_set_color(Color(1, 1, 1)); _line.surface_add_vertex(p)
 	_line.surface_end()
 	# the tail: each bit follows the one before
-	var root := _at - up * 0.66
-	for i in _tail.size():
-		var before: Vector3 = root if i == 0 else _tail[i - 1]; var want := before + Vector3(-0.10 + sin(_t * 3.0 - i * 0.8) * 0.10, -0.17, -0.10 + cos(_t * 2.3 - i * 0.7) * 0.07); _tail[i] = (_tail[i] as Vector3).lerp(want, 1.0 - exp(-delta * 11.0))
+	var root := kite.to_global(Vector3(0, -0.53, 0))
+	_tail[0] = root
+	for i in range(1, _tail.size()):
+		var before: Vector3 = _tail[i - 1]; var want := before + Vector3(-0.10 + sin(_t * 3.0 - i * 0.8) * 0.10, -0.17, -0.10 + cos(_t * 2.3 - i * 0.7) * 0.07); _tail[i] = (_tail[i] as Vector3).lerp(want, 1.0 - exp(-delta * 11.0))
 	var side := w.cam.global_basis.x * 0.028; _line.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var tones := [Color(0.95, 0.55, 0.55), Color(1.0, 0.88, 0.55), Color(0.58, 0.78, 0.88)]
 	for i in _tail.size(): var p: Vector3 = _tail[i]; var c: Color = tones[i % 3]; var ww := side * (1.0 if i % 2 == 0 else 0.35); _line.surface_set_color(c); _line.surface_add_vertex(p - ww); _line.surface_set_color(c); _line.surface_add_vertex(p + ww)
 	_line.surface_end()

@@ -1,0 +1,42 @@
+# DAYDREAM PROTOCOL
+
+A quiet prequel to DREAM PROTOCOL. You ride THE 00:47 through dreams that were still kind. Sit down, breathe, and flowers grow; some of them follow you onto the train. Nothing chases you, there's no timer, and you can't lose.
+
+It's its own Godot 4.7 project (this folder); the first game doesn't know it's here.
+
+| Stop | What there is |
+| --- | --- |
+| THE 00:47 | the train between stops: more overgrown after each one |
+| The House on the Hill | a kite, a very big soft hill, a pink house on top |
+| The Wires | whistle, and birds come and sit where the notes should go |
+| The Long Pool | five paper boats with candles; evening falls as they go |
+| The Terrace | tea for two, one tree, a long sunset |
+| The Room above the Clouds | one chair |
+
+After the fifth stop, sit down on the train.
+
+**Controls.** Touch: left thumb walks, right thumb looks, buttons for the rest. Keyboard: W A S D, mouse, E to do things, C or space to sit, Esc for the menu, L for the language.
+
+## How it's made
+
+- **Light.** Nothing is lit while you play. `tools/bake` builds every place in Blender (`kit.py` has the pieces, one file per place), Cycles works out the light, and what's saved is one picture per mesh with colour and light in it, some places twice (day and evening, faded between). So the game draws a room for the price of one picture.
+- **Grass and flowers.** `field.gd` and `grass.gdshader`: two squares of tufts that repeat round you, each tuft coloured by the ground under it. `garden.gd` and `sprout.gdshader`: what grows where you rest; a plant only knows when to start.
+- **Water and polished floors.** `mirror.gdshader`: a picture taken all round from the middle of the room, bent to fit its walls.
+- **Music.** `tools/sound/music.py`: every sound is made by this script. One melody runs through all six pieces, and the birds on the wires sing it.
+- **Words.** `scripts/words.gd`, English and Korean. After changing it: `tools/font.sh GowunDodum-Regular.ttf` (the font only holds letters that are used).
+
+## Making it again
+
+```
+python tools/bake/<place>.py            # needs bpy, numpy, scipy, pillow; add: look <picture.png> for a quick photo
+python tools/bake/clouds.py all; python tools/bake/props.py
+python tools/bake/plan.py tiles train pool terrace cloud
+python tools/sound/music.py             # needs ffmpeg
+godot --headless --path . --import; python tools/imports.py; godot --headless --path . --import
+godot --headless --path . -s res://tools/ride.gd        # plays it from start to end
+tools/web/build.sh <godot> <output folder>
+```
+
+## Update log
+
+**1.0, First ride.** The train and its five stops, sitting and breathing, flowers that stay, the ending, six pieces of music, English and Korean.

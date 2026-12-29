@@ -5,6 +5,7 @@ const STEPS_Z := [-7.2, -6.7, -4.0, -3.2, -2.4, -1.6, 1.6, 2.4, 3.2, 4.0, 6.7, 7
 var speed := 15.0
 var gone := 0.0
 var _out: ShaderMaterial
+var _outs: Array = []
 var _signs: Array = []
 var _ends: Array = []
 var _asked := false
@@ -17,11 +18,15 @@ func build() -> void:
 	_out = Kit.mat("passing", {"grain": Kit.grain()})
 	for s in [-1, 1]:
 		var q := QuadMesh.new(); q.size = Vector2(18.0, 3.4); var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = _out; mi.rotation.y = PI * 0.5; mi.position = Vector3(s * 1.95, 1.3, 0); add_child(mi)
+	for s in [-1, 1]:                                                                    # (behind the join over the doors)
+		var b := BoxMesh.new(); b.size = Vector3(0.02, 0.22, 16.0); var mi := MeshInstance3D.new(); mi.mesh = b; mi.position = Vector3(s * 1.53, 1.99, 0); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.40, 0.36, 0.30); mi.material_override = m; add_child(mi)
+	for s in [-1, 1]:
+		var q := QuadMesh.new(); q.size = Vector2(3.4, 2.6); var mi := MeshInstance3D.new(); mi.mesh = q; var m := Kit.mat("passing", {"grain": Kit.grain(), "ahead": -float(s)}); mi.material_override = m; mi.position = Vector3(0, 1.3, s * 8.3); add_child(mi); _outs.append(m)
 	garden.light_map = load("res://places/train_plan.png"); garden.light_rect = Rect2(-1.6, -8.2, 3.2, 16.4); garden.gain = 1.0; garden.density = 0.7
 	_meadow(Keep.grown())
 	for z in STEPS_Z:
 		for s in [-1, 1]: seat(Vector3(s * 1.02, 1.12, z), s * PI * 0.5, Vector3(s * 0.45, 0.02, z), 1.35, -0.02)
-	spot(Vector3(0, 1.2, -7.9), 2.0, _next_words, _off)
+	spot(Vector3(0, 1.2, -7.9), 2.0, _next_words, _off)["pull"] = 0.6
 	_map(); words()
 
 
@@ -53,6 +58,7 @@ func breathed(n: int) -> void:
 
 func tick(delta: float) -> void:
 	speed = lerpf(speed, 0.0 if main.busy else 15.0, 1.0 - exp(-delta * 1.1)); gone += speed * delta; _out.set_shader_parameter("gone", gone)
+	for m in _outs: m.set_shader_parameter("gone", gone)
 
 
 ## The floor's grass: the more dreams, the more of it. It comes in from the walls and doors, and thins where you walk (a little).
@@ -83,9 +89,9 @@ func _map() -> void:
 	for s in [-1, 1]:
 		for z in [-2.7, 2.7]:
 			for i in 5:
-				var l := _label(0.00062, 40, Color(0.36, 0.30, 0.34)); l.position = Vector3(s * 1.405, 1.885, z + s * (i - 2) * 0.5); l.rotation.y = -s * PI * 0.5; _signs.append([l, Keep.STOPS[i]])
-				var d := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.011; q.height = 0.022; q.radial_segments = 10; q.rings = 5; d.mesh = q; d.position = Vector3(s * 1.408, 1.925, z + s * (i - 2) * 0.5); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.93, 0.66, 0.16) if Keep.STOPS[i] in Keep.done else Color(0.62, 0.60, 0.58); d.material_override = m; add_child(d)
-			var line := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.004, 0.005, 2.0); line.mesh = b; line.position = Vector3(s * 1.410, 1.925, z); var lm := StandardMaterial3D.new(); lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lm.albedo_color = Color(0.70, 0.67, 0.64); line.material_override = lm; add_child(line)
+				var l := _label(0.00088, 40, Color(0.22, 0.17, 0.21)); l.position = Vector3(s * 1.405, 1.956, z + s * (i - 2) * 0.5); l.rotation.y = -s * PI * 0.5; _signs.append([l, Keep.STOPS[i]])
+				var d := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.011; q.height = 0.022; q.radial_segments = 10; q.rings = 5; d.mesh = q; d.position = Vector3(s * 1.408, 1.915, z + s * (i - 2) * 0.5); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.93, 0.66, 0.16) if Keep.STOPS[i] in Keep.done else Color(0.62, 0.60, 0.58); d.material_override = m; add_child(d)
+			var line := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.004, 0.005, 2.0); line.mesh = b; line.position = Vector3(s * 1.410, 1.915, z); var lm := StandardMaterial3D.new(); lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lm.albedo_color = Color(0.70, 0.67, 0.64); line.material_override = lm; add_child(line)
 	for s in [-1, 1]: var l := _label(0.0011, 64, Color(1.0, 0.72, 0.30)); l.position = Vector3(0, 2.09, s * 7.93); l.rotation.y = 0.0 if s < 0 else PI; _ends.append(l)
 
 
@@ -96,7 +102,13 @@ func _label(size: float, px: int, c: Color) -> Label3D:
 func words() -> void:
 	for s in _signs: s[0].text = Words.t(s[1])
 	var n := Keep.next_stop()
-	for l in _ends: l.text = Words.t("train") if n == "" else Words.t("next") + "  " + Words.t(n); l.pixel_size = 0.0011 * minf(1.0, 14.0 / maxf(l.text.length() * (1.7 if Keep.lang == "ko" else 0.92), 1.0))
+	for l in _ends: _sign(l, Words.t("train") if n == "" else Words.t("next") + "\n" + Words.t(n))
+
+
+func _sign(l: Label3D, s: String) -> void:
+	l.text = s; l.line_spacing = -14.0; var most := 0
+	for q in s.split("\n"): most = maxi(most, q.length())
+	l.pixel_size = minf(0.050 if s.contains("\n") else 0.075, 0.55 / maxf(most * (0.92 if Keep.lang == "ko" else 0.50), 1.0)) / 64.0
 
 
 func allowed(p: Vector3) -> bool: return absf(p.z) < 7.8 and absf(p.x) < 1.36

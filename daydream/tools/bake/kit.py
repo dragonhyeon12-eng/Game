@@ -378,7 +378,7 @@ def cull(o, eyes, block=None):
     eyes = [g(*e) for e in eyes]; rng = np.random.default_rng(3); me = o.data; dead = []
     for p in me.polygons:
         vs = [me.vertices[i].co for i in p.vertices]; pts = [p.center + p.normal * 0.004]
-        n = 3 if p.area < 0.02 else (10 if p.area < 1.0 else 40)
+        n = 3 if p.area < 0.02 else (10 if p.area < 1.0 else 40); n = max(n, int(sum((a - b).length for a, b in zip(vs, vs[1:] + vs[:1])) * 5))       # (slivers are long)
         for w in rng.dirichlet([0.7] * len(vs), n):
             q = Vector((0, 0, 0))
             for a, v in zip(w, vs): q += v * float(a)

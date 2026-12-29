@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the browser version, ready to publish: tools/web/build.sh <godot 4.7.1> <output folder>
-# Needs the export templates, and an export_presets.cfg with a "Web" preset (no threads; leaves out tools/*). It's git-ignored.
+# Needs the export templates, and an export_presets.cfg with a "Web" preset (no threads; leaves out tools/*, takes in *.bin). It's git-ignored.
 set -e
 GODOT=$1; OUT=$2; ROOT=$(cd "$(dirname "$0")/../.." && pwd); mkdir -p "$OUT/raw"; rm -f "$OUT"/data[0-9]*.wasm
 "$GODOT" --headless --path "$ROOT" --export-release "Web" "$OUT/raw/index.html"

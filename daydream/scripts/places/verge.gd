@@ -107,4 +107,10 @@ func finish() -> void:
 
 
 func breathed(n: int) -> void: if n == 2: main.ui.say("verge_sit")
+## (on the road too: up through the cracks)
+func _where(p: Vector3) -> Variant:
+	if p.x > -0.3 and p.x < RW + 0.3: return Vector3(p.x, -0.012, p.z) if randf() < 0.7 else null
+	return super(p)
+
+
 func allowed(p: Vector3) -> bool: return p.x < -0.45 or p.x > RW + 0.45

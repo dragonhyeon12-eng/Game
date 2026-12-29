@@ -7,6 +7,7 @@ var _air: AudioStreamPlayer
 var _pool: Array = []
 var _on := 0
 var _now := ""
+var _melt: Tween
 var _air_now := ""
 const NOTES := [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]      # (everything that chimes is in the music's own scale)
 
@@ -29,7 +30,8 @@ func arrive(tune: String, air: String) -> void:
 	if tune != _now:
 		_now = tune; var old: AudioStreamPlayer = _music[_on]; _on = 1 - _on; var p: AudioStreamPlayer = _music[_on]; p.stream = _file("music_" + tune)
 		if p.stream: p.stream.loop = true; p.volume_db = -30; p.play()
-		var w := create_tween().set_parallel(); w.tween_property(old, "volume_db", -60.0, 3.0); w.tween_property(p, "volume_db", -5.0, 3.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.chain().tween_callback(old.stop)
+		if _melt: _melt.kill()
+		_melt = create_tween().set_parallel(); var w := _melt; w.tween_property(old, "volume_db", -60.0, 3.0); w.tween_property(p, "volume_db", -5.0, 3.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.chain().tween_callback(func(): old.stop(); old.stream = null)      # (let go of it: in a browser a song sits in memory whole)
 	else: create_tween().tween_property(_music[_on], "volume_db", -5.0, 3.0)
 	if air != _air_now:
 		_air_now = air; _air.stop(); _air.stream = _file("air_" + air) if air != "" else null

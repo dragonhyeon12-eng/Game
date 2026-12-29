@@ -12,6 +12,15 @@ func _initialize() -> void:
 		if q.size() > 2 and q[2] != "":
 			var p := q[2].split_floats(","); m.walker.put(Vector3(p[0], p[1], p[2]), float(q[3]), float(q[4])); m.walker.set_physics_process(false)
 		if q.size() > 5: m.place.dusk = float(q[5]) - 0.001; m.place.dusk_to = float(q[5])
+		if q.size() > 7:
+			for d in q[7].split(","):                      # e.g. whistle*8,wait*3
+				var w := d.split("*"); for k in int(w[1]) if w[0] != "wait" else 0:
+					for sp in m.place.spots: if sp.say is String and sp.say == w[0] and (not sp.when.is_valid() or sp.when.call()): sp.act.call(); break
+					if w[0] == "whistle": m.place._flying = 0
+				if w[0] == "grown": m.place._meadow(1.0)
+				if w[0] == "bare": m.ui._root.visible = false
+				if w[0] == "wait": Engine.time_scale = 6.0; var t := 0.0; while t < float(w[1]): await process_frame; t += root.get_process_delta_time()
+				Engine.time_scale = 1.0
 		m.ui._thought.visible = q[0] == "title"; m.ui._card.visible = false
 		for i in 12: await process_frame
 		await RenderingServer.frame_post_draw

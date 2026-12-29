@@ -1,0 +1,59 @@
+extends SceneTree
+## Plays it from the first ride to the last, quickly: godot --headless --path daydream -s res://tools/ride.gd [-- stop,stop]
+var m; var bad := 0
+
+func ok(what: String, yes: bool) -> void:
+	print("  ok    " if yes else "  WRONG ", what)
+	if not yes: bad += 1
+
+func wait(until: Callable, secs := 40.0) -> bool:
+	var t := 0.0
+	while t < secs:
+		await process_frame
+		t += root.get_process_delta_time()
+		if until.call(): return true
+	return false
+
+func do(say: String) -> bool:            # go to whatever offers this, face it, and do it
+	for s in m.place.spots:
+		if s.say is String and s.say == say and (not s.when.is_valid() or s.when.call()):
+			s.act.call(); return true
+	return false
+
+func breaths(n: int) -> void: await wait(func(): return m.count >= n, 200.0)
+
+func _initialize() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://daydream.json"))
+	m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false
+	await process_frame
+	var only := OS.get_cmdline_user_args(); Engine.time_scale = 12.0; Engine.max_physics_steps_per_frame = 60
+	m.begin(); ok("starts on the train, awake", m.place.id == "train" and m.mode == "play" and not m.walker.held)
+	await wait(func(): return m.walker.is_on_floor(), 5.0); ok("stands on the floor", absf(m.walker.position.y) < 0.1)
+	m.walker.stick = Vector2(0, -1); await wait(func(): return m.walker.position.z < -7.0, 12.0); m.walker.stick = Vector2.ZERO; ok("walks to the end door (z %.1f)" % m.walker.position.z, m.walker.position.z < -7.0)
+	await process_frame; await process_frame; ok("the door offers the next stop", m.near != null and m.near.say is Callable)
+	for id in (Keep.STOPS if only.is_empty() else only[0].split(",")):
+		print(id); m.ride(id); await wait(func(): return m.place.id == id and not m.busy, 20.0); ok("arrives", m.place.id == id)
+		await wait(func(): return m.walker.is_on_floor(), 6.0); ok("stands on something at %s" % m.walker.position, m.walker.is_on_floor())
+		var a: Vector3 = m.walker.position; m.walker.stick = Vector2(0, -1); await wait(func(): return false, 1.5); m.walker.stick = Vector2.ZERO; ok("can walk", a.distance_to(m.walker.position) > 1.0)
+		ok("door's shut to begin with", not m.place.finished)
+		match id:
+			"hill":
+				ok("kite", do("kite")); await wait(func(): return false, 6.0); ok("it flies (%.1f m up)" % (m.place.kite.global_position.y - m.walker.position.y), m.place.kite.global_position.y - m.walker.position.y > 4.0)
+				var w0 = m.walker.position.y; m.walker.put(Vector3(0, m.place.field.height(0, 10) + 0.1, 10), 0.0); m.walker.stick = Vector2(0, -1)
+				var up: bool = await wait(func(): return m.walker.position.z < -66.0, 90.0); m.walker.stick = Vector2.ZERO; ok("can walk to the top (%.1f to %.1f m, z %.0f)" % [w0, m.walker.position.y, m.walker.position.z], up and m.walker.position.y > 28.0)
+				ok("tie it", do("tie"))
+			"verge":
+				for i in 8: ok("whistle %d" % i, do("whistle")) if i in [0, 7] else do("whistle"); await wait(func(): return m.place._flying == 0, 10.0)
+				ok("eight birds", m.place.birds.size() == 8); await wait(func(): return m.place.finished, 40.0)
+			"pool":
+				for i in 5: do("boat"); m.walker.put(Vector3(-2.75, 0.02, -4.0), -PI * 0.5); await process_frame; await process_frame; ok("boat %d floats" % i, do("float")); await wait(func(): return false, 1.0)
+				m.walker.put(Vector3(-2.6, 0.02, -8.0), -PI * 0.5); m.walker.stick = Vector2(0, -1); ok("into the water", await wait(func(): return m.walker.in_water, 5.0)); ok("and out the other side", await wait(func(): return not m.walker.in_water, 15.0)); m.walker.stick = Vector2.ZERO; await wait(func(): return m.place.finished, 12.0)
+			"terrace": ok("tea", do("tea")); ok("sit", do("sit")); await breaths(4); m.get_up()
+			"cloud": ok("sit", do("sit")); await breaths(5); m.get_up()
+		ok("the way on is open", m.place.finished and id in Keep.done)
+		m.walker.put(m.place.start, m.place.start_yaw); await wait(func(): return m.walker.is_on_floor(), 4.0); m.sit_here(); await breaths(3); ok("sitting down makes flowers grow", Keep.beds.has(id) and m.place.garden._sets.any(func(s): return s.used > 5)); m.get_up(); await process_frame
+		ok("stands up again", m.walker.seat == null)
+	if only.is_empty():
+		m.ride("train"); await wait(func(): return m.place.id == "train" and not m.busy, 20.0); do("sit"); await breaths(3); await wait(func(): return Keep.ended, 80.0); ok("the ending", Keep.ended); await wait(func(): return not m.busy, 20.0); ok("and you can go on riding", not m.walker.held)
+		Keep.open(); ok("it's all remembered (%d stops, %d breaths)" % [Keep.done.size(), Keep.breaths], Keep.done.size() == 5 and Keep.ended and Keep.beds.size() >= 5)
+	print("RIDE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)

@@ -148,7 +148,7 @@ func _process(delta: float) -> void:
 			if s.when.is_valid() and not s.when.call(): continue
 			var to: Vector3 = s.at - e; var flat := Vector2(to.x, to.z).length()
 			if flat > s.r or absf(to.y) > 2.6: continue
-			var k: float = f.dot(to.normalized()) + (1.0 - flat / s.r) * 0.35
+			var k: float = f.dot(to.normalized()) + (1.0 - flat / s.r) * 0.35 + (s.get("pull", 0.0) if f.dot(to.normalized()) > 0.7 else 0.0)
 			if k > 0.35 and k > best: best = k; near = s
 	if near: ui.prompt(near.say.call() if near.say is Callable else Words.t(near.say))
 	elif walker.seat != null and count >= 1: ui.prompt(Words.t("stand"), true)

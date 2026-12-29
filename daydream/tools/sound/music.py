@@ -104,7 +104,8 @@ def tape(x, wow=0.0016, hiss=0.0011):
 
 
 def master(x, level=-17.0, top=7000):
-    x = np.concatenate([x[-SR:], x]); x = hp(lp(x, top, 1), 32, 2)[SR:]; rms = np.sqrt((x ** 2).mean()); x = x * 10 ** (level / 20) / rms; return np.tanh(x * 1.25) / 1.25
+    x = np.concatenate([x[-SR:], x]); x = hp(lp(x, top, 1), 32, 2)[SR:]; mid = x.mean(1, keepdims=True); x = mid * 1.25 + (x - mid) * 0.62;      # (wide, but still all there on one small speaker)
+    rms = np.sqrt((x ** 2).mean()); x = x * 10 ** (level / 20) / rms; return np.tanh(x * 1.25) / 1.25
 
 
 def save(name, x, q=2, fade=False):
@@ -125,7 +126,7 @@ def room(bars, bpm): b = 60 / bpm; return np.zeros((int(bars * 4 * b * SR), 2)),
 def tune_at(bus, voice, t0, b, octave=0, notes=TUNE, lens=(1, 1, 1.5, 0.5, 1, 1, 1, 1), g=1.0, spread=0.25):
     t = t0; prev = None
     for i, (k, l) in enumerate(zip(notes, lens)):
-        m = ROOT + 12 * octave + PENTA[k % 10] + 12 * (k // 10); x = voice(m, l * b * 0.92, prev); put(bus, pan(x, spread * (-1) ** i), t, g); t += l * b; prev = m
+        m = ROOT + 12 * octave + (PENTA[k % 10] + 12 * (k // 10) if isinstance(k, int) else int(k));          # (1.5-style numbers: plain semitones, for notes outside the scale) x = voice(m, l * b * 0.92, prev); put(bus, pan(x, spread * (-1) ** i), t, g); t += l * b; prev = m
 
 
 def theme():
@@ -141,7 +142,7 @@ def theme():
             put(dry, pan(snap(), 0.1), t + 2 * b, 0.20)
             for k in range(8): put(dry, pan(tick(), 0.4), t + (k * 0.5 + (0.09 if k % 2 else 0)) * b, 0.35 if k % 2 else 0.2)
     v = lambda m, d, p: chip(m, d, slide=p)
-    for bar, notes, lens in ((4, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (6, [3, 4, 6, 7, 6, 4, 3], (1, 1, 1.5, 0.5, 1, 1, 2)), (8, [4, 6, 5, 4, 3, 2, 3, 4], (1.5, 0.5, 1, 1, 1.5, 0.5, 1, 1)), (10, [2, 3, 4, 3, 1, 2], (1, 1, 1, 1, 1, 3)), (12, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (14, [3, 4, 6, 8, 7, 6, 5], (1, 1, 1.5, 0.5, 1, 1, 2)), (16, [6, 5, 4, 3, 4, 5], (2, 1, 1, 2, 1, 1)), (18, [3, 2, 0], (2, 2, 4)), (20, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1))):
+    for bar, notes, lens in ((4, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (6, [3, 4, 6, 7, 6, 4, 3], (1, 1, 1.5, 0.5, 1, 1, 2)), (8, [4, 6, 5, 4, 3, 2, 3, 4], (1.5, 0.5, 1, 1, 1.5, 0.5, 1, 1)), (10, [2, 3, 4, 3, 1, 2], (1, 1, 1, 1, 1, 3)), (12, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (14, [3, 4, 6, 8, 7, 6, 5], (1, 1, 1.5, 0.5, 1, 1, 2)), (16, [6, 5, 4, 8.0, 12.0, 14.0], (2, 1, 1, 2, 1, 1)), (18, [3, 2, 0], (2, 2, 4)), (20, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1))):
         tune_at(lead, v, bar * 4 * b, b, 1, notes, lens, 0.17)
     low = lambda m, d, p: chip(m, d, 0.5, 0.004); tune_at(lead, low, 12 * 4 * b, b, 0, [1, 2, 4, 3, 1, 0, 0, 0], (1, 1, 1.5, 0.5, 1, 1, 1, 1), 0.10)
     wet = bus + lead * 0.9; y = bus * 0.8 + dry + lead * 0.75 + echo(lead, 0.75 * b, 0.5) * 0.7 + reverb(wet, 4.5) * 0.85; return master(tape(y, 0.0022, 0.0016), -17.0, 5200)
@@ -154,7 +155,7 @@ def hill():
         t = i * 4 * b; put(bus, pad([ROOT - 12 + n for n in c[:4]], 4 * b, 1000), t, 0.62); put(bus, pan(bass(ROOT - 24 + (c[0] if c[0] > -8 else c[0] + 12), 3.0 * b), 0), t, 0.16)
         for k, s in enumerate((0, .75, 1.5, 2, 2.75, 3.5)): put(lead, pan(chip(ROOT + 12 + c[[1, 3, 2, 4, 3, 2][k]], 0.10, 0.125, 0.0), 0.5 * np.sin(k * 1.7)), t + s * b, 0.085)
     v = lambda m, d, p: bell(m, 3.0) * 1.1
-    for bar, notes, lens in ((2, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (6, [6, 7, 8, 7, 6, 4, 5], (1, 1, 1, 1, 1.5, 0.5, 2)), (10, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (13, [4, 6, 8, 6, 5], (1, 1, 2, 2, 2))): tune_at(lead, v, bar * 4 * b, b, 1, notes, lens, 0.24)
+    for bar, notes, lens in ((2, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (6, [6, 7, 8, 7, 6, 4, 5], (1, 1, 1, 1, 1.5, 0.5, 2)), (10, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (14, [4, 6, 8, 6, 5], (1, 1, 2, 2, 2))): tune_at(lead, v, bar * 4 * b, b, 1, notes, lens, 0.24)
     y = bus + lead + echo(lead, 0.75 * b, 0.5) * 0.8 + reverb(bus * 0.6 + lead, 5.0, 3400) * 0.95; return master(tape(y, 0.0014, 0.0008), -19.0, 7000)
 
 
@@ -187,7 +188,7 @@ def terrace():
         if 2 <= i < 15:
             put(dry, pan(lp(snap(), 1500, 1), 0.1), t + 1 * b, 0.10); put(dry, pan(lp(snap(), 1500, 1), 0.1), t + 3 * b, 0.13); put(dry, pan(kick(), 0), t, 0.28); put(dry, pan(kick(), 0), t + 2.5 * b, 0.16)
     v = lambda m, d, p: keys(m, d, 1.2)
-    for bar, notes, lens in ((4, [6, 5, 4, 3, 4], (2, 1, 1, 2, 2)), (6, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (10, [4, 3, 2, 1, 2, 3], (1.5, 0.5, 2, 1.5, 0.5, 2)), (12, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1))): tune_at(lead, v, bar * 4 * b, b, 1, notes, lens, 0.17)
+    for bar, notes, lens in ((4, [6, 5, 4, 8.0, 12.0], (2, 1, 1, 2, 2)), (6, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1)), (10, [4, 3, 2, 1, 2, 3], (1.5, 0.5, 2, 1.5, 0.5, 2)), (12, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1))): tune_at(lead, v, bar * 4 * b, b, 1, notes, lens, 0.17)
     y = bus + dry + lead + echo(lead, 0.75 * b, 0.4) * 0.6 + reverb(bus * 0.6 + lead, 3.6, 2400) * 0.7; return master(tape(y, 0.0024, 0.0018), -18.0, 5000)
 
 
