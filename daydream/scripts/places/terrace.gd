@@ -10,7 +10,7 @@ var _t := 0.0
 
 func build() -> void:
 	tune = "terrace"; air = "shore"; under = "stone"; haze = Vector4(0.99, 0.84, 0.76, 0.0016); bed = 5; dusk_time = 34.0
-	model("terrace", {"rest": "terrace_rest", "floor": "terrace_floor", "palm": "terrace_palm"}, "_late")
+	model("terrace", {"rest": "terrace_rest", "floor": "terrace_floor", "palm": "terrace_palm"}, "_late", 0.86, 0.72)
 	var sun := Vector3(0.88, 0.17, 0.42).normalized(); var late := Vector3(0.93, 0.055, 0.36).normalized()
 	sky({"top": Vector3(0.50, 0.62, 0.80), "middle": Vector3(0.80, 0.80, 0.84), "low": Vector3(1.0, 0.86, 0.74), "top2": Vector3(0.34, 0.36, 0.60), "middle2": Vector3(0.72, 0.52, 0.66), "low2": Vector3(1.0, 0.66, 0.54), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.80, 0.54), "glow": 0.65, "disc": 1.0, "stars": 0.25})
 	for c in [[0, Vector3(-260, 66, -520), 150], [2, Vector3(160, 50, -560), 170], [3, Vector3(560, 60, -120), 200], [1, Vector3(470, 96, 330), 170]]: cloud(c[0], c[1], c[2], Vector3(1.0, 0.92, 0.88), Vector3(0.92, 0.60, 0.62), 0.7)
@@ -23,6 +23,9 @@ func build() -> void:
 	spot(Vector3(-0.45, 0.55, -2.2), 1.7, "tea", _pour, func(): return not poured)
 	for c in [[Vector3(-1.75, 0, -1.7), 128.0], [Vector3(-1.15, 0, -3.0), 150.0]]:
 		var yaw := deg_to_rad(c[1] - 180.0); var f := Vector3(-sin(yaw), 0, -cos(yaw)); seat(c[0] + f * 0.02 + Vector3(0, 1.14, 0), yaw, c[0] + f * 0.62 + Vector3(0, 0.02, 0), 1.35, -0.05)
+	(func():                                                                                     # the lawn
+		for i in 640: var a := randf() * TAU; var r := sqrt(randf()) * 2.28; garden.plant(0, Vector3(TREE.x + cos(a) * r, 0.04, TREE.z + sin(a) * r), randf_range(0.6, 1.0), -20.0)
+	).call_deferred()
 	door(Vector3(-4.6, 1.15, -14.96), 0.0)
 	main.ui.say("terrace_0", 5.0)
 
@@ -36,12 +39,15 @@ func _blossom(sun: Vector3) -> void:
 	var cluster := st.commit(); st = SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in [[Vector3(-0.045, 0, 0), 0.85], [Vector3(0, 0.022, 0.008), 1.0], [Vector3(0.045, 0, 0), 1.05], [Vector3(-0.045, 0, 0), 0.85], [Vector3(0.045, 0, 0), 1.05], [Vector3(0, -0.022, 0.008), 0.95]]: st.set_color(Color(v[1], v[1], v[1])); st.add_vertex(v[0])
 	var one := st.commit(); var tones := [Color(0.97, 0.66, 0.56), Color(1.0, 0.76, 0.58), Color(0.96, 0.60, 0.60), Color(1.0, 0.82, 0.70)]
+	var lobes := []                                                                              # (a crown is a few clumps, not a ball)
+	for i in 9: var a := i * 2.4; var h: float = [0.55, -0.35, 0.25, 0.9, -0.5, 0.35, 0.0, -0.2, 0.6][i]; lobes.append([Vector3(cos(a) * 1.25 * sqrt(1.0 - h * h * 0.6), h * 0.95, sin(a) * 1.25 * sqrt(1.0 - h * h * 0.6)), rng.randf_range(0.72, 1.0)])
+	for l in [Vector3(1.4, -0.35, 0.3), Vector3(0.95, -0.2, -0.95), Vector3(0.1, -0.3, 1.35), Vector3(0.75, 0.15, 0.9)]: lobes.append([l, 0.85])
 	for k in 3:
-		var n: int = [1250, 60, 130][k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = cluster if k == 0 else one; mm.instance_count = n
+		var n: int = [2300, 60, 130][k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = cluster if k == 0 else one; mm.instance_count = n
 		for i in n:
-			var d := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(); var r := pow(rng.randf(), 0.42); var p := TREE + d * Vector3(1.85, 1.35, 1.85) * r + Vector3(sin(i * 1.7), 0, cos(i * 2.3)) * 0.12
+			var d := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(); var r := pow(rng.randf(), 0.42); var lobe: Array = lobes[i % lobes.size()]; var p: Vector3 = TREE + lobe[0] + d * Vector3(1.0, 0.72, 1.0) * r * lobe[1]
 			if k == 1: p = TREE + Vector3(rng.randf_range(-1.7, 1.7), rng.randf_range(-0.8, 0.4), rng.randf_range(-1.7, 1.7))
-			var lit := clampf(0.80 + 0.26 * d.dot(sun) + 0.10 * d.y - 0.16 * (1.0 - r), 0.5, 1.12)
+			var lit := clampf(0.86 + 0.16 * d.dot(sun) + 0.16 * (p - TREE).normalized().dot(sun) + 0.08 * d.y - 0.14 * (1.0 - r), 0.56, 1.12)
 			if k == 2: var a := rng.randf() * TAU; var q := sqrt(rng.randf()) * 3.6; p = Vector3(TREE.x + cos(a) * q + 0.3, 0.062 if q < 2.2 else 0.012, TREE.z + sin(a) * q); lit = 0.92
 			var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf() * TAU if k != 2 else PI * 0.5); var c: Color = tones[rng.randi() % 4]
 			mm.set_instance_transform(i, Transform3D(basis.scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), p)); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, Color(c.r * lit, c.g * lit, c.b * lit, rng.randf()))

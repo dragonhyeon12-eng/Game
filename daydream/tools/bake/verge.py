@@ -64,10 +64,10 @@ def build(state=0):
     sheet([(-0.1, -0.3), (2.4, -0.3), (2.4, 1.05), (-0.1, 1.28)], [[(1.15 + math.cos(math.tau * k / 40) * 0.56, 0.40 + math.sin(math.tau * k / 40) * 0.56) for k in range(40)]], 0.25, (-2.1, 0, PIPE_Z - 1.0), "x", conc, "road")
     v = [(-2.0, -0.3, PIPE_Z + 1.4), (-0.34, -0.3, PIPE_Z + 1.75), (-0.34, 0.16, PIPE_Z + 1.75), (-2.0, 1.02, PIPE_Z + 1.4)]; v += [(p[0], p[1], p[2] + 0.22) for p in v]
     mesh("wing", v, [(3, 2, 1, 0), (4, 5, 6, 7), (2, 3, 7, 6), (0, 4, 7, 3), (1, 2, 6, 5)], conc, "road")
-    box((-1.24, 0.42, PIPE_Z - 1.12), (1.70, 1.86, 0.24), conc, "road"); box((-1.2, -0.27, PIPE_Z + 0.3), (1.75, 0.1, 2.9), conc, "road")
+    box((-1.215, 0.42, PIPE_Z - 1.09), (1.77, 1.86, 0.24), conc, "road"); box((-1.2, -0.27, PIPE_Z + 0.3), (1.75, 0.1, 2.9), conc, "road")
     n = 28; v = [(x, 0.40 + math.sin(math.tau * k / n) * 0.55, PIPE_Z + 0.15 + math.cos(math.tau * k / n) * 0.55) for x in (-2.0, -3.6) for k in range(n)]
-    o = mesh("pipe", v, [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)], rust, "road", 0.7, True); o.data.flip_normals()
-    o = mesh("end", [(-3.55, -0.3, PIPE_Z - 0.6), (-3.55, -0.3, PIPE_Z + 0.9), (-3.55, 1.1, PIPE_Z + 0.9), (-3.55, 1.1, PIPE_Z - 0.6)], [(0, 1, 2, 3)], dark, "road", 0.3)
+    o = mesh("pipe", v, [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)], rust, "road", 1.8, True); o.data.flip_normals()
+    o = mesh("end", [(-3.55, -0.3, PIPE_Z - 0.6), (-3.55, -0.3, PIPE_Z + 0.9), (-3.55, 1.1, PIPE_Z + 0.9), (-3.55, 1.1, PIPE_Z - 0.6)], [(3, 2, 1, 0)], dark, "road", 0.6)
     P = [(-4.2, -34.0), (-9.5, 6.0), (-3.0, -80.0)]
     for x, z in P: pole((x, float(slope(np.array([x]), np.array([z]))[0]), z), timber, metal, glassy, "road", 0.0)
     # a bus-stop bench across the road, for sitting under the wires

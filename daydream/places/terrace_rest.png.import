@@ -2,12 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://civnbbnpra1tj"
-valid=false
+uid="uid://cxe65mvk2fkcw"
+path="res://.godot/imported/terrace_rest.png-9ba27a925d4c04f93ff983218cf02be6.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://places/terrace_rest.png"
+dest_files=["res://.godot/imported/terrace_rest.png-9ba27a925d4c04f93ff983218cf02be6.ctex"]
 
 [params]
 

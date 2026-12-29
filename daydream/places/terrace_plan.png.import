@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dwlefi6vkmu7t"
+path="res://.godot/imported/terrace_plan.png-89a2ba8610625bf3e76eb64ab4cd5da9.image"
+
+[deps]
+
+source_file="res://places/terrace_plan.png"
+dest_files=["res://.godot/imported/terrace_plan.png-89a2ba8610625bf3e76eb64ab4cd5da9.image"]
+
+[params]
+
