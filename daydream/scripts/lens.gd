@@ -4,7 +4,7 @@ extends CanvasLayer
 ## lens.gdshader: a slight fisheye, film, static. Drawing it this way costs no more than letting the engine scale the picture up, which it did before.
 
 enum {LOW, MEDIUM, HIGH, ULTRA}
-const PIXELS := [1.15e6, 1.7e6, 2.6e6, 4.6e6]           # the most the place is ever drawn at, on each setting
+const PIXELS := [1.15e6, 1.45e6, 2.6e6, 4.6e6]           # the most the place is ever drawn at, on each setting
 const BEND := 0.16                                      # the fisheye, with its slider in the middle
 var main
 var eye: SubViewport
@@ -70,7 +70,7 @@ func fit() -> void:
 ## The settings, and what this place is like.
 func like() -> void:
 	var t := Keep.tier(); var b := BEND * Keep.fisheye * 2.0
-	eye.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][t]
+	eye.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][t]
 	for v in _soft: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if t >= MEDIUM else SubViewport.UPDATE_DISABLED
 	var f: Dictionary = {"exposure": 1.0, "key": 0.30, "bloom": 0.55, "film": 0.55, "vignette": 0.30, "sat": 1.0, "low": Vector3.ONE, "high": Vector3.ONE}
 	if main and main.place: f.merge(main.place.film, true)

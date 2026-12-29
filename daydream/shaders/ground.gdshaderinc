@@ -3,7 +3,7 @@
 uniform sampler2D day : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 gain = vec3(1.0);
-uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D relief : filter_linear_mipmap, repeat_enable;
 uniform float rich = 1.0;                              // how strong the colour is
 varying vec3 at;
 varying float dist;

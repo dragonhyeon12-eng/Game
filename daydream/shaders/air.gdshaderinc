@@ -24,19 +24,21 @@ float passing_trees(vec2 q) { return trees > 0.0 ? 1.0 - trees * (1.0 - textureL
 // Is this spot in the sun? (Softer the further in: the sun is half a degree wide.)
 float in_sun_soft(vec3 p, vec3 s, float soft) {
 	vec3 q = way_in(p, s); vec2 uv = (q.xy - pane_at.xy) * pane_at.zw; uv.y = 1.0 - uv.y;
-	return textureLod(holes, uv, clamp(q.z * 0.35, 0.0, 2.5) + soft).r * passing_trees(q.xy);
+	return textureLod(holes, uv, clamp(q.z * 0.35, 0.0, 2.5) + soft).r;
 }
-float in_sun(vec3 p, vec3 s) { return in_sun_soft(p, s, 0.0); }
+float in_sun(vec3 p, vec3 s) { return in_sun_soft(p, s, 0.0) * passing_trees(way_in(p, s).xy); }
 
 vec3 with_beams(vec3 c, vec3 eye, vec3 p, vec2 px) {
 	if (beam.a <= 0.0 || fine < 0.5) { return c; }
 	vec3 d = p - eye; vec3 e = d + (1.0 - step(vec3(1e-5), abs(d))) * 1e-5; vec3 a = (air_lo - eye) / e, b = (air_hi - eye) / e;
 	vec3 n = min(a, b), f = max(a, b); float t0 = max(max(n.x, max(n.y, n.z)), 0.0), t1 = min(min(f.x, min(f.y, f.z)), 1.0);
 	if (t1 <= t0) { return c; }
-	vec3 s = the_sun(); int many = int(fine * 5.0 + 2.5); float sum = 0.0;
+	vec3 s = the_sun(); int many = int(fine * 4.0 + 1.5); float sum = 0.0;
 	float j = hash1(floor(px) * 0.731 + fract(floor(TIME * 24.0) * 0.618) * 37.0);             // (starts each line somewhere else: grain, not steps)
 	float len = length(d); float soft = clamp(log2((t1 - t0) * len / float(many) * 16.0) * 0.6, 0.0, 3.0);          // (long steps look at a blurrier wall, so they agree)
 	for (int i = 0; i < many; i++) { sum += in_sun_soft(eye + d * mix(t0, t1, (float(i) + j) / float(many)), s, soft); }
+	if (sum <= 0.0) { return c; }
+	sum *= passing_trees(way_in(eye + d * (t0 + t1) * 0.5, s).xy);            // (a tree's shade is wide and soft: once is enough)
 	float toward = max(dot(d / max(len, 0.001), s), 0.0);
 	float k = 1.0 - exp(-sum / float(many) * (t1 - t0) * len * beam.a * (0.62 + 1.5 * toward * toward * toward) * mix(1.0, beam_late, dusk));
 	k = 0.62 * (1.0 - exp(-k / 0.62));                 // (never so thick you can't see through it)

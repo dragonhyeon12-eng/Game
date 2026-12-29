@@ -1,0 +1,47 @@
+# How SOLAS 0:37 is drawn
+
+The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a shortcut.
+
+| What you see | How | Where |
+|---|---|---|
+| Light that bounces | Path-traced in Blender, once, day and evening, and kept as pictures | `tools/bake/` |
+| Materials | A second picture per model: how rough, how metal, how much sun falls there. Relief and smears up close | `*_surf.png`, `baked.gdshader` |
+| Sunbeams | Each pixel walks from your eye to the surface and asks, step by step, "is this bit of air in the sun?", by following the sun back to the windows | `air.gdshaderinc`, `tools/bake/air.py` |
+| Reflections | An all-round picture of the room, bent to fit its walls. Blurrier on rough things and thin tubes | `around.gdshaderinc` |
+| Trees going by, cloud shadows, wind | One moving pattern each, slow and soft | `air.gdshaderinc`, `common.gdshaderinc`, `ground.gdshaderinc` |
+| Dust and pollen | One draw. Indoors a speck shows only in a sunbeam | `motes.gdshader` |
+| The camera | The place is drawn into its own picture, then bent, exposed, coloured and given static on the way to the screen. Words stay sharp | `lens.gd`, `lens.gdshader` |
+
+## Settings
+
+| | LOW | MEDIUM | HIGH | ULTRA |
+|---|---|---|---|---|
+| Most dots drawn | 1.15 M | 1.45 M | 2.6 M | 4.6 M |
+| Edges smoothed (MSAA) | 2x | 2x | 4x | 4x |
+| Fisheye, static, film colours | yes | yes | yes | yes |
+| Glow, slow exposure, colour fringe | | yes | yes | yes |
+| Reflections, relief, wet stone, window glass | | yes | yes | yes |
+| Sunbeams: steps per pixel | | 5 | 9 | 13 |
+| Specks | 0 | 90 | 170 | 300 |
+
+AUTO starts at MEDIUM in a browser and HIGH elsewhere. Under 46 frames a second it draws fewer dots, then drops a setting; under 30 it goes straight to LOW.
+
+## Shortcuts, plainly
+
+- Bounced light doesn't change while you play, apart from the slow blend from day to evening. Real-time GI (SDFGI, VoxelGI) needs a renderer browsers don't have.
+- Reflections show the room, not you, the boats or the flowers. The chair and the boats have their own upside-down twins.
+- The Terrace has sun and haze but no separate beams between its slats.
+- A tree's shade is one soft pattern, not the shape of the tree you can see out of the window.
+
+## Cost
+
+Frame time against 1.2, in software rendering at a quarter of an iPad's dots, so only the comparison means anything:
+
+| ms | train | pool | cloud room | terrace | hill |
+|---|---|---|---|---|---|
+| 1.2 | 79 | 34 | 32 | 56 | 130 |
+| 1.3 LOW | 73 | 29 | 26 | 48 | 117 |
+| 1.3 MEDIUM | 138 | 62 | 55 | 66 | 150 |
+| 1.3 HIGH | 212 | 108 | 97 | 86 | 172 |
+
+It hasn't been measured on a real tablet.

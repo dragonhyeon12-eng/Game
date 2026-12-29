@@ -26,9 +26,9 @@ void vertex() {
 	air = vec3(0.0);
 	if (beam.a > 0.0 && fine > 0.5) {
 		vec3 s = the_sun(), e = CAMERA_POSITION_WORLD; float k = 0.0;
-		for (int i = 0; i < 3; i++) { k += in_sun(mix(e, VERTEX, (float(i) + 0.5) / 3.0), s); }
-		air = beam.rgb * (1.0 - exp(-k / 3.0 * dist * beam.a)) * mix(1.0, beam_late, dusk);
-		float lit = in_sun(VERTEX + vec3(0.0, 0.02, 0.0), s); float through = pow(max(dot((VERTEX - e) / max(dist, 0.01), s), 0.0), 2.0);
+		k = in_sun_soft(mix(e, VERTEX, 0.33), s, 1.5) + in_sun_soft(mix(e, VERTEX, 0.72), s, 1.5); float shade = passing_trees(way_in(VERTEX, s).xy);
+		air = beam.rgb * (1.0 - exp(-k * 0.5 * shade * dist * beam.a)) * mix(1.0, beam_late, dusk);
+		float lit = in_sun_soft(VERTEX + vec3(0.0, 0.02, 0.0), s, 0.0) * shade; float through = pow(max(dot((VERTEX - e) / max(dist, 0.01), s), 0.0), 2.0);
 		tint *= 1.0 + (lit * (0.34 + 0.55 * through) - 0.05) * (0.35 + 0.65 * up) * (1.0 - dusk * 0.8);         // in the sun, and with it shining through
 	}
 }

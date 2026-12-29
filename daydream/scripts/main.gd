@@ -49,6 +49,7 @@ func _watch(delta: float) -> void:
 	if _since < 1.5: return
 	var fps := _frames / _since; _frames = 0; _since = 0.0
 	if not Keep.auto or busy: _good = 0; return
+	if fps < 30.0 and Keep.picture < 0 and Keep.tier() > Lens.LOW: Keep.found = Lens.LOW; Keep.fine = 0.88; _good = -8; Keep.save(); lens.like(); place.like(); return       # (nowhere near: don't make anyone wait)
 	# too slow: fewer dots first, then (if it's been left to find its own) the next setting down
 	if fps < 46.0 and Keep.fine > 0.62: Keep.fine = maxf(0.62, Keep.fine - 0.12); _good = -8; _fit()
 	elif fps < 46.0 and Keep.picture < 0 and Keep.tier() > Lens.LOW: Keep.found = Keep.tier() - 1; Keep.fine = 0.86; _good = -8; Keep.save(); lens.like(); place.like()
