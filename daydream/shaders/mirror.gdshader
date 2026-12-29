@@ -13,6 +13,8 @@ uniform vec3 tint = vec3(0.55, 0.78, 0.74);
 uniform float body = 0.30;                             // how much of its own colour, looking straight down
 uniform float shine = 1.0;
 uniform float rough = 0.0;                             // blur, in mip levels
+uniform float rich = 1.0;                              // (as in baked.gdshader)
+uniform float lift = 1.0;
 uniform float waves = 0.10;
 uniform float wave_scale = 0.45;
 varying vec3 at;
@@ -22,7 +24,8 @@ void vertex() { at = VERTEX; }
 vec3 all_round(vec3 d) {
 	vec2 uv = vec2(atan(d.x, -d.z) / 6.28318 + 0.5, acos(clamp(d.y, -1.0, 1.0)) / 3.14159);
 	vec3 a = textureLod(around, uv, rough).rgb;
-	return dusk > 0.001 ? mix(a, textureLod(around2, uv, rough).rgb, dusk) : a;
+	a = dusk > 0.001 ? mix(a, textureLod(around2, uv, rough).rgb, dusk) : a;
+	return pow(max(mix(vec3(dot(a, vec3(0.3, 0.59, 0.11))), a, rich), vec3(0.0)), vec3(lift));
 }
 
 void fragment() {

@@ -55,5 +55,5 @@ func _initialize() -> void:
 		ok("stands up again", m.walker.seat == null)
 	if only.is_empty():
 		m.ride("train"); await wait(func(): return m.place.id == "train" and not m.busy, 20.0); do("sit"); await breaths(3); await wait(func(): return Keep.ended, 80.0); ok("the ending", Keep.ended); await wait(func(): return not m.busy, 20.0); ok("and you can go on riding", not m.walker.held)
-		Keep.open(); ok("it's all remembered (%d stops, %d breaths)" % [Keep.done.size(), Keep.breaths], Keep.done.size() == 5 and Keep.ended and Keep.beds.size() >= 5)
+		Keep.open(); ok("it's all remembered (%d stops, %d breaths)" % [Keep.done.size(), Keep.breaths], Keep.done.size() == Keep.STOPS.size() and Keep.ended and Keep.beds.size() >= Keep.STOPS.size())
 	print("RIDE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)

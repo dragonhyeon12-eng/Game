@@ -88,9 +88,9 @@ func _meadow(k: float) -> void:
 func _map() -> void:
 	for s in [-1, 1]:
 		for z in [-2.7, 2.7]:
-			for i in 5:
-				var l := _label(0.00088, 40, Color(0.22, 0.17, 0.21)); l.position = Vector3(s * 1.405, 1.956, z + s * (i - 2) * 0.5); l.rotation.y = -s * PI * 0.5; _signs.append([l, Keep.STOPS[i]])
-				var d := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.011; q.height = 0.022; q.radial_segments = 10; q.rings = 5; d.mesh = q; d.position = Vector3(s * 1.408, 1.915, z + s * (i - 2) * 0.5); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.93, 0.66, 0.16) if Keep.STOPS[i] in Keep.done else Color(0.62, 0.60, 0.58); d.material_override = m; add_child(d)
+			for i in Keep.STOPS.size():
+				var l := _label(0.00088, 40, Color(0.22, 0.17, 0.21)); l.position = Vector3(s * 1.405, 1.956, z + s * (i - (Keep.STOPS.size() - 1) * 0.5) * 0.5); l.rotation.y = -s * PI * 0.5; _signs.append([l, Keep.STOPS[i]])
+				var d := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.011; q.height = 0.022; q.radial_segments = 10; q.rings = 5; d.mesh = q; d.position = Vector3(s * 1.408, 1.915, z + s * (i - (Keep.STOPS.size() - 1) * 0.5) * 0.5); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.93, 0.66, 0.16) if Keep.STOPS[i] in Keep.done else Color(0.62, 0.60, 0.58); d.material_override = m; add_child(d)
 			var line := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(0.004, 0.005, 2.0); line.mesh = b; line.position = Vector3(s * 1.410, 1.915, z); var lm := StandardMaterial3D.new(); lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lm.albedo_color = Color(0.70, 0.67, 0.64); line.material_override = lm; add_child(line)
 	for s in [-1, 1]: var l := _label(0.0011, 64, Color(1.0, 0.72, 0.30)); l.position = Vector3(0, 2.09, s * 7.93); l.rotation.y = 0.0 if s < 0 else PI; _ends.append(l)
 

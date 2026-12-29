@@ -14,7 +14,7 @@ html, body { height: 100%; }
 body { margin: 0; background: #d8c9a8; color: var(--cream); color-scheme: light; font: 17px/1.55 "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; word-break: keep-all; }
 #canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; opacity: 0; transition: opacity 1.6s; }
 #start { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr auto; background: #d8c9a8 url(poster.jpg) center 58% / cover no-repeat; transition: opacity 1.8s; }
-#start::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(92, 58, 74, .30), rgba(92, 58, 74, .06) 38%, rgba(64, 48, 40, .16) 62%, rgba(56, 42, 36, .62)); }
+#start::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(78, 46, 62, .52), rgba(78, 46, 62, .34) 36%, rgba(64, 48, 40, .14) 58%, rgba(56, 42, 36, .62)); }
 main, footer { position: relative; padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right)); text-align: center; text-shadow: 0 1px 14px rgba(70, 36, 52, .55); }
 main { align-self: center; padding-top: max(16px, env(safe-area-inset-top)); }
 h1 { margin: 0; font-weight: 400; font-size: clamp(32px, 6.4vw, 72px); line-height: 1.1; letter-spacing: .10em; text-indent: .10em; }
@@ -103,8 +103,8 @@ details ul { margin: 0 auto 8px; padding: 12px 18px 12px 34px; max-width: 40em; 
 			how: '왼손으로 걷고, 오른손으로 둘러보세요. 키보드는 WASD와 마우스, 행동은 E. 쫓아오는 것도, 지는 일도 없습니다.', new: '업데이트 기록', first: '첫 번째 게임, 드림 프로토콜', of: (a, b) => b + 'MB 중 ' + a + 'MB', soon: '거의 다 왔어요', no: '이 브라우저에는 게임에 필요한 기능이 없습니다: ' },
 	};
 	const log = {
-		en: ['<b>1.0, First ride.</b> THE 00:47 and its five stops: the House on the Hill, the Wires, the Long Pool, the Terrace, and the Room above the Clouds.', 'Sit anywhere and breathe. What grows there stays, and some of it follows you onto the train.', 'Its own music, one melody heard six ways. English and Korean.'],
-		ko: ['<b>1.0, 첫 운행.</b> 00:47 열차와 다섯 정차역: 언덕 위의 집, 전깃줄, 긴 수영장, 테라스, 구름 위의 방.', '어디서든 앉아 숨을 쉬어 보세요. 그곳에 자란 꽃은 그대로 남고, 일부는 열차까지 따라옵니다.', '하나의 멜로디를 여섯 가지로 들려주는 음악. 한국어와 영어 지원.'],
+		en: ['<b>1.0, First ride.</b> THE 00:47 and its first four stops: the House on the Hill, the Wires, the Long Pool, and the Room above the Clouds. The Terrace opens next.', 'Sit anywhere and breathe. What grows there stays, and some of it follows you onto the train.', 'Its own music, one melody heard six ways. English and Korean.'],
+		ko: ['<b>1.0, 첫 운행.</b> 00:47 열차와 첫 네 정차역: 언덕 위의 집, 전깃줄, 긴 수영장, 구름 위의 방. 테라스는 곧 열립니다.', '어디서든 앉아 숨을 쉬어 보세요. 그곳에 자란 꽃은 그대로 남고, 일부는 열차까지 따라옵니다.', '하나의 멜로디를 여섯 가지로 들려주는 음악. 한국어와 영어 지원.'],
 	};
 	const $ = (id) => document.getElementById(id), play = $('play'), status = $('status'), mb = (n) => (n / 1048576).toFixed(0);
 	let lang = /^ko/i.test(navigator.language || '') ? 'ko' : 'en', busy = false;

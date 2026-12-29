@@ -3,7 +3,7 @@ extends RefCounted
 ## What's remembered between visits: where you've been, where you've sat (so the flowers are still there), and how you like things.
 
 const PATH := "user://daydream.json"
-const STOPS := ["hill", "verge", "pool", "terrace", "cloud"]
+static var STOPS := ["hill", "verge", "pool", "terrace", "cloud"].filter(func(s): return ResourceLoader.exists("res://places/%s.glb" % s))
 
 static var lang := "en"
 static var done: Array = []             # stops you've been to, in order

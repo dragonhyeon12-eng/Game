@@ -45,13 +45,13 @@ func _process(delta: float) -> void:
 
 
 ## The baked things in a model: `parts` = {node name: picture}; an evening picture's used if there is one (its name + `later`).
-func model(file: String, parts: Dictionary, later := "", lift := 1.0) -> Dictionary:
+func model(file: String, parts: Dictionary, later := "", lift := 1.0, rich := 1.0) -> Dictionary:
 	var s: Node3D = load("res://places/%s.glb" % file).instantiate(); add_child(s); var out := {}
 	for n in parts:
 		var mi: MeshInstance3D = s.find_child(n, true, false)
 		if mi == null: push_warning("no %s in %s" % [n, file]); continue
 		var two = Kit.pic(parts[n] + later) if later != "" else null
-		mi.material_override = Kit.mat("baked", {"day": Kit.pic(parts[n]), "evening": two if two else Kit.pic(parts[n]), "two": 1.0 if two else 0.0, "grain": Kit.grain(), "lift": lift}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; out[n] = mi
+		mi.material_override = Kit.mat("baked", {"day": Kit.pic(parts[n]), "evening": two if two else Kit.pic(parts[n]), "two": 1.0 if two else 0.0, "grain": Kit.grain(), "lift": lift, "rich": rich}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; out[n] = mi
 	return out
 
 

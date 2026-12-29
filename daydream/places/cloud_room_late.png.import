@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bt1ev0bwrvqms"
-path="res://.godot/imported/pool_pano_dusk.png-0f08af100bc9540db8cb5c4dc2e983fb.ctex"
+uid="uid://b4vde3g77x2p3"
+path="res://.godot/imported/cloud_room_late.png-607f9a1d06f598ff675655126586c1ba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://places/pool_pano_dusk.png"
-dest_files=["res://.godot/imported/pool_pano_dusk.png-0f08af100bc9540db8cb5c4dc2e983fb.ctex"]
+source_file="res://places/cloud_room_late.png"
+dest_files=["res://.godot/imported/cloud_room_late.png-607f9a1d06f598ff675655126586c1ba.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.8
+compress/lossy_quality=0.86
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

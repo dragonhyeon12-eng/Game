@@ -17,6 +17,12 @@ static func mat(n: String, values := {}) -> ShaderMaterial:
 	return m
 
 
+## The evening picture, or the day one if there isn't any.
+static func later(n: String, end: String) -> Texture2D:
+	var t = pic(n + end)
+	return t if t else pic(n)
+
+
 static func pic(n: String) -> Texture2D:
 	return load("res://places/%s.png" % n) if ResourceLoader.exists("res://places/%s.png" % n) else null
 

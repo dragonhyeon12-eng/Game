@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ky02wrpwvpe3"
-path="res://.godot/imported/pool_room_dusk.png-a2fb5423e873bd5c66b076402deadf1f.ctex"
+uid="uid://ctrveigopongr"
+path="res://.godot/imported/sky_sea.png-dd823963e75efff6691412665868379d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://places/pool_room_dusk.png"
-dest_files=["res://.godot/imported/pool_room_dusk.png-a2fb5423e873bd5c66b076402deadf1f.ctex"]
+source_file="res://places/sky_sea.png"
+dest_files=["res://.godot/imported/sky_sea.png-dd823963e75efff6691412665868379d.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -63,7 +63,10 @@ def sea():
     w, h = 3072, 1536; e = (0.5 - (np.arange(h) + 0.5) / h) * 180; rng = np.random.default_rng(8)
     stops = [(-90, (0.80, 0.76, 0.92)), (-8, (0.82, 0.77, 0.93)), (0, (0.99, 0.90, 0.93)), (5, (0.96, 0.88, 0.96)), (16, (0.78, 0.80, 0.98)), (40, (0.52, 0.64, 0.95)), (90, (0.38, 0.50, 0.88))]
     im = np.stack([np.interp(e, [s[0] for s in stops], [s[1][k] for s in stops]) for k in range(3)], 1)[:, None].repeat(w, 1).astype(np.float32)
-    kinds = [puff(700 + i, 0.75, 1.15) for i in range(9)]; horizon = np.array((0.97, 0.89, 0.95))
+    keep = os.environ.get("CLOUDS_KEEP", "")                                                                 # (somewhere to keep the puffs while trying things)
+    kinds = [tuple(q) for q in np.load(keep)["k"].astype(np.float32)] if keep and os.path.exists(keep) else [puff(700 + i, 0.75, 1.15) for i in range(9)]
+    if keep and not os.path.exists(keep): np.savez(keep, k=np.array(kinds, np.float16))
+    horizon = np.array((0.97, 0.89, 0.95))
     # elevation, width in degrees, how many, how lost in the haze
     for el, wd, cnt, lost in ((1.2, 9, 70, 0.80), (0.2, 13, 58, 0.66), (-1.6, 18, 46, 0.52), (-4.4, 26, 36, 0.38), (-8.5, 36, 28, 0.26), (-15, 50, 22, 0.15), (-25, 70, 18, 0.06), (-40, 95, 15, 0.0), (-60, 130, 12, 0.0)):
         for i in rng.permutation(cnt):
@@ -72,7 +75,7 @@ def sea():
             fade = np.clip(np.linspace(3.2, 0.0, ph), 0, 1)[:, None]                                        # (its foot sinks into the ones in front)
             top = int((0.5 - y0 / 180) * h - ph * 0.45); r0, r1 = max(top, 0), min(top + ph, h); cols = (int(a * w) + np.arange(pw)) % w
             if r1 <= r0: continue
-            q = q[r0 - top:r1 - top]; m = (q[..., 3] * fade[r0 - top:r1 - top])[..., None]; part = im[r0:r1][:, cols]; im[r0:r1, cols[None, :]] = part + (q[..., :3] * (1 - lost) + horizon * lost - part) * m
+            q = q[r0 - top:r1 - top]; m = (q[..., 3] * fade[r0 - top:r1 - top])[..., None]; part = im[r0:r1][:, cols]; im[r0:r1, cols] = part + (q[..., :3] * (1 - lost) + horizon * lost - part) * m
     im += rng.normal(0, 0.003, im.shape); Image.fromarray((np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8)).save(OUT + "/sky_sea.png")
 
 
