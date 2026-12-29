@@ -10,6 +10,7 @@ var _wires: Array = []                          # [{a, b, sag}] between the firs
 var _here := {}
 var _flying := 0
 var _t := 0.0
+var _end: StandardMaterial3D
 
 
 func build() -> void:
@@ -22,7 +23,8 @@ func build() -> void:
 	_string()
 	_here = spot(Vector3.ZERO, 99.0, "whistle", _whistle, func(): return birds.size() < 8 and _flying == 0)
 	spot(Vector3(-1.5, 0.5, PIPE + 0.2), 2.8, "crawl", func(): main.ride("train"), func(): return finished)
-	_glow = glow(Vector3(-3.3, 0.45, PIPE + 0.15), 0.01, Vector3(1.0, 0.88, 0.62), 0.9)
+	_drain()
+	_glow = glow(Vector3(-1.86, 0.40, PIPE + 0.15), 0.01, Vector3(1.0, 0.88, 0.62), 0.9)
 	seat(Vector3(RW + 1.34, 1.20, -20.0), PI * 0.5, Vector3(RW + 0.6, 0.12, -20.0), 1.8, 0.22)
 	main.ui.say("verge_0", 5.0)
 
@@ -98,7 +100,7 @@ func _sing() -> void:
 			if not is_inside_tree(): return
 			birds[i].hop = 1.0; main.sound.note(TUNE[i], "chirp", -8.0); main.sound.note(TUNE[i], "bell", -15.0); await get_tree().create_timer([0.62, 0.62, 1.05, 0.95, 0.62, 0.62, 0.62, 1.7][i]).timeout
 	if not is_inside_tree(): return
-	main.ui.say("verge_3", 0.4); finish(); create_tween().tween_property(_glow, "scale", Vector3.ONE * 2.6, 4.0); main.ui.say("verge_4", 2.0)
+	main.ui.say("verge_3", 0.4); finish(); create_tween().tween_property(_glow, "scale", Vector3.ONE * 1.5, 4.0); create_tween().tween_property(_end, "albedo_color", Color(1.0, 0.92, 0.72), 4.0); main.ui.say("verge_4", 2.0)
 
 
 func finish() -> void:
@@ -111,6 +113,21 @@ func breathed(n: int) -> void: if n == 2: main.ui.say("verge_sit")
 func _where(p: Vector3) -> Variant:
 	if p.x > -0.3 and p.x < RW + 0.3: return Vector3(p.x, -0.012, p.z) if randf() < 0.7 else null
 	return super(p)
+
+
+## The inside of the drain: old concrete, going dark.
+func _drain() -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := 28; var c := Vector3(0, 0.40, PIPE + 0.15)
+	var near := func(k: int, r: int) -> Array:                          # -> where, what colour
+		var a := TAU * k / n; var deep: float = [0.0, 0.35, 0.7, 1.0, 1.0][r]; var low := 0.5 - 0.5 * sin(a); var shade := (0.30 + 0.34 * low) * pow(1.0 - deep, 1.5) + 0.035
+		return [c + Vector3(-1.97 - 1.5 * deep, sin(a) * 0.545, cos(a) * 0.545) if r < 4 else c + Vector3(-3.47, 0, 0), Color(shade * 1.04, shade, shade * 0.93)]
+	for r in 4:
+		for k in n:
+			for q in [[k, r], [k + 1, r], [k + 1, r + 1], [k, r], [k + 1, r + 1], [k, r + 1]]: var v: Array = near.call(q[0], q[1]); st.set_color(v[1]); st.add_vertex(v[0])
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = m; add_child(mi)
+	var disc := CylinderMesh.new(); disc.top_radius = 0.52; disc.bottom_radius = 0.52; disc.height = 0.01; _end = StandardMaterial3D.new(); _end.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _end.albedo_color = Color(0.035, 0.034, 0.033)
+	var e := MeshInstance3D.new(); e.mesh = disc; e.material_override = _end; e.position = c + Vector3(-3.44, 0, 0); e.rotation.z = PI * 0.5; add_child(e)
 
 
 func allowed(p: Vector3) -> bool: return p.x < -0.45 or p.x > RW + 0.45
