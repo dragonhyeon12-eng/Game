@@ -219,7 +219,7 @@ def pack(patches, size, most):
     return d
 
 
-def seen(b, eyes, most=1.0, near=3.5, least=0.22, hidden=0.10):
+def seen(b, eyes, most=1.0, near=3.5, least=0.22, hidden=0.10, tries=0):
     """More of the picture for what you can get close to, hardly any for what can't be seen (it's still there: no holes)."""
     import bpy; from mathutils.bvhtree import BVHTree
     from mathutils import Vector
@@ -241,6 +241,11 @@ def seen(b, eyes, most=1.0, near=3.5, least=0.22, hidden=0.10):
                     if v[j] @ nn[j] <= 0 or (best and l[j] >= best): continue
                     if (t.own and not alone) or tree.ray_cast(Vector(q[j]), Vector(v[j] / l[j]), l[j])[0] is None: best = l[j]
                 if best and best < near: break
+            if best is None and tries:         # (a bit of it, perhaps? Only a slit of some things shows)
+                tri = p.F[rng.integers(0, len(p.F), tries)]; w = rng.dirichlet([0.8] * 3, tries); q = np.einsum("nij,ni->nj", P[tri], w) + np.einsum("nij,ni->nj", N[tri], w) * 0.004; nn = np.einsum("nij,ni->nj", N[tri], w)
+                for i in o[:10]:
+                    v = E[i] - q; l = np.linalg.norm(v, axis=1); s_ = next((j for j in range(tries) if v[j] @ nn[j] > 0 and tree.ray_cast(Vector(q[j]), Vector(v[j] / l[j]), l[j])[0] is None), None)
+                    if s_ is not None: best = max(l[s_], near); break
             if best is None: p.k *= hidden; lost += 1
             else: p.k *= min(most, max(least, near / best))
     print("%d patches can't be seen" % lost, flush=True)

@@ -7,7 +7,7 @@ varying vec2 q; varying float sun_; varying float long_; varying float dist;
 void vertex() {
 	vec3 o = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float big = length(MODEL_MATRIX[0].xyz); vec3 s = the_sun(); sun_ = opens > 0 ? through(o + vec3(0.0, 0.5, 0.0)) : 0.0; vec2 away = length(s.xz) > 0.01 ? -normalize(s.xz) : vec2(0.0, 1.0); float far = 1.72 / max(s.y / length(s.xz), 0.2);
 	q = VERTEX.xz * 2.0; vec2 p; long_ = 0.0;
-	if (UV2.x < 0.5) { p = q * 0.46 * big; } else { float t = q.y * 0.5 + 0.5; long_ = t; p = (away * (t * far) + vec2(-away.y, away.x) * q.x * (0.24 + 0.10 * t)) * big; if (sun_ < 0.05) { p = vec2(0.0); } }
+	if (UV2.x < 0.5) { p = q * (o.y > 0.05 ? 0.26 : 0.46) * big; } else { float t = q.y * 0.5 + 0.5; long_ = t; p = (away * (t * far) + vec2(-away.y, away.x) * q.x * (0.24 + 0.10 * t)) * big; if (sun_ < 0.05 || o.y > 0.05) { p = vec2(0.0); } }          // (not on a stair: it's drawn flat, and would hang in the air)
 	vec3 w = o + vec3(p.x, 0.008 + 0.002 * UV2.x, p.y); q = vec2(q.x, UV2.x < 0.5 ? q.y : 9.0); dist = length(w - CAMERA_POSITION_WORLD); VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 }
 void fragment() {

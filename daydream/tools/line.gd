@@ -1,7 +1,7 @@
 extends SceneTree
 ## Somebody small walks each of the maps after the seventh stop, on foot, from where the train leaves them to the way out:
 ## godot --headless --fixed-fps 60 --path daydream -s res://tools/line.gd -- station | suburbia | complex | highwires | mall | last
-var m; var w: Walker; var bad := 0
+var m; var w: Walker; var bad := 0; var trail := []          # (where it's been, for holes.gd: TRAIL=<file>)
 func ok(what: String, yes: bool) -> void:
 	print("  ok    " if yes else "  WRONG ", what)
 	if not yes: bad += 1
@@ -19,6 +19,7 @@ func walk(points: Array, run := true) -> void:          # [x, z] each
 			var d := Vector2(q[0] - w.position.x, q[1] - w.position.z)
 			if d.length() < 0.45: there = true; break
 			w.yaw = atan2(-d.x, -d.y); w.stick = Vector2(0, -1); w.run = run and d.length() > 1.5; w.stamina = 1.0; await physics_frame
+			if i % 12 == 0: trail.append([m.place.id, Keep.done.size(), w.position.x, w.position.y, w.position.z])
 			if m.busy: w.stick = Vector2.ZERO; return
 			if i % 30 == 29:
 				still = still + 1 if last.distance_to(w.position) < 0.25 else 0; last = w.position
@@ -43,6 +44,7 @@ func _initialize() -> void:
 	m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; m.begin(); w = m.walker; var all := Keep.STOPS
 	for id in OS.get_cmdline_user_args():
 		print(id); await call("_" + id, all); await secs(0.2)
+	if OS.has_environment("TRAIL"): FileAccess.open(OS.get_environment("TRAIL"), FileAccess.WRITE).store_string(JSON.stringify(trail))
 	print("LINE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
 
 func _station(all: Array) -> void:

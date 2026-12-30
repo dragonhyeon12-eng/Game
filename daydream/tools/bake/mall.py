@@ -316,8 +316,10 @@ def mall(b, tape):
         for f in range(3):
             for z0, z1 in ((-25.9, -15.35), (15.35, 25.9)):
                 x = s * (W - 0.0) if s > 0 else -W; o = -s
+                if s > 0 and f and z0 > 0: z1 = 16.7 if f == 2 else 16.6          # (the back stairs begin here)
+                n = 3 if z1 > 20 or z0 < 0 else 1; w = 2.9 if n == 3 else z1 - z0 - 0.24
                 b.box((x + o * 0.015, F[f] + 0.10, (z0 + z1) / 2), (0.03, 0.20, z1 - z0), (0.62, 0.50, 0.46), MARBLE, r=0.006)
-                for k in range(3): zc = z0 + (k + 0.5) * (z1 - z0) / 3; [b.box((x + o * 0.012, y, zc), (0.024, 0.045, 2.9), mix(CREAM, 1.02), PLAIN, r=0.010) for y in (F[f] + 0.75, F[f] + 3.9)]; [b.box((x + o * 0.012, F[f] + 2.325, zc + e * 1.45), (0.024, 3.195, 0.045), mix(CREAM, 1.02), PLAIN, r=0.010) for e in (-1, 1)]; b.box((x + o * 0.004, F[f] + 2.325, zc), (0.008, 3.06, 2.8), mix([PINK, SAGE][(k + f) % 2], 1.03), PLAIN, r=0.002)
+                for k in range(n): zc = z0 + (k + 0.5) * (z1 - z0) / n; [b.box((x + o * 0.012, y, zc), (0.024, 0.045, w), mix(CREAM, 1.02), PLAIN, r=0.010) for y in (F[f] + 0.75, F[f] + 3.9)]; [b.box((x + o * 0.012, F[f] + 2.325, zc + e * w / 2), (0.024, 3.195, 0.045), mix(CREAM, 1.02), PLAIN, r=0.010) for e in (-1, 1)]; b.box((x + o * 0.004, F[f] + 2.325, zc), (0.008, 3.06, w - 0.1), mix([PINK, SAGE][(k + f) % 2], 1.03), PLAIN, r=0.002)
                 b.box((x + o * 0.03, F[f] + 1.02, (z0 + z1) / 2), (0.06, 0.05, z1 - z0), OAK, BOARD, r=0.014)
     # columns, from the floor to the glass
     for x, z in POSTS:
@@ -367,7 +369,7 @@ def mall(b, tape):
             band(min(s * 11.35, s * 11.05), -15, max(s * 11.35, s * 11.05), 15, y, rose); band(min(s * 6.75, s * 6.45), -15, max(s * 6.75, s * 6.45), 15, y, rose)
             for k in range(6): zc = -15 + k * 6.0; band(min(s * 11.05, s * 6.75), zc - 0.10, max(s * 11.05, s * 6.75), zc + 0.10, y, sage if k % 2 else rose)
             for k in range(5): zc = -12 + k * 6.0; b.lathe((s * 8.9, y - 0.004, zc), (0, 1, 0), [(0.0075, 0.62), (0.0075, 0.50)], deep, MARBLE, 28, caps=False) if f else None; b.lathe((s * 8.9, y - 0.004, zc), (0, 1, 0), [(0.0075, 0.24), (0.0076, 0.0)], sage, MARBLE, 20, caps=False) if f else None
-        for z0, z1 in ((-25.3, -25.0), (-16.0, -15.7), (15.7, 16.0), (25.0, 25.3)): band(-11.05, z0, 11.05 if not (f == 2 and z0 > 15 and z0 < 17) else 9.4, z1, y, rose)
+        for z0, z1 in ((-25.3, -25.0), (-16.0, -15.7), (15.7, 16.0), (25.0, 25.3)): band(-11.05, z0, 11.05 if not (f == 2 and z0 > 15) else 9.4, z1, y, rose)
         if f:                                 # what you see of the edge from below: a lip, a strip of brass, and pipes behind it
             for s in (-1, 1): b.span((s * 5.985, y - 0.42, -15.02), (s * 5.93, y + 0.0, 15.02) if not (f == 1 and s < 0) else (s * 5.93, y, 0.0), CREAM, PLAIN); b.span((s * 5.94, y - 0.12, -15), (s * 5.915, y - 0.08, 15) if not (f == 1 and s < 0) else (s * 5.915, y - 0.08, 0.0), BRASS, METAL)
             for zz in (-15.0, 15.0): s = np.sign(zz); b.span((-6.0, y - 0.42, zz - s * 0.015), (6.0, y, zz - s * 0.07), CREAM, PLAIN)
@@ -452,20 +454,43 @@ def mall(b, tape):
         if i % 3 == 1: continue
         f = (i * 2) % 3; [ivy(b, (x + math.cos(t) * 0.215, F[f] + 0.1, z + math.sin(t) * 0.215), (-math.sin(t), 0, math.cos(t)), (0, 1, 0), (math.cos(t), 0, math.sin(t)), 0.30, r.uniform(1.6, 3.8), i * 11 + int(t * 9), 16, 0.24, off=0.012) for t in np.linspace(0.3, 5.6, 5)]
     ivy(b, (-11.9, 5.1, -25.94), (1, 0, 0), (0, 1, 0), (0, 0, 1), 4.6, 6.4, 71, 120, 0.42, hue=0.5); ivy(b, (11.9, 10.05, -25.94), (-1, 0, 0), (0, 1, 0), (0, 0, 1), 4.2, 4.4, 73, 90, 0.40, hue=0.45); ivy(b, (11.94, 0.1, -25.8), (0, 0, 1), (0, 1, 0), (-1, 0, 0), 4.6, 3.8, 75, 90, 0.40, hue=0.45)
-    terrace(b, r); below(b, r)
+    terrace(b, r); below(b, r); staff(b, r)
     stand = [(x, F[f] + 1.6, z) for f in range(3) for x in (-10.5, -8.6, -7.0, 7.0, 8.6, 10.5) for z in range(-24, 25, 4) if not (f == 2 and x > 9 and z > 16)] + [(x, F[f] + 1.6, z) for f in range(3) for x in (-4, 0, 4) for z in (-24, -20, -17, 17, 20, 23)] + [(x, 1.6, z) for x in (-4, -1.5, 2.5, 5) for z in range(-13, 15, 4) if not (abs(x) < 3 and 1 < z < 7)] + [(x, ROOF + 1.6, z) for x in (-10, -6, -2, 2, 6, 10) for z in (28, 32, 36, 40, 42.5)] + [(0, y, z) for y, z in ((12, 18.5), (14, 21.5), (16, 25), (16.6, 27.5))]
     for (f, s, u), (how, _) in KNOWN.items():
         if how == 2: stand += [(s * (W + d), F[f] + 1.6, -12.0 + u * 6 + e) for d in (0.8, 2.0, 3.4) for e in (-1.6, 0, 1.6)]
-    stand += [(-4.4, F[1] + 1.6 + t * 5, 6.4 + t * 8.6) for t in (0, 0.3, 0.6, 1)] + [(4.4, 1.6 + t * 5, -6.4 - t * 8.6) for t in (0, 0.3, 0.6, 1)] + [(-4.4, 6.6, 1.5), (-13.6, 1.6, 0.8), (-13.6, 1.6, -0.8), (-13.6, -3.4, 0.8), (10.9, 6.7, 24.8), (10.9, 8.8, 21), (10.9, 11.5, 17.2)] + [(x, PARK + 1.6, z) for x in range(-10, 24, 4) for z in (-11.5, -6, -2, 2, 6, 11.5)] + [(22.5, PARK + 1.6, -4), (26.0, PARK + 1.6, -4), (28.5, PARK + 1.6, -4)]
+    stand += [(-4.4, F[1] + 1.6 + t * 5, 6.4 + t * 8.6) for t in (0, 0.3, 0.6, 1)] + [(4.4, 1.6 + t * 5, -6.4 - t * 8.6) for t in (0, 0.3, 0.6, 1)] + [(-4.4, 6.6, 1.5), (-13.6, 1.6, 0.8), (-13.6, 1.6, -0.8), (-13.6, -3.4, 0.8), (8.6, 6.6, 25.0)] + [(x, 5.0 + (25.4 - z) / 8.5 * 5.0 + 1.6, z) for x in (10.4, 11.4) for z in (25.2, 23.6, 22.0, 20.4, 18.8, 17.4)] + [(x, PARK + 1.6, z) for x in range(-10, 24, 4) for z in (-11.5, -6, -2, 2, 6, 11.5)] + [(22.5, PARK + 1.6, -4), (26.0, PARK + 1.6, -4), (28.5, PARK + 1.6, -4)]
     def lit(p): c = p.P.mean(0); return 1.0 if p.thing.name == "d6" else 1.0
     def gain(p):
         c = p.P.mean(0)
-        return 3.1 if c[1] < -0.42 else 0.46 if c[2] > 26.35 and c[1] > 14.5 else 1.0
-    return dict(gain=gain, size=2048, dens=24, glow=1.0, up=1.25, near=3.0, stand=stand, samples=70, lit=lambda p: (5.5 if p.P[:, 1].mean() < -0.5 and p.w * p.h < 2 else 7.0 if p.w * p.h < 0.5 and abs(p.P[:, 0].mean()) > 12 and p.k == 1.0 else 1.0) * p.k, sky=lambda L: (sun(L, SUN, 4.2, (1.0, 0.72, 0.46), 0.014), sky(L, (0.96, 0.74, 0.80), 1.15), [pane_of_sky(L, (s * 9.0, 4.45, z), (-s * 0.12, -1.0, 0), 4.0, 9.0, 0.42, (1.0, 0.86, 0.80)) for s in (-1, 1) for z in (-18.0, -6.0, 6.0, 18.0)]), lamps=[((p[0], p[1] + 1.55, p[2]), 0.10, 140.0) for p in AT] + [((-W + 0.34, 1.48, -2.25), 0.12, 100.0)], eyes=[((0.0, 7.4, -2.0), None, None)], look=((8.0, 11.6, 13.0), (-6.0, 9.0, -12.0)))
+        return 4.3 if c[1] < -0.42 else 0.46 if c[2] > 26.35 and c[1] > 14.5 else 1.0
+    return dict(gain=gain, size=2048, dens=24, glow=1.0, up=1.25, near=3.0, stand=stand, samples=70, tries=40, lit=lambda p: (5.5 if p.P[:, 1].mean() < -0.5 and p.w * p.h < 2 else 7.0 if p.w * p.h < 0.5 and abs(p.P[:, 0].mean()) > 12 and p.k == 1.0 else 1.0) * p.k, sky=lambda L: (sun(L, SUN, 4.2, (1.0, 0.72, 0.46), 0.014), sky(L, (0.96, 0.74, 0.80), 1.15), [pane_of_sky(L, (s * 9.0, 4.45, z), (-s * 0.12, -1.0, 0), 4.0, 9.0, 0.42, (1.0, 0.86, 0.80)) for s in (-1, 1) for z in (-18.0, -6.0, 6.0, 18.0)] + [pane_of_sky(L, (p[0] - 0.17, p[1], p[2]), (-1.0, -0.30, 0), 0.26, 0.26, 75.0, (1.0, 0.88, 0.70)) for p in STAFF]), lamps=[((p[0], p[1] + 1.55, p[2]), 0.10, 140.0) for p in AT] + [((-W + 0.34, 1.48, -2.25), 0.12, 100.0)], eyes=[((0.0, 7.4, -2.0), None, None)], look=((8.0, 11.6, 13.0), (-6.0, 9.0, -12.0)))
 
 
 def slats_back(b, l, h):
     with at(b, (l, 0, 0), math.pi): slats(b, 0.0, l, 0.12, h, 0.0, (0.76, 0.74, 0.72))
+
+
+STAFF = [(W, 8.02, 24.0), (W, 9.85, 20.9), (W, 11.90, 17.6)]          # (as in mall.gd)
+def staff(b, r):
+    """The back stairs: a painted band up both walls, a rail, lamps in cages with their pipe, what somebody's pinned up, what somebody's left."""
+    top, foot, x0, x1 = 16.9, 25.4, 9.8, W; y = lambda z: 5.0 + (foot - z) / (foot - top) * 5.0; band = mix(SAGE, 0.86)
+    for x, d in ((x1, -1), (x0, 1)):
+        for k in range(6):                      # the band, in lengths (one goes round the corner onto the bottom step)
+            za, zc = top + 0.02 + (foot - top) * k / 6, top + 0.02 + (foot - top) * (k + 1) / 6
+            if d > 0 and zc > 24.0: zc = 24.0
+            P = [np.array([x + d * 0.004, y(q) + e, q]) for q, e in ((za, -0.45), (zc, -0.45), (zc, 1.02), (za, 1.02))]; b.quad(*(P if d < 0 else P[::-1]), band, PLAIN)
+            P = [np.array([x + d * 0.006, y(q) + e, q]) for q, e in ((za, 1.02), (zc, 1.02), (zc, 1.07), (za, 1.07))]; b.quad(*(P if d < 0 else P[::-1]), mix(SAGE, 0.55), PLAIN)
+        z1 = foot - 0.1 if d < 0 else 23.9; b.tube([(x + d * 0.002, y(z1) + 0.93, z1), (x + d * 0.07, y(z1) + 0.93, z1), (x + d * 0.07, y(top + 0.3) + 0.93, top + 0.3), (x + d * 0.002, y(top + 0.3) + 0.93, top + 0.3)], 0.021, OAK, PLANK, 9, 0.04)
+        for k in range(5): z = top + 0.7 + (z1 - top - 1.2) * k / 4; b.tube([(x, y(z) + 0.83, z), (x + d * 0.07, y(z) + 0.85, z), (x + d * 0.07, y(z) + 0.91, z)], 0.008, STEEL_, METAL, 6, 0.02)
+    for p in STAFF:
+        b.lathe(p, (-1, 0, 0), [(0, 0.155), (0.022, 0.155), (0.034, 0.145), (0.034, 0.12)], (0.62, 0.64, 0.62), METAL, 24, caps=False)
+        for e in (-0.09, 0.0, 0.09): b.tube([(p[0] - 0.03, p[1] + 0.13, p[2] + e), (p[0] - 0.12, p[1] + 0.09, p[2] + e), (p[0] - 0.14, p[1], p[2] + e), (p[0] - 0.12, p[1] - 0.09, p[2] + e), (p[0] - 0.03, p[1] - 0.13, p[2] + e)], 0.005, (0.50, 0.52, 0.50), METAL, 5, 0.03)
+    q = [np.array(p) + [-0.02, 0.17, 0] for p in STAFF]; b.tube([q[0], q[0] + [0, 0.30, 0], q[1] + [0, 0.30, 0], q[2] + [0, 0.30, 0], q[2]], 0.012, (0.66, 0.67, 0.65), METAL, 6, 0.06); b.tube([q[1] + [0, 0.30, 0], q[1]], 0.012, (0.66, 0.67, 0.65), METAL, 6)
+    for z, e, w, h, c, t in ((22.6, 1.42, 0.21, 0.30, (0.95, 0.93, 0.87), 0.03), (22.28, 1.46, 0.21, 0.30, (0.93, 0.87, 0.60), -0.05), (22.46, 1.13, 0.30, 0.21, (0.94, 0.91, 0.85), 0.02), (19.2, 1.55, 0.42, 0.30, (0.93, 0.80, 0.74), -0.02)):
+        with at(b, (x0 + 0.004, y(z) + e, z), math.pi / 2): b.box((0, 0, 0.002), (w, h, 0.003), c, PLAIN, tilt=(0, 0, t), r=0.0); [b.box((-w * 0.06, h * (0.30 - 0.13 * k), 0.0042), (w * (0.7 if k else 0.45), h * 0.035, 0.001), (0.42, 0.40, 0.40), PLAIN, tilt=(0, 0, t), faces="z", r=0.0) for k in range(5)]; [b.lathe((s * w * 0.42, h * 0.42, 0.003), (0, 0, 1), [(0, 0.007), (0.004, 0.007), (0.007, 0.004)], (0.78, 0.30, 0.26), PLAIN, 8) for s in (-1, 1)]
+    with at(b, (11.62, 5.0, 25.70), 0.25): b.box((0, 0.17, 0), (0.50, 0.34, 0.36), (0.72, 0.58, 0.42), PLAIN, r=0.006); b.box((0, 0.345, 0), (0.06, 0.004, 0.365), (0.80, 0.72, 0.58), PLAIN, r=0.0)
+    with at(b, (11.58, 5.35, 25.72), -0.12): b.box((0, 0.12, 0), (0.40, 0.24, 0.30), (0.68, 0.53, 0.38), PLAIN, r=0.006); b.box((0, 0.243, 0), (0.05, 0.004, 0.305), (0.80, 0.72, 0.58), PLAIN, r=0.0)
+    b.tube([(10.02, 5.0, 25.86), (9.93, 6.32, 25.94)], 0.013, OAK, PLANK, 7); b.box((10.03, 5.05, 25.85), (0.30, 0.09, 0.05), (0.64, 0.34, 0.26), CLOTH, 0.1, r=0.01)
 
 
 def board(b):

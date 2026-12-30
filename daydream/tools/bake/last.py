@@ -121,7 +121,7 @@ def last(b, tape):
     for i in range(26): x = r.uniform(-32, 32); hang(b, (x, -0.02, r.choice([-0.02, FAR + 0.02])), r.uniform(0.4, 1.0), 1200 + i, 0.55, 3) if abs(x) > 1.9 else None
     tubes_ = [((-HALF + 2.25 + i * 4.5, T - 0.23, z), (2.9, 0.34), 11.0) for z in (1.7, 5.7, FAR - 1.7, FAR - 5.7) for i in range(14) if h2(i, z) > 0.35]
     stand = [(x, y, z) for x in np.linspace(-32, 32, 33) for z in (0.7, 2.6, 4.6, 6.8, FAR - 0.7, FAR - 2.6, FAR - 4.6, FAR - 6.8) for y in (0.9, 1.75)] + [(0, 1.6, z) for z in (-1, -3, -5, -7)] + [(-10.6 + x, 1.6 + k * 0.6, 7.6 + k * 1.03) for k in range(7) for x in (-1.3, 1.3)]
-    base.update(size=3072, dens=17, glow=5.0, up=1.25, stand=stand, samples=70, near=3.0, lit=lambda p: 0.0 if p.thing.name == "d36" else 0.22 if p.w * p.h > 9 and abs(p.N[0][2]) > 0.9 else 1.0 if p.col[0][0] > 0.9 else 0.5, sky=lambda L: (sun(L, SUN, 4.3, (1.0, 0.94, 0.83), 0.014), sky(L, (0.80, 0.90, 1.0), 2.3)), lamps=[tubes_], apart=[{"d37": move((8.4, 0, -1.55)), "d25": np.eye(4)}], eyes=[((-4.0, 1.7, 3.4), (-HALF, 0, -15.6), (HALF, 4.5, 7.6))], look=((-14, 1.6, 6.0), (6, 1.4, -4.0)))
+    base.update(tries=0, size=3072, dens=17, glow=5.0, up=1.25, stand=stand, samples=70, near=3.0, lit=lambda p: 0.0 if p.thing.name == "d36" else 0.22 if p.w * p.h > 9 and abs(p.N[0][2]) > 0.9 else 1.0 if p.col[0][0] > 0.9 else 0.5, sky=lambda L: (sun(L, SUN, 4.3, (1.0, 0.94, 0.83), 0.014), sky(L, (0.80, 0.90, 1.0), 2.3)), lamps=[tubes_], apart=[{"d37": move((8.4, 0, -1.55)), "d25": np.eye(4)}], eyes=[((-4.0, 1.7, 3.4), (-HALF, 0, -15.6), (HALF, 4.5, 7.6))], look=((-14, 1.6, 6.0), (6, 1.4, -4.0)))
     return base
 
 

@@ -142,7 +142,7 @@ def station(b, tape):
     if w: rubble(b, w, H, r)
     if trains(b): b.things = [t for t in b.things if t.name not in trains(b)]; b.boxes = [q for q in b.boxes if q[7] in b.things]
     stand = [(x, y, z) for x in np.linspace(-26, 26, 27) for z in (0.7, 2.6, 4.6, 6.8) for y in (0.9, 1.75)] + [(-10.6 + x, 1.6 + k * 0.6, 7.6 + k * 1.03) for k in range(7) for x in (-1.3, 1.3)]
-    return dict(size=2048, dens=18, glow=9.0, up=1.0, stand=stand, samples=32, lit=lambda p: 0.22 if p.w * p.h > 9 and abs(p.N[0][2]) > 0.9 else (1.0 if p.col[0][0] > 0.9 else 0.5), sky=lambda L: sun(L, STATION_SUN, 4.0), eyes=[((0, 1.7, 3.0), (-27, 0, -15.6), (27, 4.5, 7.6))], look=((-14, 1.6, 6.0), (6, 1.4, -4.0)))
+    return dict(size=2048, dens=18, glow=9.0, up=1.0, stand=stand, samples=32, tries=40, lit=lambda p: 0.22 if p.w * p.h > 9 and abs(p.N[0][2]) > 0.9 else (1.0 if p.col[0][0] > 0.9 else 0.5), sky=lambda L: sun(L, STATION_SUN, 4.0), eyes=[((0, 1.7, 3.0), (-27, 0, -15.6), (27, 4.5, 7.6))], look=((-14, 1.6, 6.0), (6, 1.4, -4.0)))
 
 
 def trains(b):
@@ -225,26 +225,27 @@ def glow(b, how):
 
 ONLY = "above" in sys.argv
 from calm import calm
+from lend import lend
 
 
 def go(name, tape, quick=False, look=False):
     t0 = time.time(); b = Build(name); how = HOW[name](b, "%s/%s.json" % (tape, {"last": "last4", "complex": "complex1", "highwires": "highwires2", "mall": "mall3"}.get(name, name))); b.boxed(); import apart; print("%d faces lifted first" % apart.before(b.things, (SPRAY, GLASS)), flush=True); every = [p for t in b.things for p in t.patches]; size = how["size"] // ((4 if len(every) < 15000 else 2) if quick else 1); g = how["glow"]; up = how["up"]
-    seen(b, how["stand"], near=how.get("near", 3.5))
+    seen(b, how["stand"], near=how.get("near", 3.5), tries=how.get("tries", 0))
     glow(b, how)
     for t in b.things:                     # (these are lit as they're drawn)
         if t.name in how.get("bare", ()):
             for p in t.patches: p.k = 0.0
     d = pack(every, size, how["dens"]); print("%s: %d patches, %.1f texels to a metre, %.0f s" % (name, len(every), d, time.time() - t0), flush=True); save(b, size); print("%d faces lifted off others" % apart.mend("%s/%s.real" % (OUT, name)), flush=True)
-    L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size)
+    L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size); lent = lambda a: lend(a, ids, b.things, size, light_uv, (LIT, GLASS, SPRAY, PROBE))
     if look: return photograph(L, how, look)
-    if "calm" in sys.argv: return print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32), ids) * up, 0, 4) / 4)))          # (only that, again)
+    if "calm" in sys.argv: return print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(lent(np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32)), ids) * up, 0, 4) / 4)))          # (only that, again)
     if ONLY: return ground(L, how, name)
     t = time.time(); hs = size // 2; ids2 = ids[::2, ::2] * (ids[::2, ::2] == ids[1::2, 1::2]); L.size = hs; bad2 = L.buried() > 0.30; bad = bad2.repeat(2, 0).repeat(2, 1); L.size = size; print("buried: %.1f%% of it, %.0f s" % (100 * (bad & (ids > 0)).sum() / max((ids > 0).sum(), 1), time.time() - t), flush=True); t = time.time()
     if "lean" in sys.argv: return which_way(L, np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32), ids, ids2, bad2, name)          # (only that, again)
     A, B = L.bake(seed=1), L.bake(seed=2); print("light: %.0f s, about %.2f" % (time.time() - t, float(np.median(A[(ids > 0) & ~bad]))), flush=True); t = time.time(); light = mend(sift(mend(A, bad, ids), mend(B, bad, ids), ids), bad, ids); print("sift: %.0f s" % (time.time() - t), flush=True)
     light = fair(light, ids, every)
     if "gain" in how: g = np.array([1.0] + [how["gain"](p) for p in every if p.rect]); light = light * g[ids][..., None]
-    np.save("%s/%s_E.npy" % (tape, name), light.astype(np.float16)); print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(light, ids) * up, 0, 4) / 4)), flush=True); t = time.time(); L.size = hs
+    np.save("%s/%s_E.npy" % (tape, name), light.astype(np.float16)); print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(lent(light), ids) * up, 0, 4) / 4)), flush=True); t = time.time(); L.size = hs
     which_way(L, light, ids, ids2, bad2, name)
     if "above" in how: ground(L, how, name)
     if "lamps" in how: lamps(L, how, ids2, bad2, name)

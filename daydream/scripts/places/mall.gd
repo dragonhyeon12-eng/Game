@@ -8,6 +8,7 @@ const HOLE := Vector2(6.0, 15.0)        # half the size of the drop in the middl
 const L := 26.0
 const F := [0.0, 5.0, 10.0]
 const ROOF := 15.0
+const STAFF := [Vector3(W, 8.02, 24.0), Vector3(W, 9.85, 20.9), Vector3(W, 11.90, 17.6)]          # the lamps down the back stairs
 const PARK := -5.0
 const CREAM := Color(0.95, 0.90, 0.85)
 const PINK := Color(0.93, 0.76, 0.74)
@@ -227,8 +228,9 @@ func _stairs() -> void:
 	_roller("first", Vector3(-5.6, F[2], HOLE.y + 0.1), Vector3(-3.2, F[2], HOLE.y + 0.1), 2.6); _roller("second", Vector3(3.2, F[1], -HOLE.y - 0.1), Vector3(5.6, F[1], -HOLE.y - 0.1), 2.6); _roller("across", Vector3(-W, F[1], -9.0), Vector3(-HOLE.x, F[1], -9.0), 3.0)
 	b.span(Vector3(-W, F[1] + 3.3, -9.17), Vector3(-HOLE.x, F[2] - 0.4, -8.83), CREAM, Blocks.PLAIN, false)
 	# back up, behind a door that's bolted on this side
-	b.stairs(Vector3(10.9, F[1], 25.4), Vector3(10.9, F[2], 16.9), 2.2, stone, Blocks.SLAB); b.span(Vector3(9.5, F[2], 16.7), Vector3(9.8, F[2] + 3.0, L), CREAM, Blocks.PLAIN); b.wall(Vector3(9.5, 0, 16.8), Vector3(W, 0, 16.8), F[2], F[2] + 3.0, 0.2, CREAM, Blocks.PLAIN, [[0.8, 2.0, F[2], F[2] + 2.1]]); b.span(Vector3(9.5, F[2] + 3.0, 16.7), Vector3(W, F[2] + 3.12, L), CREAM, Blocks.PLAIN, false)
+	b.stairs(Vector3(10.9, F[1], 25.4), Vector3(10.9, F[2], 16.9), 2.2, stone, Blocks.SLAB); b.span(Vector3(9.5, F[2], 16.9), Vector3(9.8, F[2] + 3.0, L), CREAM, Blocks.PLAIN); b.wall(Vector3(9.5, 0, 16.8), Vector3(W, 0, 16.8), F[2], F[2] + 3.0, 0.2, CREAM, Blocks.PLAIN, [[0.8, 2.0, F[2], F[2] + 2.1]]); b.span(Vector3(9.5, F[2] + 3.0, 16.7), Vector3(W, F[2] + 3.12, L), CREAM, Blocks.PLAIN, false)
 	b.span(Vector3(9.6, F[1], 16.7), Vector3(9.8, F[2] - 0.4, 24.0), CREAM, Blocks.PLAIN); b.span(Vector3(9.8, F[1], 16.6), Vector3(W, F[2] - 0.4, 16.8), CREAM, Blocks.PLAIN)
+	for q in STAFF: b.lump(q - Vector3(0.05, 0, 0), Vector3(0.07, 0.10, 0.17), Color(1.0, 0.95, 0.84), Blocks.LIT, 0.0, 8, 14); glow(q - Vector3(0.12, 0, 0), 1.5, Vector3(1.0, 0.88, 0.70), 0.20)
 	_bolt = part(func(p: Blocks): p.box(Vector3(0.6, 1.05, 0), Vector3(1.2, 2.1, 0.07), SAGE, Blocks.PLAIN, 0.0, false); p.box(Vector3(1.0, 1.05, 0.06), Vector3(0.40, 0.07, 0.05), Color(0.44, 0.44, 0.48), Blocks.METAL, 0.0, false); p.box(Vector3(1.0, 1.05, -0.06), Vector3(0.05, 0.20, 0.05), Color(0.80, 0.66, 0.44), Blocks.METAL, 0.0, false)); _bolt.position = Vector3(10.3, F[2], 16.8); var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.2, 2.3, 0.2); c.shape = sh; bar.add_child(c); bar.position = Vector3(10.9, F[2] + 1.15, 16.8); add_child(bar); _bolt.set_meta("bar", bar)
 	if not _bolted: _unbolt(true)
 	spot(Vector3(10.9, F[2] + 1.1, 16.95), 2.3, "unbolt", _unbolt, func(): return _bolted and main.walker.position.z > 16.8)
