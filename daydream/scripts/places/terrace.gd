@@ -9,6 +9,7 @@ var _t := 0.0
 
 
 func build() -> void:
+	_ribs()
 	tune = "terrace"; air = "shore"; under = "stone"; haze = Vector4(0.99, 0.84, 0.76, 0.0016); bed = 5; dusk_time = 34.0
 	beams = {"beam": Vector4(1.0, 0.82, 0.58, 0.0), "sun_day": Vector3(0.88, 0.17, 0.42).normalized(), "sun_late": Vector3(0.93, 0.06, 0.36).normalized()}
 	room = {"around": Kit.pic("terrace_pano"), "around2": Kit.later("terrace_pano", "_late"), "taken_at": Vector3(0.4, 1.4, -1.0), "room_min": Vector3(-40, -0.05, -50), "room_max": Vector3(40, 30, 40)}
@@ -88,3 +89,18 @@ func next() -> Array:
 
 
 func got_up() -> void: if poured and not finished and main.count in [1, 2]: main.ui.say("n_soon")
+
+
+## The palm's ribs. (In the model they're flat ribbons in eight straight pieces: from the side they vanish, and the last leaflets hang on nothing. tools/bake/terrace.py, palm)
+func _ribs() -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var a := Vector3(7.4, 0.1, 3.4)
+	for k in 15:
+		var t := TAU * k / 15.0 + 0.2 * (k % 3); var l := 2.3 + 0.35 * ((k * 5) % 4) / 4.0; var up := 0.75 - 0.55 * ((k * 7) % 5) / 5.0; var d := Vector3(cos(t), 0, sin(t)); var side := Vector3(-d.z, 0, d.x)
+		var on := func(s: float) -> Vector3: return a + Vector3(0, 3.3 + up * 1.7 * s - 2.1 * s * s, 0) + d * l * s
+		for i in 26:
+			var p: Vector3 = on.call(i / 26.0); var q: Vector3 = on.call((i + 1) / 26.0); var w := lerpf(0.021, 0.006, i / 26.0); var x := lerpf(0.021, 0.006, (i + 1) / 26.0)
+			for e in [[Vector3(0, 1, 0), 0.30], [(side - Vector3.UP * 0.6).normalized(), 0.24], [(-side - Vector3.UP * 0.6).normalized(), 0.26]]:
+				st.set_color(Color(e[1], e[1] * 0.92, e[1] * 0.50))
+				for v in [p + e[0] * w, p - e[0] * w * 0.5, q + e[0] * x, q + e[0] * x, p - e[0] * w * 0.5, q - e[0] * x * 0.5]: st.add_vertex(v)
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true
+	mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
