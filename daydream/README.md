@@ -29,7 +29,9 @@ Between rides there's the station. The first time it's full of people. After tha
 
 - **Light.** Nothing is lit while you play. `tools/bake` builds every place in Blender (`kit.py` has the pieces, one file per place), Cycles works out the light, and what's saved is one picture per mesh with colour and light in it, some places twice (day and evening, faded between). So the game draws a room for the price of one picture.
 - **Grass and flowers.** `field.gd` and `grass.gdshader`: two squares of tufts that repeat round you, each tuft coloured by the ground under it. `garden.gd` and `sprout.gdshader`: what grows where you rest; a plant only knows when to start.
-- **The second half of the line.** `blocks.gd` and `block.gdshader`: the station and the five places after the seventh stop are built when you arrive, from boxes, walls with holes in, arches and stairs, merged into a few meshes. `plain.gd` is what they share; `metro.gd` is the station itself, and `last.gd` is the same one, five layers later. `crowd.gd`: people, four kinds of body in a few MultiMeshes, their steps worked out in the shader.
+- **The second half of the line.** `blocks.gd` holds the plan of the station and the five places after the seventh stop: boxes, walls with holes in, arches and stairs. The game still uses that plan for what you can walk on, but what you see is made from it offline. `tools/out.gd` writes the plan down, `tools/bake/place.py` rounds its edges, adds everything a plan leaves out (one file per place: `suburb.py`, `complex_.py`, `wires.py`, `mall.py`, `last.py`; `bits.py` and `grow.py` have the small things and the plants), Cycles works out where the light goes, and `real.gd` puts the result on screen. `plain.gd` is what the places share; `metro.gd` is the station itself, and `last.gd` is the same one, five layers later.
+- **What things are made of.** `stuff.py` makes two dozen materials (glazed tile, cloth, bark, rust, brick, gravel...) as pictures with relief in them. `block.gdshader` lays them on, then the years: dust in corners, streaks down walls, cracks, tiles gone in patches, moss from the bottom up. The light from the bake has a direction, so relief faces the right way, and shiny things show a blurred picture of the room they're in.
+- **People.** `people.py` and `crowd.gd`: the bodies under the clothes come from [MakeHuman](https://static.makehumancommunity.org/) (CC0, public domain); clothes, hair and shoes are made here, and their steps are worked out in the shader.
 - **Water and polished floors.** `mirror.gdshader`: a picture taken all round from the middle of the room, bent to fit its walls.
 - **Music.** `tools/sound/music.py`: every sound is made by this script. One melody runs through all eight pieces, and the birds on the wires sing it.
 - **Words.** `scripts/words.gd`, English and Korean. After changing it: `tools/font.sh GowunDodum-Regular.ttf` (the font only holds letters that are used).
@@ -38,6 +40,8 @@ Between rides there's the station. The first time it's full of people. After tha
 
 ```
 python tools/bake/<place>.py            # needs bpy, numpy, scipy, pillow; add: look <picture.png> for a quick photo
+godot --headless --path . --audio-driver Dummy -s res://tools/out.gd -- <folder> suburbia complex:1 highwires:2 mall:3 last:4 station:0        # the later places' plans
+python tools/bake/place.py <folder> suburbia                                # and what's made of one (20 to 50 minutes each; add: quick)
 python tools/bake/clouds.py all; python tools/bake/props.py
 python tools/bake/plan.py tiles train pool terrace cloud baths arches
 python tools/sound/music.py             # needs ffmpeg
@@ -52,6 +56,16 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**2.1, In the light.** The second half of the line, made properly: the station, the train at the platform, and all five new maps.
+- Light: worked out by Cycles, the way the first seven stops are. Sun through roofs, gaps and windows; shade that belongs to things; light that comes back off the floor. Sunbeams you can walk through in the pools, the mall, the last station and, out of the cloud, at the High Wires.
+- Materials: glazed tile, brushed steel, cloth, wood, brick, gravel, wet concrete, all with relief, wear and dirt. Doors, tiles and polished floors have soft, smeared reflections. Tiles come away in patches, and moss climbs from the ground.
+- Things: pipes, cables, signs, benches, bins, clocks, fire hoses and lamps in the station; furniture, curtains and gutters in the suburb; radiators, a lifeguard's chair and starting blocks at the pools; insulators, transformers and a drain at the wires; shop fittings, banners, an escalator and a cart in the mall.
+- Plants: real leaves on trees, hedges, bushes and ferns, and ivy that climbs from the ground. No two alike, and they part when you walk through.
+- Water: clear and shallow, with the room in it, thin at the edges.
+- People: proper bodies, clothes and hair for the crowd at the start.
+- Nothing has a gap behind it now: faces that lay in the same plane and flickered are separated, and corridors have their own walls.
+- Speed: far-off things use plainer versions of themselves, so the new maps cost about what the old ones do. There's still no monster.
 
 **2.0, The rest of the line.** The first plain version of the second half: simple shapes, no monster yet.
 - It starts in a station full of people. They get on with you, once. After that ride there's nobody, on the train or anywhere, and that's when the flowers are there.

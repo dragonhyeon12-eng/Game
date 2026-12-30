@@ -268,7 +268,7 @@ def save(b, size):
                 P.append(p.P); N.append(p.N); C.append(np.concatenate([p.col, np.full((len(p.P), 1), p.kind / 32)], 1)); U.append(p.U); L.append(light_uv(p, size) if p.of is None else np.repeat(np.array([light_uv(q, size).mean(0) for q in p.of]), len(p.P) // len(p.of), 0)); F.append(p.F[:, ::-1] + n); n += len(p.P)
             q = lambda a, k: (np.round(np.concatenate(a) * k) / k).astype("<f4"); arr = [q(P, 2048), q(N, 128), q(C, 256), q(U, 8192 if at_[2] == "leaves" else 512), q(L, size * 16), np.concatenate(F).astype("<i4")]; heads.append({"name": t.name, "points": n, "corners": int(arr[5].size), **({at_[2]: 1} if at_[2] else {}), **({"part": at_[3]} if at_[3] else {})}); body += [a.tobytes() for a in arr]
     if b.solids: heads.append({"name": "solids", "points": 0, "corners": 0, "boxes": b.solids})
-    h = json.dumps(heads).encode(); raw = struct.pack("<I", len(h)) + h; raw += b"\0" * (-len(raw) % 4) + b"".join(body); z = zlib.compress(raw, 9); open("%s/%s.real" % (OUT, b.name), "wb").write(struct.pack("<I", len(raw)) + z)
+    h = json.dumps(heads).encode(); raw = struct.pack("<I", len(h)) + h; raw += b"\0" * (-len(raw) % 4) + b"".join(body); import packed; path = "%s/%s.real" % (OUT, b.name); packed.write(path, raw); z = open(path, "rb").read()
     tris = sum(len(p.F) for t in b.things for p in t.patches); print("%s: %d meshes, %d triangles, %d KB" % (b.name, len(heads), tris, len(z) // 1024), flush=True)
 
 

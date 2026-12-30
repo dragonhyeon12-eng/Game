@@ -2,9 +2,11 @@
 Two faces in exactly the same plane, one over the other, flicker as you walk past. This lifts the smaller of them two millimetres.
 And each mesh gets two plainer versions of itself, for further off: the same points, fewer triangles (nothing's out by more than a pixel).
    python tools/bake/apart.py places/mall.real ...        (changes the files; place.py does it to everything it makes)"""
-import json, struct, sys, zlib
+import json, os, struct, sys
 from collections import defaultdict
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import packed
 LIFT = 0.002
 
 
@@ -40,6 +42,18 @@ def levels(P, F, patch):
     return up, first
 
 
+def before(things, skip=()):
+    """The same, before there's any light: two faces in one plane would each find the other in its way, and both come out black."""
+    done = 0
+    for t in things:
+        l = [p for p in t.patches if p.kind not in skip and len(p.F)]
+        if len(l) < 2: continue
+        off = np.cumsum([0] + [len(p.P) for p in l]); up, way = levels(np.concatenate([p.P for p in l]), np.concatenate([p.F + o for p, o in zip(l, off)]), np.concatenate([np.full(len(p.F), i) for i, p in enumerate(l)]))
+        for p, u, w in zip(l, up, way):
+            if u: p.P = p.P + w * (u * LIFT); done += 1
+    return done
+
+
 def patches(F, points):
     """Triangles that share corners are one patch."""
     root = np.arange(points)
@@ -63,7 +77,7 @@ def plainer(P, F, least=300):
 
 
 def mend(path):
-    raw = open(path, "rb").read(); all_ = zlib.decompress(raw[4:]); h = struct.unpack("<I", all_[:4])[0]; list_ = json.loads(all_[4:4 + h].decode()); at = 4 + h; at += (4 - at % 4) % 4; by = defaultdict(list); parts = []
+    all_ = packed.read(path); h = struct.unpack("<I", all_[:4])[0]; list_ = json.loads(all_[4:4 + h].decode()); at = 4 + h; at += (4 - at % 4) % 4; by = defaultdict(list); parts = []
     for m in list_:
         if "boxes" in m: parts.append(None); continue
         n, t = m["points"], m["corners"]; P = np.frombuffer(all_, np.float32, n * 3, at).reshape(-1, 3).copy(); rest = all_[at + n * 12:at + n * 56]; at += n * 56; F = np.frombuffer(all_, np.int32, t, at).reshape(-1, 3).copy(); at += t * 4 + 4 * sum(q[1] for q in m.pop("less", [])); parts.append([P, rest, F])
@@ -82,7 +96,7 @@ def mend(path):
         body += [q[0].astype("<f4").tobytes(), q[1], q[2].astype("<i4").tobytes()]; less = plainer(q[0], q[2]) if not m.get("leaves") and not m.get("glass") else []
         if less: m["less"] = [[w, int(f.size)] for w, f in less]; body += [f.astype("<i4").tobytes() for _, f in less]
         count[0] += q[2].size // 3; count[1] += (less[-1][1].size if less else q[2].size) // 3
-    head = json.dumps(list_).encode(); new = struct.pack("<I", len(head)) + head; new += b"\0" * (-len(new) % 4) + b"".join(body); open(path, "wb").write(struct.pack("<I", len(new)) + zlib.compress(new, 9)); print("%s: %d triangles, %d from far off, %d KB" % (path.split("/")[-1], *count, len(zlib.compress(new, 9)) // 1024))
+    head = json.dumps(list_).encode(); new = struct.pack("<I", len(head)) + head; new += b"\0" * (-len(new) % 4) + b"".join(body); packed.write(path, new); print("%s: %d triangles, %d from far off, %d KB" % (path.split("/")[-1], *count, len(zlib.compress(new, 9)) // 1024))
     return done
 
 

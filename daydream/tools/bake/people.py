@@ -335,7 +335,7 @@ def write(all_, path):
     heads, body = [], []
     for name, (P, N, U, L, T) in all_:
         q = lambda a, k: (np.round(a * k) / k).astype("<f4"); arr = [q(P, 4096), q(N, 128), np.ones((len(P), 4), "<f4"), q(U, 256), q(L, 256), T[:, ::-1].astype("<i4")]; heads.append({"name": name, "points": len(P), "corners": int(T.size)}); body += [a.tobytes() for a in arr]
-    h = json.dumps(heads).encode(); raw = struct.pack("<I", len(h)) + h; raw += b"\0" * (-len(raw) % 4) + b"".join(body); z = zlib.compress(raw, 9); open(path, "wb").write(struct.pack("<I", len(raw)) + z); print("%s: %d KB" % (path, len(z) // 1024))
+    h = json.dumps(heads).encode(); raw = struct.pack("<I", len(h)) + h; raw += b"\0" * (-len(raw) % 4) + b"".join(body); import packed; packed.write(path, raw); print("%s: %d KB" % (path, os.path.getsize(path) // 1024))
 
 
 COL = {SKIN: (0.90, 0.72, 0.60), HAIR: (0.16, 0.12, 0.11), TOP: (0.62, 0.70, 0.74), LEGS: (0.30, 0.34, 0.44), SHOES: (0.30, 0.27, 0.26), BAG: (0.70, 0.46, 0.34), DARK: (0.08, 0.08, 0.09), PALE: (0.92, 0.92, 0.90), SCREEN: (0.8, 0.9, 1.0), LIPS: (0.78, 0.47, 0.44), WHITE: (0.93, 0.92, 0.90), IRIS: (0.14, 0.09, 0.07), INNER: (0.92, 0.90, 0.84)}

@@ -9,6 +9,7 @@ uniform vec4 pane_at = vec4(0.0, 0.0, 1.0, 1.0);       // where the picture of i
 uniform vec3 air_lo = vec3(0.0);                       // the room
 uniform vec3 air_hi = vec3(0.0);
 uniform vec4 beam = vec4(0.0);                         // colour, thickness of the air
+uniform float beam_fade = 0.0;                         // out of doors: how far down from the cloud it takes a beam to come out of it. Metres
 uniform float beam_late = 1.0;                         // how much is left of it in the evening
 uniform vec3 sun_day = vec3(0.0, 1.0, 0.0);            // toward it
 uniform vec3 sun_late = vec3(0.0, 1.0, 0.0);
@@ -56,7 +57,9 @@ vec3 with_beams(vec3 c, vec3 eye, vec3 p) {
 		vec2 k = inside(qa, go, open_at[i]);
 		if (thick.x != 0.0) { vec2 o = inside(qa - thick, go, open_at[i]); k = vec2(max(k.x, o.x), min(k.y, o.y)); }
 		k = clamp(k, 0.0, 1.0); if (k.y <= k.x) { continue; }
-		vec2 m = open_at[i].zw - abs(qa + go * (k.x + k.y) * 0.5 - open_at[i].xy); sum += (k.y - k.x) * smoothstep(0.0, edge, min(m.x, m.y));
+		vec2 m = open_at[i].zw - abs(qa + go * (k.x + k.y) * 0.5 - open_at[i].xy); float part = (k.y - k.x) * smoothstep(0.0, edge, min(m.x, m.y));
+		if (beam_fade > 0.0) { part *= smoothstep(0.0, beam_fade, air_hi.y - (eye.y + d.y * mix(t0, t1, (k.x + k.y) * 0.5))); }
+		sum += part;
 	}
 	if (sum <= 0.0) { return c; }
 	sum *= passing_trees(mix(qa, qb, 0.5));            // (a tree's shade is wide and soft: once is enough)

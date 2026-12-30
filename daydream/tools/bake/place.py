@@ -225,13 +225,13 @@ def glow(b, how):
 
 ONLY = "above" in sys.argv
 def go(name, tape, quick=False, look=False):
-    t0 = time.time(); b = Build(name); how = HOW[name](b, "%s/%s.json" % (tape, {"last": "last4", "complex": "complex1", "highwires": "highwires2", "mall": "mall3"}.get(name, name))); b.boxed(); every = [p for t in b.things for p in t.patches]; size = how["size"] // ((4 if len(every) < 15000 else 2) if quick else 1); g = how["glow"]; up = how["up"]
+    t0 = time.time(); b = Build(name); how = HOW[name](b, "%s/%s.json" % (tape, {"last": "last4", "complex": "complex1", "highwires": "highwires2", "mall": "mall3"}.get(name, name))); b.boxed(); import apart; print("%d faces lifted first" % apart.before(b.things, (SPRAY, GLASS)), flush=True); every = [p for t in b.things for p in t.patches]; size = how["size"] // ((4 if len(every) < 15000 else 2) if quick else 1); g = how["glow"]; up = how["up"]
     seen(b, how["stand"], near=how.get("near", 3.5))
     glow(b, how)
     for t in b.things:                     # (these are lit as they're drawn)
         if t.name in how.get("bare", ()):
             for p in t.patches: p.k = 0.0
-    d = pack(every, size, how["dens"]); print("%s: %d patches, %.1f texels to a metre, %.0f s" % (name, len(every), d, time.time() - t0), flush=True); save(b, size); import apart; print("%d faces lifted off others" % apart.mend("%s/%s.real" % (OUT, name)), flush=True)
+    d = pack(every, size, how["dens"]); print("%s: %d patches, %.1f texels to a metre, %.0f s" % (name, len(every), d, time.time() - t0), flush=True); save(b, size); print("%d faces lifted off others" % apart.mend("%s/%s.real" % (OUT, name)), flush=True)
     L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size)
     if look: return photograph(L, how, look)
     if ONLY: return ground(L, how, name)
