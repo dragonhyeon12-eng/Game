@@ -13,6 +13,7 @@ uniform float tall = 1.0;
 uniform vec3 gain = vec3(1.0);
 uniform float rich = 1.0;                              // how strong the colour is
 uniform vec4 keep_off = vec4(0.0);                     // x, z, half sizes: the house
+uniform vec2 walled = vec2(1e9, 0.0);                 // nothing between a wall and the road: right of x, as far as z
 uniform float below = -0.2;                            // no grass lower than this (the road lies under it)
 uniform vec3 sun = vec3(0.0, 1.0, 0.0);                // toward it
 uniform float wind = 1.0;
@@ -30,7 +31,7 @@ void vertex() {
 	float y = textureLod(heights, uv, 0.0).r;
 	vec2 e = abs(p - centre) / (side * 0.5);
 	float k = 1.0 - smoothstep(0.80, 1.0, max(e.x, e.y));
-	vec2 h = abs(p - keep_off.xy) - keep_off.zw; k *= max(h.x, h.y) < 0.0 && keep_off.z > 0.0 ? 0.0 : 1.0;
+	vec2 h = abs(p - keep_off.xy) - keep_off.zw; k *= max(h.x, h.y) < 0.0 && keep_off.z > 0.0 ? 0.0 : 1.0; if (p.x > walled.x && p.x < walled.x + 3.0 && p.y < walled.y) { k = 0.0; }
 	k *= smoothstep(below, below + 0.12, y);
 	k *= step(0.0, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
 	float one = fract(sin(dot(floor(root.xz * 31.0), vec2(12.99, 78.23))) * 43758.5); vec2 o = p + patch_at;                      // (its own number: the same one every time)
@@ -48,7 +49,7 @@ void vertex() {
 	base *= 0.92 + (COLOR.r - 0.5) * 0.30;
 	float turn = sin(p.x * 0.13 + 1.7 * sin(p.y * 0.09)) * sin(p.y * 0.15 + 0.8) + (one - 0.5) * 1.3;                            // some yellower, some bluer
 	base *= mix(vec3(0.88, 1.0, 1.16), vec3(1.16, 1.03, 0.80), clamp(turn * 0.5 + 0.5, 0.0, 1.0));
-	base = mix(base, dot(base, vec3(0.35, 0.55, 0.10)) * vec3(1.26, 1.16, 0.74), clamp(COLOR.g * 0.8 + step(0.93, fract(COLOR.r * 7.0 + one)) * 0.45 * up, 0.0, 1.0) * max(dry, 0.45));      // last year's blade, or a seed head
+	base = mix(base, dot(base, vec3(0.35, 0.55, 0.10)) * vec3(1.26, 1.16, 0.74), clamp(COLOR.g * 0.8 + step(0.93, fract(COLOR.r * 7.0 + one)) * 0.45 * up, 0.0, 1.0) * max(dry * 0.6, 0.25));      // last year's blade, or a seed head
 	tint = mix(base * 0.52, base * vec3(1.40, 1.32, 1.02) + vec3(0.10, 0.09, 0.0) * (0.35 + through * 1.6), up) * clouded(p);
 	tint = airy_to(tint, to, dist);
 }

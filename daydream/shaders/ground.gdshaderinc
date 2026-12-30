@@ -15,10 +15,6 @@ void vertex() {
 }
 
 void fragment() {
-	
-#ifdef HOLE
-	vec2 o = at.yz - pipe.yz; if (at.x > pipe.x && at.x < pipe.x + 2.4 && dot(o, o) < pipe.w * pipe.w) { discard; }
-#endif
 	vec3 c = texture(day, UV).rgb * gain; c = mix(vec3(dot(c, vec3(0.35, 0.55, 0.10))), c, rich);
 	float a = texture(grain, at.xz * 0.55).g, b = texture(grain, at.zx * 0.071 + 0.3).g, w = texture(grain, at.xz * 0.013).g;
 	c *= 0.76 + (a * 0.42 + b * 0.34) * mix(0.9, 0.55, clamp(dist / 70.0, 0.0, 1.0));

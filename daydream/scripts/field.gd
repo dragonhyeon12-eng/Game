@@ -66,6 +66,11 @@ func height(x: float, z: float) -> float:
 	return lerpf(lerpf(h[k], h[k + 1], u), lerpf(h[k + nx], h[k + nx + 1], u), v)
 
 
+## Something more for every kind of plant here to know.
+func also(values: Dictionary) -> void:
+	for m in _near + _far + _flowers: for k in values: m.set_shader_parameter(k, values[k])
+
+
 ## Trees along the lines in `belts` ([from, to, metres between them, how much of it's gaps, which kinds]) and one by one (`alone`: [x, z, kind,
 ## size]). They're pictures, so keep them where nobody can walk round them. Kinds: shaders/growing.gdshaderinc.
 func woods(belts: Array, alone: Array, gain := Vector3.ONE, seed_ := 5) -> void:

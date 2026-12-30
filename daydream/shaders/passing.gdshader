@@ -106,9 +106,15 @@ void fragment() {
 	c = mix(c, sky_low, 0.07);
 	if (fine > 0.5) {                                      // the glass: the carriage in it, faintly, and where it's been wiped
 		vec3 n = on ? vec3(sign(d.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(d.z)); float nv = abs(dot(v, n)); vec3 g = e + v * ((on ? 1.42 - e.x * n.x : 7.97 - e.z * n.z) / nv);
-		float f = 0.05 + 0.95 * pow(1.0 - nv, 5.0); c = mix(c, seen_from(g, reflect(v, n), 1.0), min(f * 0.85, 0.8));
-		float smear = texture(grain, (on ? g.zy : g.xy) * vec2(0.9, 0.55)).b * texture(grain, (on ? g.zy : g.xy) * 3.1).r;
-		c += vec3(1.0, 0.92, 0.80) * smoothstep(0.24, 0.7, smear) * (0.03 + 0.11 * pow(sun, 2.0)) * passing_trees(way_in(g, sun_day).xy);
+		vec2 q = on ? g.zy : g.xy; float each = hash1(vec2(floor((q.x + 0.05) * 0.54), n.x + n.z * 3.0));           // (no two panes are set quite alike, or as clean)
+		vec4 wipe = texture(grain, vec2(q.x * 0.9 + q.y * 0.35, q.y * 0.55 - q.x * 0.12) + each), spots = texture(grain, q * 3.1);
+		vec3 lean = vec3(0.0, (each - 0.5) * 0.030, (fract(each * 7.3) - 0.5) * 0.030); lean += vec3(0.0, wipe.g - 0.5, wipe.b - 0.5) * 0.030;          // old glass isn't flat
+		float f = 0.075 + 0.925 * pow(1.0 - nv, 5.0); vec3 r = seen_from(g, reflect(v, normalize(n + (on ? lean : lean.zyx))), 1.0); r *= r * (1.9 - 0.8 * r);
+		c = c * (1.0 - min(f * 0.9, 0.8)) + r * min(f * 1.35, 0.95);
+		float low_ = smoothstep(1.30, 0.98, q.y), smear = smoothstep(0.22, 0.62, wipe.b * spots.r), run = smoothstep(0.62, 0.80, textureLod(grain, vec2(q.x * 1.9, q.y * 0.07 + each), 0.0).g) * smoothstep(0.35, 0.6, wipe.r + 0.15);
+		vec2 h = vec2(fract(q.x * 0.54 + each) - 0.5, q.y - 1.36 - each * 0.12) * vec2(1.85, 1.0); float hand = step(0.62, each) * smoothstep(0.085, 0.03, length(h * vec2(1.0, 0.8)) + (spots.g - 0.5) * 0.05);          // somebody leant on it
+		float dirt = smear * (0.55 + each * 0.7) + low_ * (0.35 + spots.b * 0.5) + run * 0.35 + hand * 0.8; float hit = 0.035 + 0.16 * pow(sun, 3.0);
+		c = mix(c, c * vec3(0.90, 0.88, 0.84), clamp(dirt * 0.5, 0.0, 0.6)) + vec3(1.0, 0.90, 0.74) * dirt * hit * passing_trees(way_in(g, sun_day).xy);
 	}
 	ALBEDO = to_out(min(with_beams(c, e, at), vec3(1.0)));
 }

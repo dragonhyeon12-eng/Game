@@ -9,6 +9,7 @@ uniform vec4 area = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec2 centre;
 uniform float side = 26.0;
 uniform vec4 keep_off = vec4(0.0);
+uniform vec2 walled = vec2(1e9, 0.0);                 // nothing between a wall and the road: right of x, as far as z
 uniform float below = -0.2;
 uniform float amount = 0.5;                            // how much of the field has any
 uniform float wind = 1.0;
@@ -22,7 +23,7 @@ void vertex() {
 	float y = textureLod(heights, uv, 0.0).r;
 	vec2 e = abs(p - centre) / (side * 0.5);
 	float k = 1.0 - smoothstep(0.82, 1.0, max(e.x, e.y));
-	vec2 h = abs(p - keep_off.xy) - keep_off.zw; k *= max(h.x, h.y) < 0.0 && keep_off.z > 0.0 ? 0.0 : 1.0;
+	vec2 h = abs(p - keep_off.xy) - keep_off.zw; k *= max(h.x, h.y) < 0.0 && keep_off.z > 0.0 ? 0.0 : 1.0; if (p.x > walled.x && p.x < walled.x + 3.0 && p.y < walled.y) { k = 0.0; }
 	k *= smoothstep(below, below + 0.12, y);
 	float drift = sin(p.x * 0.23 + sin(p.y * 0.17) * 1.8) * sin(p.y * 0.19 + 0.7 + sin(p.x * 0.11)) * 0.5 + 0.5;
 	k *= smoothstep(1.0 - amount, 1.08 - amount, drift * 0.72 + INSTANCE_CUSTOM.a * 0.28);

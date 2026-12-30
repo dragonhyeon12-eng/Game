@@ -15,21 +15,18 @@ var _end: StandardMaterial3D
 
 func build() -> void:
 	var sun := Vector3(0.46, 0.78, 0.42).normalized(); tune = "verge"; air = "summer"; under = "stone"; haze = Vector4(0.60, 0.80, 0.98, 0.0022); bed = 2
-	field = Field.new(); add_child(field); field.setup("verge", sun, Vector4(-2.0, PIPE + 0.35, 2.1, 1.9), HUE, 0.62, 0.55, 0.70); field.footing(Rect2(-22, -64, 38, 82))
+	field = Field.new(); add_child(field); field.setup("verge", sun, Vector4(-1.405, PIPE + 0.33, 1.095, 1.60), HUE, 0.62, 0.55, 0.70); field.also({"walled": Vector2(-0.68, PIPE + 1.9)}); field.footing(Rect2(-22, -64, 38, 82))
 	sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.8; film = {"sat": 0.90, "high": Vector3(1.02, 1.0, 0.96), "low": Vector3(0.96, 0.99, 1.05)}
 	beams = {"beam": Vector4(1.0, 0.96, 0.86, 0.0), "sun_day": sun, "sun_late": sun}
 	room = {"around": Kit.plain_sky(Color(0.17, 0.36, 0.78), Color(0.62, 0.82, 0.98), Color(0.34, 0.42, 0.22)), "around2": null, "room_min": Vector3.ONE * -900, "room_max": Vector3.ONE * 900}
 	motes = {"box": 8.0, "amount": 0.35, "open": 1.0, "size": 1.3, "colour": Vector3(1.0, 0.98, 0.88), "drift": Vector3(0.16, 0.02, 0.08)}
-	var parts := model("verge", {"road": "verge_road", "ground": "verge_ground"}); parts.ground.material_override = Kit.mat("ground_pipe", {"day": Kit.pic("verge_ground"), "grain": Kit.grain(), "relief": Kit.relief(), "gain": HUE, "meadow": Kit.pic("meadow"), "rich": 0.70, "pipe": Vector4(-3.7, 0.40, PIPE + 0.15, 0.61)})
+	var parts := model("verge", {"road": "verge_road", "ground": "verge_ground"}); parts.ground.material_override = Kit.mat("ground", {"day": Kit.pic("verge_ground"), "grain": Kit.grain(), "relief": Kit.relief(), "gain": HUE, "meadow": Kit.pic("meadow"), "rich": 0.70})
 	sky({"top": Vector3(0.15, 0.34, 0.76), "middle": Vector3(0.33, 0.57, 0.90), "low": Vector3(0.62, 0.82, 0.98), "sun": sun, "glow": 0.25, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.4, "hills": 0.046})
 	field.woods([[Vector2(37, 38), Vector2(37, -88), 5.0, 0.34, [0, 1, 5, 2, 4, 4]], [Vector2(2, -87), Vector2(38, -87), 5.0, 0.20, [0, 5, 1, 3]], [Vector2(6, 38), Vector2(38, 38), 5.0, 0.30, [0, 1, 5, 4]]],
 		[[27, -11, 7, 9.5], [30, -47, 0, 12.5], [34, 14, 6, 13.0], [25, 24, 1, 10.5]], Vector3(0.96, 1.0, 0.96))
 	for c in [[0, Vector3(540, 90, -180), 230], [3, Vector3(470, 150, 260), 240], [2, Vector3(330, 120, -480), 170]]: cloud(c[0], c[1], c[2], Vector3.ONE, Vector3.ONE, 0.92)
 	cloud(1, Vector3(-130, 190, -420), 34, Vector3.ONE, Vector3.ONE, 0.95)
 	start = Vector3(3.9, 0.05, 6.0); start_yaw = 0.12; bounds = Rect2(-16, -58, 28, 70); garden.light = Color(1.02, 1.0, 0.94)
-	# the pipe from outside, where it goes into the bank (the ground is cut away round it)
-	var crown := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.612; cy.bottom_radius = 0.612; cy.height = 1.5; cy.cap_top = false; cy.cap_bottom = false; cy.radial_segments = 40; crown.mesh = cy; crown.rotation.z = PI * 0.5; crown.position = Vector3(-2.86, 0.40, PIPE + 0.15)
-	var cm := StandardMaterial3D.new(); cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; cm.albedo_texture = Kit.pic("verge_ground"); cm.uv1_scale = Vector3(0.02, 0.01, 1); cm.uv1_offset = Vector3(0.46, 0.55, 0); cm.albedo_color = Color(0.80, 0.86, 0.72); crown.material_override = cm; add_child(crown)
 	_string()
 	_here = spot(Vector3.ZERO, 99.0, "whistle", _whistle, func(): return birds.size() < 8 and _flying == 0)
 	spot(Vector3(-1.5, 0.5, PIPE + 0.2), 2.8, "crawl", func(): main.ride("train"), func(): return finished)

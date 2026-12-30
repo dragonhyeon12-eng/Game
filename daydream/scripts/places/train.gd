@@ -14,19 +14,22 @@ var _bob: Array = []                     # four pendulums: {a: angle (across, al
 var _going := 15.0
 var _joint := 0.0
 var _time := 0.0
+var _parts := {}
+var _grass: Array = []                   # the floor's plants' materials
 
 
 func build() -> void:
-	start = Vector3(0, 0.02, 6.3); bounds = Rect2(-1.06, -7.6, 2.12, 15.2); under = "grass"; tune = "theme"; air = "train"; haze = Vector4(1.0, 0.86, 0.72, 0.006)
+	start = Vector3(0, 0.02, 6.3); bounds = Rect2(-1.06, -7.6, 2.12, 15.2); under = "grass"; tune = "theme"; air = "train"; haze = Vector4(1.0, 0.86, 0.72, 0.003); film = {"key": 0.27, "bloom": 0.42, "low": Vector3(0.97, 0.99, 1.04)}
 	var sun := Vector3(0.82, 0.42, 0.34).normalized()
 	var w := PackedVector4Array()                                                          # the windows on the sunny side, and the ones in the doors
 	for c in [[-7.0, 0.66], [-3.625, 0.835], [-1.775, 0.835], [1.775, 0.835], [3.625, 0.835], [7.0, 0.66]]: w.append(Vector4(c[0], 1.42, c[1], 0.42))
 	for d in [-5.4, 0.0, 5.4]: for s in [-0.325, 0.325]: w.append(Vector4(d + s, 1.32, 0.165, 0.42))
-	beams = {"open_at": w, "opens": w.size(), "holes_there": 1.0, "holes": Kit.pic("train_holes"), "gobo": Kit.pic("gobo"), "pane": Vector4(1, 0, 0, 1.42), "pane_at": Vector4(-8.0, 0.0, 1.0 / 16.0, 1.0 / 2.26), "air_lo": Vector3(-1.42, 0, -8), "air_hi": Vector3(1.42, 2.26, 8), "beam": Vector4(1.0, 0.86, 0.66, 0.46), "sun_day": sun, "sun_late": sun, "trees": 0.8}
+	beams = {"open_at": w, "opens": w.size(), "holes_there": 1.0, "holes": Kit.pic("train_holes"), "gobo": Kit.pic("gobo"), "pane": Vector4(1, 0, 0, 1.42), "pane_at": Vector4(-8.0, 0.0, 1.0 / 16.0, 1.0 / 2.26), "air_lo": Vector3(-1.42, 0, -8), "air_hi": Vector3(1.42, 2.26, 8), "beam": Vector4(1.0, 0.86, 0.66, 0.29), "sun_day": sun, "sun_late": sun, "trees": 0.8}
 	room = {"around": Kit.pic("train_pano"), "around2": Kit.pic("train_pano"), "taken_at": Vector3(0, 1.25, 0), "room_min": Vector3(-1.42, 0, -8), "room_max": Vector3(1.42, 2.26, 8)}
 	motes = {"box": 4.5, "amount": 0.9, "colour": Vector3(1.0, 0.92, 0.78), "drift": Vector3(0.01, -0.010, 0.035)}
 	var parts := model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
 	for k in parts: parts[k].material_override.set_shader_parameter("brushed", 1.0)
+	_parts = parts; parts.fit.material_override.set_shader_parameter("weave", 1.0)
 	_straps()
 	sky({"top": Vector3(0.62, 0.74, 0.90), "middle": Vector3(0.86, 0.82, 0.86), "low": Vector3(1.0, 0.86, 0.76), "glow": 0.0, "disc": 0.0})
 	var view := {"grain": Kit.grain(), "meadow": Kit.pic("meadow"), "trees8": Kit.pic("trees"), "cloud_a": Kit.pic("cloud_0"), "cloud_b": Kit.pic("cloud_2")}
@@ -43,7 +46,9 @@ func build() -> void:
 	garden.light_map = load("res://places/train_plan.png"); garden.light_rect = Rect2(-1.6, -8.2, 3.2, 16.4); garden.gain = 1.0; garden.density = 0.7
 	_meadow(Keep.grown())
 	for z in STEPS_Z:
-		for s in [-1, 1]: seat(Vector3(s * 1.02, 1.12, z), s * PI * 0.5, Vector3(s * 0.45, 0.02, z), 1.35, -0.02)
+		for s in [-1, 1]:
+			if s > 0 and z > 6.0: continue                                              # (no bench in that bay)
+			seat(Vector3(s * 1.02, 1.12, z), s * PI * 0.5, Vector3(s * 0.45, 0.02, z), 1.35, -0.02)
 	spot(Vector3(0, 1.2, -7.9), 2.0, _next_words, _off)["pull"] = 0.6
 	for v in _views: v.render_priority = 100               # last of all: most of it is behind the walls, and what can't be seen needn't be worked out
 	_map(); words()
@@ -79,6 +84,8 @@ func tick(delta: float) -> void:
 	speed = lerpf(speed, 0.0 if main.busy else 15.0, 1.0 - exp(-delta * 1.1)); gone += speed * delta; RenderingServer.global_shader_parameter_set("gone", gone)
 	for m in _views: m.set_shader_parameter("speed_", speed)
 	_swing(delta)
+	var w: Vector3 = main.walker.position
+	for m in _grass: m.set_shader_parameter("you", Vector4(w.x, w.y, w.z, 0.36))
 
 
 ## A handle: a loop of webbing over the rail, a buckle, a rounded triangle to hold.
@@ -112,7 +119,8 @@ func _straps() -> void:
 	for i in 24:
 		var z := -7.4 + i * 0.64
 		if minf(minf(absf(z), absf(z - 5.4)), absf(z + 5.4)) < 0.75: continue
-		for s in [-1, 1]: at.append(Vector3(s * 0.66, 2.0, z))
+		for s in [-1, 1]:
+			if [i, s] != [9, 1] and [i, s] != [17, -1]: at.append(Vector3(s * 0.66, 2.0, z + rng.randf_range(-0.05, 0.05)))          # (two have been lost)
 	var turns := func(n: int) -> Color: return Color(rng.randi() % 4, rng.randf_range(0.82, 1.15), n, 0)
 	_hung(_strap(), at, turns, {})
 	var card := SurfaceTool.new(); card.begin(Mesh.PRIMITIVE_TRIANGLES); card.set_normal(Vector3.BACK)          # a card in a rail, on two wires
@@ -128,7 +136,7 @@ func _straps() -> void:
 
 func _hung(mesh: Mesh, at: Array, which: Callable, values: Dictionary) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = at.size()
-	for i in at.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, at[i])); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, which.call(i))
+	for i in at.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, at[i])); mm.set_instance_color(i, Color.WHITE.darkened(fmod(i * 0.37, 0.16))); mm.set_instance_custom_data(i, which.call(i))
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("swing", values); mi.custom_aabb = AABB(Vector3(-1.2, 1.5, -8), Vector3(2.4, 1.0, 16)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); _hang.append(mi.material_override)
 
 
@@ -149,33 +157,69 @@ func _swing(delta: float) -> void:
 	for m in _hang: m.set_shader_parameter("sway", out)
 
 
-## The floor's grass: the more dreams, the more of it. It comes in from the walls and doors, and thins where you walk (a little).
+## Can something grow here? -> how tall it may get (0: no). Under the benches it's short and dark; there's a trunk in the bay without one.
+func _room_for(x: float, z: float) -> float:
+	if absf(z) < 0.72 or absf(absf(z) - 5.4) < 0.72: return 1.0 if absf(x) < 1.36 else 0.0          # by the doors it goes right up to them
+	if x > 0.0 and z > 6.25: return 0.0 if absf(x) > 1.36 or (absf(x - 1.09) < 0.27 and absf(z - 7.10) < 0.47) else 1.0
+	return 1.0 if absf(x) < 0.84 else 0.45 if absf(x) < 1.02 else 0.0
+
+
+## The floor's grass: the more dreams, the more of it. It comes in from the walls and doors in clumps, stays low where people walk, and grows
+## round whatever's in its way. What it covers, and how much light its neighbours leave it, is worked out here, once.
 func _meadow(k: float) -> void:
 	for n in get_tree().get_nodes_in_group("meadow"): n.queue_free()
-	var rng := RandomNumberGenerator.new(); rng.seed = 47; var kinds := Kit.kinds()
-	var green := [Color(0.20, 0.31, 0.09), Color(0.62, 0.78, 0.27)]
-	var sets := [[Kit.tuft(7, 0.40, 0.06, 0.013, 3, 91, green), 3600, [Color(1, 1, 1), Color(1.06, 1.0, 0.86), Color(0.90, 0.98, 0.92)], 0.0], [Kit.tuft(6, 0.24, 0.07, 0.012, 2, 92, green), 2600, [Color(1, 1, 1), Color(1.08, 1.02, 0.84)], 0.0],
+	_grass.clear()
+	var rng := RandomNumberGenerator.new(); rng.seed = 47; var kinds := Kit.kinds(); const CELL := 0.08; const NX := 36; const NZ := 200
+	var green := [Color(0.20, 0.31, 0.09), Color(0.62, 0.78, 0.27)]; var over := PackedFloat32Array(); over.resize(NX * NZ); var plants := []
+	var sets := [[Kit.tuft(7, 0.40, 0.06, 0.013, 3, 91, green), 3600, [Color(1, 1, 1), Color(1.06, 1.0, 0.86), Color(0.90, 0.98, 0.92), Color(1.16, 1.02, 0.70)], 0.0], [Kit.tuft(6, 0.24, 0.07, 0.012, 2, 92, green), 2600, [Color(1, 1, 1), Color(1.08, 1.02, 0.84), Color(0.84, 0.94, 0.90)], 0.0],
 		[kinds[0][0], 760, kinds[0][1], 0.05], [kinds[1][0], 220, kinds[1][1], 0.35], [kinds[2][0], 170, kinds[2][1], 0.45], [kinds[3][0], 150, kinds[3][1], 0.60], [kinds[4][0], 90, kinds[4][1], 0.75]]
+	var poles := []
+	for q in [-6.25, -4.55, -0.85, 0.85, 4.55, 6.25]: for s in [-0.82, 0.82]: poles.append(Vector2(s, q))
 	for i in sets.size():
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = sets[i][0]; mm.instance_count = sets[i][1]; var n := 0
+		var mine := []; plants.append(mine)
 		for j in sets[i][1]:
-			var x := rng.randf_range(-1.36, 1.36); var z := rng.randf_range(-7.85, 7.85); var turn := rng.randf() * TAU; var size := rng.randf_range(0.70, 1.20); var pick := rng.randi(); var r := rng.randf()
-			var bay := absf(z) < 0.72 or absf(absf(z) - 5.4) < 0.72             # by the doors it goes right up to them; elsewhere there are benches
-			if not bay and absf(x) > 0.86: continue
-			var edge := absf(x) / (1.36 if bay else 0.86)
-			var drift := 0.5 + 0.5 * sin(z * 1.35 + sin(x * 2.1) * 1.5) * cos(z * 0.55 + 1.0)
-			if (1.0 - edge) * 0.42 + drift * 0.30 + r * 0.28 > k * 0.98 + 0.06 - sets[i][3] * 0.55: continue
-			if absf(x) < 0.30: size *= 0.72
-			var c: Color = sets[i][2][pick % sets[i][2].size()]; var p := Vector3(x, 0.0, z); var l := garden.light_at(p)
-			mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size * (1.0 if i < 2 else 1.12)), p)); mm.set_instance_color(n, Color(l.r, l.g, l.b, 1)); mm.set_instance_custom_data(n, Color(c.r, c.g, c.b, -10.0)); n += 1
-		mm.visible_instance_count = n
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("sprout", {"wind": 1.25, "now": 0.0}); mi.custom_aabb = AABB(Vector3(-2, 0, -8.5), Vector3(4, 1.5, 17)); mi.add_to_group("meadow"); add_child(mi); share(mi)
+			var x := rng.randf_range(-1.36, 1.36); var z := rng.randf_range(-7.85, 7.85); var turn := rng.randf() * TAU; var size := rng.randf_range(0.70, 1.20); var pick := rng.randi(); var r := rng.randf(); var r2 := rng.randf()
+			var tall := _room_for(x, z)
+			if tall <= 0.0: continue
+			var bay := absf(z) < 0.72 or absf(absf(z) - 5.4) < 0.72 or (x > 0.0 and z > 6.25)
+			var edge := minf(absf(x) / (1.36 if bay else 0.86), 1.0)
+			var drift := 0.5 + 0.5 * sin(z * 1.35 + sin(x * 2.1) * 1.5) * cos(z * 0.55 + 1.0); var clump := 0.5 + 0.5 * sin(x * 7.3 + 2.0 * sin(z * 3.1)) * sin(z * 6.1 + 1.6 * sin(x * 4.3 + 1.0))
+			if (1.0 - edge) * 0.34 + drift * 0.26 + (1.0 - clump) * 0.20 + r * 0.24 > k * 0.98 + 0.06 - sets[i][3] * 0.55: continue
+			if tall < 1.0 and r2 < 0.45: continue
+			var trod := smoothstep(0.34, 0.14, absf(x - 0.13 * sin(z * 0.8 + 1.0)))                      # where everybody walks: a path that isn't quite straight
+			if r2 < trod * 0.40: continue
+			size *= lerpf(0.72, 1.28, clump) * lerpf(0.86, 1.12, drift) * lerpf(1.0, 0.58, trod) * (tall if i != 1 else minf(tall * 1.5, 1.0))
+			var lean := Vector2(rng.randf_range(-0.10, 0.10), rng.randf_range(-0.10, 0.10)); lean.y += (r2 - 0.5) * trod * 1.3          # (trodden: lying one way or the other)
+			if not bay and absf(x) > 0.66: lean.x -= signf(x) * smoothstep(0.66, 0.86, absf(x)) * 0.42 * (1.0 if tall == 1.0 else 0.2)          # the bench hangs over it: it comes out for the light
+			if bay and absf(x) > 1.20: lean.x -= signf(x) * 0.22
+			for q in poles:
+				var o: Vector2 = Vector2(x, z) - q; var d := o.length()
+				if d < 0.17: lean += o / maxf(d, 0.02) * (0.17 - d) * 3.2
+			if i > 1: lean += Vector2(0.20, 0.08)                                                          # flowers face the sun
+			mine.append([x, z, turn, size, pick, lean])
+			var a := size * (0.30 if i == 0 else 0.24 if i == 1 else 0.10); var gx := (x + 1.44) / CELL - 0.5; var gz := (z + 8.0) / CELL - 0.5; var ix := int(gx); var iz := int(gz); var fx := gx - ix; var fz := gz - iz
+			for e in [[0, 0, (1.0 - fx) * (1.0 - fz)], [1, 0, fx * (1.0 - fz)], [0, 1, (1.0 - fx) * fz], [1, 1, fx * fz]]:
+				if ix + e[0] < NX and iz + e[1] < NZ: over[(iz + e[1]) * NX + ix + e[0]] += a * e[2]
+	var how := func(x: float, z: float) -> float: return minf(over[clampi(int((z + 8.0) / CELL), 0, NZ - 1) * NX + clampi(int((x + 1.44) / CELL), 0, NX - 1)], 1.0)
+	for i in sets.size():
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = sets[i][0]; mm.instance_count = plants[i].size()
+		for n in plants[i].size():
+			var q: Array = plants[i][n]; var p := Vector3(q[0], 0.0, q[1]); var c: Color = sets[i][2][q[4] % sets[i][2].size()]; var l := garden.light_at(p); var h: float = q[3] * (1.0 if i < 2 else 1.12)
+			var b := Basis(Vector3(h, 0, 0), Vector3(q[5].x * h, h * (1.0 - 0.32 * minf(q[5].length(), 1.0)), q[5].y * h), Vector3(0, 0, h)) * Basis(Vector3.UP, q[2])
+			var dark := clampf(how.call(q[0], q[1]) * 0.55 + how.call(q[0] + 0.12, q[1] + 0.05) * 0.60, 0.0, 1.0)          # its neighbours, most of all the ones between it and the window
+			mm.set_instance_transform(n, Transform3D(b, p)); mm.set_instance_color(n, Color(l.r, l.g, l.b, lerpf(0.95, 0.30, dark) if i < 2 else 1.0)); mm.set_instance_custom_data(n, Color(c.r, c.g, c.b, -10.0))
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("sprout", {"wind": 1.25, "now": 0.0}); mi.custom_aabb = AABB(Vector3(-2, 0, -8.5), Vector3(4, 1.5, 17)); mi.add_to_group("meadow"); add_child(mi); share(mi); _grass.append(mi.material_override)
+	var bytes := PackedByteArray(); bytes.resize(NX * NZ)
+	for i in over.size(): bytes[i] = int(minf(over[i], 1.0) * 255.0)
+	var map := ImageTexture.create_from_image(Image.create_from_data(NX, NZ, false, Image.FORMAT_R8, bytes))
+	for n in _parts: var m: ShaderMaterial = _parts[n].material_override; m.set_shader_parameter("cover", map); m.set_shader_parameter("cover_at", Vector4(-1.44, -8.0, 1.0 / (CELL * NX), 1.0 / (CELL * NZ)))
 
 
 ## The line map over the windows, and the sign over each end door.
 func _map() -> void:
 	for s in [-1, 1]:
 		for z in [-2.7, 2.7]:
+			if s > 0 and z > 0: continue
 			for i in Keep.STOPS.size():
 				var l := _label(0.00088, 40, Color(0.22, 0.17, 0.21)); l.position = Vector3(s * 1.405, 1.956, z + s * (i - (Keep.STOPS.size() - 1) * 0.5) * 0.5); l.rotation.y = -s * PI * 0.5; _signs.append([l, Keep.STOPS[i]])
 				var d := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.011; q.height = 0.022; q.radial_segments = 10; q.rings = 5; d.mesh = q; d.position = Vector3(s * 1.408, 1.915, z + s * (i - (Keep.STOPS.size() - 1) * 0.5) * 0.5); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.93, 0.66, 0.16) if Keep.STOPS[i] in Keep.done else Color(0.62, 0.60, 0.58); d.material_override = m; add_child(d)

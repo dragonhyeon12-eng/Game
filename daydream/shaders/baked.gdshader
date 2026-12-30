@@ -25,6 +25,9 @@ uniform vec4 vault = vec4(0.0);                                                 
 uniform vec4 under = vec4(-100.0, 0.0, 1.0, 1.0);                                 // the water over some of it: its height, how much it bends things, tiles down there: how much bigger, how much darker
 uniform vec4 water = vec4(0.0);                                                   // a pool in the sun: half its width, from, to, how high (0: none)
 uniform float murk = 0.0;                                                          // how much a metre of it takes out of the light
+uniform float weave = 0.0;                                                         // seats: what's rough and isn't metal is woven
+uniform sampler2D cover : filter_linear, repeat_disable, hint_default_black;      // the grass on this floor, from above: how much there is of it (Train._meadow)
+uniform vec4 cover_at = vec4(0.0);                                                // where that picture starts, 1 / its size (0: no grass)
 uniform float brushed = 0.0;                                                      // metal here was brushed along its length: what it shows is drawn out up and down
 varying vec3 at;
 varying vec3 facing;
@@ -47,12 +50,35 @@ vec2 lines(vec3 to, vec3 f, vec3 eye) {
 	return vec2(max(l.x, l.y) * dark, mix(hash1(floor(t)), 0.5, clamp(max(w.x / size.x, w.y / size.y) * 3.0, 0.0, 1.0)));
 }
 
+// Where grass grows on a floor: dust and moss gathered round its roots, dark under it, and its blades' shade lying away from the sun.
+vec3 grown_over(vec3 c, float lit, vec3 s) {
+	vec2 k = (at.xz - cover_at.xy) * cover_at.zw; float over = texture(cover, k).r;
+	if (facing.y < 0.7 || at.y > 0.03) { return c * (1.0 - 0.52 * smoothstep(0.02, 0.5, over) * smoothstep(0.24, 0.0, at.y)); }          // (whatever it grows up against)
+	vec4 g = texture(grain, at.xz * 0.9), h = texture(grain, at.zx * 3.7 + 0.3); float rag = (g.g - 0.5) * 0.7 + (h.r - 0.5) * 0.45;
+	float moss = smoothstep(0.10, 0.34, over + rag * 0.42), earth = smoothstep(0.30, 0.62, over + rag * 0.5); vec3 light = c / vec3(0.33, 0.36, 0.31);
+	c = mix(c, light * mix(vec3(0.31, 0.33, 0.17), vec3(0.25, 0.30, 0.10), g.b) * (0.70 + 0.6 * h.g), moss * 0.82); c = mix(c, light * vec3(0.20, 0.17, 0.10) * (0.65 + 0.7 * h.r), earth * 0.85);
+	vec2 away = s.xz / s.y; float cast = texture(cover, k + away * 0.10 * cover_at.zw).r; vec2 u = normalize(away);
+	float blades = textureLod(grain, vec2(dot(at.xz, u) * 0.55, dot(at.xz, vec2(-u.y, u.x)) * 5.2), 0.7).g;                       // long thin shadows, all lying one way
+	c *= 1.0 - smoothstep(0.03, 0.40, cast) * smoothstep(0.30, 0.62, blades + cast * 0.22) * mix(0.10, 0.50, lit);
+	return c * (1.0 - 0.46 * smoothstep(0.08, 0.75, over));
+}
+
+// Moquette: a twill of three yarns, with a small leaf worked into it every so often. Round the bench and along it.
+vec4 woven(float dist) {
+	vec2 q = vec2(at.z, at.y + abs(at.x)); float px = max(fwidth(q.x), fwidth(q.y));
+	vec2 m = q / vec2(0.074, 0.064); float row = floor(m.y); m.x += 0.5 * mod(row, 2.0); vec2 d = fract(m) - 0.5; d *= vec2(0.074, 0.064) / 0.03; if (mod(floor(m.x) + row, 2.0) > 0.5) { d.x = -d.x; }
+	d = vec2(d.x * 0.80 + d.y * 0.60, d.y * 0.80 - d.x * 0.60); float leaf = smoothstep(0.10 + px * 30.0, -0.02 - px * 30.0, abs(d.y) - 0.26 * (1.0 - d.x * d.x * 2.0)) * step(abs(d.x), 0.72); leaf *= 0.55 + 0.45 * smoothstep(0.0, 0.05 + px * 20.0, abs(d.y));
+	vec2 t = q * 420.0; float yarn = sin(t.x + floor(t.y / 6.28318 * 2.0) * 1.57) * 0.6 + sin(t.y * 2.0) * 0.4; yarn *= clamp(1.4 - px * 420.0, 0.0, 1.0);
+	vec4 g = texture(grain, q * 2.6); return vec4(leaf * clamp(1.3 - px * 70.0, 0.25, 1.0), yarn, g.r - 0.5, g.b);
+}
+
 void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); vec3 f = abs(facing);
 	vec3 c = texture(day, UV).rgb;
 	if (two > 0.0) { c = mix(c, texture(evening, UV).rgb, dusk); }
 	c = pow(max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, rich), vec3(0.0)), vec3(lift));
 	float lamp = smoothstep(0.66, 0.86, min(c.r, min(c.g, c.b)));                        // a lamp, or as bright as one
+	if (weave > 0.0) { c *= mix(vec3(1.0), c * vec3(1.0, 0.985, 0.95), lamp); }          // the ceiling's lights: what the film flattened, given back
 	vec2 q = f.y > 0.7 ? at.xz : (f.x > f.z ? at.zy : at.xy);
 	float near = clamp(3.0 / dist, 0.0, 1.0);
 	c *= 1.0 + (texture(grain, q * grain_scale).r - 0.5) * grain_amount * near * 2.0 * (1.0 - lamp * 0.8);
@@ -70,6 +96,13 @@ void fragment() {
 		float lit = m.b;                                  // how much sun is on this bit of it. In the evening the sun's come round, so ask the window again
 		if (dusk > 0.001) { lit = mix(m.b, holes_there > 0.5 ? in_sun_soft(at, s, 0.0) * step(0.02, dot(n, s)) : m.b * 0.6, dusk) * mix(1.0, beam_late, dusk); }
 		c *= mix(vec3(1.0), mix(vec3(0.80, 0.81, 0.86), vec3(1.13, 1.07, 0.97), smoothstep(0.0, 0.75, lit)), sunlit * (1.0 - dusk * 0.45) * (1.0 - lamp * (1.0 - lit)));
+		float cloth = weave * smoothstep(0.88, 0.93, m.r) * (1.0 - m.g);
+		if (cloth > 0.05) {
+			vec4 w = woven(dist); float rub = smoothstep(0.50, 0.72, w.w) * 0.5;             // (rubbed pale where people have sat)
+			c *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.26, 1.18, 1.02), w.x * 0.75) * (1.0 + w.y * 0.13 + w.z * 0.30), cloth); c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(1.10, 1.08, 1.04), rub * 0.35 * cloth);
+			float edge = 1.0 - clamp(dot(-v, n), 0.0, 1.0); c += c * vec3(1.0, 0.98, 0.94) * edge * edge * edge * 0.55 * cloth;      // (the nap catches the light along its edge)
+		}
+		if (cover_at.z > 0.0 && at.y < 0.25) { c = grown_over(c, lit, s); }
 		if (fine > 0.5) {
 			vec3 u = texture(relief, q * 1.15).rgb; vec2 b = (u.xy - 0.5) * near * mix(0.12, 0.40, m.r) * (1.0 - 0.92 * m.g);
 			float close = clamp(1.6 - dist * 0.45, 0.0, 1.0) * (1.0 - m.g);
@@ -81,6 +114,10 @@ void fragment() {
 			vec3 bump = f.y > 0.7 ? vec3(b.x, 0.0, b.y) : (f.x > f.z ? vec3(0.0, b.y, b.x) : vec3(b.x, b.y, 0.0));
 			c *= 1.0 + dot(bump, s) * mix(0.35, 1.5, lit);                                    // the relief, by the sun's own direction where the sun is
 			float rough = clamp(m.r + (u.z - 0.5) * 0.30 * (1.0 - m.g * (0.5 + 0.5 * brushed)), 0.04, 1.0); float f0 = 0.04;
+			if (cover_at.z > 0.0 && facing.y > 0.7 && at.y < 0.03) {                               // the floor: feet have polished it, and scuffed it
+				vec4 g = texture(grain, at.xz * vec2(0.55, 0.16) + 0.2); float grass = smoothstep(0.06, 0.25, texture(cover, (at.xz - cover_at.xy) * cover_at.zw).r);
+				rough = mix(rough, 0.24, smoothstep(0.42, 0.66, g.b * 0.7 + g.g * 0.3) * (1.0 - grass) * 0.9); float scuff = smoothstep(0.70, 0.86, texture(grain, vec2(at.x * 1.1 + at.z * 0.4, at.z * 0.23)).g); c *= 1.0 - scuff * 0.20 * (1.0 - grass);
+			}
 			if (water.x > 0.0 && dusk < 0.99) {
 				float day_ = 1.0 - dusk;
 				if (at.y < water.w) { if (lit > 0.03) c *= mix(1.0, gathered(at.xz + s.xz / s.y * (water.w - at.y) * 0.6, water.w - at.y), clamp(lit * 1.3, 0.0, 1.0) * day_ * 0.75); }          // the net of light on the bottom
@@ -103,11 +140,12 @@ void fragment() {
 			vec3 r = reflect(v, n);
 			if (rough < 0.92) {
 				vec3 turns = fwidth(r); float thin = log2(max((turns.x + turns.y + turns.z) * 130.0, 1.0));     // on a thin tube the whole room's in a few dots
-				bool sheet = brushed > 0.5 && m.g > 0.3 && f.y < 0.7; vec3 seen = vec3(0.0); if (!sheet) { seen = seen_from(at, r, max(rough * 6.5, thin)); }
+				bool sheet = brushed > 0.5 && m.g > 0.3 && f.y < 0.7 && m.r > 0.335; vec3 seen = vec3(0.0);          // (a rail isn't a sheet: it shows a soft streak, the same however far off, or it crawls like rope)
+				if (!sheet) { seen = seen_from(at, r, brushed > 0.5 && m.g > 0.3 ? 3.6 : max(rough * 6.5, thin)); if (brushed > 0.5 && m.g > 0.3) { seen *= seen * (2.0 - 0.9 * seen); } }
 				if (sheet) {   // sheet steel and enamelled doors: a soft, long, smeared picture of the carriage, and what goes by outside going by in it
 					float fur = (textureLod(grain, vec2(q.x * 0.30, q.y * 34.0), log2(max(dist * 7.0, 1.0)) + 0.6).g - 0.5) * smoothstep(0.75, 0.9, m.g) * smoothstep(0.36, 0.395, m.r);
 					seen = seen_from(at, r - vec3(0.0, 0.07 - fur * 0.2, 0.0), max(rough * 5.8, thin)) * 0.56 + seen_from(at, r + vec3(0.0, 0.10 + fur * 0.2, 0.0), rough * 7.2) * 0.44; seen = seen * seen * (1.95 - 0.75 * seen);          // (a photograph of a room is flatter than the room)
-					vec3 side = vec3(max(abs(r.x), 0.12), r.y, r.z); float go_by = passing_trees(way_in(at, side).xy); seen *= mix(1.0, go_by, 0.55) * (1.0 + fur * 0.16); seen *= 1.0 + 0.10 * smoothstep(0.35, 0.75, u.z);
+					vec3 side = vec3(max(abs(r.x), 0.12), r.y, r.z); float go_by = passing_trees(way_in(at, side).xy); seen *= mix(1.0, go_by, 0.55) * (1.0 + fur * 0.16); seen *= (1.0 + 0.10 * smoothstep(0.35, 0.75, u.z)) * mix(1.25, 1.0, smoothstep(0.70, 0.90, m.g));
 				}
 				float k = mix(clamp(fr * (0.25 + 2.6 * keep), 0.0, 1.0) * keep * 1.25, 0.72, mix(m.g, sqrt(m.g), brushed)) * shiny;
 				k *= 1.0 - (1.0 - m.g) * lamp;             // (a lamp shows nothing but itself)

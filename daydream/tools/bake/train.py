@@ -4,6 +4,7 @@ from kit import *
 W, H, L = 1.42, 2.26, 8.0           # half the width, the height, half the length
 DOORS = (-5.4, 0.0, 5.4)
 DOOR_W, DOOR_H = 1.3, 1.95
+EXP = 1.25
 
 
 def put(before, at, turn=0.0):
@@ -11,8 +12,24 @@ def put(before, at, turn=0.0):
     for o in set(bpy.data.objects) - before: o.matrix_world = m @ o.matrix_world
 
 
-import kit
+import kit, random
 kit.SURE.update(("wall", "enamel", "plate", "trim", "ceil"))
+
+
+def panel(i, strength, colour, dead=0.0):
+    """A ceiling light: two tubes behind a milky sheet, brighter over them, dimmer toward the ends, with dust lying in it. `dead`: how far gone one of them is."""
+    m = mat("lamp%d" % i, colour, 0.5, emit=1.0); nt = m.node_tree; b = nt.nodes["Principled BSDF"]; geo = nt.nodes.new("ShaderNodeNewGeometry"); sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    def op(kind, a, c=None):
+        n = nt.nodes.new("ShaderNodeMath"); n.operation = kind
+        for k, v in enumerate((a, c)):
+            if v is None: continue
+            if isinstance(v, (int, float)): n.inputs[k].default_value = v
+            else: nt.links.new(v, n.inputs[k])
+        return n.outputs[0]
+    ax = op("ABSOLUTE", sep.outputs["X"]); tubes = None
+    for at, k in ((0.865, 1.0 - dead), (1.135, 1.0 - dead * 0.25)): d = op("DIVIDE", op("SUBTRACT", ax, at), 0.075); t = op("MULTIPLY", op("EXPONENT", op("MULTIPLY", op("MULTIPLY", d, d), -0.5)), k); tubes = t if tubes is None else op("ADD", tubes, t)
+    dust = nt.nodes.new("ShaderNodeTexNoise"); dust.inputs["Scale"].default_value = 2.6; dust.inputs["Detail"].default_value = 7.0; nt.links.new(geo.outputs["Position"], dust.inputs["Vector"])
+    v = op("MULTIPLY", op("ADD", op("MULTIPLY", tubes, 0.62), 0.42 * (1.0 - dead * 0.6)), op("ADD", op("MULTIPLY", dust.outputs[0], 0.7), 0.62)); nt.links.new(op("MULTIPLY", v, strength), b.inputs["Emission Strength"]); return m
 
 
 def build():
@@ -48,7 +65,7 @@ def build():
         for d in DOORS:
             for k in (-1, 1):
                 c = d + k * DOOR_W * 0.25
-                sheet(rrect(c, DOOR_H * 0.5, DOOR_W * 0.5 - 0.008, DOOR_H - 0.01, 0.05, 3), [rrect(c, 1.32, 0.36, 0.88, 0.17)], 0.03, (s * (W + 0.06), 0, 0), "x", yellow, "shell", 1.2, 0.004)
+                sheet(rrect(c, DOOR_H * 0.5 - (0.010 if (s, d, k) in ((1, 0.0, 1), (-1, 5.4, -1)) else 0.0), DOOR_W * 0.5 - 0.008, DOOR_H - 0.01, 0.05, 3), [rrect(c, 1.32, 0.36, 0.88, 0.17)], 0.03, (s * (W + 0.06), 0, 0), "x", yellow, "shell", 1.2, 0.004)
                 sheet(rrect(c, 1.32, 0.42, 0.94, 0.2), [rrect(c, 1.32, 0.35, 0.87, 0.165)], 0.012, (s * (W + 0.04), 0, 0), "x", rubber, "shell", 0.6)
             box((s * (W + 0.045), 0.97, d), (0.012, 1.9, 0.016), rubber, "shell", density=0.5)
             box((s * (W - 0.02), 0.02, d), (0.10, 0.03, DOOR_W), trim, "shell", 0.006)
@@ -63,25 +80,34 @@ def build():
             v = [(ax, ay, z - h), (ax, ay, z + h), (bx, by, z + h), (bx, by, z - h)]
             v += [(p[0] + nx, p[1] + ny, p[2]) for p in v]
             box((s * (W + 0.70 - 0.1) * 0.5, 2.127 - 0.01, z + step * 0.5), (0.02, 0.02, 0.035), trim, "fit", density=0.4)
-            mesh("panel", v, [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], lamp, "fit", 0.7)
+            k = (i * 2 + (s > 0)) ; rr = random.Random(k * 7 + 1); warm = rr.random()
+            mesh("panel", v, [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], panel(k, {9: 0.42, 20: 0.60, 14: 0.72}.get(k, rr.uniform(0.84, 1.10)), (1.0, 0.95 - warm * 0.05, 0.86 - warm * 0.12), {9: 0.95, 20: 0.7, 23: 0.35}.get(k, 0.0)), "fit", 0.7)
         # rails: a long one under the ceiling, loops at the bench ends, straps
         tube([(s * 0.66, 2.0, -L + 0.3), (s * 0.66, 2.0, L - 0.3)], 0.017, steel, "fit", 10, 0.7)
         for i in range(9): tube([(s * 0.66, 2.0, -7.2 + i * 1.8), (s * 0.63, H - 0.01, -7.2 + i * 1.8)], 0.012, steel, "fit", 8, 0.7)
         # (the straps aren't here: they swing. scripts/places/train.gd)
     # ---- benches
+    blues = [mat("cloth%d" % i, c, 0.95, noise=0.13, noise_scale=3.0 + i) for i, c in enumerate(((0.40, 0.61, 0.70), (0.43, 0.64, 0.71), (0.38, 0.58, 0.68), (0.47, 0.65, 0.70), (0.36, 0.60, 0.63)))]
+    rose = [mat("clothr%d" % i, c, 0.95, noise=0.15, noise_scale=3.5) for i, c in enumerate(((0.74, 0.46, 0.42), (0.70, 0.43, 0.41)))]; rr = random.Random(37); edge = mat("shellplastic", (0.58, 0.60, 0.58), 0.5, noise=0.1)
     for a, b in ((-7.9, -6.25), (-4.55, -0.85), (0.85, 4.55), (6.25, 7.9)):
         for s in (-1, 1):
-            n = round((b - a) / 0.47); w = (b - a) / n
+            if s > 0 and a > 6: continue                                     # the bay by the back door: room for a chair on wheels, or a trunk
+            n = round((b - a) / 0.47); w = (b - a) / n; kind = rose if s < 0 and a < -7 else blues
             for i in range(n):
-                p = [(0.03, 0.42), (0.03, 0.93), (0.055, 0.965), (0.09, 0.955), (0.115, 0.90), (0.15, 0.56), (0.19, 0.49), (0.26, 0.465), (0.47, 0.475), (0.52, 0.455), (0.535, 0.42), (0.51, 0.385), (0.30, 0.37)]
-                o = profile([(s * (W - d), y) for d, y in p], a + i * w + 0.008, a + (i + 1) * w - 0.008, seat, "fit", density=1.15)
-            box((s * (W - 0.26), 0.19, (a + b) * 0.5), (0.36, 0.36, b - a - 0.1), trim, "fit", density=0.6)
+                lean, lift, sag = rr.uniform(-0.005, 0.005), rr.uniform(-0.003, 0.003), rr.uniform(0.0, 0.010)
+                p = [(0.03, 0.42), (0.03, 0.93), (0.055, 0.965), (0.09, 0.955), (0.115, 0.90), (0.15, 0.56), (0.19, 0.49 - sag * 0.5), (0.26, 0.465 - sag), (0.36, 0.463 - sag), (0.47, 0.475 - sag * 0.4), (0.52, 0.455), (0.535, 0.42), (0.51, 0.385), (0.30, 0.37)]
+                m = blues[4] if (s, a, i) == (1, 0.85, 5) else kind[rr.randrange(len(kind) - (kind is blues))]
+                o = profile([(s * (W - d - lean * (y > 0.5)), y + lift) for d, y in p], a + i * w + 0.007 + rr.uniform(0, 0.004), a + (i + 1) * w - 0.007 - rr.uniform(0, 0.004), m, "fit", density=1.25)
+                if i: tube([(s * (W - 0.10), 0.93, a + i * w), (s * (W - 0.165), 0.55, a + i * w), (s * (W - 0.27), 0.458, a + i * w), (s * (W - 0.50), 0.462, a + i * w)], 0.006, edge, "fit", 6, 0.5, round_corners=0.05)
+            box((s * (W - 0.20), 0.19, (a + b) * 0.5), (0.24, 0.36, b - a - 0.1), trim, "fit", density=0.6)
             col((s * (W - 0.27), 0.24, (a + b) * 0.5), (0.54, 0.48, b - a))
+            for z in np.arange(a + 0.30, b - 0.1, 1.24): box((s * (W - 0.50), 0.19, float(z)), (0.030, 0.37, 0.045), trim, "fit", 0.004, 0.8)          # legs, out in the grass
             for z in ([b] if a < -7 else [a] if b > 7 else [a, b]):
                 x = s * (W - 0.60)
                 tube([(s * W, 0.78, z), (x, 0.78, z), (x, 1.92, z), (s * W, 1.92, z)], 0.017, steel, "fit", 10, 0.8, round_corners=0.16)
                 tube([(s * W, 0.30, z), (x, 0.30, z), (x, 0.80, z)], 0.017, steel, "fit", 10, 0.8, round_corners=0.12)
-                tube([(s * W, 1.30, z), (x, 1.30, z)], 0.013, steel, "fit", 8, 0.7)
+                if (s, z) != (1, -0.85): tube([(s * W, 1.30, z), (x, 1.30, z)], 0.013, steel, "fit", 8, 0.7)
+                if (s, z) == (-1, 0.85): [lathe([(0.0178, 0.0), (0.0192, 0.004), (0.0192, 0.024), (0.0178, 0.028)], (x, 1.02 + q * 0.024, z), mat("tape", (0.86, 0.78, 0.30), 0.7), "fit", 10, 0.8) for q in range(6)]          # somebody's mended it
     # ---- the ceiling's middle: a dark grille
     sheet([(-0.62, -L), (0.62, -L), (0.62, L), (-0.62, L)], [], 0.03, (0, H + 0.015, 0), "y", ceil, "shell")
     box((0, H - 0.004, 0), (0.62, 0.02, 15.0), black, "shell", density=0.5)
@@ -103,11 +129,13 @@ def build():
             for i in range(26): box((s * (W - 0.055), 0.0135, d - 0.62 + i * 0.0496), (0.085, 0.004, 0.012), tread, "shell", density=0.8)
             # over it: a lamp that says it's opening, a speaker. Beside it: a handle for emergencies, behind glass; a button to talk to the driver
             box((s * (W - 0.030), 1.985, d + 0.45), (0.03, 0.035, 0.09), lamp, "fit", 0.006); [box((s * (W - 0.027), 1.985, d - 0.45 + i * 0.012), (0.008, 0.04, 0.005), black, "fit", density=0.6) for i in range(9)]
-            z = d + 0.76; box((s * (W - 0.035), 1.56, z), (0.045, 0.20, 0.13), red, "fit", 0.010); box((s * (W - 0.060), 1.57, z), (0.006, 0.13, 0.09), glassy(), "fit", 0.002); box((s * (W - 0.066), 1.545, z), (0.012, 0.018, 0.07), steel, "fit", 0.004)
+            if (s, d) in ((1, 5.4), (-1, -5.4)): continue
+            z = d + (0.76 if (s, d) != (-1, 5.4) else -0.76); box((s * (W - 0.035), 1.56, z), (0.045, 0.20, 0.13), red, "fit", 0.010); box((s * (W - 0.060), 1.57, z), (0.006, 0.13, 0.09), glassy(), "fit", 0.002); box((s * (W - 0.066), 1.545, z), (0.012, 0.018, 0.07), steel, "fit", 0.004)
             box((s * (W - 0.032), 1.28, z), (0.035, 0.17, 0.11), plate, "fit", 0.008); [box((s * (W - 0.051), 1.325 - i * 0.012, z), (0.004, 0.005, 0.06), black, "fit", density=0.6) for i in range(4)]; box((s * (W - 0.052), 1.235, z), (0.012, 0.03, 0.03), green, "fit", 0.006)
     # ---- under the benches: grilles the warm air comes out of. On the ceiling: two more speakers, two more lamps
         for a, b in ((-7.9, -6.25), (-4.55, -0.85), (0.85, 4.55), (6.25, 7.9)):
-            x = s * (W - 0.26 - 0.18 - 0.004); n = 3 if b - a > 2 else 1
+            if s > 0 and a > 6: continue
+            x = s * (W - 0.32 - 0.004); n = 3 if b - a > 2 else 1
             for q in range(n):
                 z = a + (b - a) * (q + 0.5) / n; box((x, 0.20, z), (0.006, 0.19, 0.62), black, "fit", density=0.5); [box((x - s * 0.007, 0.125 + i * 0.025, z), (0.014, 0.011, 0.62), trim, "fit", density=0.6) for i in range(7)]
     # ---- racks over the end benches, and what people have left on them
@@ -141,11 +169,19 @@ def build():
         col((0, 1.1, z), (W * 2 + 0.4, 2.4, 0.2))
     for s in (-1, 1):
         col((s * (W + 0.08), 1.1, 0), (0.2, 2.4, L * 2 + 0.4))
-        for z in (-2.7, 2.7): box((s * (W - 0.006), 1.942, z), (0.008, 0.10, 3.36), paper, "shell", density=1.6)      # (the line map goes on these)
+        for z in ((-2.7, 2.7) if s < 0 else (-2.7,)): box((s * (W - 0.006), 1.942, z), (0.008, 0.10, 3.36), paper, "shell", density=1.6)      # (the line map goes on these)
+    # stickers: a hand that shouldn't be there, a pram, a wheelchair, and what schoolchildren leave. Some straighter than others
+    for s, z, y, size, m, t in ((-1, -0.52, 1.80, 0.085, green, 3), (1, 0.50, 1.79, 0.085, green, -5), (1, 5.92, 1.80, 0.085, red, 2), (-1, 4.88, 0.93, 0.05, yellow, 24), (-1, 0.93, 1.66, 0.11, card, 1), (1, -4.62, 1.71, 0.11, green, -2), (1, 6.17, 1.52, 0.15, mat("sign", (0.20, 0.42, 0.66), 0.5), 1), (-1, -6.12, 1.60, 0.15, cloth, -1), (1, 1.02, 1.12, 0.035, cloth, 12), (1, 1.05, 1.085, 0.03, card, -20)):
+        x = s * (W + 0.040 if abs(min((z - d for d in DOORS), key=abs)) < 0.6 else W - 0.0265); q = [(size * 0.5 * math.cos(k * math.tau / 16 + math.radians(t)) * (1.0 if size < 0.09 else 1.25), size * 0.5 * math.sin(k * math.tau / 16 + math.radians(t)) * (1.0 if size < 0.09 else 1.25)) for k in range(16)]
+        if size >= 0.09: h = size * 0.5; q = [(h * math.cos(math.radians(t)) * a_ - h * math.sin(math.radians(t)) * b_, h * math.sin(math.radians(t)) * a_ + h * math.cos(math.radians(t)) * b_) for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        sheet([(z + u, y + v) for u, v in q], [], 0.0012, (x, 0, 0), "x", m, "fit", 1.8)
+    # the bay without a bench: a padded rail, and a trunk somebody means to come back for
+    box((W - 0.05, 0.80, 7.05), (0.05, 0.13, 1.35), blues[2], "fit", 0.018, 1.2, segs=3); tube([(W, 0.98, 6.45), (W - 0.09, 0.98, 6.45), (W - 0.09, 0.98, 7.68), (W, 0.98, 7.68)], 0.015, steel, "fit", 10, 0.9, round_corners=0.05)
+    case(((W - 0.33, 0.0, 7.10), 82), (0.86, 0.46, 0.44), leather); case(((W - 0.36, 0.462, 7.03), 97), (0.50, 0.17, 0.30), green); col((W - 0.33, 0.3, 7.10), (0.52, 0.62, 0.92))
     col((0, -0.1, 0), (W * 2 + 0.4, 0.2, L * 2 + 0.4))
     # ---- a low sun through the right-hand windows
-    sky((0.50, 0.62, 0.82), (0.98, 0.80, 0.66), (0.42, 0.46, 0.34), 1.0)
-    sun((-0.82, -0.42, -0.34), 9.0, (1.0, 0.76, 0.48), 1.0)
+    sky((0.46, 0.60, 0.86), (0.90, 0.80, 0.72), (0.36, 0.46, 0.24), 0.75)
+    sun((-0.82, -0.42, -0.34), 15.0, (1.0, 0.76, 0.48), 0.6)
 
 
 if __name__ == "__main__":
@@ -156,4 +192,4 @@ if __name__ == "__main__":
     else:
         eyes = [(x, y, z) for z in np.linspace(-7.6, 7.6, 9) for x in (-0.75, 0.0, 0.75) for y in (0.5, 1.2, 1.75)]
         a = ready("shell", eyes); b = ready("fit", eyes)
-        bake(a, 2048, OUT + "/train_shell.png"); bake(b, 2048, OUT + "/train_fit.png"); look(OUT + "/train_pano.png", (0, 1.25, 0), (0, 1.25, -5), size=(1024, 512), samples=64, pano=True); export("train", ["shell", "fit"])
+        bake(a, 2048, OUT + "/train_shell.png", EXP); bake(b, 2048, OUT + "/train_fit.png", EXP); look(OUT + "/train_pano.png", (0, 1.25, 0), (0, 1.25, -5), size=(1024, 512), samples=64, pano=True, exposure=EXP); export("train", ["shell", "fit"])

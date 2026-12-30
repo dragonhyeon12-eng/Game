@@ -17,6 +17,6 @@ func _initialize() -> void:
 	for i in 120: await process_frame; apart = maxf(apart, (t._bob[0].a - t._bob[3].a).length())
 	ok("not all together (%.1f degrees apart)" % rad_to_deg(apart), apart > 0.005)
 	m.busy = true; var b: float = await most(3.0, t); ok("a push when it slows (%.1f)" % b, b > 3.0 and b < 36.0); await most(12.0, t); var c: float = await most(2.0, t); ok("still when it's standing (%.2f)" % c, c < 1.0)
-	var n := 0; for q in get_nodes_in_group("meadow"): n += q.multimesh.visible_instance_count
+	var n := 0; for q in get_nodes_in_group("meadow"): n += (q.multimesh.visible_instance_count if q.multimesh.visible_instance_count >= 0 else q.multimesh.instance_count)
 	ok("grass and flowers on the floor (%d)" % n, n > 1500)
 	print("HANG: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
