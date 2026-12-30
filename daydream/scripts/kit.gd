@@ -58,6 +58,40 @@ static func tuft(blades: int, high: float, spread: float, width: float, segments
 	return m
 
 
+## A few tall stalks, each with a head of seeds: ears that nod. COLOR.g: how much of it's straw.
+static func stalks(many: int, high: float, spread: float, seed_: int) -> ArrayMesh:
+	var key := "s%d_%.2f_%.2f_%d" % [many, high, spread, seed_]
+	if _meshes.has(key): return _meshes[key]
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in many:
+		var a := rng.randf() * TAU; var out := Vector3(cos(a), 0, sin(a)); var at := out * spread * rng.randf(); var h := high * rng.randf_range(0.65, 1.0); var lean := h * rng.randf_range(0.10, 0.32); var r := rng.randf(); var side := Vector3(-out.z, 0, out.x)
+		var on := func(t: float) -> Vector3: return at + out * lean * t * t + Vector3.UP * h * (t - 0.10 * t * t)
+		var put := func(p: Vector3, t: float, straw: float): st.set_color(Color(r, straw, r, 1)); st.set_uv(Vector2(0.5, t)); st.add_vertex(p)
+		var w := side * 0.0032
+		for q in [[0.0, 0.5], [0.5, 0.86]]:
+			var p0: Vector3 = on.call(q[0]); var p1: Vector3 = on.call(q[1])
+			for v in [[p0 - w, q[0]], [p0 + w, q[0]], [p1 + w, q[1]], [p0 - w, q[0]], [p1 + w, q[1]], [p1 - w, q[1]]]: put.call(v[0], v[1], v[1] * 0.5)
+		for i in 6:                     # the ear: little scales, one side then the other
+			var t := 0.80 + i * 0.036; var p: Vector3 = on.call(t); var s := side if i % 2 else -side; var k := 1.0 - absf(i - 2.2) * 0.17
+			put.call(p, t, 0.8); put.call(p + s * 0.016 * k + Vector3.UP * 0.012, t, 0.9); put.call(p + s * 0.005 + Vector3.UP * 0.036 * k + out * 0.006, minf(t + 0.04, 1.0), 1.0)
+	var m := st.commit(); _meshes[key] = m; return m
+
+
+## A low plant with round leaves in threes: clover.
+static func clover(many: int, seed_: int) -> ArrayMesh:
+	var key := "c%d_%d" % [many, seed_]
+	if _meshes.has(key): return _meshes[key]
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in many:
+		var a := rng.randf() * TAU; var h := rng.randf_range(0.07, 0.15); var at := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.02, 0.17); var top := at + Vector3(cos(a) * 0.02, h, sin(a) * 0.02); var r := rng.randf(); var turn := rng.randf() * TAU; var size := rng.randf_range(0.024, 0.040)
+		var put := func(p: Vector3, up: float): st.set_color(Color(r, 0, r, 1)); st.set_uv(Vector2(0.5, up)); st.add_vertex(p)
+		for l in 3:
+			var o := Vector3(cos(turn + l * TAU / 3), 0.10, sin(turn + l * TAU / 3)); var s := Vector3(-o.z, 0, o.x)
+			var tip := top + o * size * 1.35; var p1 := top + o * size * 0.8 + s * size * 0.62 + Vector3.UP * 0.006; var p2 := top + o * size * 0.8 - s * size * 0.62 + Vector3.UP * 0.006
+			for v in [[top, 0.35], [p1, 0.75], [tip, 0.55], [top, 0.35], [tip, 0.55], [p2, 0.75]]: put.call(v[0], v[1])
+	var m := st.commit(); _meshes[key] = m; return m
+
+
 ## One flower: a stem with a leaf or two, a cup of petals, a heart. COLOR.a tells petals (1) from the rest (0); petals are white, to be tinted.
 static func flower(petals: int, r: float, high: float, cup: float, pointed: float, heart: Color, layers := 1, seed_ := 1) -> ArrayMesh:
 	var key := "f%d_%.3f_%.2f_%.2f_%.2f_%d_%d" % [petals, r, high, cup, pointed, layers, seed_]

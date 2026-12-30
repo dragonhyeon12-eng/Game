@@ -6,8 +6,8 @@ var nx := 0
 var nz := 0
 var rect := Rect2()                     # x0, z0, width, depth
 var h := PackedFloat32Array()
-var _near: ShaderMaterial
-var _far: ShaderMaterial
+var _near: Array = []
+var _far: Array = []
 var _flowers: Array = []
 const NEAR := 15.0
 const FAR := 46.0
@@ -26,8 +26,11 @@ func setup(place: String, sun: Vector3, keep_off := Vector4.ZERO, gain := Vector
 	var area := Vector4(rect.position.x - sx / nx * 0.5, rect.position.y - sz / nz * 0.5, 1.0 / sx, 1.0 / sz)
 	var day := Kit.pic(place + "_ground")
 	var v := {"heights": heights, "day": day, "area": area, "keep_off": keep_off, "sun": sun, "gain": gain, "rich": rich}
-	_near = _square(Kit.tuft(6, 0.30, 0.10, 0.015, 3, 5), 3900, NEAR, "grass", v, 21); _near.set_shader_parameter("side", NEAR); _near.set_shader_parameter("tall", tall)
-	_far = _square(Kit.tuft(6, 0.34, 0.30, 0.045, 2, 6), 5200, FAR, "grass", v, 22); _far.set_shader_parameter("side", FAR); _far.set_shader_parameter("tall", tall * 0.95)
+	# five things growing: fine grass, a broader kind that keeps to its own places, seeding stalks, clover, and the coarse stuff further off
+	for q in [[Kit.tuft(7, 0.31, 0.10, 0.0145, 3, 5), 3100, NEAR, 21, 1.0, 0.0, 0.45], [Kit.tuft(5, 0.36, 0.13, 0.021, 3, 15), 1100, NEAR, 23, 1.0, 0.30, 0.5], [Kit.stalks(3, 0.62, 0.12, 25), 520, NEAR, 24, 1.0, 0.48, 1.0], [Kit.clover(9, 35), 620, NEAR, 25, 1.0, 0.50, 0.0],
+			[Kit.tuft(6, 0.34, 0.30, 0.045, 2, 6), 4100, FAR, 22, 0.95, 0.0, 0.45], [Kit.tuft(4, 0.62, 0.22, 0.026, 2, 16), 1100, FAR, 26, 0.95, 0.46, 1.0]]:
+		var g := _square(q[0], q[1], q[2], "grass", v, q[3]); g.set_shader_parameter("side", q[2]); g.set_shader_parameter("tall", tall * q[4]); g.set_shader_parameter("patchy", q[5]); g.set_shader_parameter("patch_at", Vector2(q[3] * 7.3, q[3] * 3.1)); g.set_shader_parameter("dry", q[6])
+		(_near if q[2] == NEAR else _far).append(g)
 	var kinds := Kit.kinds(); var many := [640, 230, 150, 200, 0]; var part := [1.0, 0.55, 0.42, 0.45, 0.0]
 	for i in 4:
 		var m := _square(kinds[i][0], many[i], BLOOM, "meadow_flowers", v, 40 + i, kinds[i][1]); m.set_shader_parameter("side", BLOOM); m.set_shader_parameter("amount", flowers * part[i]); _flowers.append(m)
@@ -52,7 +55,8 @@ func _square(mesh: Mesh, n: int, side: float, sh: String, values: Dictionary, se
 func follow(cam: Camera3D) -> void:
 	var f := -cam.global_basis.z; var flat := Vector2(f.x, f.z); flat = flat.normalized() * minf(1.0, flat.length() * 1.6)
 	var p := Vector2(cam.global_position.x, cam.global_position.z)
-	_near.set_shader_parameter("centre", p + flat * NEAR * 0.38); _far.set_shader_parameter("centre", p + flat * FAR * 0.42)
+	for m in _near: m.set_shader_parameter("centre", p + flat * NEAR * 0.38)
+	for m in _far: m.set_shader_parameter("centre", p + flat * FAR * 0.42)
 	for m in _flowers: m.set_shader_parameter("centre", p + flat * BLOOM * 0.40)
 
 

@@ -81,7 +81,7 @@ void fragment() {
 	if (hiss > 0.0 || swell > 0.0) {
 		vec2 q = vec2(UV.x * aspect * 0.62, UV.y) * 2.6; vec2 j = vec2(fract(tick * 0.618034), fract(tick * 0.414214));
 		vec3 n = texture(snow, q + j).rgb - 0.5; float w = texture(snow, q * 0.47 - j.yx).b;
-		float k = hiss * (0.026 + 0.036 * (1.0 - lum) + band * 0.075 + r2 * 0.010) + swell * 0.42;
+		float k = hiss * (0.022 + 0.030 * lum * (1.0 - lum) * 2.0 + band * 0.075 + r2 * 0.010) + swell * 0.42;
 		col += (n.r + (n.gbr - n.r) * 0.28) * k * 2.0;
 		col += smoothstep(0.93, 1.0, w) * hiss * (0.05 + band * 0.18);                  // a white speck here and there
 		col *= 1.0 - hiss * 0.012 * (1.0 + cos(UV.y * 1700.0));

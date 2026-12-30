@@ -26,11 +26,11 @@ func build() -> void:
 	motes = {"box": 5.0, "amount": 0.6, "colour": Vector3(1.0, 0.98, 0.94)}
 	film = {"key": 0.38}
 	var m: ShaderMaterial = model("baths", {"room": "baths_room"}, "_dusk", 0.92, 0.90).room.material_override
-	var more := {"tiles": Vector4(0.20, 0.20, 0.0028, 0.36), "vault": Vector4(HS, W, 0, 0), "under": Vector4(TOP, 0.16, 1.5, 1.8), "ripples": Kit.ripples(), "wet": Vector4(PW, Z0, ZB, 0.35), "sunlit": 1.15, "shiny": 0.55}
+	var more := {"tiles": Vector4(0.20, 0.20, 0.0028, 0.36), "vault": Vector4(HS, W, 0, 0), "under": Vector4(TOP, 0.16, 1.5, 1.8), "murk": 0.55, "water": Vector4(PW, Z0, ZB, TOP), "waves": 0.17, "ripples": Kit.ripples(), "wet": Vector4(PW, Z0, ZB, 0.35), "sunlit": 1.15, "shiny": 0.55}
 	for k in more: m.set_shader_parameter(k, more[k])
 	sky({"top": Vector3(0.92, 0.96, 1.0), "middle": Vector3(0.99, 0.99, 1.0), "low": Vector3(1.0, 0.995, 0.97), "top2": Vector3(0.22, 0.27, 0.52), "middle2": Vector3(0.40, 0.43, 0.70), "low2": Vector3(0.58, 0.54, 0.76), "glow": 0.0, "disc": 0.0})
 	var water := MeshInstance3D.new(); var wm := PlaneMesh.new(); wm.size = Vector2(PW * 2, Z0 - ZB); water.mesh = wm; water.position = Vector3(0, TOP, (Z0 + ZB) * 0.5); add_child(water)
-	water.material_override = Kit.mat("mirror", {"ripples": Kit.ripples(), "tint": Vector3(0.50, 0.78, 0.75), "body": 0.24, "waves": 0.17, "milk": 0.85, "late": 0.85, "slots": Vector4(-0.8, 2.4, 0.23, 3.0), "slot_many": float(MANY), "slot_late": Vector3(0.44, 0.44, 0.62)})
+	water.material_override = Kit.mat("mirror", {"ripples": Kit.ripples(), "tint": Vector3(0.50, 0.78, 0.75), "body": 0.24, "depth": 1.4, "waves": 0.17, "milk": 0.85, "late": 0.85, "slots": Vector4(-0.8, 2.4, 0.23, 3.0), "slot_many": float(MANY), "slot_late": Vector3(0.44, 0.44, 0.62)})
 	for k in MANY: bands.append({"m": _band(-0.8 - 2.4 * k), "note": -1})
 	start = Vector3(0.0, 0.02, 2.35); bounds = Rect2(-3.3, -20.25, 6.6, 23.0); garden.light_map = load("res://places/baths_plan.png"); garden.light_rect = Rect2(-4, -24, 8, 28); garden.evening = Vector3(0.98, 0.86, 0.68)
 	for s in [-1.0, 1.0]: seat(Vector3(s * (W - 0.28), 1.14, -9.2), s * (PI * 0.5 - 0.62), Vector3(s * (W - 0.80), 0.02, -9.2), 1.3, 0.04)

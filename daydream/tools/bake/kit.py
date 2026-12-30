@@ -377,21 +377,31 @@ def cull(o, eyes, block=None):
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get(); trees = []
     for x in [o] + (block or []): bm = bmesh.new(); bm.from_mesh(x.data); trees.append(BVHTree.FromBMesh(bm)); bm.free()
-    eyes = [g(*e) for e in eyes]; rng = np.random.default_rng(3); me = o.data; dead = []
-    for p in me.polygons:
-        vs = [me.vertices[i].co for i in p.vertices]; pts = [p.center + p.normal * 0.004]
-        n = 3 if p.area < 0.02 else (10 if p.area < 1.0 else 40); n = max(n, int(sum((a - b).length for a, b in zip(vs, vs[1:] + vs[:1])) * 5))       # (slivers are long)
-        for w in rng.dirichlet([0.7] * len(vs), n):
-            q = Vector((0, 0, 0))
-            for a, v in zip(w, vs): q += v * float(a)
-            pts.append(q + p.normal * 0.004)
-        seen = False
-        for q in pts:
-            for e in eyes:
-                d = e - q; l = d.length
-                if d.dot(p.normal) > 0.0 and all(t.ray_cast(q, d / l, l)[0] is None for t in trees): seen = True; break
-            if seen: break
-        if not seen: dead.append(p.index)
+    eyes = [g(*e) for e in eyes]; me = o.data; many = max(1, min(4, os.cpu_count() or 1))
+    def part(k):                                         # (every fourth face each: the same work, shared out)
+        dead = []
+        for p in me.polygons:
+            if p.index % many != k: continue
+            rng = np.random.default_rng((3, p.index)); vs = [me.vertices[i].co for i in p.vertices]; pts = [p.center + p.normal * 0.004]
+            n = 3 if p.area < 0.02 else (10 if p.area < 1.0 else 40); n = max(n, int(sum((a - b).length for a, b in zip(vs, vs[1:] + vs[:1])) * 5))       # (slivers are long)
+            for w in rng.dirichlet([0.7] * len(vs), n):
+                q = Vector((0, 0, 0))
+                for a, v in zip(w, vs): q += v * float(a)
+                pts.append(q + p.normal * 0.004)
+            seen = False
+            for q in pts:
+                for e in eyes:
+                    d = e - q; l = d.length
+                    if d.dot(p.normal) > 0.0 and all(t.ray_cast(q, d / l, l)[0] is None for t in trees): seen = True; break
+                if seen: break
+            if not seen: dead.append(p.index)
+        return dead
+    pids = []; dead = []
+    for k in range(many):
+        r, w = os.pipe(); pid = os.fork()
+        if pid == 0: os.close(r); f = os.fdopen(w, "w"); f.write(" ".join(map(str, part(k)))); f.close(); os._exit(0)
+        os.close(w); pids.append((pid, r))
+    for pid, r in pids: dead += [int(i) for i in os.fdopen(r).read().split()]; assert os.waitpid(pid, 0)[1] == 0, "a helper failed"
     bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); n = len(bm.faces)
     bmesh.ops.delete(bm, geom=[bm.faces[i] for i in dead], context="FACES"); bm.to_mesh(me); bm.free()
     print("%s: %d of %d faces can be seen" % (o.name, n - len(dead), n), flush=True)

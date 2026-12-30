@@ -5,12 +5,13 @@ render_mode unshaded, shadows_disabled, cull_back;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/around.gdshaderinc"
 #include "res://shaders/air.gdshaderinc"
+#include "res://shaders/water.gdshaderinc"
 
 uniform sampler2D day : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D evening : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float two = 0.0;                                                          // is there an evening picture?
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;                    // fine, tiling: plaster, stone, cloth up close
-uniform float grain_amount = 0.10;
+uniform float grain_amount = 0.035;
 uniform float grain_scale = 1.4;
 uniform sampler2D surf : filter_linear_mipmap, repeat_disable;                    // red: how rough; green: how metal; blue: how much sun is on it
 uniform sampler2D relief : filter_linear_mipmap, repeat_enable;                   // red, green: slopes; blue: smears in the shine
@@ -22,7 +23,8 @@ uniform vec4 tiles = vec4(0.0);                                                 
 uniform vec2 tiled = vec2(-100.0, 100.0);                                         // from what height, to what height
 uniform vec4 vault = vec4(0.0);                                                   // a round ceiling: where it starts, how round (0: there isn't one)
 uniform vec4 under = vec4(-100.0, 0.0, 1.0, 1.0);                                 // the water over some of it: its height, how much it bends things, tiles down there: how much bigger, how much darker
-uniform sampler2D ripples : filter_linear_mipmap, repeat_enable;
+uniform vec4 water = vec4(0.0);                                                   // a pool in the sun: half its width, from, to, how high (0: none)
+uniform float murk = 0.0;                                                          // how much a metre of it takes out of the light
 varying vec3 at;
 varying vec3 facing;
 
@@ -54,6 +56,11 @@ void fragment() {
 	float near = clamp(3.0 / dist, 0.0, 1.0);
 	c *= 1.0 + (texture(grain, q * grain_scale).r - 0.5) * grain_amount * near * 2.0 * (1.0 - lamp * 0.8);
 	c *= clouded(at.xz);
+	if (murk > 0.0 && at.y < under.x) {                                                   // through water: red goes first, then green. Down with the light, and up again to you
+		float down = under.x - at.y; float eye = CAMERA_POSITION_WORLD.y - under.x; float slant = abs(v.y);
+		float path = eye > 0.0 ? down / sqrt(1.0 - (1.0 - slant * slant) * 0.565) : dist;
+		c *= exp(-vec3(0.36, 0.075, 0.055) * murk * (path + down * 0.6));
+	}
 	vec2 tile = vec2(0.0, 0.5);
 	if (tiles.x > 0.0 && at.y > tiled.x && at.y < tiled.y) { tile = lines(to, f, CAMERA_POSITION_WORLD); c *= (1.0 - tile.x) * (1.0 + (tile.y - 0.5) * 0.05); }
 	if (shiny > 0.0) {
@@ -63,10 +70,27 @@ void fragment() {
 		if (dusk > 0.001) { lit = mix(m.b, holes_there > 0.5 ? in_sun_soft(at, s, 0.0) * step(0.02, dot(n, s)) : m.b * 0.6, dusk) * mix(1.0, beam_late, dusk); }
 		c *= mix(vec3(1.0), mix(vec3(0.80, 0.81, 0.86), vec3(1.13, 1.07, 0.97), smoothstep(0.0, 0.75, lit)), sunlit * (1.0 - dusk * 0.45) * (1.0 - lamp * (1.0 - lit)));
 		if (fine > 0.5) {
-			vec3 u = texture(relief, q * 1.15).rgb; vec2 b = (u.xy - 0.5) * near * mix(0.10, 0.34, m.r) * (1.0 - 0.92 * m.g);
+			vec3 u = texture(relief, q * 1.15).rgb; vec2 b = (u.xy - 0.5) * near * mix(0.12, 0.40, m.r) * (1.0 - 0.92 * m.g);
+			float close = clamp(1.6 - dist * 0.45, 0.0, 1.0) * (1.0 - m.g);
+			if (close > 0.0) {                                 // an arm's length away: the pores and brush marks, five times finer, and never lined up with the rest
+				vec3 w = textureLod(relief, vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8) * 5.3, log2(max(dist * 4.5, 1.0)) + 0.4).rgb;
+				b += (w.xy - 0.5) * close * mix(0.05, 0.26, m.r); c *= 1.0 - max(0.45 - w.z, 0.0) * close * m.r * 0.22; u.z = mix(u.z, w.z, close * 0.35);
+			}
+			b += (texture(relief, q.yx * 0.21 + 0.37).xy - 0.5) * mix(0.03, 0.06, m.r) * (1.0 - m.g);           // and across the room: nothing's perfectly flat
 			vec3 bump = f.y > 0.7 ? vec3(b.x, 0.0, b.y) : (f.x > f.z ? vec3(0.0, b.y, b.x) : vec3(b.x, b.y, 0.0));
 			c *= 1.0 + dot(bump, s) * mix(0.35, 1.5, lit);                                    // the relief, by the sun's own direction where the sun is
 			float rough = clamp(m.r + (u.z - 0.5) * 0.30 * (1.0 - m.g * 0.5), 0.04, 1.0); float f0 = 0.04;
+			if (water.x > 0.0 && dusk < 0.99) {
+				float day_ = 1.0 - dusk;
+				if (at.y < water.w) { c *= mix(1.0, gathered(at.xz + s.xz / s.y * (water.w - at.y) * 0.6, water.w - at.y), clamp(lit * 1.3, 0.0, 1.0) * day_ * 0.75); }          // the net of light on the bottom
+				else {                                          // and what bounces off the top, on to the walls and the ceiling: found by following it back to the water
+					vec3 up = vec3(-s.x, s.y, -s.z); float far = (at.y - water.w) / up.y; vec2 w = at.xz - up.xz * far; float face = max(dot(-up, facing), 0.0);
+					if (face > 0.0 && far < 11.0 && abs(w.x) < water.x && w.y < water.y && w.y > water.z) {
+						float g = in_sun_soft(vec3(w.x, water.w, w.y), s, 0.6); float edge = smoothstep(0.0, 0.25, min(water.x - abs(w.x), min(water.y - w.y, w.y - water.z)));
+						if (g > 0.01) { float k = gathered(w, min(far, 3.2)); c += c * beam.rgb * g * edge * face * smoothstep(0.55, 2.2, k) * 0.34 * exp(-far * 0.12) * day_; }
+					}
+				}
+			}
 			if (wet.w > 0.0 && facing.y > 0.7) {                                                   // splashed stone: darker, and a mirror where it's pooled
 				float edge = max(abs(at.x) - wet.x, max(at.z - wet.y, wet.z - at.z));
 				float w = smoothstep(0.35, 0.80, texture(grain, at.xz * 0.21).b * 0.75 + texture(grain, at.xz * 0.9).g * 0.25 + 0.42 - edge * 0.62) * wet.w * step(-0.02, edge);

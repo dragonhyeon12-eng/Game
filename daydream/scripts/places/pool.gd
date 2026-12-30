@@ -20,6 +20,7 @@ func build() -> void:
 	room = {"around": Kit.pic("pool_pano"), "around2": Kit.later("pool_pano", "_dusk"), "taken_at": Vector3(0, 0.6, -7.5), "room_min": Vector3(-3.6, -2.0, -17.0), "room_max": Vector3(3.6, 4.6, 3.0)}
 	motes = {"box": 6.0, "amount": 0.75, "colour": Vector3(1.0, 0.90, 0.80)}
 	var parts := model("pool", {"room": "pool_room"}, "_dusk", 0.86, 0.60); parts.room.material_override.set_shader_parameter("wet", Vector4(PW, Z0, Z1, 0.85))
+	for k in [["ripples", Kit.ripples()], ["under", Vector4(TOP, 0.0, 1.0, 1.0)], ["murk", 0.6], ["water", Vector4(PW, Z0, Z1, TOP)], ["waves", 0.085]]: parts.room.material_override.set_shader_parameter(k[0], k[1])
 	var sun := Vector3(0.80, 0.30, -0.62).normalized(); var late := Vector3(0.80, -0.05, -0.62).normalized()
 	sky({"top": Vector3(0.52, 0.62, 0.82), "middle": Vector3(0.84, 0.78, 0.84), "low": Vector3(1.0, 0.84, 0.74), "top2": Vector3(0.20, 0.21, 0.42), "middle2": Vector3(0.52, 0.42, 0.62), "low2": Vector3(0.95, 0.62, 0.62), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.84, 0.62), "glow": 0.55, "disc": 1.0, "wisp": Kit.grain(), "wisps": 0.45, "stars": 0.8})
 	for c in [[0, Vector3(-120, 62, -520), 150], [3, Vector3(190, 44, -500), 190], [1, Vector3(520, 70, -260), 170], [2, Vector3(30, 30, -640), 130]]: cloud(c[0], c[1], c[2], Vector3(1.0, 0.90, 0.86), Vector3(0.66, 0.48, 0.62), 0.75)
@@ -27,7 +28,7 @@ func build() -> void:
 	sea.material_override = Kit.mat("sea", {"ripples": Kit.ripples(), "deep": Vector3(0.44, 0.58, 0.64), "far_c": Vector3(0.98, 0.84, 0.78), "deep2": Vector3(0.22, 0.24, 0.40), "far2": Vector3(0.78, 0.54, 0.62), "sun": sun, "sun2": Vector3(0.8, 0.05, -0.62).normalized(), "sun_colour": Vector3(1.0, 0.82, 0.62)})
 	var side := sea.duplicate(); side.position = Vector3(804.2, -0.96, 780.0 - 17.0); add_child(side)
 	var water := MeshInstance3D.new(); var wm := PlaneMesh.new(); wm.size = Vector2(PW * 2, Z0 - Z1); water.mesh = wm; water.position = Vector3(0, TOP, (Z0 + Z1) * 0.5); add_child(water)
-	water.material_override = Kit.mat("mirror", {"ripples": Kit.ripples(), "tint": Vector3(0.56, 0.76, 0.74), "body": 0.30, "waves": 0.085, "rich": 0.66, "lift": 0.86})
+	water.material_override = Kit.mat("mirror", {"ripples": Kit.ripples(), "tint": Vector3(0.56, 0.76, 0.74), "body": 0.30, "depth": 1.5, "waves": 0.085, "rich": 0.66, "lift": 0.86})
 	start = Vector3(0.0, 0.02, 2.2); bounds = Rect2(-3.3, -17.5, 6.6, 20.2); garden.light_map = load("res://places/pool_plan.png"); garden.light_rect = Rect2(-4, -19, 8, 22.5); garden.evening = Vector3(0.62, 0.55, 0.74)
 	for i in 5:
 		var p := Vector3(-3.36, 0.845, -3.05 - i * 0.68); var b := prop("boat", Vector3(1.0, 0.92, 0.88), Vector3(0.74, 0.62, 0.76)); b.position = p; b.rotation.y = PI * 0.5 + 0.2 * sin(i * 2.0)

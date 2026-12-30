@@ -45,6 +45,19 @@ def build(state):
     for x in (-wx, wx): box((x, (y0 + y1) * 0.5, -D - 0.12), (0.06, y1 - y0, 0.34), white, "room", 0.008)
     box((0.12, (y0 + y1) * 0.5, -D - 0.14), (0.11, y1 - y0, 0.12), orange, "room", 0.01)
     for s in (-1, 1): box((s * (W - 0.32), H * 0.5, -D + 0.35), (0.64, H, 0.7), wall, "room", 0.01)       # the piers either side
+    # a radiator under the window with its pipe, a deep sill, a picture rail, two lamps on the ceiling that nobody's switched on, a socket
+    for x0 in (-2.2, 2.2):
+        for k in range(22): box((x0 - 0.945 + k * 0.09, 0.50, -D + 0.12), (0.074, 0.60, 0.10), white, "room", 0.022, 1.0, segs=2)
+        for y in (0.24, 0.76): tube([(x0 - 1.0, y, -D + 0.12), (x0 + 1.0, y, -D + 0.12)], 0.024, white, "room", 10, 0.9)
+        tube([(x0 + 0.98, 0.24, -D + 0.12), (x0 + 1.10, 0.24, -D + 0.12), (x0 + 1.10, 0.0, -D + 0.12)], 0.013, steel, "room", 8, 0.9, round_corners=0.03); lathe([(0.0, 0.0), (0.024, 0.0), (0.026, 0.05), (0.0, 0.06)], (x0 + 1.10, 0.27, -D + 0.12), white, "room", 12)
+        for s in (-0.7, 0.7): box((x0 + s, 0.10, -D + 0.12), (0.03, 0.20, 0.05), white, "room", 0.004)
+    box((0, y0 - 0.055, -D + 0.10), (2 * wx + 0.30, 0.035, 0.26), white, "room", 0.010, 1.0)
+    for s in (-1, 1): box((s * (W - 0.012), 2.62, 0.35), (0.024, 0.045, 2 * D - 0.7), white, "room", 0.008)
+    for z in (-1.1, 2.0):
+        box((0, H - 0.02, z), (2.5, 0.04, 0.13), white, "room", 0.008); tube([(-1.18, H - 0.085, z), (1.18, H - 0.085, z)], 0.019, mat("tube", (0.96, 0.95, 0.94), 0.25), "room", 10, 1.0)
+        for s in (-1, 1): box((s * 1.20, H - 0.07, z), (0.035, 0.08, 0.06), white, "room", 0.006)
+    box((-1.62, 1.18, D - 0.008), (0.085, 0.13, 0.014), white, "room", 0.004, 1.2); box((-1.62, 1.18, D - 0.018), (0.030, 0.05, 0.010), white, "room", 0.003, 1.2)
+    sheet(rrect(-2.4, 1.03, 1.18, 2.10, 0.02, 2), [rrect(-2.4, 0.99, 0.99, 2.0, 0.02, 2)], 0.05, (0, 0, D - 0.01), "z", white, "room", 1.0); lathe([(0.0, 0.0), (0.028, 0.0), (0.028, 0.02), (0.0, 0.03)], (-2.02, 0.95, D + 0.03), steel, "room", 12, 1.4)
     t = 0.13
     box((0, t * 0.5, -D + 0.012), (2 * W - 1.28, t, 0.024), dark, "room")
     for s in (-1, 1):

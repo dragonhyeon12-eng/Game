@@ -49,16 +49,29 @@ def build(state=0):
         x, z = rng.uniform(0.4, RW - 0.4), rng.uniform(-60, 20); a = rng.uniform(0, 6.28); pts = []
         for k in range(rng.integers(18, 48)): pts.append((float(np.clip(x, 0.15, RW - 0.15)), -0.008, z)); a += rng.normal() * 0.30; x += math.cos(a) * 0.13; z += math.sin(a) * 0.13
         for p, q in zip(pts, pts[1:]):
-            d = np.array((q[0] - p[0], 0, q[2] - p[2])); l = np.linalg.norm(d) + 1e-6; n = np.array((-d[2], 0, d[0])) / l * rng.uniform(0.024, 0.032); e = d / l * 0.012
+            d = np.array((q[0] - p[0], 0, q[2] - p[2])); l = np.linalg.norm(d) + 1e-6; n = np.array((-d[2], 0, d[0])) / l * (0.012 + 0.008 * math.sin(p[0] * 7.0 + p[2] * 5.0)); e = d / l * 0.010
             mesh("crack", [tuple(np.array(p) - n - e), tuple(np.array(p) + n - e), tuple(np.array(q) + n + e), tuple(np.array(q) - n + e)], [(0, 1, 2, 3)], seal, "road", 0.7)
     for i in range(int((z1 - z0) / 3)):
         z = z0 + 1.5 + i * 3.0
         for x in (-0.16, RW + 0.16): box((x, 0.0, z), (0.32, 0.30, 2.985), kerb, "road", 0.03, 0.9)
+    # an iron lid, two drains by the kerb, a patch where someone dug the road up and put it back
+    iron = mat("metalplate", (0.30, 0.30, 0.32), 0.6, noise=0.2, noise_scale=9.0)
+    for cx, cz in ((2.0, -3.6), (4.9, -26.0)):
+        lathe([(0.0, 0.0), (0.33, 0.0), (0.33, 0.004), (0.0, 0.004)], (cx, -0.0095, cz), iron, "road", 32, 1.6); lathe([(0.35, 0.0), (0.42, 0.0), (0.42, 0.005), (0.35, 0.005)], (cx, -0.0095, cz), iron, "road", 32, 1.4)
+        for i in range(-3, 4):
+            for j in range(-3, 4):
+                if math.hypot(i, j) < 3.4: box((cx + i * 0.085, -0.004, cz + j * 0.085), (0.055, 0.006, 0.022) if (i + j) % 2 else (0.022, 0.006, 0.055), iron, "road", density=1.6)
+    for cz in (-9.0, -32.0, 6.0):
+        for k in range(9): box((RW - 0.22, -0.006, cz - 0.24 + k * 0.06), (0.34, 0.012, 0.030), iron, "road", 0.003, 1.4)
+        box((RW - 0.22, -0.0095, cz), (0.36, 0.002, 0.54), dark, "road", density=0.6)
+    box((3.1, -0.0105, -13.5), (1.7, 0.006, 3.4), mat("tar2", (0.29, 0.31, 0.34), 0.9, noise=0.2, noise_scale=3.0), "road")
     # the wall, in slabs, its top rising with the hill; the drain where it starts
     a0 = PIPE_Z - 1.0
     for i in range(18):
         za, zb = a0 - i * 3.4, a0 - (i + 1) * 3.4 + 0.02; ya, yb = float(wall_top(np.array(za))), float(wall_top(np.array(zb))); xa, xb = -0.62, -0.34
         v = [(xa, -0.3, za), (xb, -0.3, za), (xb, ya, za), (xa, ya, za), (xa, -0.3, zb), (xb, -0.3, zb), (xb, yb, zb), (xa, yb, zb)]
+        tube([((xa + xb) * 0.5, ya + 0.01, za - 0.02), ((xa + xb) * 0.5, yb + 0.01, zb + 0.02)], 0.03, conc, "road", 6, 0.6)
+        for u in (0.25, 0.75): box((xb, 0.45, za + (zb - za) * u), (0.012, 0.055, 0.055), dark, "road", 0.004)
         mesh("slab", v, [(0, 1, 2, 3), (4, 7, 6, 5), (1, 5, 6, 2), (0, 3, 7, 4), (3, 2, 6, 7)], conc, "road")
     # the drain faces the road: a back wall with a round hole, a sloping wing, a floor
     sheet([(-0.1, -0.3), (2.4, -0.3), (2.4, 1.05), (-0.1, 1.28)], [[(1.15 + math.cos(math.tau * k / 40) * 0.56, 0.40 + math.sin(math.tau * k / 40) * 0.56) for k in range(40)]], 0.25, (-2.1, 0, PIPE_Z - 1.0), "x", conc, "road")
@@ -84,4 +97,4 @@ if __name__ == "__main__":
     else:
         reset("verge", 40); build(); a = join("ground"); unwrap(a, planar=R)
         eyes = [(x, 1.7, z) for x in (0.8, 3.5, 6.5, 9.0) for z in np.linspace(12, -58, 9)] + [(-1.2, 0.8, PIPE_Z + 0.4), (-10, 8, -20), (-12, 9, -45), (-6, 7, 4)]
-        b = ready("road", eyes); bake(a, 2048, OUT + "/verge_ground.png", samples=32); bake(b, 2048, OUT + "/verge_road.png"); export("verge", ["ground", "road"])
+        b = ready("road", eyes); "road" in sys.argv or bake(a, 2048, OUT + "/verge_ground.png", samples=32); bake(b, 2048, OUT + "/verge_road.png"); export("verge", ["ground", "road"])

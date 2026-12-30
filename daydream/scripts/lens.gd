@@ -79,7 +79,7 @@ func like() -> void:
 	var f: Dictionary = {"exposure": 1.0, "key": 0.30, "bloom": 0.55, "film": 0.55, "vignette": 0.30, "sat": 1.0, "low": Vector3.ONE, "high": Vector3.ONE}
 	if main and main.place: f.merge(main.place.film, true)
 	if t < MEDIUM: f.bloom = 0.0
-	f.merge({"bend": b, "hiss": Keep.hiss * 2.0, "fringe": 0.0 if t < MEDIUM else 1.0, "adapt": 0.0 if t < MEDIUM else 0.35}, true)
+	f.merge({"bend": b, "hiss": Keep.hiss * Keep.hiss * 1.2, "fringe": 0.0 if t < MEDIUM else 1.0, "adapt": 0.0 if t < MEDIUM else 0.35}, true)
 	for k in f: _glass.set_shader_parameter(k, f[k])
 	_wide = rad_to_deg(2.0 * atan(tan(deg_to_rad(main.walker.cam.fov if main else 68.0) * 0.5) * (1.0 + b))); cam.fov = _wide
 	fit()

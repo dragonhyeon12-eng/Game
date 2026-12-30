@@ -16,6 +16,9 @@ uniform vec4 keep_off = vec4(0.0);                     // x, z, half sizes: the 
 uniform float below = -0.2;                            // no grass lower than this (the road lies under it)
 uniform vec3 sun = vec3(0.0, 1.0, 0.0);                // toward it
 uniform float wind = 1.0;
+uniform float patchy = 0.0;                            // this kind only grows here and there: how much of the field hasn't any
+uniform vec2 patch_at = vec2(0.0);                     // (each kind has its own places)
+uniform float dry = 0.0;                               // how straw-coloured its tips are
 varying vec3 tint;
 varying float up;
 varying float dist;
@@ -30,7 +33,9 @@ void vertex() {
 	vec2 h = abs(p - keep_off.xy) - keep_off.zw; k *= max(h.x, h.y) < 0.0 && keep_off.z > 0.0 ? 0.0 : 1.0;
 	k *= smoothstep(below, below + 0.12, y);
 	k *= step(0.0, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
-	float big = 0.75 + 0.5 * sin(p.x * 0.37 + sin(p.y * 0.29) * 2.0) * sin(p.y * 0.41 + 1.0);
+	float one = fract(sin(dot(floor(root.xz * 31.0), vec2(12.99, 78.23))) * 43758.5); vec2 o = p + patch_at;                      // (its own number: the same one every time)
+	if (patchy > 0.0) { float w = sin(o.x * 0.31 + 1.9 * sin(o.y * 0.17)) * sin(o.y * 0.27 + 1.4 * sin(o.x * 0.21)) * 0.5 + 0.5; k *= smoothstep(patchy, patchy + 0.22, w * 0.8 + one * 0.2); }
+	float big = (0.78 + 0.46 * sin(p.x * 0.37 + sin(p.y * 0.29) * 2.0) * sin(p.y * 0.41 + 1.0)) * (0.72 + 0.56 * one);
 	vec3 q = (VERTEX - root) * vec3(1.0, tall * big, 1.0) * k;
 	up = UV.y;
 	float g = sin(TIME * 1.1 + p.x * 0.33 + p.y * 0.21) + 0.6 * sin(TIME * 2.3 + p.x * 0.9 - p.y * 0.6);
@@ -41,7 +46,10 @@ void vertex() {
 	vec3 base = textureLod(day, uv, 2.0).rgb * gain; base = mix(vec3(dot(base, vec3(0.35, 0.55, 0.10))), base, rich);
 	float through = pow(max(dot(to / dist, sun), 0.0), 3.0);                      // light coming through the blades toward you
 	base *= 0.92 + (COLOR.r - 0.5) * 0.30;
-	tint = mix(base * 0.60, base * vec3(1.28, 1.20, 0.98) + vec3(0.10, 0.09, 0.0) * (0.35 + through * 1.6), up) * clouded(p);
+	float turn = sin(p.x * 0.13 + 1.7 * sin(p.y * 0.09)) * sin(p.y * 0.15 + 0.8) + (one - 0.5) * 1.3;                            // some yellower, some bluer
+	base *= mix(vec3(0.88, 1.0, 1.16), vec3(1.16, 1.03, 0.80), clamp(turn * 0.5 + 0.5, 0.0, 1.0));
+	base = mix(base, dot(base, vec3(0.35, 0.55, 0.10)) * vec3(1.26, 1.16, 0.74), clamp(COLOR.g * 0.8 + step(0.93, fract(COLOR.r * 7.0 + one)) * 0.45 * up, 0.0, 1.0) * max(dry, 0.45));      // last year's blade, or a seed head
+	tint = mix(base * 0.52, base * vec3(1.40, 1.32, 1.02) + vec3(0.10, 0.09, 0.0) * (0.35 + through * 1.6), up) * clouded(p);
 	tint = airy_to(tint, to, dist);
 }
 
