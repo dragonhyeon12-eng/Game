@@ -27,8 +27,8 @@ func setup(place: String, sun: Vector3, keep_off := Vector4.ZERO, gain := Vector
 	var day := Kit.pic(place + "_ground")
 	var v := {"heights": heights, "day": day, "area": area, "keep_off": keep_off, "sun": sun, "gain": gain, "rich": rich}
 	# five things growing: fine grass, a broader kind that keeps to its own places, seeding stalks, clover, and the coarse stuff further off
-	for q in [[Kit.tuft(7, 0.31, 0.10, 0.0145, 3, 5), 3100, NEAR, 21, 1.0, 0.0, 0.45], [Kit.tuft(5, 0.36, 0.13, 0.021, 3, 15), 1100, NEAR, 23, 1.0, 0.30, 0.5], [Kit.stalks(3, 0.62, 0.12, 25), 520, NEAR, 24, 1.0, 0.48, 1.0], [Kit.clover(9, 35), 620, NEAR, 25, 1.0, 0.50, 0.0],
-			[Kit.tuft(6, 0.34, 0.30, 0.045, 2, 6), 4100, FAR, 22, 0.95, 0.0, 0.45], [Kit.tuft(4, 0.62, 0.22, 0.026, 2, 16), 1100, FAR, 26, 0.95, 0.46, 1.0]]:
+	for q in [[Kit.tuft(6, 0.31, 0.10, 0.0155, 3, 5), 2600, NEAR, 21, 1.0, 0.0, 0.45], [Kit.tuft(5, 0.36, 0.13, 0.021, 3, 15), 850, NEAR, 23, 1.0, 0.30, 0.5], [Kit.stalks(3, 0.62, 0.12, 25), 400, NEAR, 24, 1.0, 0.48, 1.0], [Kit.clover(7, 35), 360, NEAR, 25, 1.0, 0.50, 0.0],
+			[Kit.tuft(6, 0.34, 0.30, 0.045, 2, 6), 3600, FAR, 22, 0.95, 0.0, 0.45], [Kit.tuft(4, 0.62, 0.22, 0.026, 2, 16), 850, FAR, 26, 0.95, 0.46, 1.0]]:
 		var g := _square(q[0], q[1], q[2], "grass", v, q[3]); g.set_shader_parameter("side", q[2]); g.set_shader_parameter("tall", tall * q[4]); g.set_shader_parameter("patchy", q[5]); g.set_shader_parameter("patch_at", Vector2(q[3] * 7.3, q[3] * 3.1)); g.set_shader_parameter("dry", q[6])
 		(_near if q[2] == NEAR else _far).append(g)
 	var kinds := Kit.kinds(); var many := [640, 230, 150, 200, 0]; var part := [1.0, 0.55, 0.42, 0.45, 0.0]

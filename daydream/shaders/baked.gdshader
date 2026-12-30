@@ -74,7 +74,7 @@ void fragment() {
 			float close = clamp(1.6 - dist * 0.45, 0.0, 1.0) * (1.0 - m.g);
 			if (close > 0.0) {                                 // an arm's length away: the pores and brush marks, five times finer, and never lined up with the rest
 				vec3 w = textureLod(relief, vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8) * 5.3, log2(max(dist * 4.5, 1.0)) + 0.4).rgb;
-				b += (w.xy - 0.5) * close * mix(0.05, 0.26, m.r); c *= 1.0 - max(0.45 - w.z, 0.0) * close * m.r * 0.22; u.z = mix(u.z, w.z, close * 0.35);
+				b += (w.xy - 0.5) * close * mix(0.04, 0.16, m.r);
 			}
 			b += (texture(relief, q.yx * 0.21 + 0.37).xy - 0.5) * mix(0.03, 0.06, m.r) * (1.0 - m.g);           // and across the room: nothing's perfectly flat
 			vec3 bump = f.y > 0.7 ? vec3(b.x, 0.0, b.y) : (f.x > f.z ? vec3(0.0, b.y, b.x) : vec3(b.x, b.y, 0.0));
@@ -82,10 +82,10 @@ void fragment() {
 			float rough = clamp(m.r + (u.z - 0.5) * 0.30 * (1.0 - m.g * 0.5), 0.04, 1.0); float f0 = 0.04;
 			if (water.x > 0.0 && dusk < 0.99) {
 				float day_ = 1.0 - dusk;
-				if (at.y < water.w) { c *= mix(1.0, gathered(at.xz + s.xz / s.y * (water.w - at.y) * 0.6, water.w - at.y), clamp(lit * 1.3, 0.0, 1.0) * day_ * 0.75); }          // the net of light on the bottom
+				if (at.y < water.w) { if (lit > 0.03) c *= mix(1.0, gathered(at.xz + s.xz / s.y * (water.w - at.y) * 0.6, water.w - at.y), clamp(lit * 1.3, 0.0, 1.0) * day_ * 0.75); }          // the net of light on the bottom
 				else {                                          // and what bounces off the top, on to the walls and the ceiling: found by following it back to the water
 					vec3 up = vec3(-s.x, s.y, -s.z); float far = (at.y - water.w) / up.y; vec2 w = at.xz - up.xz * far; float face = max(dot(-up, facing), 0.0);
-					if (face > 0.0 && far < 11.0 && abs(w.x) < water.x && w.y < water.y && w.y > water.z) {
+					if (face > 0.02 && far < 8.0 && abs(w.x) < water.x && w.y < water.y && w.y > water.z) {
 						float g = in_sun_soft(vec3(w.x, water.w, w.y), s, 0.6); float edge = smoothstep(0.0, 0.25, min(water.x - abs(w.x), min(water.y - w.y, w.y - water.z)));
 						if (g > 0.01) { float k = gathered(w, min(far, 3.2)); c += c * beam.rgb * g * edge * face * smoothstep(0.55, 2.2, k) * 0.34 * exp(-far * 0.12) * day_; }
 					}
