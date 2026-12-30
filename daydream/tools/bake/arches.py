@@ -101,7 +101,7 @@ def build(state):
     sheet([(-13, -9.4), (11, -9.4), (11, 9.6), (-13, 9.6)], [r2], 0.4, (0, -0.2, 0), "y", stone, "floor", 1.0)
     sheet(r1, [edge], 0.4, (0, -0.196, 0), "y", rim, "floor", 1.1); sheet(r2, [r1], 0.1, (0, -0.053, 0), "y", dark, "floor", 0.5)
     sheet(grown(edge, 0.05), [], 0.1, (0, -1.35, 0), "y", green, "floor", 0.85)
-    n = len(edge); turn(mesh("side", [(x, y, z) for y in (-0.002, -1.31) for x, z in edge], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], green, "floor", 0.8, True), lambda x, y, z: (-4 - x, 0, 2 - z))
+    n = len(edge); turn(mesh("side", [(x, y, z) for y in (-0.002, -1.31) for x, z in grown(edge, -0.012)], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], green, "floor", 0.8, True), lambda x, y, z: (-4 - x, 0, 2 - z))
     # the three arches
     for k, cx in enumerate(AT):
         o, i = hoop(cx, AW, AH, AR), hoop(cx, AW - 2 * SHELL, AH - SHELL, AR - SHELL); m = len(o)
@@ -163,7 +163,7 @@ if __name__ == "__main__":
             if st not in only: continue
             reset("arches", 40); build(st)
             eyes = [(x, y, z) for x, z in ((-11.5, 8.5), (-11.5, 0), (-11.5, -3.4), (-6.1, -3.3), (0, -3.3), (6.1, -3.3), (9.8, -3.4), (9.8, 0), (9.8, 8.5), (4.0, 0.5), (0.0, 8.2), (-6, 8.2), (-3, 2), (-6.8, -4.9), (6.8, -4.9), (1.2, -4.8), (-7.9, -5), (7.9, -5)) for y in (0.5, 1.1, 1.75)]
-            a = ready("rest", eyes); b = ready("floor", eyes); bake(a, 2048, OUT + "/arches_rest%s.png" % tag, EXP[st]); bake(b, 2048, OUT + "/arches_floor%s.png" % tag, EXP[st])
-            look(OUT + "/arches_pano%s.png" % tag, (0.0, 1.0, 0.5), (0, 1.0, -5), size=(1024, 512), samples=64, pano=True, exposure=EXP[st])
+            a = ready("rest", eyes); b = ready("floor", eyes); "floor" in sys.argv or bake(a, 2048, OUT + "/arches_rest%s.png" % tag, EXP[st]); bake(b, 2048, OUT + "/arches_floor%s.png" % tag, EXP[st])
+            if "floor" not in sys.argv or not os.path.exists(OUT + "/arches_pano%s.png" % tag): look(OUT + "/arches_pano%s.png" % tag, (0.0, 1.0, 0.5), (0, 1.0, -5), size=(1024, 512), samples=64, pano=True, exposure=EXP[st])
             if st == 0:
                 w = smooth(EDGE); mesh("water", [(x, -0.10, z) for x, z in w], [tuple(range(len(w)))], None, "water"); [join("wires%d" % k) for k in range(3)]; join("water"); export("arches", ["rest", "floor", "wires0", "wires1", "wires2", "water"])

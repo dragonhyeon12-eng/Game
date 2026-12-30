@@ -44,7 +44,7 @@ func build() -> void:
 	for c in [[1, Vector3(-330, 130, -420), 230], [3, Vector3(60, 170, -500), 260], [0, Vector3(330, 110, -400), 210], [2, Vector3(-120, 74, -560), 190], [3, Vector3(520, 150, 60), 230], [1, Vector3(-520, 120, 160), 220]]: cloud(c[0], c[1], c[2], Vector3(1.0, 0.86, 0.72), Vector3(0.62, 0.44, 0.58), 0.72)
 	var sea := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(2600, 2600); sea.mesh = pm; sea.position = Vector3(0, -34, 0); add_child(sea)
 	sea.material_override = Kit.mat("sea", {"ripples": Kit.ripples(), "deep": Vector3(0.50, 0.58, 0.68), "far_c": Vector3(1.0, 0.80, 0.66), "deep2": Vector3(0.20, 0.24, 0.42), "far2": Vector3(0.82, 0.54, 0.50), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.76, 0.50), "scale": 0.05})
-	_edge = _smooth(EDGE); _planting()
+	_edge = _smooth(EDGE); _groove(); _planting()
 	start = Vector3(2.7, 0.02, 4.3); start_yaw = 0.30; bounds = Rect2(-12.2, -7.1, 22.4, 16.0); garden.light_map = load("res://places/arches_plan.png"); garden.light_rect = Rect2(-13, -10, 24, 20); garden.evening = Vector3(0.66, 0.60, 0.74)
 	seat(Vector3(0.0, 1.12, -5.72), PI, Vector3(0.0, 0.02, -4.65), 1.5, 0.16)
 	for l in [[AT[0] - 1.5, -5.75, -5.0], [AT[0], -5.75, 0.0], [AT[0] + 1.5, -5.75, 5.0], [AT[2] - 1.5, -5.75, -5.0], [AT[2], -5.75, 0.0], [AT[2] + 1.5, -5.75, 5.0], [6.6, -0.6, -28.0], [8.2, -0.2, -34.0]]:
@@ -67,6 +67,16 @@ func _dry(p: Vector3) -> float:
 	var d := 1e9
 	for i in _edge.size(): d = minf(d, q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q, _edge[i], _edge[(i + 1) % _edge.size()])))
 	return -sqrt(d) if Geometry2D.is_point_in_polygon(q, _edge) else sqrt(d)
+
+
+## The thin dark gap where the stone round the pool meets the floor.
+func _groove() -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var n := _edge.size()
+	for i in n + 1:
+		var p := _edge[i % n]; var t := (_edge[(i + 1) % n] - _edge[posmod(i - 1, n)]).normalized(); var out := Vector2(t.y, -t.x)
+		if Geometry2D.is_point_in_polygon(p + out * 0.1, _edge): out = -out
+		for by in [0.296, 0.332]: st.add_vertex(Vector3(p.x + out.x * by, 0.004, p.y + out.y * by))
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.albedo_color = Color(0.30, 0.23, 0.25); mi.material_override = m; add_child(mi)
 
 
 ## The hedge behind the arches, and what grows in the two pots.
