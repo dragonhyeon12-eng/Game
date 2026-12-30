@@ -37,6 +37,7 @@ func _initialize() -> void:
 						if not m.busy and i > 20: break
 						await process_frame
 				if w[0] == "menu": m.menu(true)
+				if w[0] == "nudge": var n: Array = m.place.next(); m.place._told = 0; m.ui.say(n[0] + "_b"); if n[1] != null: m.place._show(n[1])
 				if w[0] == "choose": m.menu(true); m.ui.choose(m.ride)
 				if w[0] == "sail":
 					var back: Vector3 = m.walker.position; var by: float = m.walker.yaw; Engine.time_scale = 4.0

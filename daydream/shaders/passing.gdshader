@@ -61,5 +61,5 @@ void fragment() {
 		float smear = texture(grain, (ahead == 0.0 ? g.zy : g.xy) * vec2(0.9, 0.55)).b * texture(grain, (ahead == 0.0 ? g.zy : g.xy) * 3.1).r;
 		c += vec3(1.0, 0.92, 0.80) * smoothstep(0.24, 0.7, smear) * (0.05 + 0.13 * pow(max(dot(v, sun_day), 0.0), 2.0)) * passing_trees(way_in(g, sun_day).xy);
 	}
-	ALBEDO = to_out(min(with_beams(c, e, at, FRAGCOORD.xy), vec3(1.0)));
+	ALBEDO = to_out(min(with_beams(c, e, at), vec3(1.0)));
 }

@@ -55,7 +55,44 @@ func setup() -> void:
 	for b in Keep.beds.get(id, []): garden.ring(Vector3(b[0], b[1], b[2]), 0.25, 0.7 + 0.42 * float(b[3]), int(26 * float(b[3])), true, bed)
 
 
+## What there is to do next, for somebody who hasn't found it: [its name in Words (`name`_a: a passing thought, `name`_b: a plainer one), where it is or null].
+## Empty when there's nothing to say.
+func next() -> Array: return []
+
+
+var _stuck := ""                        # what they haven't found yet, for how long, and how near they've been to it
+var _idle := 0.0
+var _told := 0
+var _nearest := 1e9
+var _lamp: MeshInstance3D
+const FIRST := 45.0                     # seconds of getting nowhere before the first nudge, then between the rest
+const THEN := 40.0
+
+## Never while you're sitting, and never while you're getting closer. A thought; later a plainer one; both times a soft light where it is.
+func _nudge(delta: float) -> void:
+	if main.mode != "play" or main.busy or main.walker.held: return
+	var n := next(); var k: String = n[0] if n.size() > 0 else ""
+	if k != _stuck: _stuck = k; _idle = 0.0; _told = 0; _nearest = 1e9
+	if k == "" or main.walker.seat != null: return
+	_idle += delta
+	if n[1] != null:
+		var d: float = main.walker.position.distance_to(n[1])
+		if d < _nearest - 2.5: _nearest = d; _idle = minf(_idle, FIRST * 0.35)
+	if _idle < (FIRST if _told == 0 else THEN * (1.0 if _told < 3 else 2.0)): return
+	_idle = 0.0; _told += 1; main.ui.say(k + ("_a" if _told == 1 else "_b"))
+	if n[1] != null: _show(n[1])
+
+
+## A soft light there for a while, and one quiet note.
+func _show(at: Vector3) -> void:
+	main.sound.note(4, "bell", -19.0)
+	if _lamp and is_instance_valid(_lamp): _lamp.queue_free()
+	_lamp = glow(at, 0.01, Vector3(1.0, 0.84, 0.52), 0.0); var g := _lamp; var far: float = clampf(main.walker.position.distance_to(at) * 0.055, 0.0, 3.0); g.scale = Vector3.ONE * (0.8 + far)
+	var w := create_tween(); w.tween_method(func(t: float): g.material_override.set_shader_parameter("strength", sin(t * PI) * (0.55 + 0.12 * sin(t * 25.0))), 0.0, 1.0, 9.0); w.tween_callback(g.queue_free)
+
+
 func _process(delta: float) -> void:
+	_nudge(delta)
 	if not is_equal_approx(dusk, dusk_to):
 		dusk = move_toward(dusk, dusk_to, delta / dusk_time); RenderingServer.global_shader_parameter_set("dusk", smoothstep(0.0, 1.0, dusk))
 		if sunny_late.w > 0.0: RenderingServer.global_shader_parameter_set("sunny", sunny.lerp(sunny_late, smoothstep(0.0, 1.0, dusk)))

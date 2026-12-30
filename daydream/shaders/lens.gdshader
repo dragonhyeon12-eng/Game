@@ -34,7 +34,7 @@ void fragment() {
 	float turn = TIME * 0.055, go = fract(turn); float some = step(0.35, fract(sin(floor(turn) * 91.7) * 437.5)) * (1.0 - still);
 	float band = some * exp(-pow((UV.y - 1.15 + go * 1.3) * 15.0, 2.0));
 	float line = texture(snow, vec2(tick * 0.37, UV.y * 1.7 + tick * 0.13)).g - 0.5;
-	float tear = line * (band * 0.0045 * min(hiss, 1.5) + swell * 0.020);
+	float tear = line * (band * 0.0028 * min(hiss, 1.5) + swell * 0.020);
 	// ---- the lens
 	vec2 uv = 0.5 + c * ((1.0 + bend * r2) / (1.0 + bend)); uv.x += tear;
 	vec3 col;

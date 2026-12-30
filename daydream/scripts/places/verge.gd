@@ -135,3 +135,9 @@ func _drain() -> void:
 
 
 func allowed(p: Vector3) -> bool: return p.x < -0.45 or p.x > RW + 0.45
+
+
+func next() -> Array:
+	if finished: return ["n_drain", Vector3(-1.75, 0.55, PIPE + 0.2)]
+	if birds.size() >= 8 or _flying > 0: return []
+	return ["n_whistle", null] if birds.is_empty() else ["n_more", null]

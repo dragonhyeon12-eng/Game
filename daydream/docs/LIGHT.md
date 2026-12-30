@@ -6,7 +6,8 @@ The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a s
 |---|---|---|
 | Light that bounces | Path-traced in Blender, once, day and evening, and kept as pictures | `tools/bake/` |
 | Materials | A second picture per model: how rough, how metal, how much sun falls there. Relief and smears up close | `*_surf.png`, `baked.gdshader` |
-| Sunbeams | Each pixel walks from your eye to the surface and asks, step by step, "is this bit of air in the sun?", by following the sun back to the windows | `air.gdshaderinc`, `tools/bake/air.py` |
+| Sunbeams | Seen from the sun, the line from your eye to a surface is a straight line across the wall, and the windows are plain shapes on it. So each pixel works out exactly how much of its line is in the sun: no steps, no speckle, clean edges | `air.gdshaderinc` |
+| Sun and shade | What the sun reaches is made brighter and warmer than the picture says, and the rest cooler and darker | `baked.gdshader` (`sunlit`) |
 | Reflections | An all-round picture of the room, bent to fit its walls. Blurrier on rough things and thin tubes | `around.gdshaderinc` |
 | Trees going by, cloud shadows, wind | One moving pattern each, slow and soft | `air.gdshaderinc`, `common.gdshaderinc`, `ground.gdshaderinc` |
 | Dust and pollen | One draw. Indoors a speck shows only in a sunbeam | `motes.gdshader` |
@@ -21,7 +22,7 @@ The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a s
 | Fisheye, static, film colours | yes | yes | yes | yes |
 | Glow, slow exposure, colour fringe | | yes | yes | yes |
 | Reflections, relief, wet stone, window glass | | yes | yes | yes |
-| Sunbeams: steps per pixel | | 5 | 9 | 13 |
+| Sunbeams | | yes | yes | yes |
 | Specks | 0 | 90 | 170 | 300 |
 
 AUTO starts at MEDIUM in a browser and HIGH elsewhere. Under 46 frames a second it draws fewer dots, then drops a setting; under 30 it goes straight to LOW.
@@ -40,8 +41,8 @@ Frame time against 1.2, in software rendering at a quarter of an iPad's dots, so
 | ms | train | pool | cloud room | terrace | hill |
 |---|---|---|---|---|---|
 | 1.2 | 79 | 34 | 32 | 56 | 130 |
-| 1.3 LOW | 73 | 29 | 26 | 48 | 117 |
-| 1.3 MEDIUM | 138 | 62 | 55 | 66 | 150 |
-| 1.3 HIGH | 212 | 108 | 97 | 86 | 172 |
+| 1.4 LOW | 69 | 27 | 22 | 45 | 120 |
+| 1.4 MEDIUM | 112 | 45 | 36 | 63 | 153 |
+| 1.4 HIGH | 154 | 68 | 54 | 86 | 190 |
 
 It hasn't been measured on a real tablet.

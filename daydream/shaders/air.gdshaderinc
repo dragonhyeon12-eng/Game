@@ -12,6 +12,10 @@ uniform vec4 beam = vec4(0.0);                         // colour, thickness of t
 uniform float beam_late = 1.0;                         // how much is left of it in the evening
 uniform vec3 sun_day = vec3(0.0, 1.0, 0.0);            // toward it
 uniform vec3 sun_late = vec3(0.0, 1.0, 0.0);
+uniform vec4 open_at[12];                              // the same windows as plain shapes: middle, half sizes. Metres, on the wall
+uniform int opens = 0;
+uniform float arched = 0.0;                            // 1: round at the top
+uniform vec2 thick = vec2(0.0);                        // how far the sun moves across the wall in getting through it
 uniform float trees = 0.0;                             // how dark the passing trees make it
 global uniform float gone;                             // metres the train's come
 
@@ -21,26 +25,43 @@ vec3 the_sun() { return normalize(mix(sun_day, sun_late, dusk)); }
 vec3 way_in(vec3 p, vec3 s) { float t = (pane.w - dot(pane.xyz, p)) / dot(pane.xyz, s); vec3 q = p + s * t; return vec3(dot(q, pane_u), dot(q, pane_v), t); }
 float passing_trees(vec2 q) { return trees > 0.0 ? 1.0 - trees * (1.0 - textureLod(gobo, vec2((q.x + gone) / 260.0, q.y * 0.18), 0.0).r) : 1.0; }
 
-// Is this spot in the sun? (Softer the further in: the sun is half a degree wide.)
+// Is this spot in the sun? The edge is as soft as the real sun makes it: half a degree wide, so sharp by the window and softer further in.
 float in_sun_soft(vec3 p, vec3 s, float soft) {
 	vec3 q = way_in(p, s); vec2 uv = (q.xy - pane_at.xy) * pane_at.zw; uv.y = 1.0 - uv.y;
-	return textureLod(holes, uv, clamp(q.z * 0.35, 0.0, 2.5) + soft).r;
+	return textureLod(holes, uv, clamp(q.z * 0.10, 0.0, 1.2) + soft).r;
 }
 float in_sun(vec3 p, vec3 s) { return in_sun_soft(p, s, 0.0) * passing_trees(way_in(p, s).xy); }
 
-vec3 with_beams(vec3 c, vec3 eye, vec3 p, vec2 px) {
+// The part of a line (0..1, from `o` along `d`) that lies inside a window: from, to.
+vec2 inside(vec2 o, vec2 d, vec4 w) {
+	float r = w.z * arched; vec2 lo = w.xy - w.zw, hi = w.xy + w.zw - vec2(0.0, r);
+	vec2 a = (lo - o) / d, b = (hi - o) / d; vec2 n = min(a, b), f = max(a, b); vec2 k = vec2(max(n.x, n.y), min(f.x, f.y));
+	if (arched > 0.5) {                                // (and the round part: an arch has no dents, so it's in once and out once)
+		vec2 m = o - vec2(w.x, hi.y); float A = dot(d, d), B = dot(m, d), D = B * B - A * (dot(m, m) - r * r);
+		if (D > 0.0) { vec2 c = (vec2(-sqrt(D), sqrt(D)) - B) / A; k = k.y > k.x ? vec2(min(k.x, c.x), max(k.y, c.y)) : c; }
+	}
+	return k;
+}
+
+vec3 with_beams(vec3 c, vec3 eye, vec3 p) {
 	if (beam.a <= 0.0 || fine < 0.5) { return c; }
 	vec3 d = p - eye; vec3 e = d + (1.0 - step(vec3(1e-5), abs(d))) * 1e-5; vec3 a = (air_lo - eye) / e, b = (air_hi - eye) / e;
 	vec3 n = min(a, b), f = max(a, b); float t0 = max(max(n.x, max(n.y, n.z)), 0.0), t1 = min(min(f.x, min(f.y, f.z)), 1.0);
 	if (t1 <= t0) { return c; }
-	vec3 s = the_sun(); int many = int(fine * 4.0 + 1.5); float sum = 0.0;
-	float j = hash1(floor(px) * 0.731 + fract(floor(TIME * 24.0) * 0.618) * 37.0);             // (starts each line somewhere else: grain, not steps)
-	float len = length(d); float soft = clamp(log2((t1 - t0) * len / float(many) * 16.0) * 0.6, 0.0, 3.0);          // (long steps look at a blurrier wall, so they agree)
-	for (int i = 0; i < many; i++) { sum += in_sun_soft(eye + d * mix(t0, t1, (float(i) + j) / float(many)), s, soft); }
+	// Seen from the sun, the line from you to the surface is a straight line across the wall, and the windows are plain shapes on it. So how
+	// much of the line is in the sun can be worked out exactly: no steps, no speckle, and edges as sharp as they should be.
+	vec3 s = the_sun(); vec2 qa = way_in(eye + d * t0, s).xy, qb = way_in(eye + d * t1, s).xy; vec2 go = qb - qa; go += (1.0 - step(vec2(1e-4), abs(go))) * 1e-4;
+	float sum = 0.0, edge = 0.02 + 0.014 * way_in(mix(eye, p, 0.5 * (t0 + t1)), s).z;            // (the sun has a width: a finger's breadth of softness by the window, a hand's further in)
+	for (int i = 0; i < opens; i++) {
+		vec2 k = inside(qa, go, open_at[i]);
+		if (thick.x != 0.0) { vec2 o = inside(qa - thick, go, open_at[i]); k = vec2(max(k.x, o.x), min(k.y, o.y)); }
+		k = clamp(k, 0.0, 1.0); if (k.y <= k.x) { continue; }
+		vec2 m = open_at[i].zw - abs(qa + go * (k.x + k.y) * 0.5 - open_at[i].xy); sum += (k.y - k.x) * smoothstep(0.0, edge, min(m.x, m.y));
+	}
 	if (sum <= 0.0) { return c; }
-	sum *= passing_trees(way_in(eye + d * (t0 + t1) * 0.5, s).xy);            // (a tree's shade is wide and soft: once is enough)
-	float toward = max(dot(d / max(len, 0.001), s), 0.0);
-	float k = 1.0 - exp(-sum / float(many) * (t1 - t0) * len * beam.a * (0.62 + 1.5 * toward * toward * toward) * mix(1.0, beam_late, dusk));
-	k = 0.62 * (1.0 - exp(-k / 0.62));                 // (never so thick you can't see through it)
-	return c + (1.0 - c * 0.75) * beam.rgb * k;
+	sum *= passing_trees(mix(qa, qb, 0.5));            // (a tree's shade is wide and soft: once is enough)
+	float len = length(d); float toward = max(dot(d / max(len, 0.001), s), 0.0);
+	float k = sum * (t1 - t0) * len * beam.a * (0.50 + 1.9 * toward * toward * toward) * mix(1.0, beam_late, dusk);
+	k = 0.66 * (1.0 - exp(-k / 0.66));                 // (never so thick you can't see through it)
+	return c + (1.0 - c * 0.70) * beam.rgb * k;
 }

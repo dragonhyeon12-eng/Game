@@ -20,13 +20,13 @@ def grid(u0, u1, v0, v1, w, h, over=4):
     return np.meshgrid(u, v)
 
 
-def save(name, a, over=4, soft=0.8):
+def save(name, a, over=4, soft=0.6):
     if over > 1: a = a.reshape(a.shape[0] // over, over, a.shape[1] // over, over).mean((1, 3))
     Image.fromarray((np.clip(gaussian_filter(a, soft), 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, name), optimize=True); print(name, a.shape)
 
 
 def train():
-    u, v = grid(-8, 8, 0, 2.26, 512, 128); a = np.zeros_like(u)
+    u, v = grid(-8, 8, 0, 2.26, 1024, 192); a = np.zeros_like(u)
     for x0, x1 in ((-8.0, -5.4), (-5.4, 0.0), (0.0, 5.4), (5.4, 8.0)):
         z0 = x0 + (0.85 if x0 > -8.0 else 0.25); z1 = x1 - (0.85 if x1 < 8.0 else 0.25); n = 2 if z1 - z0 > 2.5 else 1; w = (z1 - z0) / n
         for i in range(n): a = np.maximum(a, rr(u, v, z0 + w * (i + 0.5), 1.42, w - 0.18, 0.84, 0.12))
@@ -36,14 +36,14 @@ def train():
 
 
 def pool():
-    u, v = grid(-27, 3, 0, 4.6, 512, 128); a = np.zeros_like(u)
+    u, v = grid(-27, 3, 0, 4.6, 1024, 192); a = np.zeros_like(u)
     def arch(u, v, c, w=1.9, h=3.1): r = w / 2; return ((np.abs(u - c) < r) & (v > 0.012) & ((v < h - r) | (np.hypot(u - c, v - (h - r)) < r))).astype(np.float32)
     for c in (-2.2, -5.4, -8.6, -11.8): a = np.maximum(a, arch(u, v, c) * arch(u - 0.426, v + 0.247, c))            # (the wall's 55 cm thick: in at one side and out at the other)
     save("pool_holes.png", np.maximum(a, ((u < -17.2) & (v < 4.3)).astype(np.float32)))
 
 
 def cloud():
-    u, v = grid(-4.6, 4.6, 0, 3.7, 256, 128); a = rr(u, v, 0, 2.22, 7.3, 2.3, 0.01) * (1 - (np.abs(u - 0.12) < 0.06)); save("cloud_holes.png", a)
+    u, v = grid(-4.6, 4.6, 0, 3.7, 512, 256); a = rr(u, v, 0, 2.22, 7.3, 2.3, 0.01) * (1 - (np.abs(u - 0.12) < 0.06)); save("cloud_holes.png", a)
 
 
 def noise(n, s, stretch=1.0):
@@ -66,4 +66,6 @@ def relief():
     Image.fromarray((np.clip(np.stack((gx / s * 0.5 + 0.5, gy / s * 0.5 + 0.5, smear), -1), 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "relief.png"), optimize=True); print("relief.png")
 
 
-for f in (train, pool, cloud, gobo, relief): f()
+import sys
+for f in (train, pool, cloud, gobo, relief):
+    if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

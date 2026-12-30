@@ -33,6 +33,6 @@ void fragment() {
 	float f = clamp((0.03 + 0.97 * pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 3.2)) * shine, 0.0, 1.0);
 	float al = f + body * (1.0 - f);
 	vec3 c = (seen * f + tint * body * (1.0 - f) * mix(1.0, 0.55, dusk)) / max(al, 0.001);
-	ALBEDO = to_out(min(with_beams(c, CAMERA_POSITION_WORLD, at, FRAGCOORD.xy), vec3(1.0)));
+	ALBEDO = to_out(min(with_beams(c, CAMERA_POSITION_WORLD, at), vec3(1.0)));
 	ALPHA = al;
 }

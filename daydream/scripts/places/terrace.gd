@@ -80,3 +80,11 @@ func breathed(n: int) -> void:
 
 
 func allowed(p: Vector3) -> bool: return p.z > -16.5 and p.x < 3.6
+
+
+func next() -> Array:
+	if finished: return ["n_tree", Vector3(-4.6, 1.25, -14.8)]
+	return ["n_chair", Vector3(-1.45, 0.75, -2.35)] if poured else ["n_tea", pot.position + Vector3(0, 0.1, 0)]
+
+
+func got_up() -> void: if poured and not finished and main.count in [1, 2]: main.ui.say("n_soon")

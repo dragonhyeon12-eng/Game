@@ -7,7 +7,8 @@ var _sky: MeshInstance3D
 
 func build() -> void:
 	tune = "cloud"; air = "high"; under = "stone"; haze = Vector4(0.90, 0.84, 0.94, 0.002); bed = 4; dusk_time = 40.0; can_sit = true
-	beams = {"holes": Kit.pic("cloud_holes"), "pane": Vector4(0, 0, -1, 4.6), "pane_u": Vector3(1, 0, 0), "pane_at": Vector4(-4.6, 0.0, 1.0 / 9.2, 1.0 / 3.7), "air_lo": Vector3(-4.6, 0, -4.6), "air_hi": Vector3(4.6, 3.7, 4.6), "beam": Vector4(1.0, 0.88, 0.80, 0.24), "beam_late": 0.9, "sun_day": Vector3(0.42, 0.50, -0.88).normalized(), "sun_late": Vector3(-0.42, 0.34, -0.92).normalized()}
+	var w := PackedVector4Array([Vector4(-1.795, 2.22, 1.855, 1.15), Vector4(1.915, 2.22, 1.735, 1.15)])       # two panes, with the post between them
+	beams = {"open_at": w, "opens": w.size(), "holes_there": 1.0, "holes": Kit.pic("cloud_holes"), "pane": Vector4(0, 0, -1, 4.6), "pane_u": Vector3(1, 0, 0), "pane_at": Vector4(-4.6, 0.0, 1.0 / 9.2, 1.0 / 3.7), "air_lo": Vector3(-4.6, 0, -4.6), "air_hi": Vector3(4.6, 3.7, 4.6), "beam": Vector4(1.0, 0.88, 0.80, 0.33), "beam_late": 0.9, "sun_day": Vector3(0.42, 0.50, -0.88).normalized(), "sun_late": Vector3(-0.42, 0.34, -0.92).normalized()}
 	room = {"around": Kit.pic("cloud_pano"), "around2": Kit.later("cloud_pano", "_late"), "taken_at": Vector3(0, 1.2, 0), "room_min": Vector3(-4.6, 0.0, -4.6), "room_max": Vector3(4.6, 3.7, 4.6)}
 	motes = {"box": 5.0, "amount": 0.9, "colour": Vector3(1.0, 0.90, 0.88)}
 	var parts := model("cloud", {"room": "cloud_room", "chair": "cloud_chair"}, "_late")
@@ -32,3 +33,10 @@ func breathed(n: int) -> void:
 		2: main.ui.say("cloud_2")
 		3: main.ui.say("cloud_sit")
 		4: main.ui.say("cloud_3"); finish()
+
+
+func next() -> Array:
+	return ["n_back", Vector3(-2.4, 1.25, 4.45)] if finished else ["n_sit", CHAIR + Vector3(0, 0.75, 0)]
+
+
+func got_up() -> void: if not finished and main.count in [1, 2, 3]: main.ui.say("n_soon")

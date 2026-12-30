@@ -13,7 +13,10 @@ var _asked := false
 func build() -> void:
 	start = Vector3(0, 0.02, 6.3); bounds = Rect2(-1.06, -7.6, 2.12, 15.2); under = "grass"; tune = "theme"; air = "train"; haze = Vector4(1.0, 0.86, 0.72, 0.006)
 	var sun := Vector3(0.82, 0.42, 0.34).normalized()
-	beams = {"holes": Kit.pic("train_holes"), "gobo": Kit.pic("gobo"), "pane": Vector4(1, 0, 0, 1.42), "pane_at": Vector4(-8.0, 0.0, 1.0 / 16.0, 1.0 / 2.26), "air_lo": Vector3(-1.42, 0, -8), "air_hi": Vector3(1.42, 2.26, 8), "beam": Vector4(1.0, 0.86, 0.66, 0.36), "sun_day": sun, "sun_late": sun, "trees": 0.8}
+	var w := PackedVector4Array()                                                          # the windows on the sunny side, and the ones in the doors
+	for c in [[-7.0, 0.66], [-3.625, 0.835], [-1.775, 0.835], [1.775, 0.835], [3.625, 0.835], [7.0, 0.66]]: w.append(Vector4(c[0], 1.42, c[1], 0.42))
+	for d in [-5.4, 0.0, 5.4]: for s in [-0.325, 0.325]: w.append(Vector4(d + s, 1.32, 0.165, 0.42))
+	beams = {"open_at": w, "opens": w.size(), "holes_there": 1.0, "holes": Kit.pic("train_holes"), "gobo": Kit.pic("gobo"), "pane": Vector4(1, 0, 0, 1.42), "pane_at": Vector4(-8.0, 0.0, 1.0 / 16.0, 1.0 / 2.26), "air_lo": Vector3(-1.42, 0, -8), "air_hi": Vector3(1.42, 2.26, 8), "beam": Vector4(1.0, 0.86, 0.66, 0.46), "sun_day": sun, "sun_late": sun, "trees": 0.8}
 	room = {"around": Kit.pic("train_pano"), "around2": Kit.pic("train_pano"), "taken_at": Vector3(0, 1.25, 0), "room_min": Vector3(-1.42, 0, -8), "room_max": Vector3(1.42, 2.26, 8)}
 	motes = {"box": 4.5, "amount": 0.9, "colour": Vector3(1.0, 0.92, 0.78), "drift": Vector3(0.01, -0.010, 0.035)}
 	model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
@@ -115,3 +118,11 @@ func _sign(l: Label3D, s: String) -> void:
 
 func allowed(p: Vector3) -> bool: return absf(p.z) < 7.8 and absf(p.x) < 1.36
 func foot_of(p: Vector3) -> Vector3: return Vector3(p.x * 0.6, 0.0, p.z)
+
+
+func next() -> Array:
+	if Keep.next_stop() != "": return ["n_off", Vector3(0, 1.3, -7.85)]
+	return [] if Keep.ended else ["n_end", null]
+
+
+func got_up() -> void: if Keep.next_stop() == "" and not Keep.ended and main.count in [1, 2]: main.ui.say("n_soon")

@@ -65,3 +65,9 @@ func tick(delta: float) -> void:
 
 
 func allowed(p: Vector3) -> bool: return not (absf(p.x) < 3.3 and absf(p.z - Z) < 2.8)
+
+
+func next() -> Array:
+	if finished: return ["n_house", Vector3(0, y + 1.3, Z + 2.5)]
+	if tied: return []
+	return ["n_post", Vector3(1.35, y + 1.2, Z + 6.2)] if held else ["n_kite", _at]
