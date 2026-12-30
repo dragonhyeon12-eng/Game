@@ -64,7 +64,9 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 - Plants: real leaves on trees, hedges, bushes and ferns, and ivy that climbs from the ground. No two alike, and they part when you walk through.
 - Water: clear and shallow, with the room in it, thin at the edges.
 - People: proper bodies, clothes and hair for the crowd at the start.
-- Nothing has a gap behind it now: faces that lay in the same plane and flickered are separated, and corridors have their own walls.
+- Gaps closed: doorsteps, door frames, stairs and corridors all meet what's next to them, and faces that lay in the same plane and flickered are separated.
+- No surface is black for want of light. The shops' back stairs, which were pitch dark, have lamps, rails and notices.
+- People on the station's stairs no longer have a shadow hanging in the air beside them.
 - Choosing a stop from the menu leaves the last place's words behind; before, they came along.
 - Speed: far-off things use plainer versions of themselves, so the new maps cost about what the old ones do. There's still no monster.
 

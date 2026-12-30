@@ -225,7 +225,7 @@ def glow(b, how):
 
 ONLY = "above" in sys.argv
 from calm import calm
-from lend import lend
+from lend import lend, shut
 
 
 def go(name, tape, quick=False, look=False):
@@ -236,7 +236,7 @@ def go(name, tape, quick=False, look=False):
         if t.name in how.get("bare", ()):
             for p in t.patches: p.k = 0.0
     d = pack(every, size, how["dens"]); print("%s: %d patches, %.1f texels to a metre, %.0f s" % (name, len(every), d, time.time() - t0), flush=True); save(b, size); print("%d faces lifted off others" % apart.mend("%s/%s.real" % (OUT, name)), flush=True)
-    L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size); lent = lambda a: lend(a, ids, b.things, size, light_uv, (LIT, GLASS, SPRAY, PROBE))
+    L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size); lent = lambda a: lend(shut(a, ids, b.things, size, light_uv, how["shut"]) if "shut" in how else a, ids, b.things, size, light_uv, (LIT, GLASS, SPRAY, PROBE))
     if look: return photograph(L, how, look)
     if "calm" in sys.argv: return print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(lent(np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32)), ids) * up, 0, 4) / 4)))          # (only that, again)
     if ONLY: return ground(L, how, name)
