@@ -222,6 +222,9 @@ func done(to: Node, mat: Material) -> Array:
 
 ## The same mesh in many places, in one go. `near`: only this close (0: always), `from`: only this far off. (Those come in squares, so each can be left out by itself.)
 static func many(to: Node, m: Mesh, at: Array, mat: Material, tints := [], near := 0.0, from := 0.0) -> Node3D:
+	if near == 0.0 and from == 0.0 and at.size() > 8 and m.has_meta("all") and m.get_meta("all").any(func(q): return q.has_meta("leaves") and q.surface_get_array_index_len(0) > 1200): from = 0.01
+	if from == 0.01:          # (trees and hedges: half the leaves, and bigger, from further off)
+		var two := many(to, m, at, mat, tints, 40.0); var all2: Array = m.get_meta("all").map(func(q): return thinner(q) if q.has_meta("leaves") else q); var few: Mesh = m.duplicate(); few.set_meta("all", all2); many(to, few, at, mat, tints, 0.0, 40.0); return two
 	if tape != null: tape.append({"many": m, "at": at, "to": to, "tints": tints})
 	var bits := {}; var all: Array = m.get_meta("all") if m.has_meta("all") else [m]; var side := 24.0 if near > 0.0 or from > 0.0 or all.any(func(q): return q.has_meta("near")) else 1e6; var root := Node3D.new(); to.add_child(root)
 	for i in at.size(): var o: Vector3 = at[i].origin; bits.get_or_add(Vector2i(int(floorf(o.x / side)), int(floorf(o.z / side))), []).append(i)
@@ -231,6 +234,19 @@ static func many(to: Node, m: Mesh, at: Array, mat: Material, tints := [], near 
 			for i in l.size(): mm.set_instance_transform(i, at[l[i]]); mm.set_instance_color(i, tints[l[i]] if l[i] < tints.size() else Color.WHITE)
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _coat(one, mat); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = minf(near if near > 0.0 else 1e6, one.get_meta("near", 1e6)) if near > 0.0 or one.has_meta("near") else 0.0; mi.visibility_range_begin = from; root.add_child(mi)
 	return root
+
+
+## Every other spray of leaves, half as big again.
+static func thinner(m: ArrayMesh) -> ArrayMesh:
+	var a := m.surface_get_arrays(0); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var x: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	if p.size() % 4 != 0 or x.size() != p.size() / 4 * 6: return m
+	var y := PackedInt32Array()
+	for i in p.size() / 4:
+		if i % 2: continue
+		var c := (p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] + p[i * 4 + 3]) * 0.25; y.append_array(x.slice(i * 6, i * 6 + 6))
+		for k in 4: p[i * 4 + k] = c + (p[i * 4 + k] - c) * 1.42
+	a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_INDEX] = y; var n := ArrayMesh.new(); n.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); for k in m.get_meta_list(): n.set_meta(k, m.get_meta(k))
+	return n
 
 
 ## Bushes and round trees: the simplest of either, a few different ones, dealt out in turn.

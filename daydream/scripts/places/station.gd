@@ -54,7 +54,7 @@ func _kept() -> void:
 		var p := prop("pot"); p.position = Vector3(11.85, 0.465, 7.05); p.rotation.y = 0.6; for i in 2: var c := prop("cup"); c.position = Vector3(12.10 + i * 0.16, 0.465, 6.98 + i * 0.10)
 		glow(Vector3(12.18, 0.62, 7.0), 0.28, Vector3(1.0, 0.95, 0.88), 0.16)
 	if "pool" in Keep.done:
-		pond(8.5, 11.3, 2.9, 5.7, 0.012, {"tint": Vector3(0.62, 0.80, 0.82), "body": 0.25, "shore": Vector4(0, 0, 0, 2.0)})
+		pond(8.5, 11.3, 2.9, 5.7, 0.012, {"tint": Vector3(0.50, 0.64, 0.62), "body": 0.12, "shore": Vector4(0, 0, 0, 2.0)})
 		for q in [[9.5, 4.0, 0.4], [9.95, 4.55, 1.9], [9.7, 5.0, 3.0]]: var n := prop("boat", Vector3(1.0, 0.98, 0.95)); n.position = Vector3(q[0], 0.012, q[1]); n.rotation.y = q[2]
 	if "arches" in Keep.done:
 		for i in 3: var x := -23.2 + i * 1.3; var y := 3.0 + 0.25 * (i % 2); b.lump(Vector3(x, y, 5.0), Vector3(0.21, 0.19, 0.21), Color(1.0, 0.86, 0.62), Blocks.LIT, 0.0, 8, 14); b.post(Vector3(x, y + 0.18, 5.0), Vector3(x, TOP, 5.0), 0.006, Color(0.3, 0.26, 0.24), Blocks.PLAIN, 4); glow(Vector3(x, y, 5.0), 1.1, Vector3(1.0, 0.74, 0.40), 0.26)
@@ -67,7 +67,7 @@ func _kept() -> void:
 ## And what the maps after that have done to it. Each one stays when the next comes.
 func _layers() -> void:
 	if worn >= 2:
-		pond(10.0, half, 0.0, WIDE, 0.035, {"tint": Vector3(0.52, 0.78, 0.78), "body": 0.30, "shore": Vector4(12.4, 1.0, 5.0, 1.0)}); pond(-half, -8.0, FAR - WIDE, FAR, 0.035, {"tint": Vector3(0.52, 0.78, 0.78), "body": 0.30, "shore": Vector4(-13.0, -1.0, 5.0, 1.0)})
+		pond(10.0, half, 0.0, WIDE, 0.035, {"tint": Vector3(0.46, 0.66, 0.64), "body": 0.30, "shore": Vector4(12.4, 1.0, 5.0, 1.0)}); pond(-half, -8.0, FAR - WIDE, FAR, 0.035, {"tint": Vector3(0.46, 0.66, 0.64), "body": 0.30, "shore": Vector4(-13.0, -1.0, 5.0, 1.0)})
 		for q in [[16.0, 3.4, 0.7, 2.4], [21.0, 5.2, 2.3, 1.7]]: var n := prop("boat"); n.position = Vector3(q[0], 0.03, q[1]); n.rotation.y = q[2]; n.scale = Vector3.ONE * q[3]
 	if worn >= 3:
 		var runs := []

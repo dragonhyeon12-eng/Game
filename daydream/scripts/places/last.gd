@@ -119,7 +119,7 @@ func _grown() -> void:
 	for x in PILLARS: for s in 2: var c := Vector3(x * (1.0 if s == 0 else -1.0), 0, 4.3 if s == 0 else FAR - 4.3); for k in 5: b.lump(c + Vector3(cos(k * 2.2 + x) * 0.30, 0.3 + k * 0.62, sin(k * 2.2 + x) * 0.30), Vector3(0.34, 0.42, 0.34) * (1.0 - k * 0.09), Color(0.34, 0.50, 0.20).lerp(Color(0.52, 0.66, 0.30), _hash(k, x)), Blocks.LEAF, 0.22, 6, 9, k)
 	var ts := [Vector3(20.5, -0.05, 3.2), Vector3(-20.0, -0.05, FAR - 3.4)]; Blocks.trees(self, ts.map(func(q): return Transform3D(Basis.IDENTITY, q)), look, 2)
 	for q in ts: b.bar(q - Vector3(0.2, 0, 0.2), q + Vector3(0.2, 2.5, 0.2))
-	pond(16.0, half, 0.4, WIDE, 0.02, {"tint": Vector3(0.52, 0.78, 0.78), "body": 0.30, "shore": Vector4(18.4, 1.0, 5.0, 1.0)})
+	pond(16.0, half, 0.4, WIDE, 0.02, {"tint": Vector3(0.40, 0.58, 0.48), "body": 0.42, "shore": Vector4(18.4, 1.0, 5.0, 1.0)})
 	sow([[Vector3(-14.0, -1.14, -4.0), Vector2(18.0, 0.8)], [Vector3(14.0, -1.14, -4.0), Vector2(18.0, 0.8)]], 7.0, 0.35, 71, 1.4)
 	var c := Cord.new(Color(0.20, 0.19, 0.23), 0.010); var runs := []; for i in 8: var x := -28.0 + i * 7.4; runs.append([PackedVector3Array([Vector3(x, TOP - 0.05, 1.2 + fmod(i * 2.7, 5.0)), Vector3(x + 6.0, TOP - 0.05, FAR - 1.4 - fmod(i * 1.9, 4.0))]), 0.9 + 0.3 * (i % 3), 0.2])
 	c.lay(runs); add_child(c); for q in [[-19.0, 1.17, 0.14, 0.4], [6.0, 1.17, 0.14, 2.2], [6.3, 1.17, 0.14, 2.9]]: bird(Vector3(q[0], q[1], q[2]), q[3], 1.3)

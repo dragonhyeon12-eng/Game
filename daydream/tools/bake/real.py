@@ -254,9 +254,9 @@ def light_uv(p, size, over=0.0):
     q = (q - 0.5) * e + (d - 1) * 0.5; return np.stack([(x + 0.5 + q[:, 0]) / size, (y + 0.5 + q[:, 1]) / size], -1)
 
 
-def save(b, size, cell=24.0):
+def save(b, size):
     """What the game loads."""
-    heads, body = [], []
+    heads, body = [], []; cell = getattr(b, "cell", 24.0)          # (one mesh to each square this wide: only the near ones are drawn in full)
     for t in b.things:
         cells = {}
         for p in t.patches:

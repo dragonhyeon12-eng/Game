@@ -18,11 +18,13 @@ static func read(place: String) -> Dictionary:
 		a[Mesh.ARRAY_TEX_UV] = all.slice(at, at + n * 8).to_vector2_array(); at += n * 8
 		a[Mesh.ARRAY_TEX_UV2] = all.slice(at, at + n * 8).to_vector2_array(); at += n * 8
 		a[Mesh.ARRAY_INDEX] = all.slice(at, at + t * 4).to_int32_array(); at += t * 4
-		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		var less := {}          # (plainer ones, for further off)
+		for q in m.get("less", []): var many: int = q[1]; less[float(q[0])] = all.slice(at, at + many * 4).to_int32_array(); at += many * 4
+		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], less)
 		if m.has("glass"): mesh.set_meta("glass", true)
 		if m.has("leaves"): mesh.set_meta("leaves", true)
-		if m.has("tiny"): mesh.set_meta("near", 46.0)          # (not drawn from further off than this)
-		if m.has("small"): mesh.set_meta("near", 95.0)
+		if m.has("tiny"): mesh.set_meta("near", 32.0)          # (not drawn from further off than this)
+		if m.has("small"): mesh.set_meta("near", 80.0)
 		if m.has("part"): mesh.set_meta("part", m.part)
 		if not out.has(m.name): out[m.name] = []
 		out[m.name].append(mesh)

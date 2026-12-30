@@ -8,7 +8,7 @@ func _initialize() -> void:
 	if OS.has_environment("HISS"): Keep.hiss = float(OS.get_environment("HISS"))
 	if OS.has_environment("BEND"): Keep.fisheye = float(OS.get_environment("BEND"))
 	m.lens.like(); m.place.like()
-	if OS.has_environment("DONE"): Keep.done = Array(OS.get_environment("DONE").split(",", false)); Keep.rode = not Keep.done.is_empty(); Keep.past = Keep.done.any(func(d): return d in Keep.DEEP); Keep.at = Keep.done[-1] if not Keep.done.is_empty() else ""; Keep.part = {}; m._arrive("station")
+	if OS.has_environment("DONE"): Keep.done = Array(OS.get_environment("DONE").split(",", false)); Keep.rode = not Keep.done.is_empty(); Keep.past = Keep.done.any(func(d): return d in Keep.DEEP); Keep.at = Keep.done[-1] if not Keep.done.is_empty() else ""; Keep.part = JSON.parse_string(OS.get_environment("PART")) if OS.has_environment("PART") else {}; m._arrive("station")
 	if OS.has_environment("THICK"): set_meta("thick", float(OS.get_environment("THICK")))
 	for s in a.slice(1):
 		var q := s.split(":"); if m.mode == "title" and q[0] != "title": m.begin()

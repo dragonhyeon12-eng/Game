@@ -181,7 +181,7 @@ func _corridor() -> void:
 	b.here = Transform3D.IDENTITY
 	b.wall(Vector3(20.0, 0, LANE - 5.0), Vector3(20.0, 0, LANE + 5.0), -6.0, 4.0, 0.4, trim, Blocks.TILE, [[2.6, 7.4, -4.4, 0.2]], false); for s in [-1, 1]: b.span(Vector3(10.0, -4.4, LANE + s * 2.4), Vector3(20.0, 0.6, LANE + s * 2.7), WHITE, Blocks.TILE, false)
 	b.span(Vector3(10.0, 0.2, LANE - 2.6), Vector3(20.0, 0.4, LANE + 2.6), WHITE, Blocks.PLAIN, false); b.span(Vector3(10.0, -4.4, LANE - 2.6), Vector3(20.0, -4.2, LANE + 2.6), TEAL, Blocks.TILE, false); b.box(Vector3(9.9, -1.6, LANE), Vector3(0.1, 4.0, 5.2), Color(1.0, 0.985, 0.94), Blocks.LIT, 0.0, false)
-	pond(10.0, 88.0, LANE - 2.2, LANE + 2.2, -2.7, {"tint": Vector3(0.36, 0.70, 0.76), "sky_c": Vector3(0.50, 0.80, 0.90)}); var slide := pond(85.0, 89.0, 0.0, 9.6, 0.0, {"tint": Vector3(0.44, 0.76, 0.76), "sky_c": Vector3(0.80, 0.94, 0.96), "rush": 2.0}); slide.position = Vector3(87.0, -1.35, 11.6); slide.rotation.x = atan2(2.6, 9.0)
+	pond(10.0, 88.0, LANE - 2.2, LANE + 2.2, -2.7, {"mirrored": 0.0, "tint": Vector3(0.36, 0.70, 0.76), "sky_c": Vector3(0.50, 0.80, 0.90)}); var slide := pond(85.0, 89.0, 0.0, 9.6, 0.0, {"mirrored": 0.0, "tint": Vector3(0.44, 0.76, 0.76), "sky_c": Vector3(0.80, 0.94, 0.96), "rush": 2.0}); slide.position = Vector3(87.0, -1.35, 11.6); slide.rotation.x = atan2(2.6, 9.0)
 	for p in [Vector3(68.0 + 2.6, FULL, 1.2), Vector3(78.0, FULL, 0.4), Vector3(85.4, FULL, 2.4), Vector3(87.0, FULL, 7.0), Vector3(87.0, -2.5, 14.0), Vector3(84.4, -2.7, LANE), Vector3(60.0, -2.7, LANE + 0.2), Vector3(12.0, -2.7, LANE)]: _path.add_point(p)
 	for i in range(1, _path.point_count - 1): var d := (_path.get_point_position(i + 1) - _path.get_point_position(i - 1)) * 0.17; _path.set_point_in(i, -d); _path.set_point_out(i, d)
 	# out there: paper boats the size of ships, seen from under, and fish
@@ -212,7 +212,7 @@ func tick(delta: float) -> void:
 	if _moving > 0.0 and still:
 		_moving = 0.0; main.sound.play("drip", -12.0)
 		if water == 3: finish()
-	var pools := []; for i in 3: pools.append(Vector4(_level[i], X0[i] + 4.0, X1[i], 1.0 if _level[i] > DEEP[i] else 0.0))
+	var pools := []; for i in 3: pools.append(Vector4(_level[i], X0[i] + 3.9, X1[i] + 0.1, 1.0 if _level[i] > DEEP[i] else 0.0))
 	look.set_shader_parameter("pool", pools)
 	for u in _wheels: if u.turn > 0.0: u.turn = maxf(0.0, u.turn - delta / 2.2); u.n.rotation.z -= delta * 3.4 * sin(u.turn * PI)
 	if _sail < 0.0:

@@ -105,7 +105,8 @@ func mist(at: Vector3, turn: float, size: Vector2, strength := 0.6, c := Vector3
 
 
 func pond(x0: float, x1: float, z0: float, z1: float, y: float, values := {}) -> MeshInstance3D:
-	var pm := PlaneMesh.new(); pm.size = Vector2(x1 - x0, z1 - z0); var mi := MeshInstance3D.new(); mi.mesh = pm; mi.position = Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5); mi.material_override = Kit.mat("pond", {"ripples": Kit.ripples(), "grain": Kit.grain()}.merged(values, true)); mi.material_override.render_priority = 2; add_child(mi); return mi
+	var pm := PlaneMesh.new(); pm.size = Vector2(x1 - x0, z1 - z0); var mi := MeshInstance3D.new(); mi.mesh = pm; mi.position = Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5); var pano := Kit.pic(made_as() + "_pano0"); var shows := {"mirrored": 1.0, "around": pano, "around2": pano, "taken_at": around[0], "room_min": around[1], "room_max": around[2]} if pano and around.size() == 3 else {}
+	mi.material_override = Kit.mat("pond", {"ripples": Kit.ripples(), "grain": Kit.grain()}.merged(shows).merged(values, true)); mi.material_override.render_priority = 2; add_child(mi); return mi
 
 
 ## Grass and flowers, there to begin with. `where`: [the middle of a patch, half its size (across, along)]; `per`: how many to a square metre;

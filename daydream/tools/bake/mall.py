@@ -304,7 +304,7 @@ def mall(b, tape):
     def paint(c, k):
         if k == SLAB and abs(c[0] - 0.93) < 0.005 and abs(c[2] - 0.84) < 0.005: return (0.90, 0.84, 0.80)
         return c
-    b.read(tape, skip, paint); main = b.now; r = np.random.default_rng(12); b.tiny = 0.14; b.where = lambda c: "shaft" if c[0] < -12.05 and abs(c[2]) < 2.1 and c[1] < 5 else "under" if c[1] < -0.41 else "roof" if c[2] > 26.45 else ""; thing = {t.name: t for t in b.things}
+    b.read(tape, skip, paint); main = b.now; r = np.random.default_rng(12); b.tiny = 0.14; b.cell = 14.0; b.where = lambda c: "shaft" if c[0] < -12.05 and abs(c[2]) < 2.1 and c[1] < 5 else "under" if c[1] < -0.41 else "roof" if c[2] > 26.45 else ""; thing = {t.name: t for t in b.things}
     for n, l, h in (("d2", 2.4, 2.6), ("d3", 2.4, 2.6), ("d4", 6.0, 3.0)):          # the shutters that move
         b.now = thing[n]; slats(b, 0.0, l, 0.12, h, 0.0, (0.80, 0.78, 0.76)); slats_back(b, l, h); b.box((l / 2, 0.06, 0), (l, 0.12, 0.07), YELLOW, METAL, r=0.01); b.box((l / 2, 0.06, 0.045), (0.24, 0.05, 0.02), DARKM, METAL)
     b.now = main; shops(b)
