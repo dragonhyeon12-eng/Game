@@ -25,6 +25,7 @@ uniform vec4 vault = vec4(0.0);                                                 
 uniform vec4 under = vec4(-100.0, 0.0, 1.0, 1.0);                                 // the water over some of it: its height, how much it bends things, tiles down there: how much bigger, how much darker
 uniform vec4 water = vec4(0.0);                                                   // a pool in the sun: half its width, from, to, how high (0: none)
 uniform float murk = 0.0;                                                          // how much a metre of it takes out of the light
+uniform float brushed = 0.0;                                                      // metal here was brushed along its length: what it shows is drawn out up and down
 varying vec3 at;
 varying vec3 facing;
 
@@ -79,7 +80,7 @@ void fragment() {
 			b += (texture(relief, q.yx * 0.21 + 0.37).xy - 0.5) * mix(0.03, 0.06, m.r) * (1.0 - m.g);           // and across the room: nothing's perfectly flat
 			vec3 bump = f.y > 0.7 ? vec3(b.x, 0.0, b.y) : (f.x > f.z ? vec3(0.0, b.y, b.x) : vec3(b.x, b.y, 0.0));
 			c *= 1.0 + dot(bump, s) * mix(0.35, 1.5, lit);                                    // the relief, by the sun's own direction where the sun is
-			float rough = clamp(m.r + (u.z - 0.5) * 0.30 * (1.0 - m.g * 0.5), 0.04, 1.0); float f0 = 0.04;
+			float rough = clamp(m.r + (u.z - 0.5) * 0.30 * (1.0 - m.g * (0.5 + 0.5 * brushed)), 0.04, 1.0); float f0 = 0.04;
 			if (water.x > 0.0 && dusk < 0.99) {
 				float day_ = 1.0 - dusk;
 				if (at.y < water.w) { if (lit > 0.03) c *= mix(1.0, gathered(at.xz + s.xz / s.y * (water.w - at.y) * 0.6, water.w - at.y), clamp(lit * 1.3, 0.0, 1.0) * day_ * 0.75); }          // the net of light on the bottom
@@ -95,20 +96,28 @@ void fragment() {
 				float edge = max(abs(at.x) - wet.x, max(at.z - wet.y, wet.z - at.z));
 				float w = smoothstep(0.35, 0.80, texture(grain, at.xz * 0.21).b * 0.75 + texture(grain, at.xz * 0.9).g * 0.25 + 0.42 - edge * 0.62) * wet.w * step(-0.02, edge);
 				c *= mix(vec3(1.0), vec3(0.74, 0.70, 0.70), w); rough = mix(rough, 0.07, w); n = normalize(n + bump * (1.0 - w));
-			} else { n = normalize(n + bump * (0.35 + rough)); }
+			} else { n = normalize(n + bump * (0.35 + rough) * (1.0 - brushed * smoothstep(0.25, 0.55, m.g))); }
 			if (tiles.x > 0.0) { rough = mix(rough, 0.9, min(tile.x * 2.0, 1.0)); n = normalize(n + (vec3(tile.y, fract(tile.y * 7.3), fract(tile.y * 13.7)) - 0.5) * 0.035); }          // (no two tiles lie quite alike)
 			float nv = clamp(dot(-v, n), 0.02, 1.0); vec3 tone = c / max(max(c.r, max(c.g, c.b)), 0.05);
 			float fr = f0 + (1.0 - f0) * pow(1.0 - nv, 5.0); float keep = (1.0 - rough) * (1.0 - rough * 0.35);
 			vec3 r = reflect(v, n);
 			if (rough < 0.92) {
 				vec3 turns = fwidth(r); float thin = log2(max((turns.x + turns.y + turns.z) * 130.0, 1.0));     // on a thin tube the whole room's in a few dots
-				vec3 seen = seen_from(at, r, max(rough * 6.5, thin));
-				float k = mix(clamp(fr * (0.25 + 2.6 * keep), 0.0, 1.0) * keep * 1.25, 0.72, m.g) * shiny;
+				bool sheet = brushed > 0.5 && m.g > 0.3 && f.y < 0.7; vec3 seen = vec3(0.0); if (!sheet) { seen = seen_from(at, r, max(rough * 6.5, thin)); }
+				if (sheet) {   // sheet steel and enamelled doors: a soft, long, smeared picture of the carriage, and what goes by outside going by in it
+					float fur = (textureLod(grain, vec2(q.x * 0.30, q.y * 34.0), log2(max(dist * 7.0, 1.0)) + 0.6).g - 0.5) * smoothstep(0.75, 0.9, m.g) * smoothstep(0.36, 0.395, m.r);
+					seen = seen_from(at, r - vec3(0.0, 0.07 - fur * 0.2, 0.0), max(rough * 5.8, thin)) * 0.56 + seen_from(at, r + vec3(0.0, 0.10 + fur * 0.2, 0.0), rough * 7.2) * 0.44; seen = seen * seen * (1.95 - 0.75 * seen);          // (a photograph of a room is flatter than the room)
+					vec3 side = vec3(max(abs(r.x), 0.12), r.y, r.z); float go_by = passing_trees(way_in(at, side).xy); seen *= mix(1.0, go_by, 0.55) * (1.0 + fur * 0.16); seen *= 1.0 + 0.10 * smoothstep(0.35, 0.75, u.z);
+				}
+				float k = mix(clamp(fr * (0.25 + 2.6 * keep), 0.0, 1.0) * keep * 1.25, 0.72, mix(m.g, sqrt(m.g), brushed)) * shiny;
 				k *= 1.0 - (1.0 - m.g) * lamp;             // (a lamp shows nothing but itself)
 				c = mix(c, seen * mix(vec3(1.0), tone * 1.15, m.g), clamp(k, 0.0, 0.92));
 			}
 			float a2 = max(rough * rough, 0.006); float e = 2.0 / (a2 * a2 + 0.0008); float h = max(dot(n, normalize(s - v)), 0.0);     // the sun itself, in the shine
 			c += beam.rgb * (pow(h, min(e, 1800.0)) * min(e * 0.05, 7.0) * mix(0.10, 0.5, m.g) * lit * (1.0 - dusk * 0.3) * keep * shiny);
+		} else if (brushed > 0.5 && m.g > 0.3) {               // LOW: the metal still shows the carriage, from one look at the picture
+			vec3 r = reflect(v, n); vec3 seen = seen_from(at, r, f.y < 0.7 ? 2.6 : 3.4); seen *= seen * (1.95 - 0.75 * seen); float go_by = passing_trees(way_in(at, vec3(max(abs(r.x), 0.12), r.yz)).xy);
+			c = mix(c, seen * mix(1.0, go_by, 0.55) * mix(vec3(1.0), c / max(max(c.r, max(c.g, c.b)), 0.05) * 1.15, m.g), 0.72 * sqrt(m.g) * shiny);
 		}
 	}
 	c = with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at);

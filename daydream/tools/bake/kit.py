@@ -372,6 +372,9 @@ def ready(group, eyes=None, others=(), planar=None, margin=0.0025):
     return o
 
 
+SURE = set()                                             # materials that are never dropped if they face you: walls behind things, where a sliver might show
+
+
 def cull(o, eyes, block=None):
     """Drop every face that can't be seen from any of `eyes` (places the player's head can be): no picture spent on it."""
     from mathutils.bvhtree import BVHTree
@@ -382,6 +385,7 @@ def cull(o, eyes, block=None):
         dead = []
         for p in me.polygons:
             if p.index % many != k: continue
+            if SURE and me.materials[p.material_index].name.split(".")[0] in SURE and any((e - p.center).dot(p.normal) > 0.0 for e in eyes): continue
             rng = np.random.default_rng((3, p.index)); vs = [me.vertices[i].co for i in p.vertices]; pts = [p.center + p.normal * 0.004]
             n = 3 if p.area < 0.02 else (10 if p.area < 1.0 else 40); n = max(n, int(sum((a - b).length for a, b in zip(vs, vs[1:] + vs[:1])) * 5))       # (slivers are long)
             for w in rng.dirichlet([0.7] * len(vs), n):
@@ -435,7 +439,7 @@ def unwrap(o, margin=0.0025, planar=None):
 
 
 SURF = bool(os.environ.get("SURF"))           # only what things are made of; the light and the meshes are done
-METAL = {"steel": (0.30, 1.0), "brass": (0.22, 1.0), "metal": (0.45, 1.0), "lamp": (0.30, 0.0), "glass": (0.06, 0.0), "glassy": (0.06, 0.0)}
+METAL = {"steel": (0.30, 1.0), "brass": (0.22, 1.0), "metal": (0.45, 1.0), "plate": (0.40, 0.95), "enamel": (0.36, 0.62), "red": (0.25, 0.0), "leather": (0.45, 0.0), "lamp": (0.30, 0.0), "glass": (0.06, 0.0), "glassy": (0.06, 0.0)}
 
 
 def in_game(built):

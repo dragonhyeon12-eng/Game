@@ -19,6 +19,9 @@ uniform vec3 around_evening = vec3(1.0);
 uniform float stars = 0.0;
 uniform sampler2D wisp : filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform float wisps = 0.0;                              // thin high cloud, combed out by the wind
+uniform float hills = 0.0;                               // country, all the way round, a long way off: how high
+uniform vec3 hill_near = vec3(0.34, 0.47, 0.30);
+uniform vec3 hill_haze = vec3(0.62, 0.78, 0.93);
 varying vec3 dir;
 
 void vertex() { dir = VERTEX - NODE_POSITION_WORLD; }
@@ -45,6 +48,16 @@ void fragment() {
 		vec2 q = vec2(atan(d.x, d.z) * 60.0, d.y * 70.0); vec2 i = floor(q); float r = hash1(i);
 		vec2 o = fract(q) - 0.5 - (vec2(hash1(i + 3.1), hash1(i + 7.7)) - 0.5) * 0.6;
 		c += step(0.93, r) * smoothstep(0.09, 0.0, length(o)) * h * stars * dusk * (0.7 + 0.3 * sin(TIME * (1.0 + r * 2.0) + r * 90.0));
+	}
+	if (hills > 0.0 && d.y < hills * 2.2) {
+		float w = atan(d.x, -d.z), y = d.y / max(length(d.xz), 0.01), px = fwidth(y) + 0.0004; vec3 to_sun = normalize(vec3(s.x, 0.0, s.z));
+		for (int i = 0; i < 3; i++) {
+			float n = float(i), q = w * (3.0 + n * 2.0), o = n * 2.7;                          // (whole numbers of waves, so it meets itself behind you)
+			float high = (sin(q + o) * 0.42 + sin(w * (7.0 + n * 3.0) + o * 3.0) * 0.27 + sin(w * (17.0 + n * 4.0) + o) * 0.12 + sin(w * (41.0 + n * 9.0)) * 0.05 + 0.90) * hills * (1.0 - n * 0.27);
+			float t = textureLod(wisp, vec2(w * 0.95493 * (2.0 + n * 2.0), 0.13 + n * 0.3), 1.0).g; high += (t - 0.4) * hills * (0.05 + 0.10 * n);          // the tops of woods
+			float shade = textureLod(wisp, vec2(w * 0.95493 * (2.0 + n), y * 6.0 + n * 0.4), 1.5).b; vec3 h = mix(hill_near * (0.72 + shade * 0.62), hill_haze, 0.80 - n * 0.17); h = mix(h, hill_haze, smoothstep(high, 0.0, y) * 0.35);
+			c = mix(c, h, smoothstep(high + px, high - px, y));
+		}
 	}
 	c += (hash1(FRAGCOORD.xy) - 0.5) / 160.0;
 	ALBEDO = to_out(min(c, vec3(1.0)));

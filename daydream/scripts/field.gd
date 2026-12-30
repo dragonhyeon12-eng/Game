@@ -66,6 +66,21 @@ func height(x: float, z: float) -> float:
 	return lerpf(lerpf(h[k], h[k + 1], u), lerpf(h[k + nx], h[k + nx + 1], u), v)
 
 
+## Trees along the lines in `belts` ([from, to, metres between them, how much of it's gaps, which kinds]) and one by one (`alone`: [x, z, kind,
+## size]). They're pictures, so keep them where nobody can walk round them. Kinds: shaders/growing.gdshaderinc.
+func woods(belts: Array, alone: Array, gain := Vector3.ONE, seed_ := 5) -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_; var all := []
+	for b in belts:
+		var from: Vector2 = b[0]; var to: Vector2 = b[1]; var n := int(from.distance_to(to) / b[2]); var drift := rng.randf() * 9.0
+		for i in n:
+			if 0.5 + 0.5 * sin(i * b[2] * 0.075 + drift) * cos(i * b[2] * 0.031 + drift * 2.0) < b[3] or rng.randf() < 0.10: continue
+			var p := from.lerp(to, (i + rng.randf()) / n) + Vector2(rng.randf_range(-4.0, 4.0), rng.randf_range(-4.0, 4.0)); var k: int = b[4][rng.randi() % b[4].size()]; all.append([p.x, p.y, k, rng.randf_range(8.5, 14.0) if k != 4 else rng.randf_range(8.0, 11.0)])
+	all.append_array(alone); all.sort_custom(func(p, q): return Vector2(p[0], p[1]).length_squared() < Vector2(q[0], q[1]).length_squared())
+	var q := QuadMesh.new(); q.size = Vector2.ONE; q.center_offset = Vector3(0, 0.5, 0); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = all.size()
+	for i in all.size(): var t: Array = all[i]; mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(t[0], height(t[0], t[1]) - 0.12, t[1]))); mm.set_instance_custom_data(i, Color(t[2], t[3], rng.randi() % 2, rng.randf()))
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("wood", {"trees8": Kit.pic("trees"), "gain": gain}); mi.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 300, 800)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+
+
 ## Something to stand on, over part of it.
 func footing(part: Rect2, every := 1) -> void:
 	var dx := rect.size.x / (nx - 1); var dz := rect.size.y / (nz - 1); var f := PackedVector3Array()

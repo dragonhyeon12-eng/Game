@@ -148,7 +148,7 @@ func _surface(m: ShaderMaterial, n: String) -> void:
 
 func sky(values: Dictionary) -> MeshInstance3D:
 	var m := SphereMesh.new(); m.radius = 900; m.height = 1800; m.radial_segments = 32; m.rings = 16
-	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = Kit.mat("sky", values); mi.material_override.render_priority = -100; mi.custom_aabb = AABB(Vector3.ONE * -2000, Vector3.ONE * 4000); add_child(mi)
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = Kit.mat("sky", values); mi.material_override.render_priority = 100; mi.custom_aabb = AABB(Vector3.ONE * -2000, Vector3.ONE * 4000); add_child(mi)
 	return mi
 
 

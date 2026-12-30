@@ -5,9 +5,15 @@ const STEPS_Z := [-7.2, -6.7, -4.0, -3.2, -2.4, -1.6, 1.6, 2.4, 3.2, 4.0, 6.7, 7
 var speed := 15.0
 var gone := 0.0
 var _out: ShaderMaterial
+var _views: Array = []
 var _signs: Array = []
 var _ends: Array = []
 var _asked := false
+var _hang: Array = []                    # the straps and the cards
+var _bob: Array = []                     # four pendulums: {a: angle (across, along), v: how fast, was: a moment ago}
+var _going := 15.0
+var _joint := 0.0
+var _time := 0.0
 
 
 func build() -> void:
@@ -19,20 +25,27 @@ func build() -> void:
 	beams = {"open_at": w, "opens": w.size(), "holes_there": 1.0, "holes": Kit.pic("train_holes"), "gobo": Kit.pic("gobo"), "pane": Vector4(1, 0, 0, 1.42), "pane_at": Vector4(-8.0, 0.0, 1.0 / 16.0, 1.0 / 2.26), "air_lo": Vector3(-1.42, 0, -8), "air_hi": Vector3(1.42, 2.26, 8), "beam": Vector4(1.0, 0.86, 0.66, 0.46), "sun_day": sun, "sun_late": sun, "trees": 0.8}
 	room = {"around": Kit.pic("train_pano"), "around2": Kit.pic("train_pano"), "taken_at": Vector3(0, 1.25, 0), "room_min": Vector3(-1.42, 0, -8), "room_max": Vector3(1.42, 2.26, 8)}
 	motes = {"box": 4.5, "amount": 0.9, "colour": Vector3(1.0, 0.92, 0.78), "drift": Vector3(0.01, -0.010, 0.035)}
-	model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
+	var parts := model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
+	for k in parts: parts[k].material_override.set_shader_parameter("brushed", 1.0)
+	_straps()
 	sky({"top": Vector3(0.62, 0.74, 0.90), "middle": Vector3(0.86, 0.82, 0.86), "low": Vector3(1.0, 0.86, 0.76), "glow": 0.0, "disc": 0.0})
-	_out = Kit.mat("passing", {"grain": Kit.grain()})
+	var view := {"grain": Kit.grain(), "meadow": Kit.pic("meadow"), "trees8": Kit.pic("trees"), "cloud_a": Kit.pic("cloud_0"), "cloud_b": Kit.pic("cloud_2")}
+	_out = Kit.mat("passing", view); _views = [_out]
 	for s in [-1, 1]:
 		var q := QuadMesh.new(); q.size = Vector2(18.0, 3.4); var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = _out; mi.rotation.y = PI * 0.5; mi.position = Vector3(s * 1.95, 1.3, 0); add_child(mi)
 	for s in [-1, 1]:                                                                    # (behind the join over the doors)
 		var b := BoxMesh.new(); b.size = Vector3(0.02, 0.22, 16.0); var mi := MeshInstance3D.new(); mi.mesh = b; mi.position = Vector3(s * 1.53, 1.99, 0); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.40, 0.36, 0.30); mi.material_override = m; add_child(mi)
 	for s in [-1, 1]:
-		var q := QuadMesh.new(); q.size = Vector2(3.4, 2.6); var mi := MeshInstance3D.new(); mi.mesh = q; var m := Kit.mat("passing", {"grain": Kit.grain(), "ahead": -float(s)}); mi.material_override = m; mi.position = Vector3(0, 1.3, s * 8.3); add_child(mi)
+		var q := QuadMesh.new(); q.size = Vector2(3.4, 2.6); var mi := MeshInstance3D.new(); mi.mesh = q; var m := Kit.mat("passing", view.merged({"ahead": -float(s)})); _views.append(m); mi.material_override = m; mi.position = Vector3(0, 1.3, s * 8.3); add_child(mi)
+	for s in [-1, 1]:                                                                    # (and round the end doors: their corners didn't quite meet the frame)
+		for q in [[Vector3(-0.42, 1.0, 0), Vector3(0.16, 2.1, 0.01)], [Vector3(0.42, 1.0, 0), Vector3(0.16, 2.1, 0.01)], [Vector3(0, 2.0, 0), Vector3(0.9, 0.18, 0.01)], [Vector3(0, 0.02, 0), Vector3(0.9, 0.12, 0.01)]]:
+			var b := BoxMesh.new(); b.size = q[1]; var mi := MeshInstance3D.new(); mi.mesh = b; mi.position = q[0] + Vector3(0, 0, s * 8.062); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.24, 0.18, 0.10); mi.material_override = m; add_child(mi)
 	garden.light_map = load("res://places/train_plan.png"); garden.light_rect = Rect2(-1.6, -8.2, 3.2, 16.4); garden.gain = 1.0; garden.density = 0.7
 	_meadow(Keep.grown())
 	for z in STEPS_Z:
 		for s in [-1, 1]: seat(Vector3(s * 1.02, 1.12, z), s * PI * 0.5, Vector3(s * 0.45, 0.02, z), 1.35, -0.02)
 	spot(Vector3(0, 1.2, -7.9), 2.0, _next_words, _off)["pull"] = 0.6
+	for v in _views: v.render_priority = 100               # last of all: most of it is behind the walls, and what can't be seen needn't be worked out
 	_map(); words()
 
 
@@ -64,6 +77,76 @@ func breathed(n: int) -> void:
 
 func tick(delta: float) -> void:
 	speed = lerpf(speed, 0.0 if main.busy else 15.0, 1.0 - exp(-delta * 1.1)); gone += speed * delta; RenderingServer.global_shader_parameter_set("gone", gone)
+	for m in _views: m.set_shader_parameter("speed_", speed)
+	_swing(delta)
+
+
+## A handle: a loop of webbing over the rail, a buckle, a rounded triangle to hold.
+func _strap() -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tube := func(pts: Array, r: Vector2, sides: int, c: Color, closed: bool):
+		var n := pts.size(); var rings := []
+		for i in n:
+			var a: Vector3 = pts[(i - 1 + n) % n] if closed or i > 0 else pts[i]; var b: Vector3 = pts[(i + 1) % n] if closed or i < n - 1 else pts[i]
+			var t := (b - a).normalized(); var u := Vector3.RIGHT; var w := t.cross(u).normalized(); var ring := []
+			for k in sides: var q := TAU * (k + 0.5) / sides; var d := u * cos(q) * r.x + w * sin(q) * r.y; ring.append([pts[i] + d, (u * cos(q) / r.x + w * sin(q) / r.y).normalized()])
+			rings.append(ring)
+		st.set_color(c)
+		for i in (n if closed else n - 1):
+			for k in sides:
+				var a = rings[i][k]; var b = rings[i][(k + 1) % sides]; var e = rings[(i + 1) % n][(k + 1) % sides]; var f = rings[(i + 1) % n][k]
+				for v in [a, b, e, a, e, f]: st.set_normal(v[1]); st.add_vertex(v[0])
+	var over := []; for i in 7: var q := PI * i / 6.0; over.append(Vector3(0, sin(q) * 0.0215, cos(q) * 0.0215))
+	over.push_front(Vector3(0, -0.165, 0.006)); over.append(Vector3(0, -0.165, -0.006)); tube.call(over, Vector2(0.0135, 0.0022), 4, Color(0.13, 0.13, 0.14, 0.15), false)
+	tube.call([Vector3(0, -0.128, 0), Vector3(0, -0.132, 0), Vector3(0, -0.150, 0), Vector3(0, -0.154, 0)], Vector2(0.0175, 0.0135), 10, Color(0.80, 0.79, 0.76, 1.0), false)
+	var grip := []; var c := [Vector2(0, -0.172), Vector2(-0.066, -0.282), Vector2(0.066, -0.282)]
+	for i in 3:                         # (each corner turned with a few steps)
+		var p: Vector2 = c[i]; var from: Vector2 = (c[(i + 2) % 3] - p).normalized(); var to: Vector2 = (c[(i + 1) % 3] - p).normalized(); var k := 0.028
+		for j in 4: var t := j / 3.0; var e: Vector2 = (p + from * k).lerp(p, t).lerp(p.lerp(p + to * k, t), t); grip.append(Vector3(0, e.y, e.x))
+	tube.call(grip, Vector2(0.0085, 0.0085), 7, Color(0.42, 0.65, 0.73, 0.8), true)
+	return st.commit()
+
+
+func _straps() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 37; var at := []
+	for i in 24:
+		var z := -7.4 + i * 0.64
+		if minf(minf(absf(z), absf(z - 5.4)), absf(z + 5.4)) < 0.75: continue
+		for s in [-1, 1]: at.append(Vector3(s * 0.66, 2.0, z))
+	var turns := func(n: int) -> Color: return Color(rng.randi() % 4, rng.randf_range(0.82, 1.15), n, 0)
+	_hung(_strap(), at, turns, {})
+	var card := SurfaceTool.new(); card.begin(Mesh.PRIMITIVE_TRIANGLES); card.set_normal(Vector3.BACK)          # a card in a rail, on two wires
+	var face := func(x0: float, y0: float, x1: float, y1: float, c: Color):
+		card.set_color(c)
+		for v in [[x0, y0, 0, 0], [x1, y0, 1, 0], [x1, y1, 1, 1], [x0, y0, 0, 0], [x1, y1, 1, 1], [x0, y1, 0, 1]]: card.set_uv(Vector2(v[2], v[3])); card.add_vertex(Vector3(v[0], v[1], 0))
+	face.call(-0.17, -0.055, 0.17, -0.315, Color.WHITE); face.call(-0.175, -0.040, 0.175, -0.058, Color(0, 0, 0, 1)); face.call(-0.140, 0.0, -0.136, -0.045, Color(0, 0, 0, 1)); face.call(0.136, 0.0, 0.140, -0.045, Color(0, 0, 0, 1))
+	var spots_ := []
+	for z in [-5.4, -2.7, 2.7, 5.4]: for s in [-1, 1]: spots_.append(Vector3(s * 0.42, 2.255, z))
+	_hung(card.commit(), spots_, turns, {"card": 1.0, "prints": Kit.pic("train_cards")})
+	for i in 4: _bob.append({"a": Vector2(0.01 * i, 0), "v": Vector2.ZERO, "was": Vector2.ZERO})
+
+
+func _hung(mesh: Mesh, at: Array, which: Callable, values: Dictionary) -> void:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = at.size()
+	for i in at.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, at[i])); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, which.call(i))
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("swing", values); mi.custom_aabb = AABB(Vector3(-1.2, 1.5, -8), Vector3(2.4, 1.0, 16)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); _hang.append(mi.material_override)
+
+
+## What the track does to the carriage does it to everything that hangs: long bends, a sway from side to side, a knock at every joint in the
+## rail, and a push when it slows or pulls away.
+func _swing(delta: float) -> void:
+	var dt := minf(delta, 0.05); _time += dt; var k := clampf(speed / 15.0, 0.0, 1.0); var push := (speed - _going) / maxf(delta, 0.001); _going = speed
+	var acc := Vector2(sin(gone * 0.021) * 0.42 + sin(gone * 0.36) * 0.34 + sin(gone * 0.227 + 1.0) * 0.28, sin(gone * 0.29 + 2.0) * 0.22 + sin(gone * 0.171) * 0.14) * k
+	_joint += speed * dt
+	var knock := Vector2.ZERO
+	if _joint > 25.0: _joint -= 25.0; knock = Vector2(randf_range(-0.22, 0.22), randf_range(0.10, 0.26)) * k
+	acc.y += clampf(push, -6.0, 6.0) * 0.28
+	var calm := 0.25 if main.lens and main.lens._still else 1.0; var out := PackedVector4Array()
+	for i in _bob.size():
+		var b: Dictionary = _bob[i]; var long := 0.235 + i * 0.022; b.v += knock * (0.8 + i * 0.13)
+		for j in 2: b.v += (-b.a * 9.8 / long - b.v * 0.95 - acc / long) * dt * 0.5; b.a += b.v * dt * 0.5
+		b.a = b.a.limit_length(0.6); b.was = b.was.lerp(b.a, 1.0 - exp(-dt * 16.0)); out.append(Vector4(b.a.x, b.a.y, b.was.x, b.was.y) * calm)
+	for m in _hang: m.set_shader_parameter("sway", out)
 
 
 ## The floor's grass: the more dreams, the more of it. It comes in from the walls and doors, and thins where you walk (a little).

@@ -20,8 +20,11 @@ func build() -> void:
 	beams = {"beam": Vector4(1.0, 0.96, 0.86, 0.0), "sun_day": sun, "sun_late": sun}
 	room = {"around": Kit.plain_sky(Color(0.17, 0.36, 0.78), Color(0.62, 0.82, 0.98), Color(0.34, 0.42, 0.22)), "around2": null, "room_min": Vector3.ONE * -900, "room_max": Vector3.ONE * 900}
 	motes = {"box": 8.0, "amount": 0.35, "open": 1.0, "size": 1.3, "colour": Vector3(1.0, 0.98, 0.88), "drift": Vector3(0.16, 0.02, 0.08)}
-	var parts := model("verge", {"road": "verge_road", "ground": "verge_ground"}); parts.ground.material_override = Kit.mat("ground_pipe", {"day": Kit.pic("verge_ground"), "grain": Kit.grain(), "relief": Kit.relief(), "gain": HUE, "rich": 0.70, "pipe": Vector4(-3.7, 0.40, PIPE + 0.15, 0.61)})
-	sky({"top": Vector3(0.15, 0.34, 0.76), "middle": Vector3(0.33, 0.57, 0.90), "low": Vector3(0.62, 0.82, 0.98), "sun": sun, "glow": 0.25, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.4})
+	var parts := model("verge", {"road": "verge_road", "ground": "verge_ground"}); parts.ground.material_override = Kit.mat("ground_pipe", {"day": Kit.pic("verge_ground"), "grain": Kit.grain(), "relief": Kit.relief(), "gain": HUE, "meadow": Kit.pic("meadow"), "rich": 0.70, "pipe": Vector4(-3.7, 0.40, PIPE + 0.15, 0.61)})
+	sky({"top": Vector3(0.15, 0.34, 0.76), "middle": Vector3(0.33, 0.57, 0.90), "low": Vector3(0.62, 0.82, 0.98), "sun": sun, "glow": 0.25, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.4, "hills": 0.046})
+	field.woods([[Vector2(37, 38), Vector2(37, -88), 5.0, 0.34, [0, 1, 5, 2, 4, 4]], [Vector2(2, -87), Vector2(38, -87), 5.0, 0.20, [0, 5, 1, 3]], [Vector2(6, 38), Vector2(38, 38), 5.0, 0.30, [0, 1, 5, 4]]],
+		[[27, -11, 7, 9.5], [30, -47, 0, 12.5], [34, 14, 6, 13.0], [25, 24, 1, 10.5]], Vector3(0.96, 1.0, 0.96))
+	for c in [[0, Vector3(540, 90, -180), 230], [3, Vector3(470, 150, 260), 240], [2, Vector3(330, 120, -480), 170]]: cloud(c[0], c[1], c[2], Vector3.ONE, Vector3.ONE, 0.92)
 	cloud(1, Vector3(-130, 190, -420), 34, Vector3.ONE, Vector3.ONE, 0.95)
 	start = Vector3(3.9, 0.05, 6.0); start_yaw = 0.12; bounds = Rect2(-16, -58, 28, 70); garden.light = Color(1.02, 1.0, 0.94)
 	# the pipe from outside, where it goes into the bank (the ground is cut away round it)

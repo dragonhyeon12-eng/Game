@@ -21,8 +21,11 @@ func build() -> void:
 	beams = {"beam": Vector4(1.0, 0.94, 0.82, 0.0), "sun_day": sun, "sun_late": sun}
 	room = {"around": Kit.plain_sky(Color(0.22, 0.42, 0.80), Color(0.70, 0.85, 0.97), Color(0.30, 0.44, 0.16)), "around2": null, "room_min": Vector3.ONE * -900, "room_max": Vector3.ONE * 900}
 	motes = {"box": 8.0, "amount": 0.45, "open": 1.0, "size": 1.3, "colour": Vector3(1.0, 0.98, 0.86), "drift": Vector3(0.22, 0.02, 0.10)}
-	var parts := model("hill", {"house": "hill_house", "ground": "hill_ground"}); parts.ground.material_override = Kit.mat("ground", {"day": Kit.pic("hill_ground"), "grain": Kit.grain(), "relief": Kit.relief(), "gain": HUE, "rich": 0.92})
-	sky({"top": Vector3(0.20, 0.40, 0.79), "middle": Vector3(0.40, 0.61, 0.90), "low": Vector3(0.70, 0.85, 0.97), "sun": sun, "glow": 0.35, "wisp": Kit.grain(), "wisps": 0.62, "disc": 0.6})
+	var parts := model("hill", {"house": "hill_house", "ground": "hill_ground"}); parts.ground.material_override = Kit.mat("ground", {"day": Kit.pic("hill_ground"), "grain": Kit.grain(), "relief": Kit.relief(), "gain": HUE, "meadow": Kit.pic("meadow"), "rich": 0.92})
+	sky({"top": Vector3(0.20, 0.40, 0.79), "middle": Vector3(0.40, 0.61, 0.90), "low": Vector3(0.70, 0.85, 0.97), "sun": sun, "glow": 0.35, "wisp": Kit.grain(), "wisps": 0.62, "disc": 0.6, "hills": 0.052})
+	field.woods([[Vector2(-104, 44), Vector2(-104, -165), 5.0, 0.36, [0, 1, 0, 5, 2, 4]], [Vector2(104, 44), Vector2(104, -165), 5.0, 0.40, [0, 1, 5, 3, 4]], [Vector2(-100, 47), Vector2(100, 47), 5.5, 0.38, [0, 1, 5, 7, 4]], [Vector2(-100, -164), Vector2(100, -164), 5.0, 0.30, [3, 3, 0, 5, 1]]],
+		[[-88, 12, 0, 13.0], [-91, -34, 7, 10.5], [89, -8, 1, 11.0], [86, 27, 7, 10.0], [98, -30, 6, 13.0], [-86, -78, 2, 13.0], [-90, -82, 2, 14.0]], Vector3(0.98, 1.04, 0.92))
+	for c in [[1, Vector3(-560, 110, -120), 210], [3, Vector3(520, 130, 330), 230], [0, Vector3(-300, 150, 520), 200], [2, Vector3(180, 230, 560), 170]]: cloud(c[0], c[1], c[2], Vector3.ONE, Vector3.ONE, 0.9)
 	cloud(0, Vector3(-300, 120, -560), 90, Vector3.ONE, Vector3.ONE, 0.95); cloud(2, Vector3(420, 90, -420), 120, Vector3.ONE, Vector3.ONE, 0.8)
 	y = field.height(0, Z); start = Vector3(0.6, field.height(0.6, 26) + 0.05, 26); bounds = Rect2(-70, -130, 140, 168); garden.light = Color(1.0, 0.98, 0.92)
 	kite = prop("kite"); kite.scale = Vector3.ONE * 1.25; _at = Vector3(-2.0, field.height(-2.0, 17.5) + 0.40, 17.5); kite.position = _at; kite.rotation = Vector3(-1.05, 0.5, 0.2)

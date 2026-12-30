@@ -4,6 +4,7 @@ uniform sampler2D day : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 gain = vec3(1.0);
 uniform sampler2D relief : filter_linear_mipmap, repeat_enable;
+uniform sampler2D meadow : filter_linear_mipmap_anisotropic, repeat_enable;          // real grass from above, 2 m of it
 uniform float rich = 1.0;                              // how strong the colour is
 varying vec3 at;
 varying float dist;
@@ -23,6 +24,8 @@ void fragment() {
 	c *= 0.76 + (a * 0.42 + b * 0.34) * mix(0.9, 0.55, clamp(dist / 70.0, 0.0, 1.0));
 	c = mix(c, c * vec3(1.10, 1.02, 0.72), (w - 0.35) * 0.8);
 	vec3 to = at - CAMERA_POSITION_WORLD;
+	vec2 turned = vec2(at.x * 0.8 - at.z * 0.6, at.x * 0.6 + at.z * 0.8); vec3 blades = texture(meadow, at.xz * 0.5).rgb * 2.0; if (fine > 0.5) { blades = mix(blades, texture(meadow, turned * 0.19).rgb * 2.0, 0.42); }          // (two sizes, turned: it never lines up)
+	c *= mix(vec3(1.0), blades, mix(0.95, 0.55, clamp(dist / 60.0, 0.0, 1.0)));
 	if (fine > 0.5) {
 		vec2 s = sunny.xz / max(length(sunny.xz), 0.1);
 		// tussocks and hollows, lit from the sun's side
