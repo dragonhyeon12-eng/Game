@@ -30,7 +30,7 @@ func stack(c: Vector2i) -> Vector3: return home_of(c) + Vector3(1.6, 6.45, -0.9)
 
 func build() -> void:
 	var sun := Vector3(0.60, 0.60, 0.53).normalized(); shaded = Vector4(-30, -114, 1.0 / 240.0, 1.0 / 128.0); shade_out = Vector3(1.57, 1.576, 1.558); tune = "hill"; air = "summer"; under = "grass"; haze = Vector4(0.70, 0.85, 0.98, 0.0026); bed = 1
-	light({"age": 0.22, "to_key": sun, "key": Vector3(0.50, 0.47, 0.38), "above": Vector3(0.72, 0.77, 0.86), "below": Vector3(0.60, 0.62, 0.54), "outside": 1.0}); sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.55; film = {"sat": 0.96}
+	light({"age": 0.08, "to_key": sun, "key": Vector3(0.50, 0.47, 0.38), "above": Vector3(0.72, 0.77, 0.86), "below": Vector3(0.60, 0.62, 0.54), "outside": 1.0}); sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.55; film = {"sat": 0.96}
 	sky({"top": Vector3(0.29, 0.49, 0.80), "middle": Vector3(0.48, 0.67, 0.89), "low": Vector3(0.76, 0.87, 0.95), "sun": sun, "glow": 0.35, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.6, "hills": 0.03})
 	for c in [[1, Vector3(-460, 130, -320), 200], [3, Vector3(520, 150, 130), 230], [0, Vector3(-200, 170, 520), 200], [2, Vector3(280, 210, -560), 190], [0, Vector3(420, 120, -420), 150]]: cloud(c[0], c[1], c[2], Vector3.ONE, Vector3.ONE, 0.92)
 	motes = {"box": 9.0, "amount": 0.5, "open": 1.0, "size": 1.4, "colour": Vector3(1.0, 1.0, 0.94), "drift": Vector3(0.3, 0.03, 0.0)}

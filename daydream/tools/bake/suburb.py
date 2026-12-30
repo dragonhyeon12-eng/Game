@@ -128,6 +128,29 @@ def bin_at(b, p, col, t):
     with at(b, p, t): b.box((0, 0.52, 0), (0.50, 0.88, 0.52), col, PLAIN, r=0.03); b.box((0, 0.985, 0.0), (0.56, 0.055, 0.60), tuple(q * 0.92 for q in col), PLAIN, tilt=(0.03, 0, 0), r=0.02); b.box((0, 0.90, 0.29), (0.40, 0.04, 0.05), tuple(q * 0.9 for q in col), PLAIN); [b.lathe((s * 0.21, 0.10, -0.24), (s, 0, 0), [(0, 0.10), (0.05, 0.10)], (0.16, 0.16, 0.17), CLOTH, 12) for s in (-1, 1)]
 
 
+def mix(c, k): return tuple(min(q * k, 1.0) for q in c)
+
+
+def boards(b, regions, seed):
+    """A floor: boards that end where they end, each from its own bit of tree, with the dark showing between them."""
+    r = np.random.default_rng(seed)
+    for x0, x1, z0, z1 in regions:
+        b.quad((x0, 0.1585, z1), (x1, 0.1585, z1), (x1, 0.1585, z0), (x0, 0.1585, z0), (0.20, 0.14, 0.10), PLAIN); n = max(1, round((z1 - z0) / 0.128)); w = (z1 - z0) / n
+        for i in range(n):
+            x = x0 - r.uniform(0.0, 1.4)
+            while x < x1 - 0.02:
+                l = r.uniform(1.1, 2.3); a, c = max(x, x0), min(x + l, x1); x += l
+                if c - a < 0.01: continue
+                q = b.box(((a + c) / 2, 0.160, z0 + (i + 0.5) * w), (c - a - 0.0025, 0.010, w - 0.0028), tuple(np.array((0.74, 0.55, 0.38)) * r.uniform(0.84, 1.08) * [1, r.uniform(0.97, 1.02), r.uniform(0.93, 1.03)]), BOARD, faces="Y", r=0.0); q[5] = q[5] + r.uniform(-8, 8, 3)
+
+
+def dresser(b, p, col=(0.58, 0.70, 0.70)):
+    with at(b, p):
+        b.box((0, 0.42, 0), (1.16, 0.74, 0.64), col, PLAIN); b.box((0, 0.805, 0.01), (1.26, 0.035, 0.72), (0.72, 0.55, 0.38), BOARD); b.box((0, 0.045, 0), (1.10, 0.03, 0.58), mix(col, 0.8), PLAIN); [b.box((x, 0.02, z), (0.05, 0.10, 0.05), (0.66, 0.50, 0.35), BOARD) for x in (-0.52, 0.52) for z in (-0.26, 0.26)]
+        for y, h in ((0.68, 0.17), (0.45, 0.23), (0.19, 0.23)):
+            for x in (-0.28, 0.28): b.box((x, y, 0.326), (0.53, h, 0.018), mix(col, 1.05), PLAIN, r=0.005); [b.lathe((x + e * 0.13, y, 0.335), (0, 0, 1), [(0, 0.007), (0.014, 0.007), (0.018, 0.015), (0.028, 0.012), (0.030, 0.0)], (0.86, 0.74, 0.48), METAL, 12) for e in (-1, 1)]
+
+
 def windows(L, h):
     for s in (-1, 1): pane_of_sky(L, h + np.array((s * 2.05, 1.55, 2.40)), (0, -0.15, -1), 0.80, 1.05, 1.7); pane_of_sky(L, h + np.array((s * 1.6, 1.55, -2.40)), (0, -0.15, 1), 0.80, 1.05, 1.5); pane_of_sky(L, h + np.array((s * 3.20, 1.6, 0.9 * s)), (-s, -0.15, 0), 0.80, 1.0, 1.5)
 
@@ -161,6 +184,8 @@ def suburbia(b, tape):
         if q[0] == "box":
             z, col, kind = q[3], q[4], q[5]
             if kind == GLASS: return name != far[0]
+            if kind == BOARD and same(col, (0.80, 0.62, 0.44)) and z[0] > 1.9 and abs(z[1] - 0.16) < 0.01: return True          # (floors: they've boards now)
+            if kind == BOARD and same(z, (1.2, 0.92, 0.7)): return True             # (the chest of drawers)
             if kind == PLANK and same(col, PINK) and min(z[0], z[2]) < 0.13 and z[1] < 2.9: return True
             if same(z, (0.62, 1.04, 5.0)): return True                              # (hedges)
             if kind == LIT and same(col, (0.86, 0.94, 1.0)): return True            # (windows, from inside)
@@ -206,21 +231,33 @@ def suburbia(b, tape):
             if (c * 5 + r * 2) % 7 == 3:
                 with at(b, (x + 3.4, 0.0, z + (4.2 if r % 2 else -4.2)), 0.3 * c): b.lathe((0, 0, 0), (0, 1, 0), [(0, 0.15), (0.04, 0.15), (0.04, 0.10), (0.42, 0.10), (0.42, 0.13), (0.46, 0.13), (0.56, 0.10), (0.63, 0.04), (0.63, 0.03), (0.68, 0.03)], (0.80, 0.28, 0.22), METAL, 16); [b.lathe((0, 0.34, 0), (s, 0, 0), [(0.08, 0.05), (0.15, 0.05), (0.15, 0.065), (0.18, 0.065)], (0.80, 0.28, 0.22), METAL, 10) for s in (-1, 1)]; b.lathe((0, 0.32, 0), (0, 0, 1), [(0.08, 0.065), (0.16, 0.065), (0.16, 0.08), (0.20, 0.08)], (0.86, 0.84, 0.80), METAL, 12)
     halt(b, HALT, 1)
+    for i, h in enumerate(homes):
+        with at(b, h): boards(b, [(-3.38, 3.38, -2.58, 2.58)] if i else [(-3.38, -1.0, -2.58, 2.58), (1.0, 3.38, -2.58, 2.58), (-1.0, 1.0, 1.41, 2.58)], 60 + i)
+    for t in b.things:                     # the front doors, from inside
+        f = next((q for q in t0 if q["own"] and q["name"] == t.name), None)
+        if f is None or f["ops"][0][0] != "box" or not same(f["ops"][0][3], (1.04, 2.08, 0.06)): continue
+        c = tuple(f["ops"][0][4]); b.now = t
+        for x in (0.27, 0.77):
+            for y, hh in ((0.68, 0.62), (1.62, 0.78)): b.box((x, y, -0.034), (0.36, hh, 0.010), mix(c, 0.90), PLAIN, faces="zxXyY", r=0.003); b.box((x, y, -0.039), (0.28, hh - 0.08, 0.012), c, PLAIN, faces="zxXyY", r=0.004)
+        b.lathe((0.92, 1.12, -0.030), (0, 0, -1), [(0, 0.030), (0.006, 0.030), (0.008, 0.012), (0.035, 0.012), (0.045, 0.028), (0.062, 0.026), (0.068, 0.0)], (0.86, 0.78, 0.52), METAL, 16); b.box((0.92, 0.98, -0.033), (0.05, 0.16, 0.006), (0.86, 0.78, 0.52), METAL)
+    b.now = main
     for h in homes:                        # skirting, and a rail along the top
         with at(b, h):
             for y, t in ((0.215, 0.11), (2.62, 0.045)):
                 for s in (-1, 1): b.box((s * 3.355, y, 0), (0.025, t, 5.1), TRIM, PLAIN, faces="xXYy")
-                b.box((0, y, -2.555), (6.7, t, 0.025), TRIM, PLAIN, faces="ZYy"); [b.box((s * 2.0, y, 2.555), (2.7, t, 0.025), TRIM, PLAIN, faces="zYy") for s in (-1, 1)]
+                b.box((0, y, -2.555), (6.7, t, 0.025), TRIM, PLAIN, faces="ZYy"); [b.box((s * 1.995, y, 2.555), (2.75, t, 0.025), TRIM, PLAIN, faces="zYyxX") for s in (-1, 1)] if y < 1 else b.box((0, y, 2.555), (6.7, t, 0.025), TRIM, PLAIN, faces="zYy")
+            for s in (-1, 1): b.box((s * 0.575, 1.24, 2.553), (0.10, 2.16, 0.036), TRIM, PLAIN, faces="zxXY", r=0.004)
+            b.box((0, 2.335, 2.553), (1.30, 0.11, 0.040), TRIM, PLAIN, faces="zxXYy", r=0.004)
     # indoors, at the one with the way down: the edge of the floor round the stairs, a lamp, a picture, a coat, a plant
     with at(b, OUT_):
-        for s in (-1, 1): b.quad(*[(s * 0.999, -0.02, -2.6), (s * 0.999, -0.02, 1.4), (s * 0.999, 0.17, 1.4), (s * 0.999, 0.17, -2.6)][::1 if s < 0 else -1], TRIM, BOARD)
-        b.quad((1.0, -0.02, 1.401), (-1.0, -0.02, 1.401), (-1.0, 0.17, 1.401), (1.0, 0.17, 1.401), TRIM, BOARD) if False else None
+        for s in (-1, 1): b.box((s * 0.995, 0.074, -0.6), (0.014, 0.20, 4.02), TRIM, PLAIN, faces="x" if s > 0 else "X", r=0.0)
+        b.box((0, 0.0, 1.396), (2.0, 0.34, 0.012), TRIM, PLAIN, faces="z", r=0.0); b.box((0, 0.171, 1.42), (2.0, 0.012, 0.09), (0.66, 0.50, 0.35), BOARD, faces="YzZ")
         b.tube([(0, 2.9, 0.2), (0, 2.30, 0.2)], 0.006, DARK, CLOTH, 5); b.lathe((0, 2.10, 0.2), (0, 1, 0), [(0, 0.24), (0.10, 0.16), (0.20, 0.03)], (0.95, 0.90, 0.80), CLOTH, 22, caps=False); b.lathe((0, 2.095, 0.2), (0, 1, 0), [(0.0, 0.235), (0.10, 0.155), (0.19, 0.03)][::-1], (0.95, 0.90, 0.80), CLOTH, 22, caps=False); b.lump((0, 2.11, 0.2), (0.045, 0.055, 0.045), (1.0, 0.86, 0.62), LIT, 0, 1, (8, 12))
         frame(b, (0.0, 1.85, -2.55), 0.72, 0.52, (0.86, 0.88, 0.84), (0.42, 0.56, 0.66)); b.box((-3.35, 1.72, 0.55), (0.03, 0.10, 0.9), (0.74, 0.58, 0.40), BOARD); [b.tube([(-3.335, 1.71, 0.22 + i * 0.22), (-3.27, 1.70, 0.22 + i * 0.22), (-3.255, 1.75, 0.22 + i * 0.22)], 0.009, STEEL, METAL, 6, 0.02) for i in range(4)]
         b.lathe((2.9, 0.16, -2.1), (0, 1, 0), [(0, 0.13), (0.30, 0.18), (0.32, 0.20), (0.35, 0.20), (0.35, 0.17), (0.28, 0.16), (0.28, 0.0)], (0.88, 0.86, 0.80), CONCRETE, 18, caps=False); bush(b, (2.9, 0.42, -2.1), 77, (0.34, 0.95, 0.34), "slim", 0.26, 60, 0.0, 0.4)
     # indoors, at the one with its table set
     with at(b, TEA):
-        b.box((0.0, 0.168, -0.5), (2.9, 0.012, 1.9), (0.70, 0.50, 0.46), CLOTH, faces="xXYzZ"); tablecloth(b, (0, 0.907, -0.6), 0.80, 0.515, 0.20)
+        dresser(b, (-2.7, 0.26, -2.1)); b.box((0.0, 0.172, -0.5), (2.9, 0.012, 1.9), (0.70, 0.50, 0.46), CLOTH, faces="xXYzZ"); tablecloth(b, (0, 0.907, -0.6), 0.80, 0.515, 0.20)
         frame(b, (0.42, 1.78, -2.55), 0.62, 0.80, (0.80, 0.86, 0.88), (0.46, 0.60, 0.42)); frame(b, (-0.38, 1.92, -2.55), 0.40, 0.40, (0.94, 0.80, 0.70), (0.80, 0.52, 0.46))
         b.tube([(0, 2.9, -0.6), (0, 2.12, -0.6)], 0.006, DARK, CLOTH, 5); b.lathe((0, 1.92, -0.6), (0, 1, 0), [(0, 0.24), (0.10, 0.16), (0.20, 0.03)], (0.95, 0.90, 0.80), CLOTH, 22, caps=False); b.lathe((0, 1.915, -0.6), (0, 1, 0), [(0.0, 0.235), (0.10, 0.155), (0.19, 0.03)][::-1], (0.95, 0.90, 0.80), CLOTH, 22, caps=False)
         b.lump((0, 1.93, -0.6), (0.045, 0.055, 0.045), (1.0, 0.86, 0.62), LIT, 0, 1, (8, 12))
@@ -229,10 +266,12 @@ def suburbia(b, tape):
         for i in range(34): y = 0.465 + (i % 3) * 0.42; h = 0.20 + 0.10 * hash3((i, 1, 2)); b.box((3.04 + 0.02 * hash3((i, 3, 1)), y + h / 2, 0.56 + (i // 3) * 0.078 + 0.01 * hash3((i, 2, 5))), (0.16, h, 0.030 + 0.025 * hash3((i, 4, 4))), [(0.60, 0.30, 0.26), (0.36, 0.46, 0.54), (0.86, 0.78, 0.60), (0.44, 0.52, 0.38), (0.90, 0.86, 0.80)][i % 5], CLOTH, tilt=(0.10 if i % 7 == 3 else 0, 0, 0))
     eyes = [(x, 1.6, -26.0 * r + z) for x in np.linspace(-12, 182, 50) for r in range(5) for z in (-4.0, 0.0, 4.0)] + [(20.0 * c + dx, 1.6, -26.0 * r - 13) for c in range(10) for r in range(4) for dx in (-1, 1, 4, -4)] + [tuple(np.array(TEA) + (x, 1.5, z)) for x in (-2.3, 0, 2) for z in (-1.8, 0.4, 1.8)] + [tuple(np.array(OUT_) + (x, y, z)) for x, y, z in ((0, 1.5, 2.0), (-2, 1.5, 0), (2, 1.5, 0), (0, 0.4, -0.4), (0, -1.4, -4), (0, -1.4, -7))]
     def gain(p):                           # (your eyes get used to it, indoors)
-        c = p.P.mean(0)
+        c = p.P.mean(0); mine = p.thing is not None and p.thing.own
+        if mine: c = p.thing.at[0][:3, :3] @ c + p.thing.at[0][:3, 3]
+        if mine and p.N[0][2] > 0.5: return 1.0          # (the outside of a door)
         for h in homes:
             q = c - h
-            if abs(q[0]) < 3.455 and abs(q[2]) < 2.655 and 0.1 < q[1] < 2.97: return 1.8
+            if abs(q[0]) < 3.455 and abs(q[2]) < 2.655 and 0.1 < q[1] < 2.97: return 2.5
             if h is homes[0] and q[1] < 0.1: return 3.0
         return 1.0
     foot = [(p[0] - 3.5, p[2] - 2.7, p[0] + 3.5, p[2] + 2.7) for p in (home(c, r) for c in range(-1, 10) for r in range(-1, 5))]

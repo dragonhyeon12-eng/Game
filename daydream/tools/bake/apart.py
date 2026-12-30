@@ -96,7 +96,7 @@ def mend(path):
         body += [q[0].astype("<f4").tobytes(), q[1], q[2].astype("<i4").tobytes()]; less = plainer(q[0], q[2]) if not m.get("leaves") and not m.get("glass") else []
         if less: m["less"] = [[w, int(f.size)] for w, f in less]; body += [f.astype("<i4").tobytes() for _, f in less]
         count[0] += q[2].size // 3; count[1] += (less[-1][1].size if less else q[2].size) // 3
-    head = json.dumps(list_).encode(); new = struct.pack("<I", len(head)) + head; new += b"\0" * (-len(new) % 4) + b"".join(body); packed.write(path, new); print("%s: %d triangles, %d from far off, %d KB" % (path.split("/")[-1], *count, len(zlib.compress(new, 9)) // 1024))
+    head = json.dumps(list_).encode(); new = struct.pack("<I", len(head)) + head; new += b"\0" * (-len(new) % 4) + b"".join(body); packed.write(path, new); print("%s: %d triangles, %d from far off, %d KB" % (path.split("/")[-1], *count, os.path.getsize(path) // 1024))
     return done
 
 

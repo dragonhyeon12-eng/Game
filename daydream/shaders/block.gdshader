@@ -73,7 +73,7 @@ void fragment() {
 				float run = texture(grain, vec2(g.x * 0.62, at.y * 0.030)).g * 0.62 + texture(grain, vec2(g.x * 2.7, at.y * 0.11 + 0.3)).r * 0.38; run = smoothstep(0.52, 0.80, run) * age * (0.35 + 0.65 * smoothstep(0.4, 4.0, at.y));
 				base *= mix(vec3(1.0), vec3(0.72, 0.62, 0.48), run * 0.62); m.rough = mix(m.rough, 0.8, run * 0.5); if (k != 11) { base *= 1.0 - 0.22 * age * smoothstep(0.55, 0.0, at.y) * step(-0.02, at.y) * (0.5 + mid.r); }
 			}
-			if (fine > 0.5 && (k == 0 || k == 2 || k == 14 || k == 19)) { Made o = layer(22, g * 1.25); float some = smoothstep(0.50, 0.32, far.g + 0.24 - age * 0.32); base *= mix(vec3(1.0), to_light(o.c * 0.5) / 0.2176, some); m.slope += o.slope * some; m.open *= mix(1.0, o.open, some); }
+			if (fine > 0.5 && (k == 0 || k == 2 || k == 14 || k == 19)) { Made o = layer(22, g * 1.25); float some = smoothstep(0.50, 0.32, far.g + 0.24 - age * 0.32) * smoothstep(0.08, 0.3, age); base *= mix(vec3(1.0), to_light(o.c * 0.5) / 0.2176, some); m.slope += o.slope * some; m.open *= mix(1.0, o.open, some); }
 			if (k == 1 && lost > 0.0) {
 				vec2 id = floor(UV / 0.2), f = fract(UV / 0.2); vec4 q = texture(grain, (id + 0.5) * 0.2 * 0.061 + 0.13); float few = q.r * 0.34 + q.b * 0.30 + texture(grain, (id + 0.5) * 0.2 * 0.031 + 0.37).b * 0.36 + (hash1(id) - 0.5) * 0.13;          // (in patches, as they'd come away)
 				if (few > 0.71 - lost * 0.76) {
