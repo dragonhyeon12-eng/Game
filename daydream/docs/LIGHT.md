@@ -48,3 +48,10 @@ Frame time against 1.2, in software rendering at a quarter of an iPad's dots, so
 | 1.4 HIGH | 154 | 68 | 54 | 86 | 190 |
 
 It hasn't been measured on a real tablet.
+
+The two stops added in 1.5, measured the same way on another day (the machine was a little slower or faster, so compare along a row, not with the table above):
+
+| ms | train | pool | terrace | White Baths | Sunset Roof |
+|---|---|---|---|---|---|
+| LOW | 75 | 30 | 49 | 32 | 58 |
+| MEDIUM | 120 | 49 | 68 | 57 | 78 |
