@@ -9,11 +9,13 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 | THE 0:37 | the train between stops: more overgrown after each one |
 | The House on the Hill | a kite, a very big soft hill, a pink house on top |
 | The Wires | whistle, and birds come and sit where the notes should go |
-| The Long Pool | five paper boats with candles; evening falls as they go |
+| The White Baths | a long tiled vault; stripes of sun that hum when you stand in them, and a pool to swim in |
 | The Terrace | tea for two, one tree, a long sunset |
+| The Long Pool | five paper boats with candles; evening falls as they go |
+| The Sunset Roof | three arches with lamps to light, then stars that come out where you're looking |
 | The Room above the Clouds | one chair |
 
-After the fifth stop, sit down on the train.
+After the last stop, sit down on the train.
 
 **Controls.** Touch: left thumb walks, right thumb looks, buttons for the rest. Keyboard: W A S D, mouse, E to do things, C or space to sit, Esc for the menu, L for the language.
 
@@ -22,7 +24,7 @@ After the fifth stop, sit down on the train.
 - **Light.** Nothing is lit while you play. `tools/bake` builds every place in Blender (`kit.py` has the pieces, one file per place), Cycles works out the light, and what's saved is one picture per mesh with colour and light in it, some places twice (day and evening, faded between). So the game draws a room for the price of one picture.
 - **Grass and flowers.** `field.gd` and `grass.gdshader`: two squares of tufts that repeat round you, each tuft coloured by the ground under it. `garden.gd` and `sprout.gdshader`: what grows where you rest; a plant only knows when to start.
 - **Water and polished floors.** `mirror.gdshader`: a picture taken all round from the middle of the room, bent to fit its walls.
-- **Music.** `tools/sound/music.py`: every sound is made by this script. One melody runs through all six pieces, and the birds on the wires sing it.
+- **Music.** `tools/sound/music.py`: every sound is made by this script. One melody runs through all eight pieces, and the birds on the wires sing it.
 - **Words.** `scripts/words.gd`, English and Korean. After changing it: `tools/font.sh GowunDodum-Regular.ttf` (the font only holds letters that are used).
 
 ## Making it again
@@ -30,7 +32,7 @@ After the fifth stop, sit down on the train.
 ```
 python tools/bake/<place>.py            # needs bpy, numpy, scipy, pillow; add: look <picture.png> for a quick photo
 python tools/bake/clouds.py all; python tools/bake/props.py
-python tools/bake/plan.py tiles train pool terrace cloud
+python tools/bake/plan.py tiles train pool terrace cloud baths arches
 python tools/sound/music.py             # needs ffmpeg
 godot --headless --path . --import; python tools/imports.py; godot --headless --path . --import
 godot --headless --path . -s res://tools/ride.gd        # plays it from start to end
@@ -41,6 +43,8 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**1.5, Two more stops.** The White Baths: a long white vault with a pool down the middle. The sun lies across the floor in stripes; stand in one and it hums the next note of the song. The Sunset Roof: a green pool, three arches with lamps to light, and an evening sky whose stars come out one at a time, wherever you look for long enough. Each has its own music. There are seven stops now, and if you've already seen the ending, the train will take you to the new ones.
 
 **1.4.1, Steady hands.** On a touch screen the view no longer goes flying when you walk and look round at the same time. Walking is slower. All the footsteps are new: grass, stone, and bare feet on tiles, four of each.
 

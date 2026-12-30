@@ -3,7 +3,7 @@ extends RefCounted
 ## What's remembered between visits: where you've been, where you've sat (so the flowers are still there), and how you like things.
 
 const PATH := "user://daydream.json"
-static var STOPS := ["hill", "verge", "pool", "terrace", "cloud"].filter(func(s): return ResourceLoader.exists("res://places/%s.glb" % s))
+static var STOPS := ["hill", "verge", "baths", "terrace", "pool", "arches", "cloud"].filter(func(s): return ResourceLoader.exists("res://places/%s.glb" % s))
 
 static var lang := "en"
 static var done: Array = []             # stops you've been to, in order
@@ -62,4 +62,4 @@ static func next_stop() -> String:
 
 ## How overgrown the train is, 0..1
 static func grown() -> float:
-	return 1.0 if ended else 0.52 + 0.09 * done.size()
+	return 1.0 if ended else 0.52 + 0.45 * done.size() / maxf(STOPS.size(), 1.0)

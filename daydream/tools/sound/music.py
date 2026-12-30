@@ -202,7 +202,37 @@ def cloud():
     y = bus + lead + echo(lead, 1.0 * b, 0.55) * 0.8 + reverb(bus + lead, 8.0, 3000) * 1.2; return master(tape(y, 0.0016, 0.0008), -20.0, 5600)
 
 
-SONGS = {"music_theme": theme, "music_hill": hill, "music_verge": verge, "music_pool": pool, "music_terrace": terrace, "music_cloud": cloud}
+def glass(m, dur, g=1.0):
+    """A wet finger round the rim of a glass: slow to start, never quite still."""
+    n = int((dur + 1.6) * SR); t = np.arange(n) / SR; f = hz(m) * (1 + 0.0012 * np.sin(2 * np.pi * 0.7 * t)); p = 2 * np.pi * np.cumsum(f) / SR
+    return (np.sin(p) + 0.20 * np.sin(2 * p + 0.4) + 0.06 * np.sin(3 * p)) * (1 + 0.10 * np.sin(2 * np.pi * 3.7 * t)) * env(n, min(0.22, dur * 0.4), 2.2, 0.55, 1.3, dur) * g * 0.55
+
+
+def baths():
+    """A long tiled room, and everything in it ringing: glasses, very few notes, the tune left hanging in the air."""
+    x, b = room(14, 48); bus = np.zeros_like(x); lead = np.zeros_like(x); form = A[:2] + C[:1] + B[3:] + A + C[:2] + A[:2] + C[2:]
+    for i, c in enumerate(form):
+        t = i * 4 * b; put(bus, pad([ROOT - 12 + n for n in c[:4]], 4 * b, 700, 2.8, 4.0), t, 0.62); put(bus, pan(bass(ROOT - 24 + (c[0] if c[0] > -8 else c[0] + 12), 3.4 * b), 0), t, 0.13)
+        for k, s in enumerate((0, 1.5, 2.75)): put(lead, pan(bell(ROOT + 12 + c[[1, 3, 4][(k + i) % 3]], 3.4), 0.75 * np.sin(k * 2.3 + i)), t + (s + 0.03 * rng.normal()) * b, 0.075)
+    v = lambda m, d, p: glass(m, d); tune_at(lead, v, 2 * 4 * b, b, 1, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1), 0.15); tune_at(lead, v, 6 * 4 * b, b, 1, [4, 6, 7, 6, 4, 3], (1.5, 1.5, 1, 1, 1, 2), 0.13); tune_at(lead, v, 10 * 4 * b, b, 0, TUNE, (2, 2, 3, 1, 2, 2, 2, 2), 0.16)
+    y = bus + lead * 0.7 + echo(lead, 1.0 * b, 0.55, 5, 2400) * 0.7 + reverb(bus * 0.5 + lead, 9.0, 3200) * 1.3; return master(tape(y, 0.0014, 0.0006), -20.0, 6400)
+
+
+def arches():
+    """The end of a warm day: a plucked thing, a slow sway, the old machine humming along from another room."""
+    def pluck(m, dur=2.2, g=1.0):
+        n = int(dur * SR); t = np.arange(n) / SR; f = hz(m); return sum(np.sin(2 * np.pi * f * k * t * (1 + 0.0002 * k * k)) / k ** 1.25 * np.exp(-t * (0.9 + 0.85 * k)) for k in range(1, 9)) * np.clip(t / 0.003, 0, 1) * g * 0.5
+    x, b = room(16, 60); bus = np.zeros_like(x); lead = np.zeros_like(x); dry = np.zeros_like(x); form = C[:2] + A[:2] + A + B + C + A[2:]
+    for i, c in enumerate(form[:16]):
+        t = i * 4 * b; put(bus, pad([ROOT - 12 + n for n in c[:4]], 4 * b, 760, 2.0, 3.0), t, 0.55); put(dry, pan(bass(ROOT - 24 + (c[0] if c[0] > -8 else c[0] + 12), 2.4 * b), 0), t, 0.22); put(dry, pan(bass(ROOT - 24 + (c[0] if c[0] > -8 else c[0] + 12) + 7, 0.9 * b), 0), t + 3 * b, 0.12)
+        for k, s in enumerate((0, 0.67, 1.33, 2.0, 2.67, 3.33)): put(lead, pan(pluck(ROOT + c[[1, 2, 3, 4, 3, 2][k]]), 0.45 * np.sin(k * 1.9 + i)), t + (s + 0.015 * rng.normal()) * b, 0.115 if k else 0.15)
+        if i >= 4: put(dry, pan(lp(snap(), 1300, 1), 0.15), t + 2 * b, 0.09); put(dry, pan(kick(), 0), t, 0.24)
+    v = lambda m, d, p: chip(m, d, 0.5, 0.006, slide=p); g2 = lambda m, d, p: pluck(m, 2.6)
+    tune_at(lead, g2, 4 * 4 * b, b, 1, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1), 0.24); tune_at(lead, v, 8 * 4 * b, b, 0, [4, 6, 5, 4, 3, 4], (2, 1, 1, 1.5, 0.5, 2), 0.10); tune_at(lead, v, 12 * 4 * b, b, 1, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1), 0.085); tune_at(lead, g2, 12 * 4 * b, b, 1, TUNE, (1, 1, 1.5, 0.5, 1, 1, 1, 1), 0.16)
+    y = bus + dry + lead + echo(lead, 0.67 * b, 0.42) * 0.55 + reverb(bus * 0.6 + lead, 4.6, 2700) * 0.8; return master(tape(y, 0.0022, 0.0014), -18.5, 5400)
+
+
+SONGS = {"music_baths": baths, "music_arches": arches, "music_theme": theme, "music_hill": hill, "music_verge": verge, "music_pool": pool, "music_terrace": terrace, "music_cloud": cloud}
 
 
 # ---------------------------------------------------------------- air: ten or so seconds of each place, that join up
@@ -228,6 +258,17 @@ def air(name):
         s = 28; f = (300, 1600) if name == "sea" else (400, 3600); x = loopnoise(s, 90, 420, 0.8, 5) * swell(s, (3, 4), 0.35, 5) * 0.07
         for k, sd in ((3, 6), (4, 7)): x += loopnoise(s, *f, 0.5, sd) * swell(s, (k,), 0.0, sd) ** 2.6 * (0.050 if name == "sea" else 0.065)
         return lp(np.concatenate([x[-SR:], x]), 1500, 1)[SR:] if name == "sea" else x
+    if name == "baths":                       # water against tiles, in a room that answers; a drop now and then
+        s = 24; x = loopnoise(s, 160, 620, 0.7, 21) * swell(s, (5, 7, 11), 0.2, 21) * 0.030 + loopnoise(s, 60, 180, 0.6, 22) * 0.014; r = np.random.default_rng(23); w = np.zeros_like(x)
+        for i in range(11): q = np.arange(int(0.2 * SR)) / SR; f = r.uniform(520, 1050) * (1 + 0.9 * np.clip(q / 0.09, 0, 1)); put(w, pan(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-q / 0.03) * np.clip(q / 0.003, 0, 1), r.uniform(-0.8, 0.8)), (i + r.uniform(0.1, 0.8)) * s / 11, r.uniform(0.03, 0.09))
+        return x + w * 0.35 + reverb(w + x * 0.4, 4.0, 2400) * 0.8
+    if name == "eve":                         # a warm evening: hardly any wind, crickets a long way down
+        s = 24; x = loopnoise(s, 120, 620, 0.7, 31) * swell(s, (2, 3), 0.35, 31) * 0.045; r = np.random.default_rng(32); q = np.arange(int(0.030 * SR)) / SR; chirp = np.sin(np.pi * q / q[-1]) ** 2
+        for v, (f, every, p, g) in enumerate(((3150, 0.80, -0.6, 0.010), (3480, 1.0, 0.5, 0.008), (2890, 1.2, 0.1, 0.006))):
+            for i in range(int(round(s / every))):
+                if r.random() < 0.22: continue
+                for k in range(3): put(x, pan(np.sin(2 * np.pi * f * q) * chirp, p), i * every + k * 0.046, g * r.uniform(0.7, 1.0))
+        return x
     if name == "high": s = 24; return loopnoise(s, 180, 520, 0.5, 8) * swell(s, (1, 2, 3), 0.35, 8) * 0.055
     if name == "train":
         s = 22.4; x = loopnoise(s, 45, 260, 0.9, 10) * swell(s, (3, 5), 0.7, 10) * 0.095 + loopnoise(s, 400, 1500, 0.8, 11) * 0.012; r = np.random.default_rng(12); t = np.arange(int(0.22 * SR)) / SR
@@ -259,6 +300,7 @@ def small(name):
     def tail(x, secs=1.6, wet=0.4, dark=3000): x = np.concatenate([x, np.zeros(int(secs * SR))]); y = np.stack([x, x], 1); y = y + reverb(y, secs, dark) * wet; n = len(y); return y * np.clip((n - np.arange(n)) / (0.4 * SR), 0, 1)[:, None]
     if name == "bell": return tail(bell(ROOT + 12, 2.6), 2.0, 0.5) * 0.55
     if name == "whistle": x = t(0.62); f = hz(ROOT + 12) * (1 + 0.010 * np.sin(2 * np.pi * 5.5 * x) * np.clip(x / 0.3, 0, 1) - 0.06 * np.exp(-x / 0.03)); return tail((np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.04 * lp(r.normal(size=len(x)), 3000)) * np.clip(x / 0.04, 0, 1) * np.clip((0.62 - x) / 0.14, 0, 1), 1.6, 0.35) * 0.30
+    if name == "hum": return tail(glass(ROOT + 12, 1.1), 2.8, 0.7, 2600) * 0.42
     if name == "chirp":
         x = t(0.30); f = hz(ROOT + 24) * (1 + 0.16 * np.exp(-x / 0.02) + 0.028 * np.sin(2 * np.pi * 24 * x) * np.clip(x / 0.1, 0, 1)); y = (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.18 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * np.clip(x / 0.012, 0, 1) * np.exp(-x / 0.12); return tail(y, 1.8, 0.45) * 0.42
     if name == "chime": y = np.zeros(int(3.6 * SR)); [y.__setitem__(slice(int(a * SR), int(a * SR) + int(2.4 * SR)), y[int(a * SR):int(a * SR) + int(2.4 * SR)] + bell(ROOT + 12 + n, 2.4) * g) for a, n, g in ((0, 7, 1.0), (0.34, 4, 0.9), (0.68, 0, 1.0))]; return tail(y, 2.0, 0.45) * 0.40
@@ -281,8 +323,8 @@ def small(name):
 
 
 STEPS = ["step_%s%d" % (u, k) for u in ("grass", "stone", "tile") for k in range(1, 5)]
-SMALL = STEPS + ["bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea"]
-AIR = ["wind", "summer", "sea", "shore", "high", "train"]
+SMALL = STEPS + ["hum", "bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea"]
+AIR = ["baths", "eve", "wind", "summer", "sea", "shore", "high", "train"]
 
 if __name__ == "__main__":
     want = sys.argv[1:] or list(SONGS) + ["air_" + a for a in AIR] + SMALL

@@ -6,7 +6,7 @@ I want a full visual overhaul of SOLAS 0:37. It should look like real light, in 
 
 This isn't a texture-resolution upgrade. Materials, light, air, reflections and the camera have to work as one picture.
 
-**First** look at what's there: the places, their baked light, the shaders, how it runs in a browser. **Keep** the five stops, the flowers people have already grown, the walk, the breathing, the story and the music. It must stay smooth on an iPad in a browser; anything that can't isn't worth having.
+**First** look at what's there: the places, their baked light, the shaders, how it runs in a browser. **Keep** the stops, the flowers people have already grown, the walk, the breathing, the story and the music. It must stay smooth on an iPad in a browser; anything that can't isn't worth having.
 
 ## 1. Materials
 Every surface says what it's made of: how rough it is, whether it's metal, its fine relief. Bake that beside the light.

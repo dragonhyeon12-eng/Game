@@ -18,10 +18,31 @@ uniform float sunlit = 1.0;                                                     
 uniform float holes_there = 0.0;                                                  // is there a wall with windows (air.gdshaderinc)?
 uniform float shiny = 0.0;                                                        // 0: there's no `surf`
 uniform vec4 wet = vec4(0.0);                                                     // the pool's edge: half its width, from, to; how wet
+uniform vec4 tiles = vec4(0.0);                                                   // tiles: how wide, how high, half the line between them, how dark that is
+uniform vec2 tiled = vec2(-100.0, 100.0);                                         // from what height, to what height
+uniform vec4 vault = vec4(0.0);                                                   // a round ceiling: where it starts, how round (0: there isn't one)
+uniform vec4 under = vec4(-100.0, 0.0, 1.0, 1.0);                                 // the water over some of it: its height, how much it bends things, tiles down there: how much bigger, how much darker
+uniform sampler2D ripples : filter_linear_mipmap, repeat_enable;
 varying vec3 at;
 varying vec3 facing;
 
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; facing = normalize(MODEL_NORMAL_MATRIX * NORMAL); }
+
+// The lines between tiles, drawn rather than baked: sharp up close, and fading evenly to nothing far off instead of crawling.
+// Under water you see them where the light says they are, not where they are. Returns: how much line there is; the tile's own number.
+vec2 lines(vec3 to, vec3 f, vec3 eye) {
+	vec2 q = f.y > 0.7 ? at.xz : (f.x > f.z ? at.zy : at.xy); vec2 size = tiles.xy; float dark = tiles.w;
+	if (vault.y > 0.0 && at.y > vault.x && f.z < 0.7) { q = vec2(at.z, vault.x + vault.y * atan(at.y - vault.x, max(vault.y * 0.0001, abs(at.x)))); }
+	vec2 w = max(fwidth(q), vec2(1e-5));
+	if (at.y < under.x) {
+		size *= under.z; dark *= under.w; vec2 p = eye.xz + to.xz * clamp((under.x - eye.y) / min(to.y, -0.001), 0.0, 1.0);
+		vec2 a = textureLod(ripples, p * 0.17 + vec2(TIME * 0.007, TIME * 0.005), 2.0).rg - 0.5, b = textureLod(ripples, p.yx * 0.10 - vec2(TIME * 0.004, TIME * 0.006), 2.0).rg - 0.5;
+		q += (a + b.yx) * min(under.x - at.y, 1.2) * under.y;
+	}
+	vec2 t = q / size; vec2 d = abs(fract(t - 0.5) - 0.5) * size; vec2 h = max(vec2(tiles.z), w * 0.7);
+	vec2 l = (1.0 - smoothstep(h - w * 0.5, h + w * 0.8, d)) * tiles.z / h; l = mix(l, 2.0 * tiles.z / size, clamp(w * 2.4 / size - 0.6, 0.0, 1.0));
+	return vec2(max(l.x, l.y) * dark, mix(hash1(floor(t)), 0.5, clamp(max(w.x / size.x, w.y / size.y) * 3.0, 0.0, 1.0)));
+}
 
 void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); vec3 f = abs(facing);
@@ -33,6 +54,8 @@ void fragment() {
 	float near = clamp(3.0 / dist, 0.0, 1.0);
 	c *= 1.0 + (texture(grain, q * grain_scale).r - 0.5) * grain_amount * near * 2.0 * (1.0 - lamp * 0.8);
 	c *= clouded(at.xz);
+	vec2 tile = vec2(0.0, 0.5);
+	if (tiles.x > 0.0 && at.y > tiled.x && at.y < tiled.y) { tile = lines(to, f, CAMERA_POSITION_WORLD); c *= (1.0 - tile.x) * (1.0 + (tile.y - 0.5) * 0.05); }
 	if (shiny > 0.0) {
 		vec3 m = texture(surf, UV).rgb; vec3 s = the_sun(); vec3 n = normalize(facing);
 		if (trees > 0.0) { c *= mix(vec3(1.0), vec3(0.56, 0.62, 0.74), m.b * (1.0 - passing_trees(way_in(at, s).xy))); }          // a tree goes by, and the sun on the seats goes with it
@@ -49,6 +72,7 @@ void fragment() {
 				float w = smoothstep(0.35, 0.80, texture(grain, at.xz * 0.21).b * 0.75 + texture(grain, at.xz * 0.9).g * 0.25 + 0.42 - edge * 0.62) * wet.w * step(-0.02, edge);
 				c *= mix(vec3(1.0), vec3(0.74, 0.70, 0.70), w); rough = mix(rough, 0.07, w); n = normalize(n + bump * (1.0 - w));
 			} else { n = normalize(n + bump * (0.35 + rough)); }
+			if (tiles.x > 0.0) { rough = mix(rough, 0.9, min(tile.x * 2.0, 1.0)); n = normalize(n + (vec3(tile.y, fract(tile.y * 7.3), fract(tile.y * 13.7)) - 0.5) * 0.035); }          // (no two tiles lie quite alike)
 			float nv = clamp(dot(-v, n), 0.02, 1.0); vec3 tone = c / max(max(c.r, max(c.g, c.b)), 0.05);
 			float fr = f0 + (1.0 - f0) * pow(1.0 - nv, 5.0); float keep = (1.0 - rough) * (1.0 - rough * 0.35);
 			vec3 r = reflect(v, n);

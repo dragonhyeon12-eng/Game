@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stands about in every place, not finding what to do, and checks that the nudges come (and don't when they shouldn't):
-## godot --headless --path daydream -s res://tools/nudge.gd [-- stuck | quiet]
+## godot --headless --path daydream -s res://tools/nudge.gd [-- stuck | more | quiet]
 var m; var bad := 0
 func ok(what: String, yes: bool) -> void:
 	print("  ok    " if yes else "  WRONG ", what)
@@ -29,7 +29,7 @@ func _initialize() -> void:
 	await process_frame
 	Engine.time_scale = 12.0; Engine.max_physics_steps_per_frame = 60; m.begin()
 	for k in Words.T: if k.begins_with("n_"): ok("%s has both languages" % k, Words.T[k].size() == 2 and Words.T[k][0] != "" and Words.T[k][1] != "") if Words.T[k].size() != 2 else null
-	var part := OS.get_cmdline_user_args(); if part.is_empty(): part = ["stuck", "quiet"]
+	var part := OS.get_cmdline_user_args(); if part.is_empty(): part = ["stuck", "more", "quiet"]
 	if "stuck" in part:
 		await stuck("n_off")
 		await go("hill"); await stuck("n_kite"); m.place._take(); await stuck("n_post"); m.place._tie(); await stuck("n_house")
@@ -37,6 +37,9 @@ func _initialize() -> void:
 		await go("pool"); await stuck("n_boat"); m.place._take(0); await stuck("n_float"); m.place.sent = 5; m.place.holding = -1; m.place.finish(); await stuck("n_back")
 		await go("terrace"); await stuck("n_tea"); await m.place._pour(); await stuck("n_chair"); m.place.finish(); await stuck("n_tree")
 		await go("cloud"); await stuck("n_sit")
+	if "more" in part:
+		await go("baths"); await stuck("n_light"); m.place.finish(); await stuck("n_back")
+		await go("arches"); await stuck("n_cord"); m.place.lit = [true, true, true]; await stuck("n_star"); m.place.finish(); await stuck("n_roof")
 	if "quiet" in part:
 		await go("cloud")
 		# resting is not being stuck

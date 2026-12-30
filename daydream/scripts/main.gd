@@ -3,7 +3,8 @@ extends Node3D
 ## Keeps it all together: which place you're in, getting from one to the next, sitting down and breathing.
 
 const PLACES := {"train": preload("res://scripts/places/train.gd"), "hill": preload("res://scripts/places/hill.gd"), "verge": preload("res://scripts/places/verge.gd"),
-	"pool": preload("res://scripts/places/pool.gd"), "terrace": preload("res://scripts/places/terrace.gd"), "cloud": preload("res://scripts/places/cloud.gd")}
+	"pool": preload("res://scripts/places/pool.gd"), "terrace": preload("res://scripts/places/terrace.gd"), "cloud": preload("res://scripts/places/cloud.gd"),
+	"baths": preload("res://scripts/places/baths.gd"), "arches": preload("res://scripts/places/arches.gd")}
 const IN := 4.0                         # seconds breathing in, and out
 const OUT := 6.0
 var walker: Walker

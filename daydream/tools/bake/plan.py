@@ -7,6 +7,8 @@ PLANS = {   # place: (x0, z0, x1, z1), from height, [(mesh, picture)], the floor
     "train": ((-1.6, -8.2, 1.6, 8.2), 0.30, [("shell", "train_shell")], (0.33, 0.36, 0.31)),
     "pool": ((-4, -19, 4, 3.5), 0.30, [("room", "pool_room")], (0.92, 0.78, 0.72)),
     "terrace": ((-8, -17, 4, 5), 0.20, [("floor", "terrace_floor")], (0.90, 0.74, 0.70)),
+    "baths": ((-4, -24, 4, 4), 0.30, [("room", "baths_room")], (0.90, 0.90, 0.87)),
+    "arches": ((-13, -10, 11, 10), 0.20, [("floor", "arches_floor")], (0.88, 0.80, 0.74)),
     "cloud": ((-4.6, -4.6, 4.6, 4.6), 0.30, [("room", "cloud_room")], (0.84, 0.77, 0.84)),
 }
 

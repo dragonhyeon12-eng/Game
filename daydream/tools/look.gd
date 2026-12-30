@@ -37,6 +37,11 @@ func _initialize() -> void:
 						if not m.busy and i > 20: break
 						await process_frame
 				if w[0] == "menu": m.menu(true)
+				if w[0] == "lamps":
+					for i in 3: m.place._pull(i)
+				if w[0] == "stars":                        # that many of them, about where you're looking; all seven make the kite
+					for i in int(w[1]): var way := Vector3(sin(m.walker.yaw + PI + (i - 3) * 0.19), 0.45 + 0.22 * ((i * 5) % 4), cos(m.walker.yaw + PI + (i - 3) * 0.19)).normalized(); var n = m.place._star(way); n.material_override.set_shader_parameter("strength", 0.95); m.place.stars.append({"n": n, "way": way})
+					if int(w[1]) >= 7 and not m.place.kite: m.place._kite()
 				if w[0] == "nudge": var n: Array = m.place.next(); m.place._told = 0; m.ui.say(n[0] + "_b"); if n[1] != null: m.place._show(n[1])
 				if w[0] == "choose": m.menu(true); m.ui.choose(m.ride)
 				if w[0] == "sail":

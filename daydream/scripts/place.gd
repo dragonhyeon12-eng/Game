@@ -46,6 +46,19 @@ func like() -> void:
 func carry(_w: Walker, _delta: float) -> bool: return false
 
 
+## Into the water: you float, with your chin just over it, and climb out wherever you like. `out`: how far a point is outside the water (below zero: in it).
+var _float_t := 0.0
+func swim(w: Walker, delta: float, top: float, out: Callable, say: String) -> bool:
+	var p := w.position
+	if not w.in_water:
+		if out.call(p) > 0.0: return false
+		w.in_water = true; main.sound.play("splash", -9.0); main.ui.say(say, 4.0)
+	_float_t += delta; p += Vector3(w.velocity.x, 0, w.velocity.z) * delta; p.y = lerpf(p.y, top - 1.36 + sin(_float_t * 1.2) * 0.018, 1.0 - exp(-delta * 3.0)); w.velocity.y = 0.0
+	if out.call(p) > 0.22: w.in_water = false; w.cam.position.y += p.y - 0.02; p.y = 0.02; main.sound.play("drip", -12.0)
+	w.position = p
+	return true
+
+
 func setup() -> void:
 	garden = Garden.new(); garden.ground = _where; add_child(garden)
 	build()

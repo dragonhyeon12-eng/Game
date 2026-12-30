@@ -20,6 +20,9 @@ func do(say: String) -> bool:            # go to whatever offers this, face it, 
 			s.act.call(); return true
 	return false
 
+func _swim(from: Vector3, face: float) -> void:
+	m.walker.put(from, face); m.walker.stick = Vector2(0, -1); ok("into the water", await wait(func(): return m.walker.in_water, 8.0)); ok("and out the other side", await wait(func(): return not m.walker.in_water, 40.0)); m.walker.stick = Vector2.ZERO
+
 func breaths(n: int) -> void: await wait(func(): return m.count >= n, 200.0)
 
 func _initialize() -> void:
@@ -48,6 +51,15 @@ func _initialize() -> void:
 			"pool":
 				for i in 5: do("boat"); m.walker.put(Vector3(-2.75, 0.02, -4.0), -PI * 0.5); await process_frame; await process_frame; ok("boat %d floats" % i, do("float")); await wait(func(): return false, 1.0)
 				m.walker.put(Vector3(-2.6, 0.02, -8.0), -PI * 0.5); m.walker.stick = Vector2(0, -1); ok("into the water", await wait(func(): return m.walker.in_water, 5.0)); ok("and out the other side", await wait(func(): return not m.walker.in_water, 15.0)); m.walker.stick = Vector2.ZERO; await wait(func(): return m.place.finished, 12.0)
+			"baths":
+				m.walker.put(Vector3(2.7, 0.02, 0.6), 0.0); m.walker.stick = Vector2(0, -1); var all: bool = await wait(func(): return m.place.order.size() >= 8, 40.0); m.walker.stick = Vector2.ZERO; ok("every stripe hums (%d)" % m.place.order.size(), all)
+				ok("the song comes back, and the evening", await wait(func(): return m.place.finished and m.place.dusk > 0.99, 60.0)); await _swim(Vector3(2.6, 0.02, -12.0), PI * 0.5)
+			"arches":
+				await _swim(Vector3(3.4, 0.02, 1.0), PI * 0.5)
+				for i in 3: ok("lamps %d" % i, do("cord")); await wait(func(): return false, 2.0)
+				ok("it gets dark", await wait(func(): return m.place.dusk > 0.9, 40.0)); m.walker.put(m.place.start, PI)
+				for i in 7: m.walker.yaw = PI + (i - 3) * 0.22; m.walker.pitch = 0.45 + 0.2 * (i % 2); await wait(func(): return m.place.stars.size() > i, 12.0)
+				ok("seven stars where you looked (%d)" % m.place.stars.size(), m.place.stars.size() == 7); ok("they make a kite", await wait(func(): return m.place.finished, 40.0))
 			"terrace": ok("tea", do("tea")); ok("sit", do("sit")); await breaths(4); m.get_up()
 			"cloud": ok("sit", do("sit")); await breaths(5); m.get_up()
 		ok("the way on is open", m.place.finished and id in Keep.done)

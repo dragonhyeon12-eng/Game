@@ -9,6 +9,8 @@ The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a s
 | Sunbeams | Seen from the sun, the line from your eye to a surface is a straight line across the wall, and the windows are plain shapes on it. So each pixel works out exactly how much of its line is in the sun: no steps, no speckle, clean edges | `air.gdshaderinc` |
 | Sun and shade | What the sun reaches is made brighter and warmer than the picture says, and the rest cooler and darker | `baked.gdshader` (`sunlit`) |
 | Reflections | An all-round picture of the room, bent to fit its walls. Blurrier on rough things and thin tubes | `around.gdshaderinc` |
+| Tiles, and lines under water | Drawn, not baked, so they're sharp up close and fade evenly far off. Under water each line is shown where the ripples bend it to | `baked.gdshader` (`tiles`, `vault`, `under`) |
+| Slots of light in the pool | The White Baths' windows are evenly spaced, so where a reflection lands on one is worked out rather than looked up | `mirror.gdshader` (`slots`) |
 | Trees going by, cloud shadows, wind | One moving pattern each, slow and soft | `air.gdshaderinc`, `common.gdshaderinc`, `ground.gdshaderinc` |
 | Dust and pollen | One draw. Indoors a speck shows only in a sunbeam | `motes.gdshader` |
 | The camera | The place is drawn into its own picture, then bent, exposed, coloured and given static on the way to the screen. Words stay sharp | `lens.gd`, `lens.gdshader` |

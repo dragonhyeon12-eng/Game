@@ -75,16 +75,8 @@ func tick(delta: float) -> void:
 			b.glow.position = p + Vector3(0, 0.10, 0); b.glow.scale = Vector3.ONE * lerpf(0.34, 0.95, dusk); b.glow.material_override.set_shader_parameter("strength", lerpf(0.35, 0.75, dusk))
 
 
-## Into the water: you float, with your chin just over it, and climb out wherever you like.
 func carry(w: Walker, delta: float) -> bool:
-	var p := w.position; var inside := absf(p.x) < PW and p.z < Z0 and p.z > Z1
-	if not w.in_water:
-		if not inside: return false
-		w.in_water = true; main.sound.play("splash", -9.0); main.ui.say("pool_sit", 4.0)
-	p += Vector3(w.velocity.x, 0, w.velocity.z) * delta; p.y = lerpf(p.y, TOP - 1.36 + sin(_t * 1.2) * 0.018, 1.0 - exp(-delta * 3.0)); w.velocity.y = 0.0
-	if absf(p.x) > PW + 0.22 or p.z > Z0 + 0.22 or p.z < Z1 - 0.22: w.in_water = false; w.cam.position.y += p.y - 0.02; p.y = 0.02; main.sound.play("drip", -12.0)
-	w.position = p
-	return true
+	return swim(w, delta, TOP, func(p: Vector3): return maxf(absf(p.x) - PW, maxf(p.z - Z0, Z1 - p.z)), "pool_sit")
 
 
 func breathed(n: int) -> void: if n == 2: main.ui.say("pool_4")

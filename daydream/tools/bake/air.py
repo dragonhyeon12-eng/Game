@@ -46,6 +46,12 @@ def cloud():
     u, v = grid(-4.6, 4.6, 0, 3.7, 512, 256); a = rr(u, v, 0, 2.22, 7.3, 2.3, 0.01) * (1 - (np.abs(u - 0.12) < 0.06)); save("cloud_holes.png", a)
 
 
+def baths():
+    u, v = grid(-21, 3, 0, 3.2, 1024, 160); a = np.zeros_like(u); slot = lambda u, v, c: ((np.abs(u - c) < 0.23) & ((v < 2.77) | (np.hypot(u - c, v - 2.77) < 0.23))).astype(np.float32)
+    for k in range(8): c = -0.8 - 2.4 * k; a = np.maximum(a, slot(u, v, c) * slot(u - 0.055, v + 0.203, c))
+    save("baths_holes.png", a)
+
+
 def noise(n, s, stretch=1.0):
     a = gaussian_filter(rng.standard_normal((n, n)), (s, s * stretch), mode="wrap"); return a / a.std()
 
@@ -67,5 +73,5 @@ def relief():
 
 
 import sys
-for f in (train, pool, cloud, gobo, relief):
+for f in (train, pool, cloud, baths, gobo, relief):
     if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

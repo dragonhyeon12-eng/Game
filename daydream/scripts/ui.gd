@@ -171,7 +171,8 @@ func choose(act: Callable) -> void:
 	_menu_b.visible = false; _prompt.visible = false; _sit.visible = false; _menu = _layer(); _menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new(); dim.color = Color(0.97, 0.90, 0.87, 0.68); dim.set_anchors_preset(Control.PRESET_FULL_RECT); dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; _menu.add_child(dim)
 	var box := VBoxContainer.new(); box.alignment = BoxContainer.ALIGNMENT_CENTER; box.set_anchors_preset(Control.PRESET_FULL_RECT); box.add_theme_constant_override("separation", 13); _menu.add_child(box)
-	for s in Keep.STOPS: box.add_child(_mid(pill(Words.t(s), func(): main.menu(false); act.call(s), 25, s == Keep.next_stop())))
+	var two := GridContainer.new(); two.columns = 2 if Keep.STOPS.size() > 5 else 1; two.add_theme_constant_override("h_separation", 14); two.add_theme_constant_override("v_separation", 13); two.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(two)
+	for s in Keep.STOPS: two.add_child(_mid(pill(Words.t(s), func(): main.menu(false); act.call(s), 25, s == Keep.next_stop())))
 	box.add_child(_gap(6)); box.add_child(_mid(pill(Words.t("back"), func(): main.menu(false), 20)))
 
 

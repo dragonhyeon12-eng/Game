@@ -13,6 +13,12 @@ uniform float shine = 1.0;
 uniform float rough = 0.0;                             // blur, in mip levels
 uniform float waves = 0.10;
 uniform float wave_scale = 0.45;
+uniform float milk = 0.0;                              // how much the water itself lights up where the sun goes into it
+uniform float late = 0.55;                             // how bright its own colour is in the evening
+uniform vec4 slots = vec4(0.0);                        // slots of light down both sides: where the first one is, how far apart, half a slot's width, its height
+uniform float slot_many = 0.0;
+uniform vec3 slot_day = vec3(1.0, 0.985, 0.95);
+uniform vec3 slot_late = vec3(0.40, 0.42, 0.68);
 varying vec3 at;
 
 void vertex() { at = VERTEX; }
@@ -27,12 +33,18 @@ void fragment() {
 	}
 	vec3 r = reflect(v, n); r.y = abs(r.y) + 0.001;
 	vec3 seen = seen_from(at, r, rough);
+	if (slot_many > 0.0) {                              // (worked out, not looked up: long bright streaks need sharp edges)
+		float x = r.x < 0.0 ? room_min.x : room_max.x; float t = (x - at.x) / (abs(r.x) < 1e-4 ? 1e-4 : r.x); vec3 h = at + r * t;
+		float k = clamp(floor((slots.x - h.z) / slots.y + 0.5), 0.0, slot_many - 1.0); vec2 q = vec2(abs(h.z - (slots.x - k * slots.y)), h.y - (slots.w - slots.z));
+		float o = (q.y > 0.0 ? length(q) : q.x) - slots.z; float s = 0.02 + t * 0.012; seen = mix(seen, mix(slot_day, slot_late, dusk), (1.0 - smoothstep(-s, s, o)) * step(0.0, h.y));
+	}
 	if (waves > 0.0) {                                 // the sun, broken up on the ripples
 		vec3 s = the_sun(); seen += beam.rgb * pow(max(dot(r, s), 0.0), 420.0) * 1.6 * in_sun(at, s) * (1.0 - dusk);
 	}
 	float f = clamp((0.03 + 0.97 * pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 3.2)) * shine, 0.0, 1.0);
-	float al = f + body * (1.0 - f);
-	vec3 c = (seen * f + tint * body * (1.0 - f) * mix(1.0, 0.55, dusk)) / max(al, 0.001);
+	float in_it = milk > 0.0 ? milk * in_sun(at, the_sun()) * mix(1.0, beam_late, dusk) : 0.0; float b = body + in_it * 0.45;
+	float al = f + b * (1.0 - f);
+	vec3 c = (seen * f + mix(tint, vec3(0.90, 1.0, 0.97), min(in_it, 1.0)) * b * (1.0 - f) * mix(1.0, late, dusk)) / max(al, 0.001);
 	ALBEDO = to_out(min(with_beams(c, CAMERA_POSITION_WORLD, at), vec3(1.0)));
 	ALPHA = al;
 }
