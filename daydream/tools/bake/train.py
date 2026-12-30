@@ -12,7 +12,7 @@ def put(before, at, turn=0.0):
 
 
 import kit
-kit.SURE.add("wall")
+kit.SURE.update(("wall", "enamel", "plate", "trim", "ceil"))
 
 
 def build():
