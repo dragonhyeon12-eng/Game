@@ -51,10 +51,11 @@ var _float_t := 0.0
 func swim(w: Walker, delta: float, top: float, out: Callable, say: String) -> bool:
 	var p := w.position
 	if not w.in_water:
-		if out.call(p) > 0.0: return false
-		w.in_water = true; main.sound.play("splash", -9.0); main.ui.say(say, 4.0)
-	_float_t += delta; p += Vector3(w.velocity.x, 0, w.velocity.z) * delta; p.y = lerpf(p.y, top - 1.36 + sin(_float_t * 1.2) * 0.018, 1.0 - exp(-delta * 3.0)); w.velocity.y = 0.0
-	if out.call(p) > 0.22: w.in_water = false; w.cam.position.y += p.y - 0.02; p.y = 0.02; main.sound.play("drip", -12.0)
+		if out.call(p) > 0.0 or p.y > 0.05: return false           # (over it, in the middle of a jump)
+		w.in_water = true; w.surface = top; w.sink = minf(w.velocity.y, 0.0); main.sound.play("splash", -9.0 if w.sink > -2.0 else -4.0); main.ui.say(say, 4.0)
+	_float_t += delta; p += Vector3(w.velocity.x, 0, w.velocity.z) * delta; w.velocity.y = 0.0
+	w.sink += ((top - 1.36 + sin(_float_t * 1.2) * 0.018 - p.y) * 9.0 - w.sink * 3.2) * delta; p.y = maxf(p.y + w.sink * delta, top - 2.45)
+	if out.call(p) > 0.22: w.in_water = false; w.sink = 0.0; w.cam.position.y += p.y - 0.02; p.y = 0.02; main.sound.play("drip", -12.0)
 	w.position = p
 	return true
 

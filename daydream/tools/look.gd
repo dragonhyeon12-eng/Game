@@ -14,7 +14,7 @@ func _initialize() -> void:
 		if q.size() > 6: Keep.lang = q[6]
 		if q[1] != m.place.id: m._arrive(q[1])
 		if q.size() > 2 and q[2] != "":
-			var p := q[2].split_floats(","); m.walker.put(Vector3(p[0], p[1], p[2]), float(q[3]), float(q[4])); m.walker.set_physics_process(false)
+			var p := q[2].split_floats(","); m.walker.put(Vector3(p[0], p[1] if m.place.field == null or p[1] != 0.0 else m.place.field.height(p[0], p[2]) + 0.03, p[2]), float(q[3]), float(q[4])); m.walker.set_physics_process(false)
 		if q.size() > 5: m.place.dusk = float(q[5]) - 0.001; m.place.dusk_to = float(q[5])
 		if q.size() > 7:
 			for d in q[7].split(","):                      # e.g. whistle*8,wait*3
@@ -37,6 +37,9 @@ func _initialize() -> void:
 						if not m.busy and i > 20: break
 						await process_frame
 				if w[0] == "menu": m.menu(true)
+				if w[0] == "wet": m.lens.wet = float(w[1]); m.lens.set_meta("k", 1)         # just out of the water (1 to 0)
+				if w[0] == "under": m.walker.in_water = true; m.walker.surface = 9.0; for i in 12: await process_frame
+				if w[0] == "thumbs": m.touch.used = true; m.walker.stamina = float(w[1]); m.walker.run = true
 				if w[0] == "lamps":
 					for i in 3: m.place._pull(i)
 				if w[0] == "stars":                        # that many of them, about where you're looking; all seven make the kite

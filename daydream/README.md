@@ -17,7 +17,7 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 
 After the last stop, sit down on the train.
 
-**Controls.** Touch: left thumb walks, right thumb looks, buttons for the rest. Keyboard: W A S D, mouse, E to do things, C or space to sit, Esc for the menu, L for the language.
+**Controls.** Touch: left thumb walks, right thumb looks, buttons for the rest (run and jump too). Keyboard: W A S D, mouse, E to do things, Shift to run, Space to jump or dive, C to sit, Esc for the menu, L for the language.
 
 ## How it's made
 
@@ -36,6 +36,7 @@ python tools/bake/plan.py tiles train pool terrace cloud baths arches
 python tools/sound/music.py             # needs ffmpeg
 godot --headless --path . --import; python tools/imports.py; godot --headless --path . --import
 godot --headless --path . -s res://tools/ride.gd        # plays it from start to end
+godot --headless --path . -s res://tools/legs.gd        # running, jumping, holes, diving, and the kite and the house
 godot --headless --path . -s res://tools/nudge.gd       # stands about not finding what to do, and checks the nudges come
 tools/web/build.sh <godot> <output folder>
 ```
@@ -43,6 +44,8 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**1.6, Run and jump.** Two new buttons (Shift and Space on a keyboard; sitting is C). Running uses up your breath, shown by a thin line, and it comes back when you slow down or sit. You walk up low edges instead of stopping at them, so hollows and kerbs can't trap you. Jump into a pool and you go under; there's a dive button in the water; and water runs down the lens when you come up. The kite, its tail and its string keep out of the house. Holding the stick forward no longer speeds you up by itself: that's what running is for.
 
 **1.5, Two more stops.** The White Baths: a long white vault with a pool down the middle. The sun lies across the floor in stripes; stand in one and it hums the next note of the song. The Sunset Roof: a green pool, three arches with lamps to light, and an evening sky whose stars come out one at a time, wherever you look for long enough. Each has its own music. There are seven stops now, and if you've already seen the ending, the train will take you to the new ones.
 

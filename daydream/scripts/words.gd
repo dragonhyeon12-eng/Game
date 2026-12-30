@@ -6,13 +6,13 @@ const T := {
 	# the start
 	"start": ["Get on", "타기"], "resume": ["Keep riding", "계속 타기"], "again": ["Start over", "처음부터"], "again_sure": ["Tap again to start over", "한 번 더 누르면 처음부터"],
 	"sub": ["a quiet ride, before DREAM PROTOCOL", "드림 프로토콜 이전의, 조용한 이야기"],
-	"tip_touch": ["Left thumb to walk, right thumb to look. There's nothing to win and nothing to run from.", "왼손으로 걷고, 오른손으로 둘러보세요. 이길 것도, 도망칠 것도 없습니다."],
-	"tip_keys": ["W A S D to walk, mouse to look, E to do things. There's nothing to win and nothing to run from.", "WASD로 걷고, 마우스로 둘러보고, E로 행동합니다. 이길 것도, 도망칠 것도 없습니다."],
+	"tip_touch": ["Left thumb to walk, right thumb to look, buttons to run and jump. There's nothing to win and nothing to run from.", "왼손으로 걷고, 오른손으로 둘러보세요. 달리기와 점프는 버튼. 이길 것도, 도망칠 것도 없습니다."],
+	"tip_keys": ["W A S D to walk, mouse to look, E to do things, Shift to run, Space to jump, C to sit. There's nothing to win and nothing to run from.", "WASD로 걷고, 마우스로 둘러보고, E로 행동합니다. Shift 달리기, 스페이스 점프, C 앉기. 이길 것도, 도망칠 것도 없습니다."],
 	"menu": ["Menu", "메뉴"], "back": ["Go back to the dream", "꿈으로 돌아가기"], "sound": ["Sound", "소리"], "look": ["Look speed", "시점 속도"], "fisheye": ["Fisheye", "어안 렌즈"], "hiss": ["Static", "화면 노이즈"], "picture": ["Picture: ", "화질: "], "q_auto": ["AUTO", "자동"], "q0": ["LOW", "낮음"], "q1": ["MEDIUM", "보통"], "q2": ["HIGH", "높음"], "q3": ["ULTRA", "최고"],
 	"language": ["한국어로", "In English"],
 	"to_train": ["Back to the train", "열차로 돌아가기"], "to_title": ["Back to the start", "처음 화면으로"],
 	# things to do
-	"sit": ["Sit down", "앉기"], "sit_here": ["Sit in the grass", "풀밭에 앉기"], "stand": ["Get up", "일어나기"], "off": ["Get off at: ", "내리기: "], "choose": ["Choose a stop", "내릴 곳 고르기"],
+	"run": ["Run", "달리기"], "jump": ["Jump", "점프"], "dive": ["Dive", "잠수"], "sit": ["Sit down", "앉기"], "sit_here": ["Sit in the grass", "풀밭에 앉기"], "stand": ["Get up", "일어나기"], "off": ["Get off at: ", "내리기: "], "choose": ["Choose a stop", "내릴 곳 고르기"],
 	"door": ["Go through", "들어가기"], "door_train": ["Back to the train", "열차로 돌아가기"], "in": ["breathe in", "들이쉬고"], "out": ["breathe out", "내쉬고"],
 	"kite": ["Pick up the kite", "연 줍기"], "tie": ["Tie the kite to the post", "연을 기둥에 묶기"], "whistle": ["Whistle", "휘파람 불기"], "crawl": ["Into the drain", "배수관 안으로"],
 	"boat": ["Take a paper boat", "종이배 집기"], "float": ["Set it on the water", "물에 띄우기"], "tea": ["Pour the tea", "차 따르기"], "lie": ["Close your eyes", "눈 감기"], "cord": ["Pull the cord", "줄 당기기"],

@@ -20,12 +20,26 @@ uniform float exposure = 1.0;
 uniform float film = 0.55;            // how much of the film's own curve
 uniform float vignette = 0.30;
 uniform float sat = 1.0;              // how strong the colours are
+uniform float wet = 0.0;              // water on the glass: 1 just out of the pool, 0 dry
+uniform float under = 0.0;            // 1: the camera is under water
 uniform vec3 low = vec3(1.0);         // what the shadows and the lights lean toward
 uniform vec3 high = vec3(1.0);
 
 // (Squares and square roots for screen colour to light and back: near enough, and nearly free.)
 vec3 open_up(vec3 c) { c *= c; return c / (1.0 - 0.86 * c); }                     // the pictures end at 1; the light in them didn't
 vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+// Drops: one to a square, each showing the world upside down in it. xy: where to look instead, z: how much light it catches.
+vec3 drops(vec2 p, float n, float slide, float many) {
+	vec2 q = p * n; float col = floor(q.x); float hurry = texelFetch(snow, ivec2(int(col) & 255, int(n)), 0).r; q.y -= slide * (0.25 + hurry);
+	ivec2 id = ivec2(floor(q)); vec3 r = texelFetch(snow, id & ivec2(255), 0).rgb; float there = fract(r.r * 7.13 + r.g * 3.71);
+	float size = mix(0.13, 0.30, r.b) * smoothstep(0.0, 0.22, many - there);
+	if (size < 0.01) { return vec3(0.0); }
+	vec2 d = fract(q) - 0.5 - (r.rg - 0.5) * 0.36; d.x *= 1.0 + 0.35 * clamp(-d.y / size, 0.0, 1.0) * step(0.001, slide);
+	float l = length(d) / size; float m = 1.0 - smoothstep(0.80, 1.0, l);
+	float shine = smoothstep(0.34, 0.0, length(d / size - vec2(-0.32, -0.38))) * 0.45 - smoothstep(0.55, 1.0, l) * 0.16;
+	return vec3(-d / n * (1.4 + 1.6 * l) * m, shine * m);
+}
 
 void fragment() {
 	vec2 c = UV - 0.5; vec2 a = vec2(aspect, 1.0); float r2 = dot(c * a, c * a) * 4.0 / dot(a, a);
@@ -37,6 +51,16 @@ void fragment() {
 	float tear = line * (band * 0.0028 * min(hiss, 1.5) + swell * 0.020);
 	// ---- the lens
 	vec2 uv = 0.5 + c * ((1.0 + bend * r2) / (1.0 + bend)); uv.x += tear;
+	float catches = 0.0;
+	if (wet > 0.0) {
+		float t = still > 0.5 ? 0.0 : TIME; vec2 p = c * a;
+		vec3 w = drops(p + 7.0, 8.0, t * 0.55 + 0.01, wet * 0.62) + drops(p + 3.0, 15.0, 0.0, wet * 0.80 - 0.05) + drops(p + 11.0, 31.0, 0.0, wet * 0.75 - 0.08);
+		float sheet = smoothstep(0.80, 1.0, wet) * (1.0 - 0.8 * still);              // the first moment, when it's still running off
+		w.xy += (texture(snow, vec2(p.x * 0.035, p.y * 0.012 - t * 0.02)).rg - 0.5) * sheet * 0.10;
+		uv += w.xy / a; catches = w.z;
+	}
+	if (under > 0.0) { float t = still > 0.5 ? 0.0 : TIME; uv += vec2(sin(UV.y * 15.0 + t * 1.7), cos(UV.x * 12.0 + t * 1.3)) * 0.0045 * under; }
+	uv = clamp(uv, vec2(0.001), vec2(0.999));
 	vec3 col;
 	if (fringe > 0.0) {
 		vec2 o = c * r2 * fringe * 0.0055;
@@ -46,6 +70,8 @@ void fragment() {
 	float e = exposure;
 	if (adapt > 0.0) { vec2 m = texture(meter, vec2(0.5)).rg; float seen = floor(m.r * 255.0 + 0.5) / 255.0 + m.g / 255.0; e *= clamp(pow(key / max(seen * seen, 0.02), adapt), 0.80, 1.35); }
 	vec3 l = open_up(min(col, vec3(1.0))) * e;
+	if (under > 0.0) { l = mix(l, l * vec3(0.42, 0.88, 0.86) + vec3(0.015, 0.10, 0.10), under); }
+	l = max(l * (1.0 + catches) + max(catches, 0.0) * 0.35, vec3(0.0));
 	if (bloom > 0.0) { vec3 s = textureLod(soft, uv, 0.0).rgb; l += s * s * bloom; }
 	l = mix(l / (1.0 + 0.86 * l), aces(l * 0.60), film);
 	l *= 1.0 - vignette * r2 * sqrt(r2) * 0.62;

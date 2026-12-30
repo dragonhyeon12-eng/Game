@@ -47,21 +47,38 @@ func tick(delta: float) -> void:
 	var hand: Vector3 = Vector3(1.35, y + 1.3, Z + 6.2) if tied else w.cam.global_position + w.cam.global_basis * Vector3(0.24, -0.34, -0.55)
 	var gust := sin(_t * 0.7) * 0.5 + sin(_t * 1.31 + 1.0) * 0.3
 	# it flies up and ahead, off to the left, where you can see it as you climb
-	var to := hand + Vector3(-3.6 + sin(_t * 0.43) * 2.0, 7.2 + gust * 1.1, -8.5 + cos(_t * 0.31) * 1.2) * (1.0 if held else 0.8)
-	_v += ((to - _at) * 2.4 - _v * 1.9) * minf(delta, 0.05); _at += _v * minf(delta, 0.05)
+	var off := Vector3(-3.6 + sin(_t * 0.43) * 2.0, 7.2 + gust * 1.1, -8.5 + cos(_t * 0.31) * 1.2)
+	# near the house it leans away from it, so nothing ends up in the roof
+	var away := Vector3(hand.x, 0, hand.z - Z); var near := smoothstep(26.0, 13.0, away.length()); away = away.normalized() if away.length() > 0.5 else Vector3.BACK
+	off = off.lerp(away * 5.0 + Vector3(-away.z, 0, away.x) * (2.6 + sin(_t * 0.43) * 1.2) + Vector3(0, 8.0 + gust, 0), near)
+	var to := _clear(hand + off * (1.0 if held else 0.8), 1.7)
+	_v += ((to - _at) * 2.4 - _v * 1.9) * minf(delta, 0.05); _at = _clear(_at + _v * minf(delta, 0.05), 1.1)
 	var up := (Vector3(0, 1, 0) + (_at - hand).normalized() * 0.55 + Vector3(_v.x, 0, _v.z) * 0.10).normalized(); var face := (hand - _at).normalized()
 	var x := up.cross(face).normalized(); kite.global_transform = Transform3D(Basis(x, up, x.cross(up)).rotated(face, sin(_t * 1.9) * 0.10).scaled(Vector3.ONE * 1.25), _at)
 	_line.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-	for i in 17: var k := i / 16.0; var p := hand.lerp(_at, k); p.y -= sin(k * PI) * 0.55; _line.surface_set_color(Color(1, 1, 1)); _line.surface_add_vertex(p)
+	for i in 17: var k := i / 16.0; var p := hand.lerp(_at, k); p.y -= sin(k * PI) * 0.55; p = _clear(p, 0.10); _line.surface_set_color(Color(1, 1, 1)); _line.surface_add_vertex(p)
 	_line.surface_end()
 	# the tail: each bit follows the one before
 	var root := kite.to_global(Vector3(0, -0.53, 0))
 	_tail[0] = root
 	for i in range(1, _tail.size()):
-		var before: Vector3 = _tail[i - 1]; var want := before + Vector3(-0.10 + sin(_t * 3.0 - i * 0.8) * 0.10, -0.17, -0.10 + cos(_t * 2.3 - i * 0.7) * 0.07); _tail[i] = (_tail[i] as Vector3).lerp(want, 1.0 - exp(-delta * 11.0))
+		var before: Vector3 = _tail[i - 1]; var want := before + Vector3(-0.10 + sin(_t * 3.0 - i * 0.8) * 0.10, -0.17, -0.10 + cos(_t * 2.3 - i * 0.7) * 0.07); _tail[i] = (_tail[i] as Vector3).lerp(want, 1.0 - exp(-delta * 11.0)); _tail[i] = _clear(_tail[i], 0.18)
 	var side := w.cam.global_basis.x * 0.028; _line.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var tones := [Color(0.95, 0.55, 0.55), Color(1.0, 0.88, 0.55), Color(0.58, 0.78, 0.88)]
 	for i in _tail.size(): var p: Vector3 = _tail[i]; var c: Color = tones[i % 3]; var ww := side * (1.0 if i % 2 == 0 else 0.35); _line.surface_set_color(c); _line.surface_add_vertex(p - ww); _line.surface_set_color(c); _line.surface_add_vertex(p + ww)
 	_line.surface_end()
+
+
+## The nearest place to here that isn't inside the house (or within `by` of it), or in the ground.
+func _clear(p: Vector3, by: float) -> Vector3:
+	p.y = maxf(p.y, field.height(p.x, p.z) + minf(by, 0.3))
+	var top := y + 5.45 - absf(p.x) * 0.72                              # the roof, and the chimney
+	if absf(p.x - 1.6) < 0.4 + by and absf(p.z - Z + 0.9) < 0.4 + by: top = maxf(top, y + 6.0)
+	var inx := 3.55 + by - absf(p.x); var inz := 2.72 + by - absf(p.z - Z); var iny := top + by * 1.25 - p.y
+	if inx <= 0.0 or inz <= 0.0 or iny <= 0.0: return p
+	if iny < inx and iny < inz: p.y += iny
+	elif inx < inz: p.x += inx * (1.0 if p.x >= 0.0 else -1.0)
+	else: p.z += inz * (1.0 if p.z >= Z else -1.0)
+	return p
 
 
 func allowed(p: Vector3) -> bool: return not (absf(p.x) < 3.3 and absf(p.z - Z) < 2.8)

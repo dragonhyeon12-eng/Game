@@ -15,6 +15,10 @@ var _meters: Array = []
 var _turn := 0
 var _fresh := 3                                         # frames until the meter may be slow again
 var _swell := 0.0
+var wet := 0.0                                          # water on the glass, after you come up
+var _under := 0.0
+var _wide := 68.0
+var _still := false
 
 
 func _init() -> void: layer = 0
@@ -33,7 +37,7 @@ func _ready() -> void:
 	var r := ColorRect.new(); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(r)
 	_glass = Kit.mat("lens", {"eye": eye.get_texture(), "soft": _soft[2].get_texture(), "snow": _snow()}); r.material = _glass
 	get_viewport().disable_3d = true                    # (the window itself draws only what's flat)
-	if OS.has_feature("web") and JavaScriptBridge.eval("matchMedia('(prefers-reduced-motion: reduce)').matches"): _glass.set_shader_parameter("still", 1.0)
+	if OS.has_feature("web") and JavaScriptBridge.eval("matchMedia('(prefers-reduced-motion: reduce)').matches"): _still = true; _glass.set_shader_parameter("still", 1.0)
 	fit(); like()
 
 
@@ -77,17 +81,24 @@ func like() -> void:
 	if t < MEDIUM: f.bloom = 0.0
 	f.merge({"bend": b, "hiss": Keep.hiss * 2.0, "fringe": 0.0 if t < MEDIUM else 1.0, "adapt": 0.0 if t < MEDIUM else 0.35}, true)
 	for k in f: _glass.set_shader_parameter(k, f[k])
-	cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(main.walker.cam.fov if main else 68.0) * 0.5) * (1.0 + b)))
+	_wide = rad_to_deg(2.0 * atan(tan(deg_to_rad(main.walker.cam.fov if main else 68.0) * 0.5) * (1.0 + b))); cam.fov = _wide
 	fit()
 
 
 ## Somewhere new: the static swells and clears, and the eyes start again.
-func arrive() -> void: _swell = 1.0; _fresh = 3; like()
+func arrive() -> void: _swell = 1.0; _fresh = 3; wet = 0.0; _under = 0.0; _glass.set_shader_parameter("wet", 0.0); _glass.set_shader_parameter("under", 0.0); like()
 
 
 func _process(delta: float) -> void:
 	if main == null: return
 	var c: Camera3D = main.walker.cam; cam.global_transform = c.global_transform; cam.h_offset = c.h_offset; cam.v_offset = c.v_offset; cam.near = c.near; cam.far = c.far
+	if not _still: cam.fov = _wide + main.walker.running * 4.0
+	var w: Walker = main.walker; var below := w.in_water and c.global_position.y < w.surface - 0.03
+	if below: wet = 1.0
+	elif wet > 0.0:
+		if wet == 1.0: main.sound.play("drip", -9.0)
+		wet = maxf(0.0, wet - delta / 7.0)
+	_under = move_toward(_under, 1.0 if below else 0.0, delta * 7.0); _glass.set_shader_parameter("under", _under); _glass.set_shader_parameter("wet", 0.0 if below else wet)
 	if _swell > 0.0: _swell = maxf(0.0, _swell - delta * 0.55); _glass.set_shader_parameter("swell", _swell * _swell * minf(Keep.hiss * 2.0, 1.0))
 	if Keep.tier() >= MEDIUM:
 		_say(_meters[_turn], "rate", 1.0 if _fresh > 0 else 1.0 - exp(-delta * 0.9)); _fresh = maxi(_fresh - 1, 0)
