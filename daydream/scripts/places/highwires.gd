@@ -8,7 +8,9 @@ const FACES := [0.5, -0.9, -1.4]        # which way each is turned
 const RAIL := -52.0
 const CROSS := 30.0
 const DRAIN := Vector3(34.0, 0.0, -68.0)
-const FOG := Vector4(0.86, 0.83, 0.90, 0.030)
+const FOG := Vector4(0.725, 0.715, 0.785, 0.027)
+const HIGH := 30.0                      # how far up the gaps in the cloud are
+const LANDS := [Vector4(-51.0, 57.5, 3.2, 2.2), Vector4(-31.0, 50.5, 2.6, 3.2), Vector4(-20.6, 37.0, 2.4, 2.0), Vector4(-9.0, 33.0, 1.5, 2.6), Vector4(3.0, 15.0, 2.6, 1.6), Vector4(17.6, 9.0, 2.6, 2.4), Vector4(5.0, -7.0, 1.5, 2.6), Vector4(13.0, -22.0, 2.2, 1.6), Vector4(38.6, -26.6, 2.8, 2.6), Vector4(30.0, -45.5, 2.4, 1.5), Vector4(33.4, -65.4, 2.6, 2.4), Vector4(-42.0, 40.0, 2.2, 1.4)]
 const YELLOW := Color(0.96, 0.76, 0.28)
 var _road := Curve3D.new()
 var _poles: Array = []                  # beside the road
@@ -37,8 +39,12 @@ var _bell := 0.0
 
 func build() -> void:
 	tune = "verge"; air = "fog"; under = "grass"; haze = FOG; bed = 0; film = {"sat": 0.94, "bloom": 0.40}; var sun := Vector3(-0.6, 0.30, -0.74).normalized()
-	light({"to_key": Vector3(-0.35, 0.80, -0.48), "key": Vector3(0.20, 0.17, 0.16), "above": Vector3(0.86, 0.84, 0.90), "below": Vector3(0.70, 0.67, 0.70), "outside": 0.0}); sunny = Vector4(sun.x, sun.y, sun.z, 0.10)
-	_sky = sky({"top": Vector3(0.80, 0.80, 0.91), "middle": Vector3(0.85, 0.825, 0.905), "low": Vector3(0.86, 0.83, 0.90), "sun": sun, "sun_colour": Vector3(1.0, 0.80, 0.70), "glow": 0.10, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0}).material_override
+	# where the sun gets through: shafts of it, down on to the road and the winches (as in tools/bake/wires.py)
+	var s := Vector3(-0.35, 0.80, -0.48); var gaps := PackedVector4Array(); for q: Vector4 in LANDS: gaps.append(Vector4(q.x + s.x / s.y * HIGH, q.y + s.z / s.y * HIGH, q.z, q.w))
+	beams = {"open_at": gaps, "opens": gaps.size(), "pane": Vector4(0, 1, 0, HIGH), "pane_u": Vector3(1, 0, 0), "pane_v": Vector3(0, 0, 1), "air_lo": Vector3(-78, 0, -80), "air_hi": Vector3(78, HIGH, 78), "beam": Vector4(1.0, 0.90, 0.78, 0.095), "sun_day": s.normalized(), "sun_late": s.normalized()}
+	around = [Vector3(-22, 3, 41), Vector3(-80, 0, -60), Vector3(60, 60, 90)]; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3(0.81, 0.79, 0.86)
+	light({"damp": 0.42, "shaft": Vector3(1.0, 0.80, 0.62), "to_key": s.normalized(), "key": Vector3(0.20, 0.17, 0.16), "above": Vector3(0.86, 0.84, 0.90), "below": Vector3(0.70, 0.67, 0.70), "outside": 0.0}); sunny = Vector4(sun.x, sun.y, sun.z, 0.10)
+	_sky = sky({"misty": 1.0, "top": Vector3(0.61, 0.625, 0.745), "middle": Vector3(0.69, 0.685, 0.77), "low": Vector3(0.725, 0.715, 0.785), "sun": sun, "sun_colour": Vector3(1.0, 0.80, 0.70), "glow": 0.10, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0}).material_override
 	motes = {"box": 9.0, "amount": 0.7, "open": 1.0, "size": 1.6, "colour": Vector3(1.0, 0.98, 1.0), "drift": Vector3(0.10, 0.02, 0.06)}
 	bounds = Rect2(-66.0, -68.4, 134.0, 140.0); start = Vector3(-59.0, 0.32, 61.6); start_yaw = -PI * 0.5; garden.light = Color(0.94, 0.92, 0.96)
 	var line := [Vector2(-56, 61.5), Vector2(-44, 60), Vector2(-32, 52), Vector2(-22, 45), Vector2(-11, 37), Vector2(-2, 25), Vector2(3, 12), Vector2(4, -2), Vector2(8, -16), Vector2(17, -28), Vector2(26, -38), Vector2(CROSS, -47), Vector2(CROSS, -57), Vector2(31.5, -62), Vector2(34, -69)]
@@ -60,8 +66,8 @@ func _land() -> void:
 		var p := _road.sample_baked(i * 0.5)
 		if sin(i * 0.061) > 0.80 and i > 60: continue           # (here and there the grass has it)
 		for k in 7: var s := (k - 3) * 0.9; var r := _right(i * 0.5) * s; bare.append(Rect2(p.x + r.x - 0.45, p.z + r.z - 0.45, 0.9, 0.9))
-	field = Field.new(); add_child(field); field.level(Rect2(-78, -78, 156, 156), 0.5, bare, Color(0.46, 0.55, 0.30), Vector3(-0.35, 0.80, -0.48), 1.0, 0.6)
-	var g := Color(0.48, 0.57, 0.31); flat(-300, 300, RAIL + 2.6, 300, 0.0, g, Blocks.GRASS); flat(-300, 300, -300, RAIL - 2.6, 0.0, g, Blocks.GRASS); flat(-300, 300, RAIL - 2.6, RAIL + 2.6, 0.0, Color(0.62, 0.58, 0.57), Blocks.ROAD); b.bar(Vector3(-90, -1, -90), Vector3(90, 0, 90))
+	field = Field.new(); add_child(field); field.level(Rect2(-78, -78, 156, 156), 0.5, bare, Color(0.44, 0.51, 0.29), Vector3(-0.35, 0.80, -0.48), 1.0, 0.6, "highwires_lawn")
+	var g := Color(0.44, 0.51, 0.29); flat(-300, 300, RAIL + 2.6, 300, 0.0, g, Blocks.GRASS); flat(-300, 300, -300, RAIL - 2.6, 0.0, g, Blocks.GRASS); flat(-300, 300, RAIL - 2.6, RAIL + 2.6, 0.0, Color(0.62, 0.58, 0.57), Blocks.ROAD); b.bar(Vector3(-90, -1, -90), Vector3(90, 0, 90))
 	var c := Color(0.50, 0.49, 0.54); var m := int(long / 1.6)
 	for i in m:
 		var a := _road.sample_baked(i * long / m); var e := _road.sample_baked((i + 1) * long / m); var ra := _right(i * long / m) * 3.0; var re := _right((i + 1) * long / m) * 3.0; var y := Vector3(0, 0.014, 0); var u := i * long / m; var v := (i + 1) * long / m
@@ -72,10 +78,10 @@ func _land() -> void:
 	for i in 90:
 		var p := Vector3(rng.randf_range(-72, 72), 0, rng.randf_range(-44, 72)); var near := _road.get_closest_point(p).distance_to(p); var free := near > 7.0 and CRANKS.all(func(q): return q.distance_to(p) > 7.0) and p.distance_to(Vector3(-60, 0, 61)) > 11.0
 		if not free: continue
-		var t := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), p)
+		var t := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (rng.randf() * 0.0 + rng.randf_range(0.8, 1.35))), p)
 		if i % 3 == 0: ts.append(t); b.bar(p - Vector3(0.2, 0, 0.2), p + Vector3(0.2, 2.5, 0.2))
 		else: bs.append(t)
-	Blocks.many(self, Blocks.tree(), ts, look); Blocks.many(self, Blocks.bush(), bs, look)
+	Blocks.trees(self, ts, look); Blocks.bushes(self, bs, look)
 
 
 func _right(s: float) -> Vector3: var d := _road.sample_baked(minf(s + 0.4, _road.get_baked_length())) - _road.sample_baked(maxf(s - 0.4, 0.0)); return Vector3(-d.z, 0, d.x).normalized()
@@ -250,8 +256,8 @@ func _reply() -> void:
 func _open_sky() -> void:
 	_clear = true; main.ui.say("highwires_sky", 3.0); for i in 8: get_tree().create_timer(0.35 * i).timeout.connect(func(): if is_inside_tree(): main.sound.note(TUNE[i] + 7, "bell", -14.0))
 	var w := create_tween().set_parallel(); w.tween_property(self, "_fog", 0.0, 9.0).set_trans(Tween.TRANS_SINE)
-	for q in [["top", Vector3(0.80, 0.80, 0.91), Vector3(0.30, 0.42, 0.76)], ["middle", Vector3(0.85, 0.825, 0.905), Vector3(0.66, 0.62, 0.86)], ["low", Vector3(0.86, 0.83, 0.90), Vector3(1.0, 0.80, 0.74)]]: w.tween_method(func(v: Vector3): _sky.set_shader_parameter(q[0], v), q[1], q[2], 9.0)
-	for q in [["wisps", 0.0, 0.7], ["glow", 0.10, 0.6], ["disc", 0.0, 1.0], ["hills", 0.0, 0.05]]: w.tween_method(func(v: float): _sky.set_shader_parameter(q[0], v), q[1], q[2], 9.0)
+	for q in [["top", Vector3(0.61, 0.625, 0.745), Vector3(0.30, 0.42, 0.76)], ["middle", Vector3(0.69, 0.685, 0.77), Vector3(0.66, 0.62, 0.86)], ["low", Vector3(0.725, 0.715, 0.785), Vector3(1.0, 0.80, 0.74)]]: w.tween_method(func(v: Vector3): _sky.set_shader_parameter(q[0], v), q[1], q[2], 9.0)
+	for q in [["wisps", 0.0, 0.7], ["glow", 0.10, 0.6], ["disc", 0.0, 1.0], ["hills", 0.0, 0.05], ["misty", 1.0, 0.55]]: w.tween_method(func(v: float): _sky.set_shader_parameter(q[0], v), q[1], q[2], 9.0)
 
 
 func tick(delta: float) -> void:

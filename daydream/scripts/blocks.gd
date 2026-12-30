@@ -56,8 +56,13 @@ static func _name(sort: String) -> String: var n: int = count.get(sort, 0); coun
 func _real(n: String, to: Node, mat: Material) -> Array:
 	if made.is_empty(): return []
 	var l: Array = made.get(n, []); var out := []
-	for m in l: var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = _coat(m, mat); mi.visibility_range_end = m.get_meta("near", 0.0); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; to.add_child(mi); out.append(mi)
+	for m in l:
+		var mi := MeshInstance3D.new(); mi.mesh = m; if_part(mi, m); mi.material_override = _coat(m, mat); mi.visibility_range_end = m.get_meta("near", 0.0); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; to.add_child(mi); out.append(mi)
 	return out
+
+
+## Some of a place can be left undrawn from the rest of it: what's under a floor (tools/bake/real.py, where).
+static func if_part(n: Node, m: Mesh) -> void: if m.has_meta("part"): n.add_to_group("part_" + m.get_meta("part"))
 
 
 static func _coat(m: Mesh, mat: Material) -> Material: return glass if m.has_meta("glass") else leaves if m.has_meta("leaves") else mat

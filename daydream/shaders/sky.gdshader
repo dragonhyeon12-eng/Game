@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never, world_vertex_coords, fog_disabled;
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/air.gdshaderinc"
+uniform float misty = 0.0;                              // 1: there are shafts of sun in the air between you and it
 
 uniform vec3 top = vec3(0.2, 0.4, 0.8);
 uniform vec3 middle = vec3(0.5, 0.7, 0.95);
@@ -59,6 +61,7 @@ void fragment() {
 			c = mix(c, h, smoothstep(high + px, high - px, y));
 		}
 	}
+	if (misty > 0.0) { vec3 e = CAMERA_POSITION_WORLD; c = mix(c, with_beams(c, e, e + d * 160.0), misty); }
 	c += (hash1(FRAGCOORD.xy) - 0.5) / 160.0;
 	ALBEDO = to_out(min(c, vec3(1.0)));
 }

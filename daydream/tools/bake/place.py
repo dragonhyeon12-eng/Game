@@ -41,8 +41,9 @@ def way_out(b, x, z, d):
 
 @place("station0", "station1", "station2", "station3", "station4")
 def station(b, tape):
-    w = int(b.name[-1]); T = 4.5; H = 27.0; hung = {(4, 1.7), (9, 5.7), (7, -9.7), (2, -13.7)} if w >= 3 else set()
+    w = 5 if b.name == "last" else int(b.name[-1]); T = 4.5; H = 33.0 if w == 5 else 27.0; also = getattr(b, "also", None); over = last.over if w == 5 else lambda x, z: True; hung = {(4, 1.7), (9, 5.7), (7, -9.7), (2, -13.7)} if w in (3, 4) else set()
     def skip(name, q):
+        if also and also(name, q): return True
         if q[0] == "box":
             c, z, col, kind = q[2], q[3], q[4], q[5]
             if z[0] > 90 and kind in (ROAD, METAL): return True          # the lines, and what they lie on
@@ -81,20 +82,23 @@ def station(b, tape):
         Z = lambda z: z0 + s * z
         for z in (1.7, 5.7):
             for i in range(12):
-                if (i, Z(z)) not in hung:
+                if (i, Z(z)) not in hung and w < 5:
                     with at(b, (-H + 2.25 + i * 4.5, T - 0.11, Z(z))): tubes(b)
         a, c = (-27, 0.4) if s > 0 else (2.4, 27); pipes(b, (a, T, Z(7.05)), (c, T, Z(7.05)), (0.055, 0.034, 0.024), ((0.80, 0.80, 0.77), (0.60, 0.42, 0.30), (0.72, 0.73, 0.73)), reach=0.36, every=3.0)
         for x in np.arange(a + 3, c, 6.0): joint(b, (x, T - 0.36 - 0.055, Z(7.05) - s * 0.0 + (0.034 + 0.024 + 0.03) * -1 * 0.0), (1, 0, 0), 0.055, (0.80, 0.80, 0.77)) if False else None
         a, c = (0.6, 27) if s > 0 else (-27, 2.2); duct(b, (a, T - 0.53, Z(6.95)), (c, T - 0.53, Z(6.95)), 0.55, 0.34, vents=()) ; 
         pipes(b, (-27, T, Z(3.7)), (27, T, Z(3.7)), (0.020, 0.020, 0.028, 0.016), ((0.74, 0.75, 0.75),) * 4, 0.02, 3.0, reach=0.36); pipes(b, (-27, T, Z(2.65)), (27, T, Z(2.65)), (0.030,), ((0.64, 0.20, 0.16),), 0.02, 3.4, reach=0.38)
         for i in range(17):
+            if not over(-25.3 + i * 3.2, Z(2.65)): continue
             with at(b, (-25.3 + i * 3.2, T - 0.44, Z(2.65))): sprinkler(b)
         for i, x in enumerate((-20.6, -8.0, 3.2, 14.2, 25.0)):
+            if not over(x, Z(4.9)): continue
             with at(b, (x, T - 0.38, Z(4.9)), 0.0 if s < 0 else math.pi, (0.35, 0)): speaker(b)
         for x in (-6.0, 11.6):
+            if not over(x, Z(3.2)): continue
             with at(b, (x, T, Z(3.2))): dome(b)
         for i in range(20):                        # (hatches: not in line with anything)
-            if i % 5 == 2: x = -25 + i * 2.7; b.box((x, T - 0.006, Z(3.35 - 0.1 * (i % 3))), (0.62, 0.012, 0.62), (0.80, 0.81, 0.82), METAL, faces="yxXzZ")
+            if i % 5 == 2 and w < 5: x = -25 + i * 2.7; b.box((x, T - 0.006, Z(3.35 - 0.1 * (i % 3))), (0.62, 0.012, 0.62), (0.80, 0.81, 0.82), METAL, faces="yxXzZ")
         # pillars
         for i, x in enumerate(PILLARS):
             x = x * s; z = Z(4.3)
@@ -127,7 +131,8 @@ def station(b, tape):
         for e in (-1, 1):
             with at(b, (e * H, 0, Z(5.4 + 0.3 * e)), -e * math.pi / 2): door(b, col=[(0.58, 0.67, 0.65), (0.80, 0.68, 0.40)][(e > 0) == (s > 0)]); b.box((0, 2.42, 0.02), (0.9, 0.22, 0.04), (0.94, 0.94, 0.92), METAL, faces="xXyYZ"); b.box((-0.3, 2.42, 0.042), (0.12, 0.12, 0.003), RED, PLAIN, faces="Z", r=0.0); [b.box((0.10, 2.455 - k * 0.055, 0.042), (0.52 - 0.14 * k, 0.026, 0.003), DARK, PLAIN, faces="Z", r=0.0) for k in range(2)]
             with at(b, (e * H, 1.5, Z(2.4)), -e * math.pi / 2): cabinet(b, 0.7, 1.0, 0.16, (0.72, 0.73, 0.72)); b.tube([(0.2, 0.5, 0.06), (0.2, T - 1.5, 0.06)], 0.018, (0.72, 0.73, 0.73), METAL, 7)
-        with at(b, (-10.6 * s, 3.05, Z(6.75)), f + math.pi): hanging_sign(b, up=T - 3.27, turns=(0.0, 0.0))
+        if over(-10.6 * s, Z(6.75)):
+          with at(b, (-10.6 * s, 3.05, Z(6.75)), f + math.pi): hanging_sign(b, up=T - 3.27, turns=(0.0, 0.0))
     for i, z in hung:                              # one end down
         with at(b, (-H + 2.25 + i * 4.5, T - 0.44, z), 0.10, (0.0, 0.17)): b.box((0, 0.02, 0), (3.1, 0.12, 0.42), (0.90, 0.90, 0.90), PLAIN); b.box((0, -0.045, 0), (3.0, 0.02, 0.34), (0.60, 0.61, 0.62), PLAIN, faces="yxXzZ"); tubes(b)
         x = -H + 2.25 + i * 4.5; cable(b, [(x - 1.2, T, z), (x - 1.35, T - 0.62, z + 0.05)], 0.009, DARK, 0.05); cable(b, [(x - 0.8, T, z + 0.1), (x - 1.45, T - 0.60, z - 0.05)], 0.007, RED, 0.12)
@@ -227,25 +232,73 @@ def go(name, tape, quick=False, look=False):
         if t.name in how.get("bare", ()):
             for p in t.patches: p.k = 0.0
     d = pack(every, size, how["dens"]); print("%s: %d patches, %.1f texels to a metre, %.0f s" % (name, len(every), d, time.time() - t0), flush=True); save(b, size)
-    L = Light(b, size, 12 if quick else how.get("samples", 64), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size)
+    L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size)
     if look: return photograph(L, how, look)
     if ONLY: return ground(L, how, name)
     t = time.time(); hs = size // 2; ids2 = ids[::2, ::2] * (ids[::2, ::2] == ids[1::2, 1::2]); L.size = hs; bad2 = L.buried() > 0.30; bad = bad2.repeat(2, 0).repeat(2, 1); L.size = size; print("buried: %.1f%% of it, %.0f s" % (100 * (bad & (ids > 0)).sum() / max((ids > 0).sum(), 1), time.time() - t), flush=True); t = time.time()
+    if "lean" in sys.argv: return which_way(L, np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32), ids, ids2, bad2, name)          # (only that, again)
     A, B = L.bake(seed=1), L.bake(seed=2); print("light: %.0f s, about %.2f" % (time.time() - t, float(np.median(A[(ids > 0) & ~bad]))), flush=True); t = time.time(); light = mend(sift(mend(A, bad, ids), mend(B, bad, ids), ids), bad, ids); print("sift: %.0f s" % (time.time() - t), flush=True)
+    light = fair(light, ids, every)
     if "gain" in how: g = np.array([1.0] + [how["gain"](p) for p in every if p.rect]); light = light * g[ids][..., None]
     np.save("%s/%s_E.npy" % (tape, name), light.astype(np.float16)); print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(light * up, 0, 4) / 4)), flush=True); t = time.time(); L.size = hs
-    lean = np.ones((hs, hs, 3)); m = max(8, L.scene.cycles.samples // 2); base = [L.bake(m, seed=k) for k in (3, 4)]
-    for i, a in enumerate(((1, 0), (0, 1))): L.lean(a); r = [mend(((L.bake(m, seed=k + 3).mean(-1, keepdims=True) + 1e-4) / (base[k].mean(-1, keepdims=True) + 1e-4)).repeat(3, -1), bad2 | (base[k].mean(-1) < 1e-4), ids2) for k in (0, 1)]; q = mend(sift(r[0], r[1], ids2, 3.5, 4), bad2, ids2).mean(-1); lean[..., i] = np.clip((q - 0.866) / 0.5, -1.2, 1.2) / 2.4 + 0.5
-    L.lean(None); print("lean %d KB, %.0f s" % (png("%s/%s_lean.png" % (OUT, name), lean), time.time() - t), flush=True)
+    which_way(L, light, ids, ids2, bad2, name)
     if "above" in how: ground(L, how, name)
+    if "lamps" in how: lamps(L, how, ids2, bad2, name)
     for i, (eye, lo, hi) in enumerate(how["eyes"]): pano(L, "%s/%s_pano%d.png" % (OUT, name, i), eye, up)
     print("%s: done in %.0f s" % (name, time.time() - t0), flush=True)
+
+
+def lamps(L, how, ids2, bad2, name):
+    """The lamps you can put on: each by itself, three to a picture (_light2, _light3), one to a colour. (Whoever's drawing says what colour they really are.)"""
+    import bpy; t = time.time(); hs = len(ids2); L.size = hs; out = np.zeros((hs, hs, 6)); world, L.scene.world = L.scene.world, None; off = [o for o in bpy.data.objects if o.type == "LIGHT"] + L.lamps
+    for o in off: o.hide_render = True
+    for i, q in enumerate(how["lamps"]):
+        made = []
+        for p, wide, power in q if type(q) is list else [q]:
+            d = bpy.data.lights.new("one", "AREA" if type(wide) is tuple else "POINT"); d.energy = power * math.pi
+            if type(wide) is tuple: d.shape = "RECTANGLE"; d.size, d.size_y = wide
+            else: d.shadow_soft_size = wide
+            o = bpy.data.objects.new("one", d); bpy.context.collection.objects.link(o); o.location = (p[0], -p[2], p[1]); made.append(o)
+        A, B = (mend(L.bake(10, seed=20 + k), bad2, ids2) for k in (0, 1)); out[..., i] = sift(A, B, ids2).mean(-1); [bpy.data.objects.remove(o) for o in made]
+    L.scene.world = world
+    for o in off: o.hide_render = False
+    for k in range((len(how["lamps"]) + 2) // 3): png("%s/%s_light%d.png" % (OUT, name, 2 + k), np.sqrt(np.clip(out[..., k * 3:k * 3 + 3], 0, 4) / 4))
+    print("lamps: %.0f s; the brightest spots: %s" % (time.time() - t, np.percentile(out[ids2 > 0], 99.5, 0).round(2)), flush=True)
+
+
+def even(D, w, ids, guide, wide=6, sigma=2.6):
+    """Every one of D, blurred within its own bit of the pattern, and not across the edge of a patch of sun."""
+    h, k = ids.shape; out = [np.zeros_like(d) for d in D]; sum_ = np.zeros((h, k), np.float32); g = np.log(guide + 0.02)
+    for dy in range(-wide, wide + 1):
+        for dx in range(-wide, wide + 1):
+            a = slice(max(0, dy), h + min(0, dy)), slice(max(0, dx), k + min(0, dx)); b = slice(max(0, -dy), h + min(0, -dy)), slice(max(0, -dx), k + min(0, -dx))
+            f = np.exp(-(dx * dx + dy * dy) / (2 * sigma ** 2)) * (ids[a] == ids[b]) * w[b] * np.exp(-((g[a] - g[b]) / 0.35) ** 2); sum_[a] += f
+            for o, d in zip(out, D): o[a] += d[b] * f
+    return [o / np.maximum(sum_, 1e-6) for o in out]
+
+
+def which_way(L, light, ids, ids2, bad2, name):
+    """Where the light comes from: everything tipped one way and then the other, with the same grain in both, so it's what's different that's left.
+    (Smoothed BEFORE one's divided by the other. A dark speck divided into anything is enormous.)"""
+    t = time.time(); hs = len(ids2); lean = np.ones((hs, hs, 3)); m = max(16, L.scene.cycles.samples // 2); guide = light.reshape(hs, 2, hs, 2, 3).mean((1, 3, 4)).astype(np.float32); w = ((ids2 > 0) & ~bad2).astype(np.float32); L.size = hs
+    for i, a in enumerate(((1, 0), (0, 1))):
+        two = []
+        for d in (1, -1): L.lean((a[0] * d, a[1] * d)); two.append(L.bake(m, seed=3 + i).mean(-1))
+        top = np.maximum(guide * 6 + 0.02, 0.05); two = [np.minimum(q, top) for q in two]; D, S = even([two[0] - two[1], two[0] + two[1]], w, ids2, guide); q = np.where(S > 1e-4, D / np.maximum(S, 1e-4), 0) * 1.732; q = mend(q[..., None].repeat(3, -1), bad2, ids2).mean(-1); lean[..., i] = np.clip(q, -1.2, 1.2) / 2.4 + 0.5
+    L.lean(None); print("lean %d KB, %.0f s; at most this much in half of it, and in 98%%: %s" % (png("%s/%s_lean.png" % (OUT, name), lean), time.time() - t, np.percentile(np.abs(lean[..., :2][ids2 > 0] - 0.5) * 2.4, (50, 98)).round(2)), flush=True)
 
 
 def ground(L, how, name):
     """The light on the ground as a picture (_shade.png), and what colour that makes the grass (_lawn.png)."""
     from scipy import ndimage as nd
-    t = time.time(); rect, w, h, holes, paint = how["above"]; L.lean(None); A, B = (L.above(rect, w, h, samples=64, holes=holes) for _ in (0, 1)); a = (A + B) / 2; d = np.abs(A - B).mean(-1); flat = nd.gaussian_filter(a, (1.6, 1.6, 0)); rough = np.abs(a - flat).mean(-1); sure = nd.gaussian_filter(d, 2.0) * 1.6 + 0.02; k = np.clip(rough / sure - 0.8, 0, 1)[..., None]; a = flat * (1 - k) + a * k; up = how["up"]
+    t = time.time(); rect, w, h, holes, paint = how["above"]; L.lean(None); high_ = how.get("above_y", 0.035); A, B = (L.above(rect, w, h, high_, samples=40 if "gaps" in how else 64, holes=holes) for _ in (0, 1)); a = (A + B) / 2; d = np.abs(A - B).mean(-1); flat = nd.gaussian_filter(a, (1.6, 1.6, 0)); rough = np.abs(a - flat).mean(-1); sure = nd.gaussian_filter(d, 2.0) * 1.6 + 0.02; k = np.clip(rough / sure - 0.8, 0, 1)[..., None]; a = flat * (1 - k) + a * k; up = how["up"]
+    if "gaps" in how:                      # where the sun gets through: a sharper one, in patches
+        import bpy; high, gaps, toward, col = how["gaps"]; world, L.scene.world = L.scene.world, None; lamps = [o for o in bpy.data.objects if o.type == "LIGHT"] + L.lamps
+        for o in lamps: o.hide_render = True
+        sun(L, toward, 1.0, col, 0.02); s = np.asarray(toward, float); hit = L.above(rect, w, h, high_, samples=16, holes=holes); X, Z = np.meshgrid(rect[0] + (np.arange(w) + 0.5) / w * (rect[2] - rect[0]), rect[1] + (np.arange(h) + 0.5) / h * (rect[3] - rect[1])); X, Z = X + s[0] / s[1] * high, Z + s[2] / s[1] * high; m = np.zeros((h, w))
+        for x, z, gw, gd in gaps: e = np.minimum(gw - np.abs(X - x), gd - np.abs(Z - z)); m = np.maximum(m, np.clip(e / 0.9 + 0.5, 0, 1))
+        a = a + nd.gaussian_filter(hit, (0.6, 0.6, 0)) * (m * m * (3 - 2 * m))[..., None]; bpy.data.objects.remove(bpy.data.objects["sun.001"]) if "sun.001" in bpy.data.objects else None; L.scene.world = world
+        for o in lamps: o.hide_render = False
     print("ground %d KB, %.0f s; in the open: %s" % (png("%s/%s_shade.png" % (OUT, name), np.sqrt(np.clip(a * up, 0, 4) / 4)), time.time() - t, np.round(np.median(a.reshape(-1, 3), 0) * up, 3).tolist()), flush=True)
     r = np.random.default_rng(3); H, W = h // 2, w // 2; n = sum(nd.zoom(r.normal(0, 1, (int(H / q) + 2, int(W / q) + 2)), q, order=1)[:H, :W] * g for q, g in ((60, 0.5), (18, 0.35), (5, 0.25))); a = (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4; c = np.asarray(paint, float) ** 2.2 * (1 + 0.16 * n[..., None] * np.array([1.2, 0.9, 0.5])); print("lawn %d KB" % png("%s/%s_lawn.png" % (OUT, name), tone(c * a * up)), flush=True)
 

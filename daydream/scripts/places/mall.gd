@@ -13,6 +13,8 @@ const CREAM := Color(0.95, 0.90, 0.85)
 const PINK := Color(0.93, 0.76, 0.74)
 const SAGE := Color(0.66, 0.76, 0.68)
 const YELLOW := Color(0.96, 0.76, 0.28)
+# which bays of the glass have no blind, and from where to where, gutter (0) to ridge (1). The same in tools/bake/mall.py.
+const OPEN := [[1, 0.0, 1.0], [3, 0.0, 0.55], [5, 0.35, 1.0], [7, 0.0, 1.0], [8, 0.0, 0.42], [10, 0.0, 1.0], [12, 0.45, 1.0], [13, 0.0, 1.0], [15, 0.0, 0.62], [16, 0.0, 1.0]]
 const AT := [Vector3(-2.3, 10, 15.9), Vector3(-7.0, 5, -7.7), Vector3(-7.0, 5, -10.3), Vector3(2.3, 5, -15.9), Vector3(6.9, 0, -5.4)]
 var hand := 0
 var shelf := [true, true, true]         # the ones that haven't been picked up
@@ -29,15 +31,22 @@ var _car: Node3D
 var _going := -1.0
 var _t := 0.0
 var _said := {}
+var _part := 0                          # where you are, for what's worth drawing
+var _above: Array = []                  # all that's over the car park
 
 
 func build() -> void:
-	var sun := Vector3(-0.80, 0.24, 0.55).normalized(); tune = "arches"; air = "mall"; under = "tile"; bed = 3; haze = Vector4(0.98, 0.80, 0.74, 0.0042); film = {"sat": 0.96, "bloom": 0.45, "key": 0.34}; lowest = -12.0
-	light({"to_key": Vector3(-0.50, 0.78, 0.36), "key": Vector3(0.36, 0.24, 0.15), "above": Vector3(0.80, 0.69, 0.71), "below": Vector3(0.70, 0.60, 0.59)}); sunny = Vector4(sun.x, sun.y, sun.z, 0.15)
-	sky({"top": Vector3(0.42, 0.40, 0.70), "middle": Vector3(0.90, 0.62, 0.70), "low": Vector3(1.0, 0.76, 0.58), "sun": sun, "sun_colour": Vector3(1.0, 0.82, 0.60), "glow": 0.7, "wisp": Kit.grain(), "wisps": 0.75, "disc": 1.0, "hills": 0.02, "hill_near": Vector3(0.62, 0.46, 0.56), "hill_haze": Vector3(0.96, 0.72, 0.66)})
+	var sun := Vector3(-0.72, 0.42, 0.55).normalized(); tune = "arches"; air = "mall"; under = "tile"; bed = 3; haze = Vector4(0.98, 0.80, 0.74, 0.0042); film = {"sat": 0.96, "bloom": 0.45, "key": 0.34}; lowest = -12.0
+	# the evening, in at the glass: the plane of the sunny side of the roof, and the bays that are open
+	var up := Vector3(12.0, 5.6, 0).normalized(); var n := Vector3(-up.y, up.x, 0); var foot := Vector3(-W, ROOF, 0); var v0 := foot.dot(up); var long := Vector2(12.0, 5.6).length(); var gaps := PackedVector4Array()
+	for q in OPEN: gaps.append(Vector4(-L + (q[0] + 0.5) * 3.06, v0 + long * (q[1] + q[2]) * 0.5, 1.47, long * (q[2] - q[1]) * 0.5))
+	beams = {"open_at": gaps, "opens": gaps.size(), "pane": Vector4(n.x, n.y, n.z, n.dot(foot)), "pane_u": Vector3(0, 0, 1), "pane_v": up, "air_lo": Vector3(-W, 0, -L), "air_hi": Vector3(W, 20.3, L), "beam": Vector4(1.0, 0.80, 0.55, 0.062), "sun_day": sun, "sun_late": sun}
+	around = [Vector3(0, 7.4, -2.0), Vector3(-W, 0, -L), Vector3(W, 19.0, L)]
+	light({"age": 0.30, "vary": 0.35, "to_key": Vector3(-0.50, 0.78, 0.36), "key": Vector3(0.36, 0.24, 0.15), "above": Vector3(0.80, 0.69, 0.71), "below": Vector3(0.70, 0.60, 0.59)}); sunny = Vector4(sun.x, sun.y, sun.z, 0.15)
+	sky({"top": Vector3(0.45, 0.46, 0.64), "middle": Vector3(0.88, 0.69, 0.70), "low": Vector3(1.0, 0.79, 0.62), "sun": sun, "sun_colour": Vector3(1.0, 0.82, 0.60), "glow": 0.7, "wisp": Kit.grain(), "wisps": 0.75, "disc": 1.0, "hills": 0.02, "hill_near": Vector3(0.62, 0.46, 0.56), "hill_haze": Vector3(0.96, 0.72, 0.66)})
 	motes = {"box": 8.0, "amount": 0.8, "colour": Vector3(1.0, 0.90, 0.76)}; bounds = Rect2(-19.0, -26.0, 49.0, 69.4); start = Vector3(0, ROOF + 0.03, 39.5); garden.light = Color(1.0, 0.92, 0.88)
 	hand = int(noted("hand", 0)); inside = int(noted("inside", 0)); shelf = Array(noted("shelf", shelf)).map(func(v): return bool(v)); lit = Array(noted("lit", lit)).map(func(v): return bool(v)); _bolted = bool(noted("bolted", true))
-	_roof(); _floors(); _shops(); _stairs(); _lift(); _park(); _sockets(); b.done(self, look); _bulbs(); words(); _wake(true)
+	_roof(); _floors(); _shops(); _stairs(); _lift(); _park(); _sockets(); _above = b.done(self, look).filter(func(n): return not n.is_in_group("part_under") and not n.is_in_group("part_shaft") and not n.is_in_group("part_roof")); _bulbs(); words(); _wake(true)
 	main.ui.say("mall_0", 4.0)
 
 
@@ -66,7 +75,7 @@ func _roof() -> void:
 						if (s > 0) == (z > 0): b.tri(p + e, o + e, q + e, warm)
 						else: b.tri(o + e, p + e, q + e, warm)
 		b.here = Transform3D.IDENTITY
-	for x in [-9.0, 9.0]: b.box(Vector3(x, ROOF + 0.35, 34.0), Vector3(1.6, 0.7, 5.0), CREAM, Blocks.PLAIN); sow([[Vector3(x, ROOF + 0.70, 34.0), Vector2(0.7, 2.4)]], 34.0, 0.5, int(x) + 20, 1.1)
+	for x in [-9.0, 9.0]: b.box(Vector3(x, ROOF + 0.35, 34.0), Vector3(1.6, 0.7, 5.0), CREAM, Blocks.PLAIN); sow([[Vector3(x, ROOF + 0.67, 34.0), Vector2(0.7, 2.4)]], 34.0, 0.5, int(x) + 20, 1.1)
 	b.box(Vector3(-5.6, ROOF + 0.44, 40.6), Vector3(2.0, 0.08, 0.5), Color(0.80, 0.60, 0.42), Blocks.BOARD); for x in [-6.4, -4.8]: b.box(Vector3(x, ROOF + 0.2, 40.6), Vector3(0.1, 0.40, 0.42), CREAM, Blocks.PLAIN, 0.0, false)
 	seat(Vector3(-5.6, ROOF + 1.16, 40.6), 0.25, Vector3(-5.6, ROOF + 0.02, 39.7), 1.6, 0.06)
 	# the glass, or where it was: only the frame of it, and all that evening
@@ -75,7 +84,6 @@ func _roof() -> void:
 	for k in 6: var t := k / 6.0; for s in [-1, 1]: b.post(Vector3(s * W * (1.0 - t), lerpf(eave, ridge, t), -L), Vector3(s * W * (1.0 - t), lerpf(eave, ridge, t), L), 0.05, bone, Blocks.PLAIN, 6, -1.0, false, false)
 	b.post(Vector3(0, ridge, -L), Vector3(0, ridge, L), 0.12, bone, Blocks.PLAIN, 8); b.wall(Vector3(-W, 0, -L - 0.2), Vector3(W, 0, -L - 0.2), 0.0, eave, 0.4, CREAM, Blocks.PLAIN)
 	for i in 5: var x := -W + i * 6.0; b.post(Vector3(x, eave, -L), Vector3(x, lerpf(ridge, eave, absf(x) / W), -L), 0.06, bone, Blocks.PLAIN, 6)
-	for q in [[-7.0, 3.0], [2.0, -5.0], [6.0, -14.0], [-3.0, 11.0]]: ray(Vector3(q[0], 9.5, q[1]), 0.6, 3.0, 15.0, 0.13, Vector3(1.0, 0.82, 0.60), -0.55)
 
 
 func _slab(x0: float, x1: float, z0: float, z1: float, y: float) -> void: b.span(Vector3(x0, y - 0.4, z0), Vector3(x1, y, z1), Color(0.93, 0.88, 0.84), Blocks.SLAB)
@@ -102,7 +110,7 @@ func _floors() -> void:
 	b.span(Vector3(-W, F[1], HOLE.y - 0.12), Vector3(-HOLE.x, F[2] - 0.4, HOLE.y + 0.12), PINK, Blocks.PLAIN); b.span(Vector3(-W + 0.6, F[1] + 0.8, HOLE.y - 0.14), Vector3(-HOLE.x - 0.6, F[1] + 3.6, HOLE.y - 0.12), CREAM, Blocks.PLAIN, false)
 	picture(Vector3(-9.0, F[1] + 2.2, HOLE.y - 0.16), PI, 2.0, 6, "train_cards", false)
 	for q in [[Vector3(0, 0, 4.0), 2.4], [Vector3(-9.0, 5, -20.5), 1.4], [Vector3(9.0, 5, 6.0), 1.0], [Vector3(8.6, 10, -6.0), 1.0], [Vector3(-8.6, 10, 5.0), 1.0], [Vector3(0, 10, -21.0), 1.8], [Vector3(8.5, 0, 17), 1.4], [Vector3(-5.0, 0, -15.0), 1.6]]:          # planters
-		var c: Vector3 = q[0]; var r: float = q[1]; b.post(c, c + Vector3(0, 0.52, 0), r, CREAM, Blocks.PLAIN, 24, r * 1.06); b.post(c + Vector3(0, 0.50, 0), c + Vector3(0, 0.53, 0), r * 0.92, Color(0.36, 0.44, 0.20), Blocks.GRASS, 24); b.bar(c - Vector3(r * 0.8, 0, r * 0.8), c + Vector3(r * 0.8, 0.52, r * 0.8)); sow([[c + Vector3(0, 0.53, 0), Vector2(r * 0.62, r * 0.62)]], 40.0, 0.45, int(c.x * 7 + c.z), 1.25)
+		var c: Vector3 = q[0]; var r: float = q[1]; b.post(c, c + Vector3(0, 0.52, 0), r, CREAM, Blocks.PLAIN, 24, r * 1.06); b.post(c + Vector3(0, 0.50, 0), c + Vector3(0, 0.53, 0), r * 0.92, Color(0.36, 0.44, 0.20), Blocks.GRASS, 24); b.bar(c - Vector3(r * 0.8, 0, r * 0.8), c + Vector3(r * 0.8, 0.52, r * 0.8)); sow([[c + Vector3(0, 0.49, 0), Vector2(r * 0.62, r * 0.62)]], 40.0, 0.45, int(c.x * 7 + c.z), 1.25)
 	for q in [[Vector3(8.6, 10, 2.0), PI * 0.5], [Vector3(-9.0, 10, -8.0), -PI * 0.5], [Vector3(8.8, 5, -4.0), PI * 0.5], [Vector3(-9.0, 5, 11.0), -PI * 0.5], [Vector3(3.4, 0, 8.0), 0.9], [Vector3(-7.8, 0, 9.0), -1.3]]:          # somewhere to wait
 		var c: Vector3 = q[0]; b.here = Transform3D(Basis(Vector3.UP, q[1]), c); b.box(Vector3(0, 0.44, 0), Vector3(1.9, 0.10, 0.52), Color(0.80, 0.60, 0.42), Blocks.BOARD); b.box(Vector3(0, 0.20, 0), Vector3(1.6, 0.40, 0.40), CREAM, Blocks.PLAIN, 0.0, false); b.here = Transform3D.IDENTITY
 		seat(c + Vector3(0, 1.16, 0), q[1], c + Basis(Vector3.UP, q[1]) * Vector3(0, 0.02, -0.85), 1.6)
@@ -339,12 +347,13 @@ func carry(w: Walker, delta: float) -> bool:
 
 
 func tick(delta: float) -> void:
-	_t += delta; var w: Walker = main.walker; var p := w.position
+	_t += delta; var w: Walker = main.walker; var p := w.position; var down := p.y < -0.6; var part := 1 if down and _going < 0.0 else 2 if _going >= 0.0 else 3 if p.y > 12.6 else 4
+	if part != _part: _part = part; for q in [["part_under", part <= 2], ["part_roof", part == 3]]: get_tree().set_group(q[0], "visible", q[1]); for n in _above: n.visible = part != 1
 	for k in _shut: var u: Dictionary = _shut[k]; u.k = move_toward(u.k, u.to, delta * 0.55); var e := smoothstep(0.0, 1.0, u.k); u.n.scale.y = maxf(1.0 - e, 0.035); u.n.position.y = u.y + u.high * e * 0.965; u.bar.collision_layer = 0 if u.k > 0.8 else 1
 	var at := []; var col := []
 	for i in 8:
 		var l: Dictionary = _lamps[i]; var on: bool = lit[i] if i < 5 else i - 5 < inside; l.k = move_toward(l.k, 1.0 if on else 0.0, delta * 1.6); l.n.material_override.albedo_color = Color(0.66, 0.60, 0.62).lerp(Color(1.0, 0.92, 0.66), l.k); l.g.scale = Vector3.ONE * (0.01 + 1.9 * l.k * (1.0 if i < 5 else 0.6)); at.append(Vector4(l.at.x, l.at.y, l.at.z, 5.5)); col.append(Vector4(0.42, 0.28, 0.12, l.k * (1.0 if i < 5 else 0.5)))
-	look.set_shader_parameter("lamps", 8); look.set_shader_parameter("lamp_at", at); look.set_shader_parameter("lamp_c", col)
+	look.set_shader_parameter("on2", Vector4(_lamps[0].k, _lamps[1].k, _lamps[2].k, 0.0)); look.set_shader_parameter("on3", Vector4(_lamps[3].k, _lamps[4].k, (_lamps[5].k + _lamps[6].k + _lamps[7].k) / 3.0, 0.0)); look.set_shader_parameter("lamps", 8); look.set_shader_parameter("lamp_at", at); look.set_shader_parameter("lamp_c", col)
 	for i in 3: _held[i].visible = i < hand; _held[i].position.y = -0.20 - 0.010 * (i % 2) + sin(_t * 1.6 + i) * 0.002
 	for i in 2:
 		var e: Dictionary = _steps[i]; var on: bool = lit[0] if i == 0 else lit[3] or lit[4]; e.go = move_toward(e.go, 1.0 if on else 0.0, delta * 0.7); e.t = fposmod(e.t + delta * e.go * 1.5, 1.0); e.n.position = e.d * e.t

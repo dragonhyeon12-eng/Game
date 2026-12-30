@@ -9,6 +9,7 @@ uniform sampler2D leaves : filter_linear_mipmap, repeat_disable;
 uniform sampler2D light : filter_linear, repeat_disable;
 uniform float lit = 0.0;
 uniform float bright = 1.0;
+uniform vec3 shaft = vec3(0.0);                        // the sun, where it gets through a gap in the cloud (the same gaps as the beams)
 uniform vec3 to_key = vec3(0.45, 0.80, 0.40);
 uniform vec3 key = vec3(0.42, 0.40, 0.34);
 uniform vec3 above = vec3(0.66, 0.69, 0.74);
@@ -33,11 +34,12 @@ void fragment() {
 	if (t.a * (1.0 + mip * 0.12) * smoothstep(0.03, 0.26, flat_on) < 0.46) { discard; }
 	vec3 leaf = to_light(mix(green, green2, tint.g)); float hue = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b)); float petal = smoothstep(0.10, 0.16, t.r - t.g) * smoothstep(0.55, 0.65, t.r);
 	vec3 shade = pow(to_light(t.rgb) / 0.2176, vec3(1.25)); vec3 base = mix(leaf * shade, to_light(t.rgb), petal);
-	vec3 s = normalize(to_key); float through = pow(max(dot(v, s), 0.0), 4.0); vec3 fall;
-	if (lit > 0.5 && UV2.x > 0.0) { fall = texture(light, UV2).rgb; fall = fall * fall * 4.0; float l = dot(fall, vec3(0.33)); fall *= 0.80 + 0.40 * open; fall += fall * vec3(1.0, 1.05, 0.55) * through * 0.9 * smoothstep(0.3, 1.2, l); }
+	vec3 s = normalize(to_key); float lit_up = pow(max(dot(v, s), 0.0), 4.0); vec3 fall;
+	if (lit > 0.5 && UV2.x > 0.0) { fall = texture(light, UV2).rgb; fall = fall * fall * 4.0; float l = dot(fall, vec3(0.33)); fall *= 0.80 + 0.40 * open; fall += fall * vec3(1.0, 1.05, 0.55) * lit_up * 0.9 * smoothstep(0.3, 1.2, l); }
 	else {
-		float d = clamp(dot(nn, s) * 0.62 + 0.38, 0.0, 1.0); float o2 = open * open; fall = to_light(above) * (0.30 + 0.70 * open) * (0.62 + 0.38 * nn.y) * open + to_light(key) * 5.0 * d * o2 * (0.55 + 0.45 * open); fall += to_light(key) * vec3(4.4, 4.8, 2.2) * through * o2;
+		float d = clamp(dot(nn, s) * 0.62 + 0.38, 0.0, 1.0); float o2 = open * open; fall = to_light(above) * (0.30 + 0.70 * open) * (0.62 + 0.38 * nn.y) * open + to_light(key) * 5.0 * d * o2 * (0.55 + 0.45 * open); fall += to_light(key) * vec3(4.4, 4.8, 2.2) * lit_up * o2;
 	}
+	if (shaft.r > 0.0) { fall += shaft * through(at) * (0.25 + 0.75 * open) * 0.7; }
 	fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
 	vec3 c = base * fall; c += vec3(0.05) * fall * pow(1.0 - abs(dot(v, nn)), 3.0) * (1.0 - petal);
 	ALBEDO = to_out(min(with_beams(airy_to(to_screen(c), to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));

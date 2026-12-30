@@ -20,6 +20,7 @@ uniform vec3 shade_out = vec3(1.0);                    // and where nobody's wor
 uniform float lit = 0.0;                               // is there a picture of the light?
 uniform float shine = 1.0;                             // how much shiny things show of what's round them (0: there's no picture of that)
 uniform float bright = 1.0;
+uniform vec3 shaft = vec3(0.0);                        // the sun, where it gets through a gap in the cloud (the same gaps as the beams)
 uniform vec3 to_key = vec3(0.45, 0.80, 0.40);          // toward the light
 uniform vec3 key = vec3(0.42, 0.40, 0.34);
 uniform vec3 above = vec3(0.66, 0.69, 0.74);
@@ -72,10 +73,10 @@ void fragment() {
 				float run = texture(grain, vec2(g.x * 0.62, at.y * 0.030)).g * 0.62 + texture(grain, vec2(g.x * 2.7, at.y * 0.11 + 0.3)).r * 0.38; run = smoothstep(0.52, 0.80, run) * age * (0.35 + 0.65 * smoothstep(0.4, 4.0, at.y));
 				base *= mix(vec3(1.0), vec3(0.72, 0.62, 0.48), run * 0.62); m.rough = mix(m.rough, 0.8, run * 0.5); if (k != 11) { base *= 1.0 - 0.22 * age * smoothstep(0.55, 0.0, at.y) * step(-0.02, at.y) * (0.5 + mid.r); }
 			}
-			if (fine > 0.5 && (k == 0 || k == 2 || k == 14 || k == 19)) { Made o = layer(22, g * 1.25); float some = smoothstep(0.54, 0.34, far.g + 0.1 - age * 0.14); base *= mix(vec3(1.0), to_light(o.c * 0.5) / 0.2176, some); m.slope += o.slope * some; m.open *= mix(1.0, o.open, some); }
+			if (fine > 0.5 && (k == 0 || k == 2 || k == 14 || k == 19)) { Made o = layer(22, g * 1.25); float some = smoothstep(0.50, 0.32, far.g + 0.1 - age * 0.14); base *= mix(vec3(1.0), to_light(o.c * 0.5) / 0.2176, some); m.slope += o.slope * some; m.open *= mix(1.0, o.open, some); }
 			if (k == 1 && lost > 0.0) {
-				vec2 id = floor(UV / 0.2), f = fract(UV / 0.2); vec4 q = texture(grain, (id + 0.5) * 0.2 * 0.061 + 0.13); float few = q.r * 0.55 + q.b * 0.45 + (hash1(id) - 0.5) * 0.20;
-				if (few > 0.80 - lost) {
+				vec2 id = floor(UV / 0.2), f = fract(UV / 0.2); vec4 q = texture(grain, (id + 0.5) * 0.2 * 0.061 + 0.13); float few = q.r * 0.34 + q.b * 0.30 + texture(grain, (id + 0.5) * 0.2 * 0.031 + 0.37).b * 0.36 + (hash1(id) - 0.5) * 0.13;          // (in patches, as they'd come away)
+				if (few > 0.71 - lost * 0.76) {
 					Made o = layer(14, UV * 1.7); float shade = smoothstep(0.0, 0.10, 1.0 - f.y) * smoothstep(0.0, 0.05, f.x) * smoothstep(0.0, 0.05, 1.0 - f.x) * 0.7 + 0.3; float lines = 0.86 + 0.14 * sin((f.y * 6.0 + hash1(id + 3.7)) * 6.28);
 					base = to_light(vec3(0.70, 0.66, 0.60)) * to_light(o.c * 0.5) / 0.2176 * shade * lines; m = o; m.rough = 0.95; m.open *= shade;
 				}
@@ -97,11 +98,12 @@ void fragment() {
 			for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float r = length(o), a = clamp(1.0 - r / lamp_at[i].w, 0.0, 1.0); fall += lamp_c[i].rgb * lamp_c[i].a * a * a * (0.45 + 0.55 * max(dot(nn, o / max(r, 0.01)), 0.0)); }
 		}
 		if (lit > 0.5 && (on2 != vec4(0.0) || on3 != vec4(0.0))) { vec4 a = texture(light2, UV2), b = texture(light3, UV2); fall += on_c * (dot(a * a, on2) + dot(b * b, on3)) * 4.0; }
+		if (shaft.r > 0.0 && !out_) { fall += shaft * through(at) * max(dot(nn, the_sun()), 0.0); }
 		fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
 		vec2 slope = m.slope * edge; vec3 now = fall * max(1.0 + dot(slope, side), 0.15) * mix(1.0, m.open, edge * 0.9);
 		// wet floor: darker, and a mirror where it's pooled
 		float rough = clamp(m.rough + (mid.r - 0.5) * 0.12, 0.05, 1.0); float wet = 0.0;
-		if (damp > 0.0 && nn.y > 0.7) { wet = smoothstep(0.62, 0.70, far.r * 0.55 + far.b * 0.35 + mid.b * 0.16 + (1.0 - m.open) * 0.2 + damp * 0.34 - 0.10); base *= 1.0 - 0.38 * wet; rough = mix(rough, 0.04, wet); slope *= 1.0 - wet; }
+		if (damp > 0.0 && nn.y > 0.7 && k != 6) { wet = smoothstep(0.62, 0.70, far.r * 0.55 + far.b * 0.35 + mid.b * 0.16 + (1.0 - m.open) * 0.2 + damp * 0.34 - 0.10); base *= 1.0 - 0.38 * wet; rough = mix(rough, 0.04, wet); slope *= 1.0 - wet; }
 		vec3 c = base * now * (1.0 - 0.80 * metal);
 		// what's shiny shows the room
 		if (shine > 0.0 && rough < 0.86) {

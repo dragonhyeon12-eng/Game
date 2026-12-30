@@ -23,6 +23,7 @@ static func read(place: String) -> Dictionary:
 		if m.has("leaves"): mesh.set_meta("leaves", true)
 		if m.has("tiny"): mesh.set_meta("near", 46.0)          # (not drawn from further off than this)
 		if m.has("small"): mesh.set_meta("near", 95.0)
+		if m.has("part"): mesh.set_meta("part", m.part)
 		if not out.has(m.name): out[m.name] = []
 		out[m.name].append(mesh)
 	return out

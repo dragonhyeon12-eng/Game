@@ -43,7 +43,7 @@ func made_as() -> String: return "%s%d" % [id, worn] if worn < 5 else id
 
 func shell() -> void:
 	haze = Vector4(0.90, 0.90, 0.93, 0.005); under = "tile"; air = "station"; tune = "theme"; film = {"key": 0.30, "bloom": 0.35}
-	around = [Vector3(0, 1.7, 3.0), Vector3(-half, -0.0, -15.6), Vector3(half, TOP, 7.6)]; light({"to_key": Vector3(0.22, 1.0, 0.34), "key": Vector3(0.26, 0.25, 0.23), "above": Vector3(0.84, 0.85, 0.87), "below": Vector3(0.82, 0.80, 0.77), "moss": [0.0, 0.0, 1.5, 1.9, 2.3, 4.6][worn], "lost": [0.015, 0.09, 0.12, 0.15, 0.18, 0.26][worn], "age": [0.45, 0.7, 0.8, 0.9, 1.0, 1.0][worn]})
+	around = [Vector3(0, 1.7, 3.0) if worn < 5 else Vector3(-4.0, 1.7, 3.4), Vector3(-half, -0.0, -15.6), Vector3(half, TOP, 7.6)]; light({"to_key": Vector3(0.22, 1.0, 0.34), "key": Vector3(0.26, 0.25, 0.23), "above": Vector3(0.84, 0.85, 0.87), "below": Vector3(0.82, 0.80, 0.77), "moss": [0.0, 0.0, 1.5, 1.9, 2.3, 4.6][worn], "lost": [0.015, 0.09, 0.12, 0.15, 0.18, 0.26][worn], "age": [0.45, 0.7, 0.8, 0.9, 1.0, 1.0][worn]})
 	var ground := []                     # where things grow
 	for s in 2:
 		var z0 := 0.0 if s == 0 else FAR; var d := 1.0 if s == 0 else -1.0; var n := int(half * 2.0 / 1.2)

@@ -44,7 +44,7 @@ def grid(P, N, U, w, h, col, kind, k=1.0, S=None, flip=False):
 
 
 class Build:
-    def __init__(s, name): s.tiny = 0.0; s.name, s.things, s.now, s.here, s.boxes, s.solids, s.k, s.rng = name, [], None, np.eye(4), [], [], 1.0, np.random.default_rng(5)
+    def __init__(s, name): s.tiny = 0.0; s.where = lambda c: ""; s.name, s.things, s.now, s.here, s.boxes, s.solids, s.k, s.rng = name, [], None, np.eye(4), [], [], 1.0, np.random.default_rng(5)
 
     # -- reading what was written down
     def read(s, path, skip=None, paint=None):
@@ -261,12 +261,12 @@ def save(b, size, cell=24.0):
         cells = {}
         for p in t.patches:
             if p.kind == PROBE: continue
-            c = p.P.mean(0); big = np.linalg.norm(np.ptp(p.P, 0)); cells.setdefault(((0, 0) if t.own else (int(c[0] // cell), int(c[2] // cell))) + ({GLASS: "glass", SPRAY: "leaves"}.get(p.kind, "tiny" if big < b.tiny else "small" if big < b.tiny * 3.5 else ""),), []).append(p)
+            c = p.P.mean(0); big = np.linalg.norm(np.ptp(p.P, 0)); cells.setdefault(((0, 0) if t.own else (int(c[0] // cell), int(c[2] // cell))) + ({GLASS: "glass", SPRAY: "leaves"}.get(p.kind, "tiny" if big < b.tiny else "small" if big < b.tiny * 3.5 else ""), "" if t.own else b.where(c)), []).append(p)
         for at_, ps in cells.items():
             P, N, C, U, L, F, n = [], [], [], [], [], [], 0
             for p in ps:
                 P.append(p.P); N.append(p.N); C.append(np.concatenate([p.col, np.full((len(p.P), 1), p.kind / 32)], 1)); U.append(p.U); L.append(light_uv(p, size) if p.of is None else np.repeat(np.array([light_uv(q, size).mean(0) for q in p.of]), len(p.P) // len(p.of), 0)); F.append(p.F[:, ::-1] + n); n += len(p.P)
-            q = lambda a, k: (np.round(np.concatenate(a) * k) / k).astype("<f4"); arr = [q(P, 2048), q(N, 128), q(C, 256), q(U, 8192 if at_[-1] == "leaves" else 512), q(L, size * 16), np.concatenate(F).astype("<i4")]; heads.append({"name": t.name, "points": n, "corners": int(arr[5].size), **({at_[-1]: 1} if at_[-1] else {})}); body += [a.tobytes() for a in arr]
+            q = lambda a, k: (np.round(np.concatenate(a) * k) / k).astype("<f4"); arr = [q(P, 2048), q(N, 128), q(C, 256), q(U, 8192 if at_[2] == "leaves" else 512), q(L, size * 16), np.concatenate(F).astype("<i4")]; heads.append({"name": t.name, "points": n, "corners": int(arr[5].size), **({at_[2]: 1} if at_[2] else {}), **({"part": at_[3]} if at_[3] else {})}); body += [a.tobytes() for a in arr]
     if b.solids: heads.append({"name": "solids", "points": 0, "corners": 0, "boxes": b.solids})
     h = json.dumps(heads).encode(); raw = struct.pack("<I", len(h)) + h; raw += b"\0" * (-len(raw) % 4) + b"".join(body); z = zlib.compress(raw, 9); open("%s/%s.real" % (OUT, b.name), "wb").write(struct.pack("<I", len(raw)) + z)
     tris = sum(len(p.F) for t in b.things for p in t.patches); print("%s: %d meshes, %d triangles, %d KB" % (b.name, len(heads), tris, len(z) // 1024), flush=True)
@@ -403,6 +403,19 @@ def charts(b, size):
         for p in t.patches:
             if p.rect: k += 1; x, y, w, h, _ = p.rect; m[y:y + h, x:x + w] = k
     return m
+
+
+def fair(light, ids, every):
+    """Leaves that ended up behind something, or right against it, would be black: none's darker than half of what's usual within a hand or two of it."""
+    from scipy import ndimage as nd; from scipy.spatial import cKDTree
+    l = [p for p in every if p.rect]; which = {id(p): i + 1 for i, p in enumerate(l)}; add = np.zeros(len(l) + 1, np.float32); mean = np.zeros(len(l) + 1); m = light.mean(-1); idx = np.arange(1, len(l) + 1); mean[1:] = np.nan_to_num(nd.mean(m, ids, idx))
+    for p in every:
+        if not p.of: continue
+        k = np.array([which.get(id(q), 0) for q in p.of]); c = np.array([q.P.mean(0) for q in p.of]); ok = k > 0
+        if ok.sum() < 4: continue
+        k, c = k[ok], c[ok]; near = cKDTree(c).query(c, min(14, len(c)))[1]; usual = np.percentile(mean[k][near], 60, axis=1); add[k] = np.maximum(0, 0.55 * usual - mean[k])
+    leafy = np.array([which[id(p)] for p in l if p.kind == PROBE] or [0]); add = np.where(np.isin(np.arange(len(add)), leafy), np.maximum(add, 0.30 * np.median(mean[leafy]) - mean), add)          # (nor ever black)
+    col = light / np.maximum(m, 1e-4)[..., None]; col = np.clip(np.where(m[..., None] > 1e-3, col, 1.0), 0.5, 1.5); return light + add[ids][..., None] * col
 
 
 def mend(a, bad, ids):

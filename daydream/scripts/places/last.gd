@@ -30,6 +30,7 @@ var _x := 0.0
 func build() -> void:
 	worn = 5; half = 33.0; bed = 3; shell(); haze = Vector4(0.93, 0.93, 0.90, 0.0055); bounds = Rect2(-32.4, -16.0, 64.8, 29.0); lowest = -6.0; start = Vector3(-10.0, 0.03, 3.0); start_yaw = -0.35
 	air = "summer"; tune = "theme"; motes = {"box": 7.0, "amount": 1.0, "colour": Vector3(1.0, 0.98, 0.88)}; var sun := Vector3(0.35, 0.86, 0.36).normalized(); film = {"key": 0.32, "bloom": 0.5}; done_ = int(noted("done", 0))
+	var toward := Vector3(0.35, 0.86, 0.36).normalized(); beams = _shafts(toward); sunny = Vector4(toward.x, toward.y, toward.z, 0.12)
 	sky({"top": Vector3(0.44, 0.66, 0.92), "middle": Vector3(0.70, 0.84, 0.96), "low": Vector3(0.95, 0.95, 0.90), "sun": sun, "glow": 0.5, "wisp": Kit.grain(), "wisps": 0.6, "disc": 0.4})
 	_ceiling(); _clock(Vector3(-4.8, 3.35, 3.0), PI * 0.5); _clock(Vector3(13.4, 3.35, 3.0), PI * 0.5); _clock(Vector3(0.0, 3.35, -15.52), 0.0, false); _clock(Vector3(-9.0, 3.35, FAR - 3.0), PI * 0.5); clock = 37.0
 	_edges(); _switches(); _grown(); b.done(self, look)
@@ -39,16 +40,36 @@ func build() -> void:
 	words()
 
 
+## Is this bit of the ceiling down? (3 m by 2.9 m)
+func _open(i: int, j: int) -> bool:
+	if i < 0 or j < 0 or j > 7 or i >= int(half * 2.0 / 3.0): return false
+	return _hash(i * 3.1, j * 7.7) < 0.20 or (absf(-half + i * 3.0 + 1.5) < 4.0 and j in [2, 3, 4, 5] and _hash(i, j) < 0.8)
+
+
+## The sun comes in where it is: the twelve biggest gaps in it, as oblongs.
+func _shafts(sun: Vector3) -> Dictionary:
+	var used := {}; var all := []; var n := int(half * 2.0 / 3.0)
+	for i in n:
+		for j in 8:
+			if used.has(Vector2i(i, j)) or not _open(i, j): continue
+			var w := 1; var h := 1
+			while _open(i + w, j) and not used.has(Vector2i(i + w, j)): w += 1
+			while range(w).all(func(q): return _open(i + q, j + h) and not used.has(Vector2i(i + q, j + h))): h += 1
+			for a in w: for c in h: used[Vector2i(i + a, j + c)] = true
+			all.append(Vector4(-half + (i + w * 0.5) * 3.0, FAR - WIDE + (j + h * 0.5) * 2.9, w * 1.5 - 0.16, h * 1.45 - 0.16))
+	all.sort_custom(func(p, q): return p.z * p.w * (1.4 if absf(p.x) < 14.0 else 1.0) > q.z * q.w * (1.4 if absf(q.x) < 14.0 else 1.0)); var gaps := PackedVector4Array(all.slice(0, 12))
+	return {"open_at": gaps, "opens": gaps.size(), "pane": Vector4(0, 1, 0, TOP + 0.4), "pane_u": Vector3(1, 0, 0), "pane_v": Vector3(0, 0, 1), "air_lo": Vector3(-half, -1.1, FAR - WIDE), "air_hi": Vector3(half, TOP + 0.4, WIDE), "beam": Vector4(1.0, 0.92, 0.74, 0.13), "sun_day": sun, "sun_late": sun}
+
+
 func _ceiling() -> void:
 	var c := Color(0.80, 0.82, 0.80); var n := int(half * 2.0 / 3.0); var holes := []
 	for i in n:
 		for j in 8:
-			var x := -half + i * 3.0; var z := FAR - WIDE + j * 2.9; var gone := _hash(i * 3.1, j * 7.7) < 0.20 or (absf(x + 1.5) < 4.0 and j in [2, 3, 4, 5] and _hash(i, j) < 0.8)
-			if gone: holes.append(Vector3(x + 1.5, TOP, z + 1.45)); continue
+			var x := -half + i * 3.0; var z := FAR - WIDE + j * 2.9
+			if _open(i, j): holes.append(Vector3(x + 1.5, TOP, z + 1.45)); continue
 			b.span(Vector3(x, TOP, z), Vector3(x + 3.0, TOP + 0.24, z + 2.9), c, Blocks.PLAIN, false)
 	for k in holes.size():
 		var h: Vector3 = holes[k]
-		if k % 2 == 0: ray(h + Vector3(0.6, -1.9, 0.6), 0.5 + 0.2 * (k % 3), 1.7, 6.0, 0.24, Vector3(1.0, 0.97, 0.84), -0.32)
 		if k % 3 == 0: for i in 4: b.box(Vector3(h.x + cos(i * 1.9 + k) * 1.1, (0.06 if h.z > 0.4 or h.z < FAR - 0.4 else -1.05), h.z + sin(i * 1.9 + k) * 0.9), Vector3(0.5 + 0.2 * (i % 2), 0.14, 0.4), c.darkened(0.12), Blocks.PLAIN, k + i * 0.8, false, "xXyYzZ", Vector3(0.2, 0, 0.12))
 
 
@@ -96,13 +117,8 @@ func _switches() -> void:
 ## What's climbed in, and up.
 func _grown() -> void:
 	for x in PILLARS: for s in 2: var c := Vector3(x * (1.0 if s == 0 else -1.0), 0, 4.3 if s == 0 else FAR - 4.3); for k in 5: b.lump(c + Vector3(cos(k * 2.2 + x) * 0.30, 0.3 + k * 0.62, sin(k * 2.2 + x) * 0.30), Vector3(0.34, 0.42, 0.34) * (1.0 - k * 0.09), Color(0.34, 0.50, 0.20).lerp(Color(0.52, 0.66, 0.30), _hash(k, x)), Blocks.LEAF, 0.22, 6, 9, k)
-	var bs := []
-	for i in 26:
-		var x := -32.0 + i * 2.55; var z := 7.1 if i % 2 else FAR - 7.1
-		if absf(x - STAIR) < 2.8 or absf(x + STAIR) < 2.8 or absf(x - POWER.x) < 1.8 or _benches(1 - i % 2).any(func(q): return absf(q - x) < 1.7): continue
-		bs.append(Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * (0.8 + 0.5 * _hash(i, 2.0))), Vector3(x, -0.05, z)))
-	Blocks.many(self, Blocks.bush(), bs, look)
-	for q in [Vector3(20.5, -0.05, 3.2), Vector3(-20.0, -0.05, FAR - 3.4)]: Blocks.many(self, Blocks.tree(), [Transform3D(Basis.IDENTITY.scaled(Vector3(1.0, 1.0, 1.0)), q)], look); b.bar(q - Vector3(0.2, 0, 0.2), q + Vector3(0.2, 2.5, 0.2))
+	var ts := [Vector3(20.5, -0.05, 3.2), Vector3(-20.0, -0.05, FAR - 3.4)]; Blocks.trees(self, ts.map(func(q): return Transform3D(Basis.IDENTITY, q)), look, 2)
+	for q in ts: b.bar(q - Vector3(0.2, 0, 0.2), q + Vector3(0.2, 2.5, 0.2))
 	pond(16.0, half, 0.4, WIDE, 0.02, {"tint": Vector3(0.52, 0.78, 0.78), "body": 0.30, "shore": Vector4(18.4, 1.0, 5.0, 1.0)})
 	sow([[Vector3(-14.0, -1.14, -4.0), Vector2(18.0, 0.8)], [Vector3(14.0, -1.14, -4.0), Vector2(18.0, 0.8)]], 7.0, 0.35, 71, 1.4)
 	var c := Cord.new(Color(0.20, 0.19, 0.23), 0.010); var runs := []; for i in 8: var x := -28.0 + i * 7.4; runs.append([PackedVector3Array([Vector3(x, TOP - 0.05, 1.2 + fmod(i * 2.7, 5.0)), Vector3(x + 6.0, TOP - 0.05, FAR - 1.4 - fmod(i * 1.9, 4.0))]), 0.9 + 0.3 * (i % 3), 0.2])
@@ -140,7 +156,7 @@ func tick(delta: float) -> void:
 		if _left > 2.5 and not has_meta("off"): set_meta("off", true); main.sound.play("train_out", -4.0)
 		if _left > 6.0 and not has_meta("said"): set_meta("said", true); main.ui.say("last_1")
 		if _mine.position.x < -120.0: _mine.position.x = -400.0; _left = 99.0
-	_power = move_toward(_power, 1.0 if done_ > 0 else 0.0, delta * 0.5); _tubes.visible = _power > 0.0 and (_power >= 1.0 or fmod(_t * 7.0, 1.0) < _power)
+	_power = move_toward(_power, 1.0 if done_ > 0 else 0.0, delta * 0.5); _tubes.visible = _power > 0.0 and (_power >= 1.0 or fmod(_t * 7.0, 1.0) < _power); for m: ShaderMaterial in [look, clean]: m.set_shader_parameter("on2", Vector4(_power if _tubes.visible else 0.0, 0, 0, 0))
 	_arms[0].rotation.x = lerpf(_arms[0].rotation.x, PI if done_ > 0 else 0.0, 1.0 - exp(-delta * 6.0)); _arms[1].rotation.z = lerpf(_arms[1].rotation.z, -0.5 if done_ > 1 else 0.5, 1.0 - exp(-delta * 5.0)); _arms[2].scale.z = 0.4 if done_ > 2 else 1.0
 	for l in _lit: var red := done_ in [1, 2] and fmod(_t, 1.2) < 0.7; var green := done_ > 2; l[0].visible = red; l[1].visible = green; l[2].scale = Vector3.ONE * (0.9 if red else 0.01); l[3].scale = Vector3.ONE * (0.9 if green else 0.01)
 	if _roll >= 0.0:
