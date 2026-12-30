@@ -159,7 +159,7 @@ func screens() -> void:
 ## Three carriages, seen from outside. `side`: which way its doors open (1: this platform). The way in is at y = 0.
 func carriages(track: float, side: float) -> Node3D:
 	var was := Blocks.swap("cars"); var root := Node3D.new(); root.position = Vector3(400, 0, track); add_child(root); var t := Node3D.new(); root.add_child(t); t.rotation.y = 0.0 if side > 0.0 else PI; side = 1.0; var coat := clean
-	if not Blocks.made.is_empty(): coat = clean.duplicate(); _lighten(coat, "cars")
+	if not Blocks.made.is_empty(): coat = Kit.twin(clean); _lighten(coat, "cars")
 	var c := Blocks.new(); c.cell = 0.0; c.solid = false; var paint := Color(0.95, 0.93, 0.87); var stripe := Color(0.52, 0.72, 0.76)
 	for i in 3:
 		var x := (i - 1) * PITCH; var l := 7.85

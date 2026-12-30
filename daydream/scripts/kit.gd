@@ -152,6 +152,13 @@ static func knows(s: Shader, k: String) -> bool:
 	return _known[s].has(k)
 
 
+## Another like it. (duplicate() writes down every setting nobody's made as if somebody had, and then nobody can make it any more: no sunbeams, no reflections)
+static func twin(m: ShaderMaterial) -> ShaderMaterial:
+	var o := ShaderMaterial.new(); o.shader = m.shader; o.render_priority = m.render_priority
+	for u in m.shader.get_shader_uniform_list(): var v = m.get_shader_parameter(u.name); if v != null: o.set_shader_parameter(u.name, v)
+	return o
+
+
 ## An all-round picture of a plain sky over plain ground, for things to reflect where nobody's taken one.
 static func plain_sky(top: Color, low: Color, ground: Color) -> Texture2D:
 	var img := Image.create(4, 64, false, Image.FORMAT_RGB8)

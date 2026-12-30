@@ -16,7 +16,7 @@ var _texts: Array = []                  # [Label3D, its name in Words]
 func light(values: Dictionary) -> void:
 	var n := made_as(); Blocks.open(n); look = Kit.mat("block", {"grain": Kit.grain(), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief")}.merged(values, true)); clean = look
 	if not Blocks.made.is_empty(): _lighten(look, n)
-	if values.get("moss", 0.0) > 0.0: clean = look.duplicate(); clean.set_shader_parameter("moss", 0.0)
+	if values.get("moss", 0.0) > 0.0: clean = Kit.twin(look); clean.set_shader_parameter("moss", 0.0)
 
 
 ## What the real thing's files are called.
