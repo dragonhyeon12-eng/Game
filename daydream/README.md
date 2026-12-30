@@ -68,7 +68,7 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 - No surface is black for want of light. The shops' back stairs, which were pitch dark, have lamps, rails and notices.
 - People on the station's stairs no longer have a shadow hanging in the air beside them.
 - Choosing a stop from the menu leaves the last place's words behind; before, they came along.
-- Speed: far-off things use plainer versions of themselves, so the new maps cost about what the old ones do. There's still no monster.
+- Speed: far-off things use plainer versions of themselves, and only colour gets the costly kind of texture filtering. The new maps cost about what the hill at stop 1 does; the last station, the fullest, about half as much again. There's still no monster.
 
 **2.0, The rest of the line.** The first plain version of the second half: simple shapes, no monster yet.
 - It starts in a station full of people. They get on with you, once. After that ride there's nobody, on the train or anywhere, and that's when the flowers are there.

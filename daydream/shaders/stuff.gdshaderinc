@@ -1,7 +1,7 @@
 // What the second half of the line is made of (tools/bake/stuff.py): tiling pictures, as layers, in the order of the kinds in scripts/blocks.gd.
 uniform sampler2DArray stuff : filter_linear_mipmap_anisotropic, repeat_enable;          // colour against its own average; how rough
-uniform sampler2DArray stuff_relief : filter_linear_mipmap_anisotropic, repeat_enable;   // which way it slopes; how open; how much paint there is
-uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray stuff_relief : filter_linear_mipmap, repeat_enable;   // which way it slopes; how open; how much paint there is
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform float age = 0.5;                               // how long it's been here
 const float ACROSS[23] = float[](2.4, 1.6, 1.8, 1.53, 1.44, 0.62, 1.3, 1.5, 1.28, 1.0, 1.0, 1.2, 1.0, 1.2, 2.4, 0.9, 0.7, 1.0, 0.42, 1.6, 0.8, 0.8, 3.0);
 
