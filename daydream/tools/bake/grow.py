@@ -106,12 +106,28 @@ def blades(b, p, seed=1, size=0.8, n=5, hue=0.5):
 
 
 def ivy(b, o, u, v, n, w, h, seed=1, many=None, spray=0.42, shape=None, cell="ivy", hue=0.45, off=0.03):
-    """All over a wall: o: its bottom left corner, u: along, v: up, n: out. shape(x, y) in 0..1: how thick it is there."""
-    r = np.random.default_rng(seed); o, u, v, n = (np.asarray(q, float) for q in (o, u, v, n)); crown = Crown(); many = many or int(w * h * 14)
-    for i in range(many):
-        x, y = r.uniform(0, 1), r.uniform(0, 1)
-        if shape and r.random() > shape(x, y): continue
-        s = spray * r.uniform(0.7, 1.25); t = r.normal(0, 0.35); d = -v * math.cos(t) + u * math.sin(t); a = u * math.cos(t) + v * math.sin(t); out = n * r.uniform(0.3, 1.6) * off; q = o + u * w * x + v * h * y + out; crown.put(q + n * 0.02 * r.random(), a * s * 0.5, d * s + n * r.uniform(-0.02, 0.10) * s * 2, n + np.array([0, 0.45, 0]) + r.normal(0, 0.3, 3), cell, np.clip(hue + r.normal(0, 0.14), 0, 1), 0.10)
+    """Up a wall (or down one, if v points down): stems that start at the foot, wander, and branch; thick low down, thinner and smaller toward the tips.
+    o: its first corner, u: along, v: the way it grows, n: out. many: about how many sprays."""
+    r = np.random.default_rng(seed); o, u, v, n = (np.asarray(q, float) for q in (o, u, v, n)); crown = Crown(); many = many or int(w * h * 14); fall = v if v[1] < -0.3 else -v; step = spray * 0.42; tips = []; wood = (0.36, 0.28, 0.21)
+    for i in range(max(2, round(w * 1.3))): tips.append([w * (i + r.uniform(0.15, 0.85)) / max(2, round(w * 1.3)), 0.0, r.normal(0, 0.25), h * r.uniform(0.62, 1.0) * (1.0 if r.random() < 0.7 else 0.55), 1.0])
+    put = 0; lines = []
+    while tips and put < many:
+        x, y, a, far, thick = tips.pop(0); line = [(x, y)]; long = max(far - y, step * 2); gone = 0.0; bend = r.normal(0, 0.10)
+        while gone < long and put < many * 1.15:
+            a = a * 0.90 + r.normal(0, 0.24) + bend * 0.3; x += math.sin(a) * step; y += math.cos(a) * step * (0.55 + 0.45 * abs(math.cos(a))); gone += step
+            if x < spray * 0.18 or x > w - spray * 0.18: a = -a * 0.7; x = float(np.clip(x, spray * 0.18, max(w - spray * 0.18, spray * 0.19)))
+            if y > h or y < 0: break
+            line.append((x, y)); t = gone / long
+            for _ in range(2 if t < 0.35 and r.random() < 0.6 * thick else 1):
+                if shape and r.random() > shape(x / w, y / h): continue
+                if t > 0.25 and r.random() < 0.12: continue                      # (bare bits)
+                k = spray * r.uniform(0.75, 1.2) * (1.12 - 0.62 * t) * (0.75 + 0.25 * thick); q = o + u * float(np.clip(x + r.normal(0, spray * 0.20), 0.0, w)) + v * (y + r.normal(0, spray * 0.15)) + n * (r.uniform(0.3, 1.7) * off + 0.02 * r.random()) - fall * k * 0.45
+                z = r.normal(0, 0.55); d = fall * math.cos(z) + u * math.sin(z); e = u * math.cos(z) - fall * math.sin(z); crown.put(q, e * k * 0.5, d * k + n * r.uniform(-0.02, 0.12) * k * 2, n + np.array([0, 0.45, 0]) + r.normal(0, 0.3, 3), cell, np.clip(hue + r.normal(0, 0.13) + 0.12 * t, 0, 1), 0.10); put += 1
+            if t > 0.12 and r.random() < (0.16 if thick > 0.6 else 0.06): tips.append([x, y, a + r.choice([-1, 1]) * r.uniform(0.6, 1.3), min(h, y + (long - gone) * r.uniform(0.5, 1.0)), thick * 0.6])
+        if len(line) > 2: lines.append((line, thick))
+    for line, thick in lines:
+        p = [o + u * x + v * y + n * (0.010 + 0.004 * thick) for x, y in line[::2] + ([line[-1]] if len(line) % 2 == 0 else [])]
+        if len(p) > 1: b.tube(p, [0.011 * thick * (1 - 0.75 * i / (len(p) - 1)) + 0.002 for i in range(len(p))], wood, BARK, 4, caps=False)
     flip(crown); crown.into(b, thick=0.35, rays=12)
 
 

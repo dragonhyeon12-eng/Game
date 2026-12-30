@@ -81,7 +81,8 @@ def hall(b, i, rng):
     hang_ring(b, (x0 + 0.02 + 0.0, 1.75, -3.4), math.pi / 2); 
     with at(b, (x0, 3.05, 3.6 if i else 4.4), math.pi / 2): clock(b, 0.36, 8 + i * 1.3, 20 + i * 7)
     with at(b, (x0, 1.95, -5.0 if i else 2.6), math.pi / 2): b.box((0, 0, 0.012), (0.60, 0.80, 0.024), (0.95, 0.96, 0.95), METAL); [figure(b, (dx, dy, 0.026), k) for k, (dx, dy) in enumerate(((-0.14, 0.19), (0.14, 0.19), (-0.14, -0.17), (0.14, -0.17)))]
-    if i == 1: chair_high(b, (x0 + 2.0, 0, 5.4), 1.9)
+    for a0, a1, yy, zz in ([(21.2, 22.8, 0.0, -1), (16.4, 18.0, y, 1)] if i < 2 else [(14.2, 17.8, y, -1)]) + ([(1.0, 2.6, 0.0, 1)] if i else []): b.box((x0 + (a0 + a1) / 2, yy + 0.004, zz * (Z + 0.2)), (a1 - a0 - 0.004, 0.014, 0.44), (0.80, 0.82, 0.80), SLAB, faces="YzZ", r=0.0)          # (sills)
+    if i == 1: chair_high(b, (x0 + 3.1, 0, 1.6), 1.7)
     if i == 2: roller(b, (x0 + 1.4, 0, 3.0)); boards(b, (x0 + 0.62, 0, -5.4), rng)
     if i == 0: boards(b, (0.62, 0, -3.9), rng); pole(b, (0.10, 1.35, 1.9), 3.0)
     for k in range(3 if i < 2 else 0):          # starting blocks, on the far side
@@ -222,6 +223,8 @@ def service(b, rng):
         cable(b, [(q, 2.72, -10.36) for q in np.arange(a, c + 0.1, 1.6)], 0.014, DARK, 0.05); cable(b, [(q, 2.68, -10.36) for q in np.arange(a, c + 0.1, 1.6)], 0.011, (0.46, 0.20, 0.18), 0.07)
         for x in np.arange(a + 1.0, c - 0.5, 2.6):
             b.lathe((x, 0.0, -9.0 + rng.uniform(-0.4, 0.6)), (0, 1, 0), [(0.004, 0.10), (0.006, 0.0)], (0.40, 0.42, 0.42), METAL, 12, caps=False) if False else None
+    for a in (20.4, 52.4):                     # the wall you come in through, on this side
+        for a0, a1, v0, v1 in ((0.0, 0.8, 0.0, 2.92), (2.4, 3.62, 0.0, 2.92), (0.8, 2.4, 2.2, 2.92)): b.box((a + (a0 + a1) / 2, (v0 + v1) / 2, -7.41), (a1 - a0, v1 - v0, 0.024), (0.70, 0.74, 0.73), BRICK, faces="zxXy", r=0.0)
     bucket_at = [(-4.9, -6.2, 0.4), (28.9, -8.0, 2.2), (60.6, -8.1, 1.2)]
     for x, z, t in bucket_at:
         with at(b, (x, 0, z), t): bucket(b)
@@ -232,6 +235,8 @@ def service(b, rng):
 def under(b, i):
     """The low way through: a rail, lamps in the wall."""
     x, y = 32.0 * i, DEEP[i]; z0, z1 = Z + 0.4, Z + 2.6; up, top, end = x + 26.0, x + 31.2, x + 35.2
+    c = (0.88, 0.92, 0.91)                     # its own wall, over the back of the halls' (which are half out in the sun)
+    for a0, a1, v0, v1 in ((15.6, 16.4, y, y + 2.45), (18.0, 24.0, y, y + 2.45), (16.4, 18.0, y + 2.1, y + 2.45), (32.0, 33.0, -0.02, 2.55), (34.6, 35.2, -0.02, 2.55), (33.0, 34.6, 2.25, 2.55)): b.box((x + (a0 + a1) / 2, (v0 + v1) / 2, z0 + 0.004), (a1 - a0, v1 - v0, 0.012), c, TILE, faces="ZxXy", r=0.0)
     for q, yy in ((19.0, y + 1.9), (24.0, y + 1.9), (33.8, 2.1)): b.lathe((x + q, yy, z1), (0, 0, -1), [(0, 0.20), (0.03, 0.20), (0.05, 0.185), (0.05, 0.165)], CHROME, METAL, 20, caps=False)
     b.tube([(x + 25.6, y + 0.95, z1 - 0.06), (up, y + 0.95, z1 - 0.06), (top, 0.95, z1 - 0.06), (top + 0.8, 0.95, z1 - 0.06)], 0.022, CHROME, METAL, 9, 0.08); n = 7
     for k in range(n): q = (k + 0.5) / n; b.tube([(up + (top - up) * q, y - y * q + 0.93, z1 - 0.06), (up + (top - up) * q, y - y * q + 0.86, z1 - 0.05), (up + (top - up) * q, y - y * q + 0.86, z1)], 0.010, CHROME, METAL, 6, 0.02)

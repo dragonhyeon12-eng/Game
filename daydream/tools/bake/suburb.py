@@ -128,6 +128,30 @@ def bin_at(b, p, col, t):
     with at(b, p, t): b.box((0, 0.52, 0), (0.50, 0.88, 0.52), col, PLAIN, r=0.03); b.box((0, 0.985, 0.0), (0.56, 0.055, 0.60), tuple(q * 0.92 for q in col), PLAIN, tilt=(0.03, 0, 0), r=0.02); b.box((0, 0.90, 0.29), (0.40, 0.04, 0.05), tuple(q * 0.9 for q in col), PLAIN); [b.lathe((s * 0.21, 0.10, -0.24), (s, 0, 0), [(0, 0.10), (0.05, 0.10)], (0.16, 0.16, 0.17), CLOTH, 12) for s in (-1, 1)]
 
 
+def windows(L, h):
+    for s in (-1, 1): pane_of_sky(L, h + np.array((s * 2.05, 1.55, 2.40)), (0, -0.15, -1), 0.80, 1.05, 1.7); pane_of_sky(L, h + np.array((s * 1.6, 1.55, -2.40)), (0, -0.15, 1), 0.80, 1.05, 1.5); pane_of_sky(L, h + np.array((s * 3.20, 1.6, 0.9 * s)), (-s, -0.15, 0), 0.80, 1.0, 1.5)
+
+
+def tablecloth(b, p, w, d, drop, col=(0.95, 0.93, 0.89)):
+    """Over the edges and hanging in folds, a bit lower at the corners. p: the middle of the top; w, d: half the table."""
+    p = np.array(p); r = np.random.default_rng(3); side = [(-drop, 0.034, 1.0), (-drop * 0.5, 0.024, 0.6), (-0.03, 0.010, 0.15), (-0.006, 0.003, 0.0)]
+    n = 45; u = np.linspace(-1, 1, n); fold = 0.013 * np.sin(u * 19 + 1.0) + 0.008 * np.sin(u * 31 + 2.0); low = 0.035 * np.abs(u) ** 6
+    for along, half, other, s in (("x", w, d, 1), ("x", w, d, -1), ("z", d, w, 1), ("z", d, w, -1)):
+        P = np.zeros((5, n, 3))
+        for k, (y, out, f) in enumerate(side + [(0.0, -0.012, 0.0)]): q = np.stack([u * (half + 0.02 * f + max(out, 0) * 0.9), np.full(n, y) - low * f, s * (other + out + fold * f)], -1); P[k] = q if along == "x" else q[:, [2, 1, 0]]
+        S = np.stack(np.meshgrid(np.linspace(0, 2 * half, n), np.linspace(0, drop, 5)), -1)
+        for flip in (False, True):
+            g = grid(P + p + (0.0 if flip is False else 0.0), None, S, 2 * half, drop + 0.05, col, CLOTH, flip=flip); b.add(g)
+    b.quad(p + [-w + 0.004, 0.0, d - 0.004], p + [w - 0.004, 0.0, d - 0.004], p + [w - 0.004, 0.0, -d + 0.004], p + [-w + 0.004, 0.0, -d + 0.004], col, CLOTH)
+
+
+def frame(b, p, w, h, ground_, thing):
+    """A picture on the back wall: a frame with a real edge to it, a mount, and something simple in it."""
+    x, y, z = p; wood = (0.62, 0.46, 0.32)
+    for q, s in (((0, h / 2 - 0.02), (w, 0.04)), ((0, -h / 2 + 0.02), (w, 0.04)), ((-w / 2 + 0.02, 0), (0.04, h - 0.08)), ((w / 2 - 0.02, 0), (0.04, h - 0.08))): b.box((x + q[0], y + q[1], z + 0.012), (s[0], s[1], 0.035), wood, BOARD, r=0.004)
+    b.box((x, y, z - 0.004), (w - 0.06, h - 0.06, 0.012), (0.95, 0.94, 0.90), PLAIN, faces="Z", r=0.0); b.box((x, y, z + 0.0035), (w - 0.18, h - 0.18, 0.003), ground_, PLAIN, faces="Z", r=0.0); b.box((x, y - (h - 0.18) * 0.32, z + 0.0055), (w - 0.18, (h - 0.18) * 0.36, 0.002), thing, PLAIN, faces="Z", r=0.0); b.lathe((x + w * 0.10, y + h * 0.10, z + 0.0055), (0, 0, 1), [(0, min(w, h) * 0.10), (0.001, min(w, h) * 0.099)], (0.98, 0.90, 0.70), PLAIN, 20)
+
+
 @place("suburbia")
 def suburbia(b, tape):
     homes = [np.array(OUT_), np.array(TEA)]; one = [None]; far = [None]; b.tiny = 0.22
@@ -182,15 +206,25 @@ def suburbia(b, tape):
             if (c * 5 + r * 2) % 7 == 3:
                 with at(b, (x + 3.4, 0.0, z + (4.2 if r % 2 else -4.2)), 0.3 * c): b.lathe((0, 0, 0), (0, 1, 0), [(0, 0.15), (0.04, 0.15), (0.04, 0.10), (0.42, 0.10), (0.42, 0.13), (0.46, 0.13), (0.56, 0.10), (0.63, 0.04), (0.63, 0.03), (0.68, 0.03)], (0.80, 0.28, 0.22), METAL, 16); [b.lathe((0, 0.34, 0), (s, 0, 0), [(0.08, 0.05), (0.15, 0.05), (0.15, 0.065), (0.18, 0.065)], (0.80, 0.28, 0.22), METAL, 10) for s in (-1, 1)]; b.lathe((0, 0.32, 0), (0, 0, 1), [(0.08, 0.065), (0.16, 0.065), (0.16, 0.08), (0.20, 0.08)], (0.86, 0.84, 0.80), METAL, 12)
     halt(b, HALT, 1)
+    for h in homes:                        # skirting, and a rail along the top
+        with at(b, h):
+            for y, t in ((0.215, 0.11), (2.62, 0.045)):
+                for s in (-1, 1): b.box((s * 3.355, y, 0), (0.025, t, 5.1), TRIM, PLAIN, faces="xXYy")
+                b.box((0, y, -2.555), (6.7, t, 0.025), TRIM, PLAIN, faces="ZYy"); [b.box((s * 2.0, y, 2.555), (2.7, t, 0.025), TRIM, PLAIN, faces="zYy") for s in (-1, 1)]
+    # indoors, at the one with the way down: the edge of the floor round the stairs, a lamp, a picture, a coat, a plant
+    with at(b, OUT_):
+        for s in (-1, 1): b.quad(*[(s * 0.999, -0.02, -2.6), (s * 0.999, -0.02, 1.4), (s * 0.999, 0.17, 1.4), (s * 0.999, 0.17, -2.6)][::1 if s < 0 else -1], TRIM, BOARD)
+        b.quad((1.0, -0.02, 1.401), (-1.0, -0.02, 1.401), (-1.0, 0.17, 1.401), (1.0, 0.17, 1.401), TRIM, BOARD) if False else None
+        b.tube([(0, 2.9, 0.2), (0, 2.30, 0.2)], 0.006, DARK, CLOTH, 5); b.lathe((0, 2.10, 0.2), (0, 1, 0), [(0, 0.24), (0.10, 0.16), (0.20, 0.03)], (0.95, 0.90, 0.80), CLOTH, 22, caps=False); b.lathe((0, 2.095, 0.2), (0, 1, 0), [(0.0, 0.235), (0.10, 0.155), (0.19, 0.03)][::-1], (0.95, 0.90, 0.80), CLOTH, 22, caps=False); b.lump((0, 2.11, 0.2), (0.045, 0.055, 0.045), (1.0, 0.86, 0.62), LIT, 0, 1, (8, 12))
+        frame(b, (0.0, 1.85, -2.55), 0.72, 0.52, (0.86, 0.88, 0.84), (0.42, 0.56, 0.66)); b.box((-3.35, 1.72, 0.55), (0.03, 0.10, 0.9), (0.74, 0.58, 0.40), BOARD); [b.tube([(-3.335, 1.71, 0.22 + i * 0.22), (-3.27, 1.70, 0.22 + i * 0.22), (-3.255, 1.75, 0.22 + i * 0.22)], 0.009, STEEL, METAL, 6, 0.02) for i in range(4)]
+        b.lathe((2.9, 0.16, -2.1), (0, 1, 0), [(0, 0.13), (0.30, 0.18), (0.32, 0.20), (0.35, 0.20), (0.35, 0.17), (0.28, 0.16), (0.28, 0.0)], (0.88, 0.86, 0.80), CONCRETE, 18, caps=False); bush(b, (2.9, 0.42, -2.1), 77, (0.34, 0.95, 0.34), "slim", 0.26, 60, 0.0, 0.4)
     # indoors, at the one with its table set
     with at(b, TEA):
-        b.box((0.0, 0.168, -0.5), (2.9, 0.012, 1.9), (0.70, 0.50, 0.46), CLOTH, faces="xXYzZ"); b.box((0, 0.90, -0.6), (1.62, 0.012, 1.02), (0.96, 0.94, 0.90), CLOTH, r=0.004)
-        for x, z, w, d, n in ((0, 0.51 - 0.6, 1.62, 0, (0, 0, 1)), (0, -0.51 - 0.6, 1.62, 0, (0, 0, -1))): b.box((x, 0.80, z), (w, 0.20, 0.008), (0.96, 0.94, 0.90), CLOTH)
-        b.box((1.7, 1.75, -2.55), (0.62, 0.80, 0.035), (0.66, 0.50, 0.36), BOARD); b.box((1.7, 1.75, -2.53), (0.50, 0.68, 0.003), (0.80, 0.86, 0.88), PLAIN, faces="Z"); b.box((-1.2, 1.9, -2.55), (0.40, 0.40, 0.03), (0.66, 0.50, 0.36), BOARD); b.box((-1.2, 1.9, -2.533), (0.30, 0.30, 0.003), (0.94, 0.80, 0.70), PLAIN, faces="Z")
+        b.box((0.0, 0.168, -0.5), (2.9, 0.012, 1.9), (0.70, 0.50, 0.46), CLOTH, faces="xXYzZ"); tablecloth(b, (0, 0.907, -0.6), 0.80, 0.515, 0.20)
+        frame(b, (0.42, 1.78, -2.55), 0.62, 0.80, (0.80, 0.86, 0.88), (0.46, 0.60, 0.42)); frame(b, (-0.38, 1.92, -2.55), 0.40, 0.40, (0.94, 0.80, 0.70), (0.80, 0.52, 0.46))
         b.tube([(0, 2.9, -0.6), (0, 2.12, -0.6)], 0.006, DARK, CLOTH, 5); b.lathe((0, 1.92, -0.6), (0, 1, 0), [(0, 0.24), (0.10, 0.16), (0.20, 0.03)], (0.95, 0.90, 0.80), CLOTH, 22, caps=False); b.lathe((0, 1.915, -0.6), (0, 1, 0), [(0.0, 0.235), (0.10, 0.155), (0.19, 0.03)][::-1], (0.95, 0.90, 0.80), CLOTH, 22, caps=False)
         b.lump((0, 1.93, -0.6), (0.045, 0.055, 0.045), (1.0, 0.86, 0.62), LIT, 0, 1, (8, 12))
-        for s, y in ((-1, 0.10), (1, 0.10)): b.box((s * 3.355, 0.21, 0), (0.025, 0.11, 5.1), TRIM, PLAIN, faces="xXY")
-        b.box((0, 0.21, -2.555), (6.7, 0.11, 0.025), TRIM, PLAIN, faces="ZY")
+        for s, y in () and ((-1, 0.10), (1, 0.10)): b.box((s * 3.355, 0.21, 0), (0.025, 0.11, 5.1), TRIM, PLAIN, faces="xXY")
         [b.box((3.05, 0.45 + i * 0.42, 1.0), (0.32, 0.03, 1.0), (0.74, 0.58, 0.40), BOARD) for i in range(4)]; [b.box((3.05, 0.80, 1.0 + s * 0.5), (0.34, 1.32, 0.03), (0.74, 0.58, 0.40), BOARD) for s in (-1, 1)]
         for i in range(34): y = 0.465 + (i % 3) * 0.42; h = 0.20 + 0.10 * hash3((i, 1, 2)); b.box((3.04 + 0.02 * hash3((i, 3, 1)), y + h / 2, 0.56 + (i // 3) * 0.078 + 0.01 * hash3((i, 2, 5))), (0.16, h, 0.030 + 0.025 * hash3((i, 4, 4))), [(0.60, 0.30, 0.26), (0.36, 0.46, 0.54), (0.86, 0.78, 0.60), (0.44, 0.52, 0.38), (0.90, 0.86, 0.80)][i % 5], CLOTH, tilt=(0.10 if i % 7 == 3 else 0, 0, 0))
     eyes = [(x, 1.6, -26.0 * r + z) for x in np.linspace(-12, 182, 50) for r in range(5) for z in (-4.0, 0.0, 4.0)] + [(20.0 * c + dx, 1.6, -26.0 * r - 13) for c in range(10) for r in range(4) for dx in (-1, 1, 4, -4)] + [tuple(np.array(TEA) + (x, 1.5, z)) for x in (-2.3, 0, 2) for z in (-1.8, 0.4, 1.8)] + [tuple(np.array(OUT_) + (x, y, z)) for x, y, z in ((0, 1.5, 2.0), (-2, 1.5, 0), (2, 1.5, 0), (0, 0.4, -0.4), (0, -1.4, -4), (0, -1.4, -7))]
@@ -198,8 +232,8 @@ def suburbia(b, tape):
         c = p.P.mean(0)
         for h in homes:
             q = c - h
-            if abs(q[0]) < 3.455 and abs(q[2]) < 2.655 and 0.1 < q[1] < 2.97: return 6.5
-            if h is homes[0] and q[1] < 0.1: return 4.0
+            if abs(q[0]) < 3.455 and abs(q[2]) < 2.655 and 0.1 < q[1] < 2.97: return 1.8
+            if h is homes[0] and q[1] < 0.1: return 3.0
         return 1.0
     foot = [(p[0] - 3.5, p[2] - 2.7, p[0] + 3.5, p[2] + 2.7) for p in (home(c, r) for c in range(-1, 10) for r in range(-1, 5))]
-    return dict(size=2048, dens=40, glow=2.0, up=1.0, near=3.0, stand=eyes, samples=40, gain=gain, sky=lambda L: (sun(L, SUN, 2.1, (1.0, 0.91, 0.76)), sky(L, (0.50, 0.70, 1.0), 0.62)), eyes=[((30.0, 6.0, -26.0), None, None)], look=((3.0, 1.7, -4.0), (12.0, 1.6, -12.5)), above=((-30.0, -114.0, 210.0, 14.0), 2048, 1092, foot, (0.42, 0.51, 0.235)))
+    return dict(size=2048, dens=40, glow=2.0, up=1.0, near=3.0, stand=eyes, samples=40, gain=gain, sky=lambda L: (sun(L, SUN, 2.1, (1.0, 0.91, 0.76)), sky(L, (0.50, 0.70, 1.0), 0.62), [windows(L, h) for h in homes]), eyes=[((30.0, 6.0, -26.0), None, None)], look=((3.0, 1.7, -4.0), (12.0, 1.6, -12.5)), above=((-30.0, -114.0, 210.0, 14.0), 2048, 1092, foot, (0.42, 0.51, 0.235)))

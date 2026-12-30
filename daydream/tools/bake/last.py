@@ -113,12 +113,15 @@ def last(b, tape):
         if i % 7 == 0:
             for t in range(9): d = np.array([math.cos(t * 0.698), 0, math.sin(t * 0.698)]); b.box(np.array([x, 0.075, z]) + d * 0.035, (0.022, 0.012, 0.075), (0.99, 0.94, 0.96), PLAIN, t * 0.698 * -1 + math.pi / 2, tilt=(-0.6, 0, 0), r=0.003)
             b.lump((x, 0.075, z), (0.018, 0.018, 0.018), (0.98, 0.84, 0.40), PLAIN, 0.0, 1, (5, 7))
+    for z, d in ((0.4, 1), (FAR - 0.4, -1)):     # the edge of the platform, where the ground's a bit lower than the stone: its side, and what's growing over it
+        b.box((0, -0.0215, z + d * 0.005), (2 * HALF, 0.047, 0.012), (0.66, 0.64, 0.57), CONCRETE, faces="Z" if d > 0 else "z", r=0.0)
+        for i in range(150): x = r.uniform(-32.6, 32.6); blades(b, (x, -0.05, z + d * r.uniform(0.02, 0.10)), 3000 + i + (200 if d < 0 else 0), r.uniform(0.09, 0.24), 3, r.uniform(0.35, 0.65)) if abs(x) > 1.6 else None
     for t in (-1.55, -6.45):                   # and between the rails
         for i in range(90): x = r.uniform(-32, 32); blades(b, (x, -1.08, t + r.choice([r.uniform(-0.55, 0.55), r.uniform(0.9, 1.4), -r.uniform(0.9, 1.4)])), 2000 + i + int(-t * 100), r.uniform(0.3, 0.65), 3) if abs(x) > 1.8 else None
     for i in range(26): x = r.uniform(-32, 32); hang(b, (x, -0.02, r.choice([-0.02, FAR + 0.02])), r.uniform(0.4, 1.0), 1200 + i, 0.55, 3) if abs(x) > 1.9 else None
     tubes_ = [((-HALF + 2.25 + i * 4.5, T - 0.23, z), (2.9, 0.34), 11.0) for z in (1.7, 5.7, FAR - 1.7, FAR - 5.7) for i in range(14) if h2(i, z) > 0.35]
     stand = [(x, y, z) for x in np.linspace(-32, 32, 33) for z in (0.7, 2.6, 4.6, 6.8, FAR - 0.7, FAR - 2.6, FAR - 4.6, FAR - 6.8) for y in (0.9, 1.75)] + [(0, 1.6, z) for z in (-1, -3, -5, -7)] + [(-10.6 + x, 1.6 + k * 0.6, 7.6 + k * 1.03) for k in range(7) for x in (-1.3, 1.3)]
-    base.update(size=3072, dens=17, glow=5.0, up=1.25, stand=stand, samples=70, near=3.0, lit=lambda p: 0.0 if p.thing.name == "d36" else 0.22 if p.w * p.h > 9 and abs(p.N[0][2]) > 0.9 else 1.0 if p.col[0][0] > 0.9 else 0.5, sky=lambda L: (sun(L, SUN, 5.0, (1.0, 0.95, 0.82), 0.014), sky(L, (0.80, 0.90, 1.0), 2.3)), lamps=[tubes_], apart=[{"d37": move((8.4, 0, -1.55)), "d25": np.eye(4)}], eyes=[((-4.0, 1.7, 3.4), (-HALF, 0, -15.6), (HALF, 4.5, 7.6))], look=((-14, 1.6, 6.0), (6, 1.4, -4.0)))
+    base.update(size=3072, dens=17, glow=5.0, up=1.25, stand=stand, samples=70, near=3.0, lit=lambda p: 0.0 if p.thing.name == "d36" else 0.22 if p.w * p.h > 9 and abs(p.N[0][2]) > 0.9 else 1.0 if p.col[0][0] > 0.9 else 0.5, sky=lambda L: (sun(L, SUN, 4.3, (1.0, 0.94, 0.83), 0.014), sky(L, (0.80, 0.90, 1.0), 2.3)), lamps=[tubes_], apart=[{"d37": move((8.4, 0, -1.55)), "d25": np.eye(4)}], eyes=[((-4.0, 1.7, 3.4), (-HALF, 0, -15.6), (HALF, 4.5, 7.6))], look=((-14, 1.6, 6.0), (6, 1.4, -4.0)))
     return base
 
 

@@ -58,7 +58,7 @@ func _shafts(sun: Vector3) -> Dictionary:
 			for a in w: for c in h: used[Vector2i(i + a, j + c)] = true
 			all.append(Vector4(-half + (i + w * 0.5) * 3.0, FAR - WIDE + (j + h * 0.5) * 2.9, w * 1.5 - 0.16, h * 1.45 - 0.16))
 	all.sort_custom(func(p, q): return p.z * p.w * (1.4 if absf(p.x) < 14.0 else 1.0) > q.z * q.w * (1.4 if absf(q.x) < 14.0 else 1.0)); var gaps := PackedVector4Array(all.slice(0, 12))
-	return {"open_at": gaps, "opens": gaps.size(), "pane": Vector4(0, 1, 0, TOP + 0.4), "pane_u": Vector3(1, 0, 0), "pane_v": Vector3(0, 0, 1), "air_lo": Vector3(-half, -1.1, FAR - WIDE), "air_hi": Vector3(half, TOP + 0.4, WIDE), "beam": Vector4(1.0, 0.92, 0.74, 0.13), "sun_day": sun, "sun_late": sun}
+	return {"open_at": gaps, "opens": gaps.size(), "pane": Vector4(0, 1, 0, TOP + 0.4), "pane_u": Vector3(1, 0, 0), "pane_v": Vector3(0, 0, 1), "air_lo": Vector3(-half, -1.1, FAR - WIDE), "air_hi": Vector3(half, TOP + 0.4, WIDE), "beam": Vector4(1.0, 0.93, 0.78, 0.26), "sun_day": sun, "sun_late": sun}
 
 
 func _ceiling() -> void:

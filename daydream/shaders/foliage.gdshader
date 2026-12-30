@@ -41,6 +41,7 @@ void fragment() {
 	}
 	if (shaft.r > 0.0) { fall += shaft * through(at) * (0.25 + 0.75 * open) * 0.7; }
 	fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
-	vec3 c = base * fall; c += vec3(0.05) * fall * pow(1.0 - abs(dot(v, nn)), 3.0) * (1.0 - petal);
+	float sun_ = dot(fall, vec3(0.33)); fall /= 1.0 + max(sun_ - 1.2, 0.0) * 0.34;          // (a leaf in the sun stays a leaf, not a light)
+	vec3 c = base * fall; { float g = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(c, vec3(g) * vec3(1.04, 1.0, 0.80), smoothstep(0.25, 0.9, g) * 0.42 * (1.0 - petal)); } c += vec3(0.05) * fall * pow(1.0 - abs(dot(v, nn)), 3.0) * (1.0 - petal);
 	ALBEDO = to_out(min(with_beams(airy_to(to_screen(c), to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
 }

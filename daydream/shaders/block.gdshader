@@ -73,7 +73,7 @@ void fragment() {
 				float run = texture(grain, vec2(g.x * 0.62, at.y * 0.030)).g * 0.62 + texture(grain, vec2(g.x * 2.7, at.y * 0.11 + 0.3)).r * 0.38; run = smoothstep(0.52, 0.80, run) * age * (0.35 + 0.65 * smoothstep(0.4, 4.0, at.y));
 				base *= mix(vec3(1.0), vec3(0.72, 0.62, 0.48), run * 0.62); m.rough = mix(m.rough, 0.8, run * 0.5); if (k != 11) { base *= 1.0 - 0.22 * age * smoothstep(0.55, 0.0, at.y) * step(-0.02, at.y) * (0.5 + mid.r); }
 			}
-			if (fine > 0.5 && (k == 0 || k == 2 || k == 14 || k == 19)) { Made o = layer(22, g * 1.25); float some = smoothstep(0.50, 0.32, far.g + 0.1 - age * 0.14); base *= mix(vec3(1.0), to_light(o.c * 0.5) / 0.2176, some); m.slope += o.slope * some; m.open *= mix(1.0, o.open, some); }
+			if (fine > 0.5 && (k == 0 || k == 2 || k == 14 || k == 19)) { Made o = layer(22, g * 1.25); float some = smoothstep(0.50, 0.32, far.g + 0.24 - age * 0.32); base *= mix(vec3(1.0), to_light(o.c * 0.5) / 0.2176, some); m.slope += o.slope * some; m.open *= mix(1.0, o.open, some); }
 			if (k == 1 && lost > 0.0) {
 				vec2 id = floor(UV / 0.2), f = fract(UV / 0.2); vec4 q = texture(grain, (id + 0.5) * 0.2 * 0.061 + 0.13); float few = q.r * 0.34 + q.b * 0.30 + texture(grain, (id + 0.5) * 0.2 * 0.031 + 0.37).b * 0.36 + (hash1(id) - 0.5) * 0.13;          // (in patches, as they'd come away)
 				if (few > 0.71 - lost * 0.76) {
@@ -100,6 +100,7 @@ void fragment() {
 		if (lit > 0.5 && (on2 != vec4(0.0) || on3 != vec4(0.0))) { vec4 a = texture(light2, UV2), b = texture(light3, UV2); fall += on_c * (dot(a * a, on2) + dot(b * b, on3)) * 4.0; }
 		if (shaft.r > 0.0 && !out_) { fall += shaft * through(at) * max(dot(nn, the_sun()), 0.0); }
 		fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
+		if (!out_ && lit > 0.5) { float living = smoothstep(0.35, 0.75, 1.0 - base.b / max(base.g, 0.001)) * step(base.r, base.g * 1.12); fall /= 1.0 + max(dot(fall, vec3(0.33)) - 1.2, 0.0) * 0.30 * living; base = mix(base, vec3(dot(base, vec3(0.30, 0.59, 0.11))) * vec3(1.04, 1.0, 0.70), 0.16 * living * smoothstep(0.8, 2.0, fall.g)); }          // (moss in the sun)
 		vec2 slope = m.slope * edge; vec3 now = fall * max(1.0 + dot(slope, side), 0.15) * mix(1.0, m.open, edge * 0.9);
 		// wet floor: darker, and a mirror where it's pooled
 		float rough = clamp(m.rough + (mid.r - 0.5) * 0.12, 0.05, 1.0); float wet = 0.0;

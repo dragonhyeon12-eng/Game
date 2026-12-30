@@ -28,6 +28,13 @@ def sky(L, col=(0.6, 0.75, 1.0), strength=1.0, low=0.0):
 
 
 
+def pane_of_sky(L, at_, toward, w, h, bright, col=(0.93, 0.96, 1.0)):
+    """The light of a window, just inside it: a room lit through small ones would take for ever otherwise."""
+    import bpy, math
+    from mathutils import Vector
+    d = bpy.data.lights.new("pane", "AREA"); d.shape = "RECTANGLE"; d.size, d.size_y = w, h; d.energy = bright * w * h * math.pi; d.color = col; o = bpy.data.objects.new("pane", d); bpy.context.collection.objects.link(o); o.location = (at_[0], -at_[2], at_[1]); o.rotation_euler = Vector((toward[0], -toward[2], toward[1])).to_track_quat("-Z", "Y").to_euler()
+
+
 def wall(b, a, c, y0, y1, thick, col, kind=PLAIN, holes=(), inside=None, kind2=PLAIN):
     """From a to c on the ground (along x or along z), with holes: [(from, to, low, high), ...] in metres along it. inside: what colour its other side is (the side that's on your right as you go from a to c, seen from above with z toward you)."""
     a, c = np.asarray(a, float), np.asarray(c, float); d = unit(c - a); long = np.linalg.norm(c - a); x = 0.0; n = np.array([-d[2], 0, d[0]]) * -1.0; cuts = sorted(holes)
