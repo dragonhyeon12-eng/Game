@@ -236,6 +236,23 @@ def air(name):
         return x
 
 
+# ---------------------------------------------------------------- footsteps: somebody in no hurry, in soft shoes or none. The heel, then the rest of the foot
+def footstep(under, which):
+    r = np.random.default_rng(700 + which * 31 + len(under)); s = 0.55; x = np.arange(int(s * SR)) / SR; nz = lambda: r.normal(size=len(x)); roll = r.uniform(0.12, 0.16)
+    bump = lambda at, up, down: np.where(x < at, 0, (1 - np.exp(-np.clip(x - at, 0, None) / up)) * np.exp(-np.clip(x - at, 0, None) / down))
+    if under == "grass":                      # the ground gives; then a lot of small blades, each on its own
+        y = np.sin(2 * np.pi * 58 * x) * bump(0.01, 0.010, 0.045) * 0.55 + lp(nz(), 420) * bump(0.01, 0.012, 0.06) * 1.1
+        for k in range(70):
+            at = 0.02 + abs(r.normal()) * 0.10 + (roll if k % 2 else 0); q = np.arange(int(0.022 * SR)) / SR; i = int(at * SR); g = r.normal(size=len(q)) * np.exp(-q / r.uniform(0.002, 0.006)) * np.clip(q / 0.0015, 0, 1); n = min(len(q), len(y) - i)
+            if n > 0: y[i:i + n] += g[:n] * r.uniform(0.02, 0.13)
+        y = y + hp(lp(nz(), 2600, 1), 700, 1) * (bump(0.02, 0.03, 0.07) + 0.7 * bump(roll, 0.04, 0.08)) * 0.16; return lp(y, 4200, 1) * 0.62
+    if under == "tile":                       # bare, and a little wet: a pat, a peel, the room answering
+        y = lp(nz(), 900) * bump(0.01, 0.003, 0.022) * 1.2 + np.sin(2 * np.pi * r.uniform(88, 104) * x) * bump(0.01, 0.004, 0.035) * 0.42 + hp(lp(nz(), 2400, 1), 900, 1) * bump(roll, 0.010, 0.030) * 0.30
+        z = np.concatenate([y, np.zeros(int(0.9 * SR))]); st = np.stack([z, z], 1); st = st + reverb(st, 1.1, 1500) * 0.34; n = len(st); return (st * np.clip((n - np.arange(n)) / (0.35 * SR), 0, 1)[:, None]).mean(1) * 0.62
+    y = lp(nz(), 620) * bump(0.01, 0.005, 0.030) * 1.5 + np.sin(2 * np.pi * r.uniform(74, 84) * x) * bump(0.01, 0.006, 0.040) * 0.45 + hp(lp(nz(), 1700, 1), 400, 1) * bump(roll, 0.022, 0.050) * 0.34      # stone, in socks
+    return lp(y, 2600, 1) * 0.66
+
+
 # ---------------------------------------------------------------- small sounds
 def small(name):
     t = lambda s: np.arange(int(s * SR)) / SR; r = np.random.default_rng(abs(hash(name)) % 1000 if name == "" else sum(map(ord, name)))
@@ -249,8 +266,7 @@ def small(name):
     if name == "tap": x = t(0.12); return np.sin(2 * np.pi * 620 * x) * np.exp(-x / 0.022) * 0.35
     if name == "sit": x = t(0.7); return lp(r.normal(size=len(x)), 900) * np.sin(np.pi * np.clip(x / 0.7, 0, 1)) ** 2 * 0.45
     if name in ("in", "out"): s = 3.4 if name == "in" else 4.6; x = t(s); c = 900 if name == "in" else 620; n = hp(lp(r.normal(size=len(x)), c, 1), 260, 1); e = np.sin(np.pi * (x / s) ** (1.4 if name == "in" else 0.55)) ** 1.6; return n * e * 0.55
-    if name == "step_grass": x = t(0.26); return hp(lp(r.normal(size=len(x)), 3600, 1), 500, 1) * np.sin(np.pi * np.clip(x / 0.26, 0, 1)) ** 1.5 * (0.7 + 0.3 * np.sin(x * 210 + np.sin(x * 90) * 4)) * 0.5
-    if name == "step_stone": x = t(0.20); return (lp(r.normal(size=len(x)), 1100) * np.exp(-x / 0.028) * 1.2 + np.sin(2 * np.pi * 96 * x) * np.exp(-x / 0.03) * 0.5) * np.clip(x / 0.004, 0, 1) * 0.7
+    if name.startswith("step_"): return footstep(name[5:-1], int(name[-1]))
     if name == "whoosh": x = t(1.5); f = np.sin(np.pi * x / 1.5) ** 2; return lp(hp(r.normal(size=len(x)), 300, 1), 1500, 1) * f * 0.5
     if name == "paper": x = t(0.4); e = sum(np.exp(-np.abs(x - a) / 0.018) * g for a, g in ((0.05, 0.6), (0.13, 1.0), (0.22, 0.5), (0.30, 0.3))); return hp(r.normal(size=len(x)), 2200) * e * 0.22
     if name in ("plip", "drip"): x = t(0.34); f = (420 if name == "plip" else 700) * (1 + 1.1 * np.clip(x / 0.12, 0, 1)); return tail(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / 0.05) * np.clip(x / 0.004, 0, 1), 1.8, 0.7, 2600) * 0.40
@@ -264,7 +280,8 @@ def small(name):
         return tail(y, 1.0, 0.25) * 0.42
 
 
-SMALL = ["bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "step_grass", "step_stone", "whoosh", "paper", "plip", "drip", "splash", "tea"]
+STEPS = ["step_%s%d" % (u, k) for u in ("grass", "stone", "tile") for k in range(1, 5)]
+SMALL = STEPS + ["bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea"]
 AIR = ["wind", "summer", "sea", "shore", "high", "train"]
 
 if __name__ == "__main__":

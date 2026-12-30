@@ -10,6 +10,7 @@ var _stick := -1
 var _from := Vector2.ZERO
 var _at := Vector2.ZERO
 var _look := -1
+var _seen := Vector2.ZERO                # where the looking finger was last
 var _shown := 0.0
 
 
@@ -38,13 +39,16 @@ func _unhandled_input(e: InputEvent) -> void:
 			if e.index == _look: _look = -1
 		elif main.mode == "play":
 			if e.position.x < _pad.size.x * 0.45 and _stick < 0: _stick = e.index; _from = e.position; _at = e.position
-			elif _look < 0: _look = e.index
+			elif _look < 0: _look = e.index; _seen = e.position
 	elif e is InputEventScreenDrag:
 		if e.index == _stick:
 			_at = e.position; var d := _at - _from
 			if d.length() > REACH: _from = _at - d.normalized() * REACH; d = _at - _from
 			d /= REACH; main.walker.stick = d * (clampf((d.length() - 0.10) / 0.80, 0.0, 1.0) / maxf(d.length(), 0.001))
-		elif e.index == _look and main.mode == "play": main.walker.turn(e.relative * 1.9)
+		elif e.index == _look:
+			# (measured here, finger by finger. With two down, the browser engine's own `relative` can be the distance between them, and the view goes flying)
+			var d: Vector2 = e.position - _seen; _seen = e.position
+			if main.mode == "play": main.walker.turn(d * 1.9)
 
 
 func _input(e: InputEvent) -> void:            # (letting go counts wherever the finger is)

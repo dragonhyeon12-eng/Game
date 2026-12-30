@@ -56,7 +56,9 @@ func play(n: String, db := -6.0, pitch := 1.0) -> void:
 		if not p.playing: p.stream = s; p.volume_db = db; p.pitch_scale = pitch; p.play(); return
 
 
-func step(under: String) -> void: play("step_" + under, -17.0 + randf() * 3.0, randf_range(0.88, 1.12))
+var _foot := 0
+func step(under: String) -> void:                       # (four of each, never the same one twice running)
+	_foot = (_foot + 1 + randi() % 3) % 4; play("step_%s%d" % [under, _foot + 1], -15.0 + randf() * 2.5, randf_range(0.93, 1.06))
 
 
 func note(i: int, n := "bell", db := -9.0) -> void: play(n, db, pow(2.0, (NOTES[posmod(i, NOTES.size())] + 12 * floori(float(i) / NOTES.size())) / 12.0))

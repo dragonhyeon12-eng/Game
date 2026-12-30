@@ -3,8 +3,9 @@ extends CharacterBody3D
 ## You. A slow walk, a look round, a place to sit.
 
 const EYE := 1.60
-const PACE := 2.1
-const QUICK := 3.5
+const PACE := 1.45
+const QUICK := 2.2
+const STRIDE := 1.12                    # steps to a metre
 var cam: Camera3D
 var place = null
 var yaw := 0.0
@@ -73,7 +74,7 @@ func _physics_process(delta: float) -> void:
 		if position.y < place.lowest: put(place.start, place.start_yaw)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	_blend = move_toward(_blend, clampf(speed / PACE, 0.0, 1.0) if not in_water else 0.0, delta * 4.0)
-	var was := _bob; _bob += speed * delta * 1.55
+	var was := _bob; _bob += speed * delta * STRIDE
 	if not in_water and is_on_floor() and int(was) != int(_bob): stepped.emit()
 	_apply(delta)
 

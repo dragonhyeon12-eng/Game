@@ -13,7 +13,7 @@ var _t := 0.0
 
 
 func build() -> void:
-	tune = "pool"; air = "sea"; under = "stone"; haze = Vector4(0.98, 0.82, 0.76, 0.0012); bed = 3; dusk_time = 26.0
+	tune = "pool"; air = "sea"; under = "tile"; haze = Vector4(0.98, 0.82, 0.76, 0.0012); bed = 3; dusk_time = 26.0
 	var w := PackedVector4Array([Vector4(-22.1, 2.15, 4.9, 2.15)])                          # the open end, and the arches
 	for z in [-2.2, -5.4, -8.6, -11.8]: w.append(Vector4(z, 1.55, 0.95, 1.55))
 	beams = {"open_at": w, "opens": w.size(), "arched": 1.0, "thick": Vector2(0.426, -0.247), "holes_there": 1.0, "holes": Kit.pic("pool_holes"), "pane": Vector4(1, 0, 0, 3.6), "pane_at": Vector4(-27.0, 0.0, 1.0 / 30.0, 1.0 / 4.6), "air_lo": Vector3(-3.6, TOP, -17), "air_hi": Vector3(3.6, 4.6, 3), "beam": Vector4(1.0, 0.86, 0.72, 0.26), "beam_late": 0.0, "sun_day": Vector3(0.80, 0.36, -0.62).normalized(), "sun_late": Vector3(0.80, 0.16, -0.62).normalized()}

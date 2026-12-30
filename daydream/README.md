@@ -42,6 +42,8 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 
 ## Update log
 
+**1.4.1, Steady hands.** On a touch screen the view no longer goes flying when you walk and look round at the same time. Walking is slower. All the footsteps are new: grass, stone, and bare feet on tiles, four of each.
+
 **1.4, Clearer sun.** Sunbeams have clean edges, and it's easy to see where the sun lands: brighter and warmer in it, cooler and darker out of it. They cost less to draw, too. If you've been somewhere a while and haven't found what there is to do, a thought crosses your mind, then a plainer one, with a soft light on the thing itself. Never while you're sitting, or already on your way.
 
 **1.3, Through a lens.** You now see everything through a camera: a slight fisheye, soft film colours, and a little static that swells when you arrive somewhere (both have a slider in the menu, down to none). Sunbeams hang in the air of the train, the Long Pool and the Room above the Clouds, with dust in them; trees going by dim the sun on the seats. Steel, glass, polished floors and wet stone reflect the room they're in. Cloud shadows and wind cross the grass, and there's high cloud in the sky. Picture quality: AUTO, LOW, MEDIUM, HIGH or ULTRA.
