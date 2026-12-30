@@ -65,6 +65,7 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 - Water: clear and shallow, with the room in it, thin at the edges.
 - People: proper bodies, clothes and hair for the crowd at the start.
 - Nothing has a gap behind it now: faces that lay in the same plane and flickered are separated, and corridors have their own walls.
+- Choosing a stop from the menu leaves the last place's words behind; before, they came along.
 - Speed: far-off things use plainer versions of themselves, so the new maps cost about what the old ones do. There's still no monster.
 
 **2.0, The rest of the line.** The first plain version of the second half: simple shapes, no monster yet.
