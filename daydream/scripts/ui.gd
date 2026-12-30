@@ -139,8 +139,8 @@ func menu(on: bool) -> void:
 	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 14); box.add_child(row)
 	var q := pill(_quality(), func(): pass, 21); q.pressed.connect(func(): Keep.picture = Keep.picture + 1 if Keep.picture < 3 else -1; Keep.fine = 1.0; Keep.save(); main.lens.like(); main.place.like(); q.text = _quality()); row.add_child(q)
 	row.add_child(pill(Words.t("language"), swap_language, 21))
-	box.add_child(_mid(pill(Words.t("stops"), func(): main.menu(false); choose(func(to): main.get_up(); main.ride(to)), 21)))
-	if not main.place.id in ["train", "station"]: box.add_child(_mid(pill(Words.t("to_train"), func(): main.menu(false); main.get_up(); main.ride("train"), 21)))
+	box.add_child(_mid(pill(Words.t("stops"), func(): main.menu(false); choose(func(to): hush(); main.get_up(); main.ride(to)), 21)))
+	if not main.place.id in ["train", "station"]: box.add_child(_mid(pill(Words.t("to_train"), func(): main.menu(false); hush(); main.get_up(); main.ride("train"), 21)))
 	else: box.add_child(_mid(pill(Words.t("to_title"), func(): get_tree().reload_current_scene(), 21)))
 
 
@@ -203,12 +203,21 @@ func say(k: String, after := 0.0) -> void:
 	if not _busy: _next()
 
 
+## You've gone somewhere else from the menu: what was being said there stays there.
+var _saying: Tween
+var _moved := 0
+func hush() -> void:
+	_queue.clear(); _moved += 1; _said = ""
+	if _saying and _saying.is_valid(): _saying.set_speed_scale(8.0)
+
+
 func _next() -> void:
 	_busy = true
 	while not _queue.is_empty():
-		var q: Array = _queue.pop_front(); _said = q[0]
+		var q: Array = _queue.pop_front(); _said = q[0]; var here := _moved
 		if q[1] > 0.0: await get_tree().create_timer(q[1]).timeout
-		_thought.text = Words.t(q[0]); var w := create_tween(); w.tween_property(_thought, "modulate:a", 1.0, 0.9); w.tween_interval(2.2 + _thought.text.length() * (0.10 if Keep.lang == "ko" else 0.045)); w.tween_property(_thought, "modulate:a", 0.0, 1.1); await w.finished
+		if here != _moved: continue
+		_thought.text = Words.t(q[0]); _saying = create_tween(); _saying.tween_property(_thought, "modulate:a", 1.0, 0.9); _saying.tween_interval(2.2 + _thought.text.length() * (0.10 if Keep.lang == "ko" else 0.045)); _saying.tween_property(_thought, "modulate:a", 0.0, 1.1); await _saying.finished
 	_busy = false
 
 

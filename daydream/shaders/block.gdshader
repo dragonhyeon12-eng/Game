@@ -112,6 +112,7 @@ void fragment() {
 			if (s > 0.0 && fine > 0.5) { s = 1.0 / sqrt(s); float flip = sign(ux.x * uy.y - uy.x * ux.y); nb = normalize(nn + (T * slope.x + B * slope.y) * s * flip * 0.55); }
 			float nv = clamp(dot(-v, nb), 0.02, 1.0); vec3 f0 = mix(vec3(0.045), clamp(paint * m.c, 0.0, 1.0), metal); float gloss = 1.0 - rough; vec3 f = f0 + (max(vec3(gloss), f0) - f0) * pow(1.0 - nv, 5.0);
 			vec3 r = reflect(v, nb); vec3 turns = fwidth(r); float thin = log2(max((turns.x + turns.y + turns.z) * 90.0, 1.0)); vec3 seen = seen_from(at, r, max(rough * 7.0, thin)); float b = max(seen.r, max(seen.g, seen.b)); seen = to_light(seen) * (1.0 + 5.0 * smoothstep(0.86, 1.0, b) * gloss);          // (lamps are far brighter than a picture can say)
+			vec3 past = max(max(room_min - at, at - room_max), vec3(0.0)); seen = mix(seen, min(to_light(haze.rgb), fall * 0.8), smoothstep(0.05, 0.6, max(past.x, max(past.y, past.z))) * (1.0 - 0.55 * metal));          // outside the room the picture was taken in, it isn't what's there
 			float l = dot(fall, vec3(0.3, 0.59, 0.11)); c += seen * f * smoothstep(0.0, 0.30, l + 0.02) * mix(1.0, m.open, 0.7) * smoothstep(0.86, 0.55, rough) * shine;
 		}
 		c = to_screen(c);

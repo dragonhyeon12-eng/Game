@@ -32,7 +32,7 @@ def pane_of_sky(L, at_, toward, w, h, bright, col=(0.93, 0.96, 1.0)):
     """The light of a window, just inside it: a room lit through small ones would take for ever otherwise."""
     import bpy, math
     from mathutils import Vector
-    d = bpy.data.lights.new("pane", "AREA"); d.shape = "RECTANGLE"; d.size, d.size_y = w, h; d.energy = bright * w * h * math.pi; d.color = col; o = bpy.data.objects.new("pane", d); bpy.context.collection.objects.link(o); o.location = (at_[0], -at_[2], at_[1]); o.rotation_euler = Vector((toward[0], -toward[2], toward[1])).to_track_quat("-Z", "Y").to_euler()
+    d = bpy.data.lights.new("pane", "AREA"); d.shape = "RECTANGLE"; d.size, d.size_y = w, h; d.energy = bright * w * h * math.pi; d.color = col; o = bpy.data.objects.new("pane", d); bpy.context.collection.objects.link(o); o.location = (at_[0], -at_[2], at_[1]); o.rotation_euler = Vector((toward[0], -toward[2], toward[1])).to_track_quat("-Z", "Y").to_euler(); o.visible_camera = o.visible_glossy = False
 
 
 def wall(b, a, c, y0, y1, thick, col, kind=PLAIN, holes=(), inside=None, kind2=PLAIN):

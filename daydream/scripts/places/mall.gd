@@ -259,7 +259,7 @@ func _descend() -> void: _going = 0.0; _car.get_meta("floor").collision_layer = 
 ## Under it all: where they parked the flowers.
 func _park() -> void:
 	var c := Color(0.86, 0.80, 0.80); var x1 := 24.0
-	b.span(Vector3(-16.0, PARK - 0.3, -13.0), Vector3(x1 + 7.0, PARK, 13.0), Color(0.66, 0.62, 0.64), Blocks.ROAD, true, "Y"); b.span(Vector3(-W, -0.6, -13.0), Vector3(x1, -0.4, 13.0), c, Blocks.PLAIN, false, "y")
+	b.span(Vector3(-16.0, PARK - 0.3, -13.0), Vector3(x1 + 0.02, PARK, 13.0), Color(0.66, 0.62, 0.64), Blocks.ROAD, true, "Y"); b.span(Vector3(x1 + 0.02, PARK - 0.3, -5.1), Vector3(x1 + 6.0, PARK, -2.9), Color(0.66, 0.62, 0.64), Blocks.ROAD, true, "Y"); b.span(Vector3(-W, -0.6, -13.0), Vector3(x1, -0.4, 13.0), c, Blocks.PLAIN, false, "y")
 	b.wall(Vector3(-W - 0.15, 0, 13.0), Vector3(-W - 0.15, 0, -13.0), PARK, -0.4, 0.3, c, Blocks.PLAIN, [[11.4, 14.6, PARK, PARK + 2.7]]); b.span(Vector3(-W, PARK, 13.0), Vector3(x1, -0.4, 13.3), c, Blocks.PLAIN); b.span(Vector3(-W, PARK, -13.3), Vector3(x1, -0.4, -13.0), c, Blocks.PLAIN)
 	b.wall(Vector3(x1 + 0.15, 0, -13.0), Vector3(x1 + 0.15, 0, 13.0), PARK, -0.4, 0.3, c, Blocks.PLAIN, [[8.0, 10.0, PARK, PARK + 2.4]]); b.span(Vector3(-W, PARK + 0.9, 12.98), Vector3(x1, PARK + 1.5, 13.0), YELLOW, Blocks.PLAIN, false); b.span(Vector3(-W, PARK + 0.9, -13.0), Vector3(x1, PARK + 1.5, -12.98), YELLOW, Blocks.PLAIN, false)
 	for x in [-6.0, 2.0, 10.0, 18.0]:

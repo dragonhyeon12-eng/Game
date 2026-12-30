@@ -461,7 +461,7 @@ def mall(b, tape):
     def gain(p):
         c = p.P.mean(0)
         return 3.1 if c[1] < -0.42 else 0.46 if c[2] > 26.35 and c[1] > 14.5 else 1.0
-    return dict(gain=gain, size=2048, dens=24, glow=1.0, up=1.25, near=3.0, stand=stand, samples=70, lit=lambda p: (5.5 if p.P[:, 1].mean() < -0.5 and p.w * p.h < 2 else 7.0 if p.w * p.h < 0.5 and abs(p.P[:, 0].mean()) > 12 and p.k == 1.0 else 1.0) * p.k, sky=lambda L: (sun(L, SUN, 4.2, (1.0, 0.72, 0.46), 0.014), sky(L, (0.96, 0.74, 0.80), 1.15)), lamps=[((p[0], p[1] + 1.55, p[2]), 0.10, 140.0) for p in AT] + [((-W + 0.34, 1.48, -2.25), 0.12, 100.0)], eyes=[((0.0, 7.4, -2.0), None, None)], look=((8.0, 11.6, 13.0), (-6.0, 9.0, -12.0)))
+    return dict(gain=gain, size=2048, dens=24, glow=1.0, up=1.25, near=3.0, stand=stand, samples=70, lit=lambda p: (5.5 if p.P[:, 1].mean() < -0.5 and p.w * p.h < 2 else 7.0 if p.w * p.h < 0.5 and abs(p.P[:, 0].mean()) > 12 and p.k == 1.0 else 1.0) * p.k, sky=lambda L: (sun(L, SUN, 4.2, (1.0, 0.72, 0.46), 0.014), sky(L, (0.96, 0.74, 0.80), 1.15), [pane_of_sky(L, (s * 9.0, 4.45, z), (-s * 0.12, -1.0, 0), 4.0, 9.0, 0.42, (1.0, 0.86, 0.80)) for s in (-1, 1) for z in (-18.0, -6.0, 6.0, 18.0)]), lamps=[((p[0], p[1] + 1.55, p[2]), 0.10, 140.0) for p in AT] + [((-W + 0.34, 1.48, -2.25), 0.12, 100.0)], eyes=[((0.0, 7.4, -2.0), None, None)], look=((8.0, 11.6, 13.0), (-6.0, 9.0, -12.0)))
 
 
 def slats_back(b, l, h):
