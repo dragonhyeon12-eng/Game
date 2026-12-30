@@ -201,6 +201,7 @@ def suburbia(b, tape):
         if f[0] == "lump": sort.setdefault("bush", []).append(t["name"])
         elif f[0] == "post": sort.setdefault("tree", []).append(t["name"])
         elif f[0] == "box" and same(f[3], (0.62, 1.04, 5.0)): sort["hedge"] = [t["name"]]
+    b.hollow = lambda q: q[3] == BRICK and q[4] == "xXzZ" and q[1][1] < 0.1          # (what the two houses you can go into stand on: there's a floor in it, and stairs)
     soft = set(sum(sort.values(), [])); b.read(tape, skip); main = b.now; rng = np.random.default_rng(12); thing = {t.name: t for t in b.things}
     for t in b.things:
         for p in t.patches:
@@ -248,6 +249,11 @@ def suburbia(b, tape):
                 b.box((0, y, -2.555), (6.7, t, 0.025), TRIM, PLAIN, faces="ZYy"); [b.box((s * 1.995, y, 2.555), (2.75, t, 0.025), TRIM, PLAIN, faces="zYyxX") for s in (-1, 1)] if y < 1 else b.box((0, y, 2.555), (6.7, t, 0.025), TRIM, PLAIN, faces="zYy")
             for s in (-1, 1): b.box((s * 0.575, 1.24, 2.553), (0.10, 2.16, 0.036), TRIM, PLAIN, faces="zxXY", r=0.004)
             b.box((0, 2.335, 2.553), (1.30, 0.11, 0.040), TRIM, PLAIN, faces="zxXYy", r=0.004)
+    for h in homes:                        # what you step over at the front door
+        with at(b, h): b.box((0, 0.084, 2.668), (1.04, 0.168, 0.196), (0.62, 0.47, 0.34), BOARD, faces="YZz", r=0.012)
+        with at(b, h):                       # and what closes the frame, and the foot of the walls
+            for q in (-1, 1): b.box((q * 0.545, 1.20, 2.632), (0.052, 2.10, 0.176), TRIM, PLAIN, faces="x" if q > 0 else "X", r=0.0); b.box((0, 0.150, q * 2.66), (7.10, 0.02, 0.18), (0.72, 0.70, 0.68), BRICK, faces="Y", r=0.0); b.box((q * 3.46, 0.150, 0), (0.18, 0.02, 5.14), (0.72, 0.70, 0.68), BRICK, faces="Y", r=0.0)
+            b.box((0, 2.265, 2.632), (1.04, 0.052, 0.176), TRIM, PLAIN, faces="y", r=0.0)
     # indoors, at the one with the way down: the edge of the floor round the stairs, a lamp, a picture, a coat, a plant
     with at(b, OUT_):
         for s in (-1, 1): b.box((s * 0.995, 0.074, -0.6), (0.014, 0.20, 4.02), TRIM, PLAIN, faces="x" if s > 0 else "X", r=0.0)

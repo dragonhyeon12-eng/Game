@@ -44,7 +44,7 @@ def grid(P, N, U, w, h, col, kind, k=1.0, S=None, flip=False):
 
 
 class Build:
-    def __init__(s, name): s.tiny = 0.0; s.where = lambda c: ""; s.name, s.things, s.now, s.here, s.boxes, s.solids, s.k, s.rng = name, [], None, np.eye(4), [], [], 1.0, np.random.default_rng(5)
+    def __init__(s, name): s.tiny = 0.0; s.where = lambda c: ""; s.hollow = lambda b: False; s.name, s.things, s.now, s.here, s.boxes, s.solids, s.k, s.rng = name, [], None, np.eye(4), [], [], 1.0, np.random.default_rng(5)
 
     # -- reading what was written down
     def read(s, path, skip=None, paint=None):
@@ -96,7 +96,7 @@ class Build:
         """All the boxes at once: which faces and edges are inside something else, then the ones that show, with their edges worn round."""
         B = s.boxes; s.boxes = []
         if not B: return
-        n = len(B); inv = np.stack([np.linalg.inv(b[0]) for b in B]); half = np.stack([b[1] for b in B]); own = np.array([id(b[7]) if b[7].own else 0 for b in B]); hard = np.array([b[3] not in (GLASS, LEAF) for b in B]); lo = np.zeros((n, 3)); hi = np.zeros((n, 3))
+        n = len(B); inv = np.stack([np.linalg.inv(b[0]) for b in B]); half = np.stack([b[1] for b in B]); own = np.array([id(b[7]) if b[7].own else 0 for b in B]); hard = np.array([b[3] not in (GLASS, LEAF) and not s.hollow(b) for b in B]); lo = np.zeros((n, 3)); hi = np.zeros((n, 3))
         for i, b in enumerate(B): e = np.abs(b[0][:3, :3]) @ b[1]; lo[i] = b[0][:3, 3] - e; hi[i] = b[0][:3, 3] + e
         def inside(P, i, eps=0.0004):          # is each point in some other box?
             a, b = P.min(0) - 0.001, P.max(0) + 0.001; near = np.where((lo <= b).all(1) & (hi >= a).all(1) & (own == own[i]) & hard)[0]; near = near[near != i]
