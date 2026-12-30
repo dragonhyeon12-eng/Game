@@ -13,6 +13,9 @@ const TAKES := 9.0
 func build() -> void:
 	worn = mini(Keep.worn(), 4); var first := not Keep.rode; bed = 1; shell(); air = "crowd" if first else "station"; screens(); bounds = Rect2(-26.4, -1.0, 52.8, 13.6); lowest = -6.0
 	start = Vector3(STAIR, 1.05, 9.6) if first else Vector3(STAIR + 0.6, 0.03, 7.0); start_yaw = 0.0
+	# the sun, down the stairs from the street (as in tools/bake/place.py)
+	var panes := PackedVector4Array(); for i in 4: for v in [[5.22, 1.04], [6.85, 0.47]]: panes.append(Vector4(STAIR - 1.5 + i, v[0], 0.455, v[1]))
+	var toward := Vector3(-0.10, 0.454, 0.885).normalized(); beams = {"open_at": panes, "opens": 8, "pane": Vector4(0, 0, 1, WIDE + 9.3), "pane_u": Vector3(1, 0, 0), "air_lo": Vector3(-13.0, 0, 0.3), "air_hi": Vector3(-6.5, 7.4, WIDE + 9.3), "beam": Vector4(1.0, 0.90, 0.72, 0.30), "sun_day": toward, "sun_late": toward}
 	motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(1.0, 0.98, 0.94)}
 	_clock(Vector3(-4.8, 3.35, 3.0), PI * 0.5); _clock(Vector3(13.4, 3.35, 3.0), PI * 0.5); _clock(Vector3(-10.6, 3.35, -15.52), 0.0, false); clock = 36.0 if first else 34.0 + _hash(Keep.done.size(), 1.0)
 	for x in [-19.0, 4.0, 22.0]:         # boards, over the platform: what's coming

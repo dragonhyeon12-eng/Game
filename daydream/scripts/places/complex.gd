@@ -26,19 +26,31 @@ var _shoals: Array = []
 
 func build() -> void:
 	tune = "baths"; air = "baths"; under = "tile"; haze = Vector4(0.93, 0.96, 0.97, 0.004); bed = 4; lowest = -9.0; film = {"key": 0.32, "bloom": 0.45}
-	light({"to_key": Vector3(-0.25, 0.75, 0.62), "key": Vector3(0.30, 0.29, 0.25), "above": Vector3(0.84, 0.88, 0.90), "below": Vector3(0.76, 0.79, 0.80)})
-	motes = {"box": 7.0, "amount": 0.6, "colour": Vector3(1.0, 0.99, 0.95)}; bounds = Rect2(-8.7, -12.4, 101.0, 32.0); start = Vector3(-7.4, 0.03, 0.0); start_yaw = -PI * 0.5
+	around = [Vector3(12.0, 2.2, 0.0), Vector3(0, DEEP[0], -Z), Vector3(24.0, 14.6, Z)]
+	light({"age": 0.28, "vary": 0.25, "to_key": SUN.normalized(), "key": Vector3(0.30, 0.29, 0.25), "above": Vector3(0.84, 0.88, 0.90), "below": Vector3(0.76, 0.79, 0.80)})
+	if Blocks.leaves: Blocks.leaves.set_shader_parameter("bright", 0.55)          # (they're outside, against the sky)
+	motes = {"box": 7.0, "amount": 0.35, "colour": Vector3(1.0, 0.99, 0.95)}; bounds = Rect2(-8.7, -12.4, 101.0, 32.0); start = Vector3(-7.4, 0.03, 0.0); start_yaw = -PI * 0.5
+	beams = _sun(0)
 	water = int(noted("water", 0)); for i in 3: _level[i] = FULL if water == i + 1 else DEEP[i] - 0.1 + (0.16 if water > i + 1 else 0.0)
 	_changing(); for i in 3: _hall(i)
 	for i in 2: _under(i)
 	_service(); _corridor(); b.done(self, look)
-	for i in 3: _ponds.append(pond(X0[i] + 4.0, X1[i], -Z, Z, _level[i], {"to_sun": Vector3(-0.2, 0.7, 0.6), "tint": Vector3(0.44, 0.76, 0.76), "sky_c": Vector3(0.94, 0.98, 0.99)}))
+	for i in 3: _ponds.append(pond(X0[i] + 4.0, X1[i], -Z, Z, _level[i], {"to_sun": SUN.normalized(), "tint": Vector3(0.44, 0.76, 0.76), "sky_c": Vector3(0.94, 0.98, 0.99)}))
 	_ponds[2].mesh.size.x = 24.0; _boat_in(water == 3)
 	for q in [[1, Vector3(10.0, 1.25, -10.22)], [2, Vector3(24.0, 1.25, -10.22)], [1, Vector3(27.0, 1.25, -10.22)], [3, Vector3(56.0, 1.25, -10.22)], [2, Vector3(59.0, 1.25, -10.22)]]: _wheel(q[0], q[1])
 	spot(Vector3(X0[2] + 4.8, 0.6, 1.2), 2.8, "aboard", _aboard, func(): return finished and _sail < 0.0 and _moving <= 0.0 and _boat.position.x < X0[2] + 7.0)
 	seat(Vector3(-4.5, 1.12, 3.9), 0.0, Vector3(-4.5, 0.02, 3.1), 1.5); seat(Vector3(1.0, 1.12, 5.6), -PI * 0.5, Vector3(1.8, 0.02, 5.6), 1.5); seat(Vector3(33.0, 1.12, -5.6), -PI * 0.5, Vector3(33.8, 0.02, -5.6), 1.5)
 	main.ui.say("complex_0", 4.0); words()
 	if water == 3: finish.call_deferred()
+
+
+## The sun, in at the windows of the hall you're in. (As in tools/bake/complex_.py.)
+const SUN := Vector3(-0.26, 0.60, 0.76)
+var _hall_now := 0
+func _sun(i: int) -> Dictionary:
+	var w := PackedVector4Array(); var end: float = X1[i] + (4.0 if i < 2 else 0.0); for k in int((end - X0[i] - 3.0) / 4.0): w.append(Vector4(X0[i] + 3.5 + k * 4.0, 5.525, 0.60, 1.925))
+	var many := w.size(); w.resize(12); var s := SUN.normalized()
+	return {"open_at": w, "opens": many, "arched": 1.0, "thick": Vector2(-s.x, -s.y) / s.z * 0.4, "pane": Vector4(0, 0, 1, Z), "pane_u": Vector3(1, 0, 0), "air_lo": Vector3(X0[i], DEEP[i], -Z), "air_hi": Vector3(end, 15.0, Z), "beam": Vector4(1.0, 0.92, 0.76, 0.17), "sun_day": s, "sun_late": s}
 
 
 # ---------------------------------------------------------------- the building
@@ -106,7 +118,6 @@ func _hall(i: int) -> void:
 			b.here = Transform3D.IDENTITY; b.box(Vector3(x, 3.52, z - s * 0.08), Vector3(1.6, 0.12, 0.2), WHITE, Blocks.PLAIN, 0.0, false); for e in [-0.72, 0.72]: b.box(Vector3(x + e, 5.2, z - s * 0.05), Vector3(0.12, 3.3, 0.12), WHITE, Blocks.PLAIN, 0.0, false)
 		# where the sun lands: on the far wall and the floor
 		b.quad(Vector3(x - 1.4, 1.4, -Z + 0.012), Vector3(x + 0.1, 1.4, -Z + 0.012), Vector3(x + 0.6, 3.1, -Z + 0.012), Vector3(x - 0.9, 3.1, -Z + 0.012), Color(1.12, 1.10, 1.02), Blocks.TILE)
-		if k % 2 == 0: ray(Vector3(x - 0.2, 4.0, 1.0), PI * 0.5, 1.5, 8.0, 0.15, Vector3(1.0, 0.99, 0.94), 0.0).rotation = Vector3(-0.95, 0.0, 0.0)
 
 
 ## From the bottom of one pool, under the ledge and up beside the next hall. Only when there's no water in the way.
@@ -193,7 +204,8 @@ func _aboard() -> void:
 
 
 func tick(delta: float) -> void:
-	_t += delta; var w: Walker = main.walker; var still := true
+	_t += delta; var w: Walker = main.walker; var still := true; var hall := 0 if w.position.x < 28.0 else 1 if w.position.x < 60.0 else 2
+	if hall != _hall_now: _hall_now = hall; var v := _sun(hall); v.merge({"taken_at": Vector3(X0[hall] + 12.0, 2.2, 0), "room_min": Vector3(X0[hall], DEEP[hall], -Z), "room_max": Vector3(X1[hall] + (4.0 if hall < 2 else 0.0), 14.6, Z)}); tell(self, v)
 	for i in 3:
 		var to: float = FULL if water == i + 1 else DEEP[i] - 0.1 + (0.16 if water > i + 1 or _level[i] > DEEP[i] - 0.05 else 0.0); var was: float = _level[i]; _level[i] = move_toward(was, to, delta * (0.42 if to > was else 0.55)); if absf(_level[i] - to) > 0.01: still = false
 		_ponds[i].position.y = _level[i]; _ponds[i].visible = _level[i] > DEEP[i] - 0.05; _ponds[i].material_override.set_shader_parameter("rush", 0.0 if still else 1.4)

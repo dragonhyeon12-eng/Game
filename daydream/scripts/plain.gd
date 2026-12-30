@@ -5,14 +5,40 @@ extends Place
 const GREEN := [Color(0.20, 0.31, 0.09), Color(0.62, 0.78, 0.27)]
 var b := Blocks.new()
 var look: ShaderMaterial
+var around: Array = []                  # where the picture for reflections was taken, and the walls it's bent to fit
+var shaded := Vector4(0, 0, 0, 0)       # out of doors: the ground whose light's been worked out (x0, z0, 1 / width, 1 / depth), from above
+var shade_out := Vector3.ONE            # and how light it is anywhere else
 var clean: ShaderMaterial              # the same, for what nothing's grown on: machines, trains, anything that moves
 var _texts: Array = []                  # [Label3D, its name in Words]
 
 
 ## The light here: `values` for shaders/block.gdshader.
 func light(values: Dictionary) -> void:
-	look = Kit.mat("block", {"grain": Kit.grain(), "meadow": Kit.pic("meadow")}.merged(values, true)); clean = look
+	var n := made_as(); Blocks.open(n); look = Kit.mat("block", {"grain": Kit.grain(), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief")}.merged(values, true)); clean = look
+	if not Blocks.made.is_empty(): _lighten(look, n)
 	if values.get("moss", 0.0) > 0.0: clean = look.duplicate(); clean.set_shader_parameter("moss", 0.0)
+
+
+## What the real thing's files are called.
+func made_as() -> String: return id
+
+
+## The light that was worked out for this place, and what shiny things show of it.
+## `around`: the middle of the room the picture for reflections was taken in, then its walls.
+func _lighten(m: ShaderMaterial, n: String) -> void:
+	for k in {"light": "_light", "lean": "_lean", "light2": "_light2", "light3": "_light3"}: var t := Kit.pic(n + {"light": "_light", "lean": "_lean", "light2": "_light2", "light3": "_light3"}[k]); if t: m.set_shader_parameter(k, t)
+	m.set_shader_parameter("lit", 1.0); m.set_shader_parameter("shine", 0.0)
+	if m != look: m.set_shader_parameter("shine", look.get_shader_parameter("shine")); return
+	var leaf := {"leaves": Kit.pic("leaves"), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief"), "grain": Kit.grain(), "light": Kit.pic(n + "_light"), "lit": 1.0}
+	for k in ["to_key", "key", "above", "outside", "bright"]: if look.get_shader_parameter(k) != null: leaf[k] = look.get_shader_parameter(k)
+	Blocks.leaves = Kit.mat("foliage", leaf)
+	if Kit.pic(n + "_shade"): m.set_shader_parameter("from_above", Kit.pic(n + "_shade")); m.set_shader_parameter("shade_at", shaded); m.set_shader_parameter("shade_out", shade_out)
+	Blocks.glass = Kit.mat("pane", {"grain": Kit.grain(), "shine": 0.0}); Blocks.glass.render_priority = 3
+	if around.size() == 3 and Kit.pic(n + "_pano0"):
+		for q: ShaderMaterial in [m, Blocks.glass]: q.set_shader_parameter("around", Kit.pic(n + "_pano0")); q.set_shader_parameter("around2", Kit.pic(n + "_pano0")); q.set_shader_parameter("taken_at", around[0]); q.set_shader_parameter("room_min", around[1]); q.set_shader_parameter("room_max", around[2]); q.set_shader_parameter("shine", 1.0)
+	if Blocks.made.has("solids"):          # what's been added that can be walked into
+		var body := StaticBody3D.new(); add_child(body)
+		for q in Blocks.made.solids: var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(q[3] - q[0], q[4] - q[1], q[5] - q[2]); c.shape = s; c.position = Vector3(q[3] + q[0], q[4] + q[1], q[5] + q[2]) * 0.5; body.add_child(c)
 
 
 func setup() -> void:
@@ -20,6 +46,19 @@ func setup() -> void:
 	# (where you last sat and grew flowers is where you start again)
 	var beds: Array = Keep.beds.get(id, [])
 	if id in Keep.DEEP and not id in Keep.done and not beds.is_empty() and Keep.part.has(id): var l: Array = beds[-1]; start = Vector3(l[0], l[1] + 0.03, l[2])
+
+
+## Told again about the sunbeams and the reflections, when they've changed: you're in another hall.
+var _told_of: Array = []
+func tell(n: Node, values: Dictionary) -> void:
+	if _told_of.is_empty(): _gather(n)
+	for m: ShaderMaterial in _told_of: for k in values: if Kit.knows(m.shader, k): m.set_shader_parameter(k, values[k])
+
+
+func _gather(n: Node) -> void:
+	var m = n.material_override if n is GeometryInstance3D else null
+	if m is ShaderMaterial and not m in _told_of and (Kit.knows(m.shader, "open_at") or Kit.knows(m.shader, "room_min")): _told_of.append(m)
+	for c in n.get_children(): _gather(c)
 
 
 ## What's been done here so far, kept in case you leave in the middle.

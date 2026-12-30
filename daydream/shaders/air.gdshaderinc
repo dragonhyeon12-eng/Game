@@ -65,3 +65,11 @@ vec3 with_beams(vec3 c, vec3 eye, vec3 p) {
 	k = 0.66 * (1.0 - exp(-k / 0.66));                 // (never so thick you can't see through it)
 	return c + (1.0 - c * 0.70) * beam.rgb * k;
 }
+
+// How much of the sun gets to this spot, by the plain shapes of the windows alone.
+float through(vec3 p) {
+	if (opens == 0) { return 0.0; }
+	vec3 q = way_in(p, the_sun()); if (q.z < 0.0) { return 0.0; } float a = 0.0, e = 0.02 + 0.02 * q.z;
+	for (int i = 0; i < opens; i++) { vec2 m = open_at[i].zw - abs(q.xy - open_at[i].xy); a = max(a, smoothstep(-e, e, min(m.x, m.y))); }
+	return a;
+}

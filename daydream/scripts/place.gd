@@ -61,7 +61,7 @@ func swim(w: Walker, delta: float, top: float, out: Callable, say: String) -> bo
 
 
 func setup() -> void:
-	garden = Garden.new(); garden.ground = _where; add_child(garden)
+	garden = Garden.new(); garden.ground = _where; add_child(garden); Blocks.open("")
 	build()
 	RenderingServer.global_shader_parameter_set("haze", haze); RenderingServer.global_shader_parameter_set("dusk", dusk); RenderingServer.global_shader_parameter_set("cloudy", cloudy); RenderingServer.global_shader_parameter_set("sunny", sunny)
 	if not motes.is_empty(): _motes()

@@ -29,9 +29,9 @@ func stack(c: Vector2i) -> Vector3: return home_of(c) + Vector3(1.6, 6.45, -0.9)
 
 
 func build() -> void:
-	var sun := Vector3(0.35, 0.86, 0.36).normalized(); tune = "hill"; air = "summer"; under = "grass"; haze = Vector4(0.70, 0.85, 0.98, 0.0026); bed = 1
+	var sun := Vector3(0.60, 0.60, 0.53).normalized(); shaded = Vector4(-30, -114, 1.0 / 240.0, 1.0 / 128.0); shade_out = Vector3(1.57, 1.576, 1.558); tune = "hill"; air = "summer"; under = "grass"; haze = Vector4(0.70, 0.85, 0.98, 0.0026); bed = 1
 	light({"to_key": sun, "key": Vector3(0.50, 0.47, 0.38), "above": Vector3(0.72, 0.77, 0.86), "below": Vector3(0.60, 0.62, 0.54), "outside": 1.0}); sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.55; film = {"sat": 0.96}
-	sky({"top": Vector3(0.22, 0.46, 0.86), "middle": Vector3(0.42, 0.66, 0.94), "low": Vector3(0.72, 0.87, 0.98), "sun": sun, "glow": 0.35, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.6, "hills": 0.03})
+	sky({"top": Vector3(0.29, 0.49, 0.80), "middle": Vector3(0.48, 0.67, 0.89), "low": Vector3(0.76, 0.87, 0.95), "sun": sun, "glow": 0.35, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.6, "hills": 0.03})
 	for c in [[1, Vector3(-460, 130, -320), 200], [3, Vector3(520, 150, 130), 230], [0, Vector3(-200, 170, 520), 200], [2, Vector3(280, 210, -560), 190], [0, Vector3(420, 120, -420), 150]]: cloud(c[0], c[1], c[2], Vector3.ONE, Vector3.ONE, 0.92)
 	motes = {"box": 9.0, "amount": 0.5, "open": 1.0, "size": 1.4, "colour": Vector3(1.0, 1.0, 0.94), "drift": Vector3(0.3, 0.03, 0.0)}
 	bounds = Rect2(-14.5, -109.0, 199.0, 113.5); start = Vector3(-9.0, 0.32, -0.4); start_yaw = -PI * 0.5; free = int(noted("free", 0)); lowest = -9.0
@@ -39,7 +39,7 @@ func build() -> void:
 	for r in ROWS + 1: bare.append(Rect2(-30, -26.0 * r - 5.4, 240, 10.8))
 	for c in COLS + 2: bare.append(Rect2(20.0 * c - 1.7, -112, 3.4, 120))
 	for c in COLS: for r in ROWS: var p := home_of(Vector2i(c, r)); bare.append(Rect2(p.x - 3.8, p.z - 3.0, 7.6, 6.0)); bare.append(Rect2(p.x - 0.8, p.z + 2.6, 1.6, 6.0))
-	field.level(Rect2(-30, -114, 240, 128), 0.5, bare, Color(0.40, 0.58, 0.17), sun, 0.85, 0.75)
+	field.level(Rect2(-30, -114, 240, 128), 0.5, bare, Color(0.42, 0.51, 0.235), sun, 0.85, 0.75, "suburbia_lawn")
 	_ground(); _houses(); _kerbs(); halt(Vector3(-10, 0, -0.5), "suburbia"); _exit(); _tea(); _signs(); b.done(self, look)
 	_string = Cord.new(RED, 0.012, 0.05, 0.0012); add_child(_string); _pull = Cord.new(RED, 0.012, 0.20, 0.0012); add_child(_pull); _tail = Cord.new(Color(0.98, 0.86, 0.50), 0.05, 0.5, 0.0016); add_child(_tail)
 	kite = prop("kite"); kite.scale = Vector3.ONE * 15.0; _at = _wants(); _lay()
@@ -53,7 +53,7 @@ func build() -> void:
 # ---------------------------------------------------------------- the street, over and over
 
 func _ground() -> void:
-	var g := Color(0.42, 0.60, 0.18); var hole := home_of(OUT); var x0 := hole.x - 1.0; var x1 := hole.x + 1.0; var z0 := hole.z - 2.6; var z1 := hole.z + 1.4
+	var g := Color(0.43, 0.52, 0.24); var hole := home_of(OUT); var x0 := hole.x - 1.0; var x1 := hole.x + 1.0; var z0 := hole.z - 2.6; var z1 := hole.z + 1.4
 	for q in [[-320, x0, -420, 320], [x1, 520, -420, 320], [x0, x1, -420, z0], [x0, x1, z1, 320]]: flat(q[0], q[1], q[2], q[3], 0.0, g, Blocks.TOWN)
 	for q in [[-60, x0, -140, 40], [x1, 260, -140, 40], [x0, x1, -140, z0], [x0, x1, z1, 40]]: b.bar(Vector3(q[0], -1.0, q[2]), Vector3(q[1], 0.0, q[3]))
 
@@ -113,21 +113,20 @@ func _houses() -> void:
 	for r in ROWS: for c in COLS:
 		var k := Vector2i(c, r); if k == OUT or k == TEA: continue
 		var p := home_of(k); at.append(Transform3D(Basis.IDENTITY, p)); var g := 0.95 + 0.07 * sin(c * 2.3 + r * 4.1); tints.append(Color(g, g * (0.99 + 0.02 * sin(c * 5.0 + r)), g, 1.0)); b.bar(p + Vector3(-3.5, 0, -2.7), p + Vector3(3.5, 3.4, 2.7))
-	Blocks.many(self, body, at, look, tints)
+	for r in range(-1, ROWS + 1): for c in range(-1, COLS + 1): if r == -1 or c == -1 or r == ROWS or c == COLS: at.append(Transform3D(Basis.IDENTITY, home_of(Vector2i(c, r))))          # (and the ones you only see over the road)
 	# the rest of the town: fewer corners, since nobody can get there
 	var far := Blocks.new(); far.cell = 0.0; far.solid = false; far.box(Vector3(0, 1.48, 0), Vector3(7.0, 2.95, 5.4), PINK, Blocks.PLANK, 0.0, false, "xXzZ")
 	for s in [-1, 1]:
 		far.quad(Vector3(s * 3.92, 2.66, s * 3.1), Vector3(s * 3.92, 2.66, -s * 3.1), Vector3(0, 5.70, -s * 3.1), Vector3(0, 5.70, s * 3.1), Color(0.56, 0.54, 0.60), Blocks.SHINGLE); far.box(Vector3(s * 2.05, 1.55, 2.72), Vector3(1.0, 1.2, 0.04), Color(0.52, 0.66, 0.78), Blocks.GLASS, 0.0, false, "Z"); far.box(Vector3(s * 1.6, 1.55, -2.72), Vector3(1.0, 1.2, 0.04), Color(0.52, 0.66, 0.78), Blocks.GLASS, 0.0, false, "z")
 	far.tri(Vector3(-3.5, 2.95, 2.7), Vector3(3.5, 2.95, 2.7), Vector3(0, 5.55, 2.7), PINK, Blocks.PLANK); far.tri(Vector3(3.5, 2.95, -2.7), Vector3(-3.5, 2.95, -2.7), Vector3(0, 5.55, -2.7), PINK, Blocks.PLANK); far.box(Vector3(1.6, 5.0, -0.9), Vector3(0.7, 2.6, 0.7), Color(0.72, 0.42, 0.36), Blocks.PLAIN, 0.0, false, "xXzZY"); far.box(Vector3(0, 1.2, 2.72), Vector3(1.0, 2.1, 0.05), Color(0.96, 0.95, 0.93), Blocks.PLAIN, 0.0, false, "Z")
-	var m := far.mesh(); var groups := {}
+	var m := far.mesh(); var groups := {}; var there := not Blocks.made.is_empty(); Blocks.many(self, body, at, look, tints, 46.0 if there else 0.0)
+	if there: Blocks.many(self, m, at, look, tints, 0.0, 46.0)          # (from further off, a plainer one will do)
 	for r in range(-9, 14): for c in range(-14, 24):
-		if r >= 0 and r < ROWS and c >= 0 and c < COLS: continue
+		if r >= -1 and r <= ROWS and c >= -1 and c <= COLS: continue
 		groups.get_or_add(Vector2i(int(floorf(c / 9.0)), int(floorf(r / 6.0))), []).append(Transform3D(Basis.IDENTITY, home_of(Vector2i(c, r))))
 	for g in groups: Blocks.many(self, m, groups[g], look)
 	# hedges between the gardens, bushes, and a tree here and there
 	var hedge := Blocks.new(); hedge.cell = 0.0; hedge.box(Vector3(0, 0.52, 0), Vector3(0.62, 1.04, 5.0), Color(0.34, 0.50, 0.18), Blocks.LEAF, 0.0, false, "xXYzZ"); var hs := []
-	var bush := Blocks.bush()
-	var tree := Blocks.tree()
 	var bs := []; var ts := []
 	for r in ROWS: for c in COLS + 1:
 		var x := 20.0 * c
@@ -137,9 +136,9 @@ func _houses() -> void:
 				if (c * 7 + r * 3 + int(z) + s) % 5 == 0: continue                    # (gaps to go through)
 				var p := Vector3(x + s * 2.15, 0, -26.0 * r + z); hs.append(Transform3D(Basis.IDENTITY, p)); b.bar(p + Vector3(-0.31, 0, -2.5), p + Vector3(0.31, 1.04, 2.5))
 	for r in ROWS: for c in COLS:
-		var p := home_of(Vector2i(c, r)); for s in [-1, 1]: if (c + r * 2 + s) % 3: bs.append(Transform3D(Basis(Vector3.UP, c * 1.3 + r).scaled(Vector3.ONE * (0.9 + 0.25 * sin(c + r * 3.0 + s))), p + Vector3(s * 2.1, 0, 3.35)))
-		if (c * 5 + r * 3) % 4 == 1: var q := p + Vector3(-5.6 + (c % 2) * 11.2, 0, 5.4 - (r % 2) * 10.6); ts.append(Transform3D(Basis(Vector3.UP, c * 2.0 + r).scaled(Vector3.ONE * (0.95 + 0.2 * sin(c * 3.0 + r))), q)); b.bar(q + Vector3(-0.2, 0, -0.2), q + Vector3(0.2, 2.5, 0.2))
-	Blocks.many(self, hedge.mesh(), hs, look); Blocks.many(self, bush, bs, look); Blocks.many(self, tree, ts, look)
+		var p := home_of(Vector2i(c, r)); for s in [-1, 1]: if (c + r * 2 + s) % 3: bs.append(Transform3D(Basis.from_scale(Vector3.ONE * (0.9 + 0.25 * sin(c + r * 3.0 + s))), p + Vector3(s * 2.1 + 0.12 * sin(c * 7.0 + r), 0, 3.42)))
+		if (c * 5 + r * 3) % 4 == 1: var q := p + Vector3(-5.6 + (c % 2) * 11.2, 0, 5.4 - (r % 2) * 10.6); ts.append(Transform3D(Basis.from_scale(Vector3.ONE * (0.95 + 0.2 * sin(c * 3.0 + r))), q)); b.bar(q + Vector3(-0.2, 0, -0.2), q + Vector3(0.2, 2.5, 0.2))
+	Blocks.many(self, hedge.mesh(), hs, look, [], 0.0); Blocks.bushes(self, bs, look); Blocks.trees(self, ts, look)
 
 
 # ---------------------------------------------------------------- the places that matter

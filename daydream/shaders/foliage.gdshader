@@ -1,0 +1,44 @@
+shader_type spatial;
+// Leaves: sprays of them from one sheet (tools/bake/leaves.py), on trees, bushes, hedges and walls (tools/bake/grow.py).
+// COLOR: how open a spray is, which green it is, how much it sways. UV2: where its light is, if that's been worked out.
+render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords;
+#include "res://shaders/common.gdshaderinc"
+#include "res://shaders/stuff.gdshaderinc"
+#include "res://shaders/air.gdshaderinc"
+uniform sampler2D leaves : filter_linear_mipmap, repeat_disable;
+uniform sampler2D light : filter_linear, repeat_disable;
+uniform float lit = 0.0;
+uniform float bright = 1.0;
+uniform vec3 to_key = vec3(0.45, 0.80, 0.40);
+uniform vec3 key = vec3(0.42, 0.40, 0.34);
+uniform vec3 above = vec3(0.66, 0.69, 0.74);
+uniform vec3 green = vec3(0.30, 0.43, 0.15);
+uniform vec3 green2 = vec3(0.47, 0.56, 0.21);
+uniform float outside = 0.0;
+uniform float wind = 1.0;
+uniform vec4 you = vec4(0.0, -100.0, 0.0, 0.0);        // where you are, and how far round you it's pushed aside
+varying vec3 at; varying vec3 n; varying vec4 tint; varying float open;
+
+void vertex() {
+	at = VERTEX; n = normalize(NORMAL); tint = COLOR; vec3 root = MODEL_MATRIX[3].xyz; float t = TIME;
+	float g = sin(t * 1.05 + root.x * 0.7 + root.z * 0.5) + 0.5 * sin(t * 2.2 + at.x * 0.8 - at.z * 0.6), f = sin(t * 4.3 + at.x * 5.0 + at.z * 4.0 + COLOR.g * 30.0);
+	at += (vec3(0.075, -0.012, 0.045) * g + vec3(0.011, 0.014, -0.010) * f) * COLOR.b * wind;
+	if (you.w > 0.0) { vec3 o = at - you.xyz; float d = length(o.xz), push = smoothstep(you.w, 0.05, d) * smoothstep(2.0, 1.2, o.y) * min(COLOR.b * 3.0 + 0.3, 1.0); at.xz += o.xz / max(d, 0.05) * push * 0.22; at.y -= push * 0.10; }
+	VERTEX = at; open = COLOR.r;
+}
+
+void fragment() {
+	vec4 t = texture(leaves, UV); vec2 px = fwidth(UV) * vec2(2048.0, 1024.0); float mip = max(log2(max(max(px.x, px.y), 1.0)), 0.0);
+	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); vec3 nn = normalize(n); float flat_on = abs(dot(v, normalize(cross(dFdx(at), dFdy(at)))));          // (a spray seen along its edge would be a streak)
+	if (t.a * (1.0 + mip * 0.12) * smoothstep(0.03, 0.26, flat_on) < 0.46) { discard; }
+	vec3 leaf = to_light(mix(green, green2, tint.g)); float hue = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b)); float petal = smoothstep(0.10, 0.16, t.r - t.g) * smoothstep(0.55, 0.65, t.r);
+	vec3 shade = pow(to_light(t.rgb) / 0.2176, vec3(1.25)); vec3 base = mix(leaf * shade, to_light(t.rgb), petal);
+	vec3 s = normalize(to_key); float through = pow(max(dot(v, s), 0.0), 4.0); vec3 fall;
+	if (lit > 0.5 && UV2.x > 0.0) { fall = texture(light, UV2).rgb; fall = fall * fall * 4.0; float l = dot(fall, vec3(0.33)); fall *= 0.80 + 0.40 * open; fall += fall * vec3(1.0, 1.05, 0.55) * through * 0.9 * smoothstep(0.3, 1.2, l); }
+	else {
+		float d = clamp(dot(nn, s) * 0.62 + 0.38, 0.0, 1.0); float o2 = open * open; fall = to_light(above) * (0.30 + 0.70 * open) * (0.62 + 0.38 * nn.y) * open + to_light(key) * 5.0 * d * o2 * (0.55 + 0.45 * open); fall += to_light(key) * vec3(4.4, 4.8, 2.2) * through * o2;
+	}
+	fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
+	vec3 c = base * fall; c += vec3(0.05) * fall * pow(1.0 - abs(dot(v, nn)), 3.0) * (1.0 - petal);
+	ALBEDO = to_out(min(with_beams(airy_to(to_screen(c), to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
+}

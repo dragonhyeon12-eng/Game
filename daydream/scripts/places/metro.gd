@@ -38,9 +38,12 @@ func _gone(i: int, j: int, s: int) -> bool:
 	return _hash(i * 1.0 + s * 50, j * 3.0) * 0.55 + (0.5 + 0.5 * sin(i * 0.83 + j * 1.9 + s * 2.0) * cos(i * 0.31 - j * 0.7)) * 0.45 < many
 
 
+func made_as() -> String: return "%s%d" % [id, worn] if worn < 5 else id
+
+
 func shell() -> void:
 	haze = Vector4(0.90, 0.90, 0.93, 0.005); under = "tile"; air = "station"; tune = "theme"; film = {"key": 0.30, "bloom": 0.35}
-	light({"to_key": Vector3(0.22, 1.0, 0.34), "key": Vector3(0.26, 0.25, 0.23), "above": Vector3(0.84, 0.85, 0.87), "below": Vector3(0.82, 0.80, 0.77), "moss": [0.0, 0.0, 1.5, 1.9, 2.3, 4.6][worn]})
+	around = [Vector3(0, 1.7, 3.0), Vector3(-half, -0.0, -15.6), Vector3(half, TOP, 7.6)]; light({"to_key": Vector3(0.22, 1.0, 0.34), "key": Vector3(0.26, 0.25, 0.23), "above": Vector3(0.84, 0.85, 0.87), "below": Vector3(0.82, 0.80, 0.77), "moss": [0.0, 0.0, 1.5, 1.9, 2.3, 4.6][worn], "lost": [0.015, 0.09, 0.12, 0.15, 0.18, 0.26][worn], "age": [0.45, 0.7, 0.8, 0.9, 1.0, 1.0][worn]})
 	var ground := []                     # where things grow
 	for s in 2:
 		var z0 := 0.0 if s == 0 else FAR; var d := 1.0 if s == 0 else -1.0; var n := int(half * 2.0 / 1.2)
@@ -61,9 +64,9 @@ func shell() -> void:
 						b.quad(q + Vector3(0, -0.05, 0), p + Vector3(0, -0.05, 0), p, q, EARTH, Blocks.PLAIN)
 		b.bar(Vector3(-half, -0.6, z0), Vector3(half, 0.0, z0 + d * (WIDE + 5.0)))
 		# the yellow line, with bumps in it
-		if worn < 5: b.span(Vector3(-half, 0.0, z0 + d * 0.52), Vector3(half, 0.012, z0 + d * 0.82), YELLOW, Blocks.TILE, false, "YzZ")
+		if worn < 5: b.span(Vector3(-half, 0.0, z0 + d * 0.52), Vector3(half, 0.012, z0 + d * 0.82), YELLOW, Blocks.BUMPS, false, "YzZ")
 		else:
-			for i in int(half): if _hash(i, 9.0 + s) < 0.4: b.span(Vector3(-half + i * 2.0, -0.03, z0 + d * 0.52), Vector3(-half + i * 2.0 + 1.1, 0.012, z0 + d * 0.82), YELLOW, Blocks.TILE, false, "YzZxX")
+			for i in int(half): if _hash(i, 9.0 + s) < 0.4: b.span(Vector3(-half + i * 2.0, -0.03, z0 + d * 0.52), Vector3(-half + i * 2.0 + 1.1, 0.012, z0 + d * 0.82), YELLOW, Blocks.BUMPS, false, "YzZxX")
 		_side(s, z0, d)
 	# the tracks
 	b.span(Vector3(-half - 50, -1.35, FAR), Vector3(half + 50, -1.15, 0.0), Color(0.55, 0.52, 0.50), Blocks.ROAD, true, "Y")
@@ -155,7 +158,9 @@ func screens() -> void:
 
 ## Three carriages, seen from outside. `side`: which way its doors open (1: this platform). The way in is at y = 0.
 func carriages(track: float, side: float) -> Node3D:
-	var t := Node3D.new(); t.position = Vector3(400, 0, track); add_child(t); var c := Blocks.new(); c.cell = 0.0; c.solid = false; var paint := Color(0.95, 0.93, 0.87); var stripe := Color(0.52, 0.72, 0.76)
+	var was := Blocks.swap("cars"); var root := Node3D.new(); root.position = Vector3(400, 0, track); add_child(root); var t := Node3D.new(); root.add_child(t); t.rotation.y = 0.0 if side > 0.0 else PI; side = 1.0; var coat := clean
+	if not Blocks.made.is_empty(): coat = clean.duplicate(); _lighten(coat, "cars")
+	var c := Blocks.new(); c.cell = 0.0; c.solid = false; var paint := Color(0.95, 0.93, 0.87); var stripe := Color(0.52, 0.72, 0.76)
 	for i in 3:
 		var x := (i - 1) * PITCH; var l := 7.85
 		for s in [-1, 1]:
@@ -178,16 +183,16 @@ func carriages(track: float, side: float) -> Node3D:
 				for q in [-1.05, 1.05]: c.post(Vector3(at, 0.40, q), Vector3(at + s * 0.10, 0.40, q), 0.13, Color(1.0, 0.95, 0.80), Blocks.LIT, 14)
 				c.span(Vector3(at + s * 0.02, 1.0, -0.36), Vector3(at + s * 0.06, 1.72, 0.36), Color(0.50, 0.60, 0.66), Blocks.GLASS, false); c.span(Vector3(at + s * 0.02, 2.06, -0.62), Vector3(at + s * 0.07, 2.30, 0.62), Color(0.16, 0.15, 0.17), Blocks.PLAIN, false)
 			else: c.span(Vector3(at, 0.05, -0.6), Vector3(at + s * 0.16, 2.1, 0.6), Color(0.26, 0.26, 0.28), Blocks.PLAIN, false)
-	c.done(t, clean); _leaf.clear()
+	c.done(t, coat); _leaf.clear()
 	for s in [-1, 1]:
 		var g := Node3D.new(); t.add_child(g); var gb := Blocks.new(); gb.cell = 0.0; gb.solid = false
 		for d in DOORS:
 			for z in [side * 1.40]:
 				for e in [[Vector3(0, 0.45, 0), Vector3(0.63, 0.90, 0.05)], [Vector3(0, 1.90, 0), Vector3(0.63, 0.24, 0.05)], [Vector3(-0.235, 1.35, 0), Vector3(0.16, 0.94, 0.05)], [Vector3(0.235, 1.35, 0), Vector3(0.16, 0.94, 0.05)]]: gb.box(Vector3(d + s * 0.325, 0, z) + e[0], e[1], Color(0.95, 0.74, 0.28), Blocks.PLAIN, 0.0, false)
-		gb.done(g, clean); _leaf.append(g)
+		gb.done(g, coat); _leaf.append(g)
 	var shut := Blocks.new(); shut.cell = 0.0; shut.solid = false
 	for d in DOORS: shut.box(Vector3(d, 1.0, -side * 1.40), Vector3(1.30, 2.0, 0.05), Color(0.95, 0.74, 0.28), Blocks.PLAIN, 0.0, false)
-	shut.done(t, clean); return t
+	shut.done(t, coat); Blocks.back(was, 4); return root
 
 
 ## 0: shut, 1: open. The train's doors, and the gates in front of them.

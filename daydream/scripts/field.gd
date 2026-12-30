@@ -32,14 +32,14 @@ func setup(place: String, sun: Vector3, keep_off := Vector4.ZERO, gain := Vector
 ## Level ground with nothing baked: grass everywhere except in `bare` (rectangles). `cell`: how finely that's drawn, in metres.
 var _bare: Image = null
 var _cell := 0.5
-func level(at: Rect2, cell: float, bare: Array, colour: Color, sun: Vector3, tall := 1.0, flowers := 0.5) -> void:
+func level(at: Rect2, cell: float, bare: Array, colour: Color, sun: Vector3, tall := 1.0, flowers := 0.5, lawn := "") -> void:
 	rect = at; _cell = cell; nx = 2; nz = 2; h = PackedFloat32Array([0, 0, 0, 0]); var w := int(at.size.x / cell); var d := int(at.size.y / cell)
 	_bare = Image.create_empty(w, d, false, Image.FORMAT_RF); _bare.fill(Color(0, 0, 0))
 	for r: Rect2 in bare: var a := ((r.position - at.position) / cell).floor(); _bare.fill_rect(Rect2i(Vector2i(a), Vector2i((r.size / cell).ceil())), Color(-1, 0, 0))
 	var up := _bare.duplicate(); up.convert(Image.FORMAT_RH); var g := Image.create_empty(64, 64, true, Image.FORMAT_RGB8); var rng := RandomNumberGenerator.new(); rng.seed = 3
 	for i in 64: for j in 64: var q := 0.90 + 0.20 * (0.5 + 0.5 * sin(i * 0.31 + 2.0 * sin(j * 0.17))) * (0.5 + 0.5 * cos(j * 0.27 + i * 0.11)); g.set_pixel(i, j, Color(colour.r * q, colour.g * q, colour.b * (2.0 - q)))
-	g.generate_mipmaps()
-	_plant({"heights": ImageTexture.create_from_image(up), "day": ImageTexture.create_from_image(g), "area": Vector4(at.position.x, at.position.y, 1.0 / at.size.x, 1.0 / at.size.y), "keep_off": Vector4.ZERO, "sun": sun, "gain": Vector3.ONE, "rich": 0.92}, tall, flowers)
+	g.generate_mipmaps(); var day: Texture2D = Kit.pic(lawn) if lawn != "" else null
+	_plant({"heights": ImageTexture.create_from_image(up), "day": day if day else ImageTexture.create_from_image(g), "area": Vector4(at.position.x, at.position.y, 1.0 / at.size.x, 1.0 / at.size.y), "keep_off": Vector4.ZERO, "sun": sun, "gain": Vector3.ONE, "rich": 0.92}, tall, flowers)
 
 
 func bare_at(p: Vector3) -> bool:
