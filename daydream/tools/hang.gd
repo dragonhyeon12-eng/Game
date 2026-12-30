@@ -11,7 +11,7 @@ func most(t: float, place) -> float:
 
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://daydream.json"))
-	m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; m.begin(); m._arrive("train"); m.busy = false; await process_frame
+	m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; m.begin(); Keep.rode = true; m._arrive("train"); m.busy = false; await process_frame
 	var t = m.place; var a: float = await most(20.0, t); ok("they swing while it runs (%.1f degrees at most)" % a, a > 3.0 and a < 25.0)
 	var apart := 0.0
 	for i in 120: await process_frame; apart = maxf(apart, (t._bob[0].a - t._bob[3].a).length())

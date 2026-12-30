@@ -27,28 +27,30 @@ func _initialize() -> void:
 	var holes := Array(part).filter(func(a): return a.begins_with("holes"))
 	if not holes.is_empty():
 		var hop: bool = not "walk" in part
-		for id in (holes[0].split("=")[1].split(",") if "=" in holes[0] else Keep.STOPS):
-			await go(id); var r: Rect2 = m.place.bounds; var stuck := []; var n := 0; var out: bool = m.place.field != null; var step: float = {"verge": 0.4, "hill": 7.0}.get(id, 1.3); var enough := 4.0 if out else 1.6
+		for id in (holes[0].split("=")[1].split(",") if "=" in holes[0] else Keep.line()):
+			await go(id); var r: Rect2 = m.place.bounds; var stuck := []; var n := 0; var out: bool = m.place.field != null; var step: float = {"verge": 0.4, "hill": 7.0, "suburbia": 7.3, "highwires": 7.1, "mall": 2.3, "complex": 2.1, "last": 2.1, "station": 1.3}.get(id, 1.3); var enough := 4.0 if out else 1.6
 			if id == "verge": r = Rect2(-3.4, -16.5, 5.0, 8.0)      # (the drain and its hollow, the kerb, and the bank beside them)
-			var x := r.position.x + 0.5
-			while x < r.end.x:
-				var z := r.position.y + 0.5
-				while z < r.end.y:
-					var q := PhysicsRayQueryParameters3D.create(Vector3(x, 60.0 if out else 1.5, z), Vector3(x, -3, z)); q.exclude = [w.get_rid()]; q.hit_from_inside = true; var hit := root.world_3d.direct_space_state.intersect_ray(q)
-					if hit and hit.normal.y > 0.5 and (not out or hit.position.y < m.place.field.height(x, z) + 0.6):
-						w.put(hit.position + Vector3(0, 0.05, 0), 0.0); var from := w.position; var far := 0.0; n += 1
-						var body := PhysicsShapeQueryParameters3D.new(); var ball := SphereShape3D.new(); ball.radius = 0.24; body.shape = ball; body.transform.origin = from + Vector3(0, 0.95, 0); body.exclude = [w.get_rid()]
-						if root.world_3d.direct_space_state.intersect_shape(body, 1).is_empty():        # (not set down inside something; walls are hollow to the physics, so under 0.6 m counts as inside one too)
-							for k in 8:
-								w.put(from, k * PI * 0.25); w.stick = Vector2(0, -1); w.stamina = 1.0
-								for i in 260:
-									w.run = hop; await physics_frame; far = maxf(far, Vector2(w.position.x - from.x, w.position.z - from.z).length())
-									if hop and i % 50 == 30 and not w.in_water: w.jump()
+			if id == "suburbia": r = Rect2(-14, -108, 60, 112)
+			for from_y in {"mall": [16.5, 11.5, 6.5, 1.5, -3.5], "complex": [1.5, -1.6]}.get(id, [60.0 if out else 1.5]):
+				var x := r.position.x + 0.5
+				while x < r.end.x:
+					var z := r.position.y + 0.5
+					while z < r.end.y:
+						var q := PhysicsRayQueryParameters3D.create(Vector3(x, from_y, z), Vector3(x, (-3.0 if out else from_y - 4.4), z)); q.exclude = [w.get_rid()]; q.hit_from_inside = true; var hit := root.world_3d.direct_space_state.intersect_ray(q)
+						if hit and hit.normal.y > 0.5 and (not out or hit.position.y < m.place.field.height(x, z) + 0.6):
+							w.put(hit.position + Vector3(0, 0.05, 0), 0.0); var from := w.position; var far := 0.0; n += 1
+							var body := PhysicsShapeQueryParameters3D.new(); var ball := SphereShape3D.new(); ball.radius = 0.24; body.shape = ball; body.transform.origin = from + Vector3(0, 0.95, 0); body.exclude = [w.get_rid()]
+							if root.world_3d.direct_space_state.intersect_shape(body, 1).is_empty():        # (not set down inside something; walls are hollow to the physics, so under 0.6 m counts as inside one too)
+								for k in 8:
+									w.put(from, k * PI * 0.25); w.stick = Vector2(0, -1); w.stamina = 1.0
+									for i in 260:
+										w.run = hop; await physics_frame; far = maxf(far, Vector2(w.position.x - from.x, w.position.z - from.z).length())
+										if hop and i % 50 == 30 and not w.in_water: w.jump()
+										if far > enough: break
 									if far > enough: break
-								if far > enough: break
-							if far <= enough and far > 0.6: stuck.append("%.1f,%.1f,%.1f (%.1f m)" % [x, from.y, z, far])
-					z += step
-				x += step
+								if far <= enough and far > 0.6: stuck.append("%.1f,%.1f,%.1f (%.1f m)" % [x, from.y, z, far])
+						z += step
+					x += step
 			w.stick = Vector2.ZERO; ok("%s: you can get away from all %d places %s" % [id, n, stuck.slice(0, 10)], stuck.is_empty() and n > 20)
 	if "kite" in part:
 		await go("hill"); var p = m.place; p._take(); var c0 := {"in": 0, "seen": 0, "at": ""}

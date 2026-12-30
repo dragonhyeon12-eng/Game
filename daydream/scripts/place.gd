@@ -183,7 +183,7 @@ func seat(eye: Vector3, face: float, foot: Vector3, r := 1.5, pitch := -0.04) ->
 func door(at: Vector3, face: float) -> void:
 	var out := Vector3(sin(face), 0, cos(face))
 	_glow = glow(at + Vector3(0, 0.1, 0) + out * 0.12, 0.01, Vector3(1.0, 0.86, 0.55), 0.55)
-	spot(at, 1.9, "door_train", func(): main.ride("train"), func(): return finished)
+	spot(at, 1.9, func(): return Words.t("door_train" if Keep.unlisted() else "door_out"), func(): main.home(), func(): return finished)
 
 
 ## That was what there was to do. The door's open; you can stay as long as you like.

@@ -15,6 +15,7 @@ uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D meadow : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cloud_a : filter_linear_mipmap, repeat_disable, hint_default_transparent;
 uniform sampler2D cloud_b : filter_linear_mipmap, repeat_disable, hint_default_transparent;
+uniform float flowers = 0.0;                           // 1: on the way to the eighth stop they're taller than the train
 const float LOW = 1.15;                                // the ground's this far under the carriage's floor
 varying vec3 at;
 
@@ -98,6 +99,16 @@ void fragment() {
 		for (int i = 0; i < 3; i++) { line = max(line, smoothstep(w + 0.0024, 0.0005, abs(a - (0.50 + float(i) * 0.055 + dip)))); }
 		float m = abs(1.0 - abs(s)) * 17.0 / 9.0, blur = 0.004 + speed_ * 0.0009, pole = smoothstep(w + 0.012 + blur, 0.008 - blur * 0.3, m) * step(a, 0.66); pole = max(pole, smoothstep(0.13, 0.11, m) * smoothstep(w + 0.010, 0.005, abs(a - 0.625)));
 		c = mix(c, vec3(0.30, 0.26, 0.25) + 0.12 * smoothstep(-0.02, 0.02, (s > 0.0 ? 1.0 - s : -1.0 - s)), max(line * 0.70, pole * 0.88));
+		if (flowers > 0.5) {
+			for (int i = 0; i < 2; i++) {
+				float D = i == 0 ? 8.5 : 4.6, every = i == 0 ? 3.3 : 4.1, y = e.y + LOW + a * D, x = b * D + go + float(i) * 1.3, cell = floor(x / every), r = hash1(vec2(cell, 31.0 + float(i) + side)), r2 = fract(r * 7.3), high = mix(2.9, 5.4, r), R = mix(0.62, 1.15, r2), soft = px * D * 1.5 + 0.02;
+				x -= (cell + 0.5 + (r2 - 0.5) * 0.35) * every; if (r < 0.10) { continue; }
+				float stem = smoothstep(0.055 + soft, 0.055, abs(x + sin(y * 0.9 + r * 6.0) * 0.10 - sin(high * 0.9 + r * 6.0) * 0.10)) * step(y, high); vec2 l = vec2(abs(x) - 0.42, y - high * 0.42 - abs(x) * 0.55); float leaf = smoothstep(1.0, 0.86, length(l / vec2(0.44, 0.13)));
+				c = mix(c, mix(vec3(0.26, 0.40, 0.14), vec3(0.50, 0.66, 0.26), clamp(0.5 + x * 5.0 * side, 0.0, 1.0)), max(stem, leaf));
+				vec2 q = vec2(x, (y - high) * 1.18); float d_ = length(q), an = atan(q.y, q.x) + r * 6.28, pet = R * (0.70 + 0.30 * sqrt(abs(cos(an * 6.0)))); vec3 pc = r2 < 0.45 ? vec3(0.99, 0.97, 0.95) : r2 < 0.75 ? vec3(0.98, 0.74, 0.80) : vec3(0.84, 0.76, 0.96);
+				pc *= 0.80 + 0.20 * smoothstep(0.2, 0.9, d_ / R) + 0.06 * cos(an * 12.0); pc = mix(pc, vec3(0.95, 0.72, 0.22) * (0.86 + 0.28 * hash1(floor(q * 26.0))), smoothstep(R * 0.31 + soft, R * 0.29, d_)); c = mix(c, pc + vec3(0.12, 0.08, 0.02) * pow(sun, 2.0), smoothstep(pet + soft, pet, d_));
+			}
+		}
 		if (fine > 0.5 || a < -0.5) { float tall = 0.30 + 0.34 * textureLod(grain, vec2((b * 4.6 + go) * 0.035, 0.4), 0.0).b + 0.10 * textureLod(grain, vec2((b * 4.6 + go) * 0.50, 0.1), 2.0).g, y = e.y + LOW + a * 4.6;                      // long grass right by the track, a blur
 		if (y < tall) { vec3 q = mix(vec3(0.38, 0.45, 0.16), vec3(0.74, 0.70, 0.38), clamp(y / tall, 0.0, 1.0)) * (0.62 + 0.8 * textureLod(grain, vec2((b * 4.6 + go) * 0.33, y * 0.35), 1.5).g); c = mix(c, q, smoothstep(tall, tall * 0.45, y) * 0.80); } }
 	} else {                                               // either side of the line, going away to a point

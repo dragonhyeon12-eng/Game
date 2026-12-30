@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stands about in every place, not finding what to do, and checks that the nudges come (and don't when they shouldn't):
-## godot --headless --path daydream -s res://tools/nudge.gd [-- stuck | more | quiet]
+## godot --headless --path daydream -s res://tools/nudge.gd [-- stuck | more | line | line2 | line3 | quiet]
 var m; var bad := 0
 func ok(what: String, yes: bool) -> void:
 	print("  ok    " if yes else "  WRONG ", what)
@@ -29,9 +29,9 @@ func _initialize() -> void:
 	await process_frame
 	Engine.time_scale = 12.0; Engine.max_physics_steps_per_frame = 60; m.begin()
 	for k in Words.T: if k.begins_with("n_"): ok("%s has both languages" % k, Words.T[k].size() == 2 and Words.T[k][0] != "" and Words.T[k][1] != "") if Words.T[k].size() != 2 else null
-	var part := OS.get_cmdline_user_args(); if part.is_empty(): part = ["stuck", "more", "quiet"]
+	var part := OS.get_cmdline_user_args(); if part.is_empty(): part = ["stuck", "more", "line", "line2", "line3", "quiet"]
 	if "stuck" in part:
-		await stuck("n_off")
+		Keep.rode = true; await go("train"); await stuck("n_off")
 		await go("hill"); await stuck("n_kite"); m.place._take(); await stuck("n_post"); m.place._tie(); await stuck("n_house")
 		await go("verge"); await stuck("n_whistle"); m.place._whistle(); await stuck("n_more"); m.place.finish(); await stuck("n_drain")
 		await go("pool"); await stuck("n_boat"); m.place._take(0); await stuck("n_float"); m.place.sent = 5; m.place.holding = -1; m.place.finish(); await stuck("n_back")
@@ -40,6 +40,18 @@ func _initialize() -> void:
 	if "more" in part:
 		await go("baths"); await stuck("n_light"); m.place.finish(); await stuck("n_back")
 		await go("arches"); await stuck("n_cord"); m.place.lit = [true, true, true]; await stuck("n_star"); m.place.finish(); await stuck("n_roof")
+	if "line" in part:
+		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS.duplicate(); await go("station"); m.place._come = 0.5; await stuck("n_board")
+		await go("suburbia"); await stuck("n_string"); m.walker.put(Vector3(66, 0.1, -4), 0.0); await stuck("n_vane"); m.place.free = 3; m.place.finish(); await stuck("n_chimney")
+		await go("complex"); await stuck("n_panel"); m.place._shove(true); await stuck("n_wheel"); m.place.water = 1; await stuck("n_ledge"); m.place.water = 2; await stuck("n_low")
+	if "line2" in part:
+		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + ["suburbia", "complex"]
+		await go("highwires"); await stuck("n_crank"); m.walker.put(m.place.CRANKS[0] + Vector3(4, 0.1, 3), 0.0); await stuck("n_wind"); for w in m.place._down: w.up = 1.0
+		await stuck("n_signal"); m.place._go(); await stuck("n_far")
+		await go("mall"); await stuck("n_arch"); m.walker.put(Vector3(0, 10.05, 17), 0.0); await stuck("n_bulb"); m.place.shelf = [false, false, false]; m.place.hand = 3; await stuck("n_first")
+	if "line3" in part:
+		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + ["suburbia", "complex", "highwires"]; await go("mall"); m.place.shelf = [false, false, false]; m.place.hand = 3; m.walker.put(Vector3(-9, 5.05, 3), 0.0); await stuck("n_shut"); m.place.lit[0] = true; m.place.lit[1] = true; m.walker.put(Vector3(9, 5.05, 0), 0.0); await stuck("n_left"); m.place.lit = [false, false, false, false, false]; await stuck("n_esc"); m.walker.put(Vector3(0, 0.05, 9), 0.0); await stuck("n_lift"); m.place.finish(); await stuck("n_park")
+		await go("last"); m.place._left = 99.0; for i in 4: m.place.done_ = i; await stuck(["n_power", "n_points", "n_lamp", "n_cross"][i])
 	if "quiet" in part:
 		await go("cloud")
 		# resting is not being stuck
@@ -48,5 +60,5 @@ func _initialize() -> void:
 		m.get_up(); ok("getting up too soon is noticed", await hears("n_soon", 12.0) >= 0.0)
 		# nor is being on the way
 		await go("hill"); m.place._take(); m.walker.stick = Vector2(0, -1); ok("nothing's said on the way up", await hears("n_post_a", 22.0) < 0.0); m.walker.stick = Vector2.ZERO
-		Keep.done = Keep.STOPS.duplicate(); await go("train"); await stuck("n_end"); Keep.ended = true; m.ui._said = ""; ok("after the ending, quiet", (await hears("n_end_b", 90.0)) < 0.0 and m.ui._said == "")
+		Keep.rode = true; Keep.past = false; Keep.done = Keep.STOPS.duplicate(); await go("train"); await stuck("n_end"); Keep.done = Keep.line(); Keep.past = true; Keep.ended = true; m.ui._said = ""; ok("after the ending, quiet", (await hears("n_end_b", 90.0)) < 0.0 and m.ui._said == "")
 	print("NUDGE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)

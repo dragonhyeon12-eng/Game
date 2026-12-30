@@ -5,6 +5,11 @@ extends RefCounted
 const PATH := "user://daydream.json"
 static var STOPS := ["hill", "verge", "baths", "terrace", "pool", "arches", "cloud"].filter(func(s): return ResourceLoader.exists("res://places/%s.glb" % s))
 
+const DEEP := ["suburbia", "complex", "highwires", "mall", "last"]          # the ones that aren't on the map
+static var rode := false                # you've been on the train (until you have, there are people)
+static var past := false                # you've got off where there isn't a stop
+static var at := ""                     # the last place you finished
+static var part := {}                   # place -> what's been done there, if you left in the middle
 static var lang := "en"
 static var done: Array = []             # stops you've been to, in order
 static var beds := {}                   # place -> [[x, y, z, breaths], ...]: where flowers have grown
@@ -31,16 +36,18 @@ static func open() -> void:
 	lang = str(d.get("lang", lang)); breaths = int(d.get("breaths", 0)); ended = bool(d.get("ended", false))
 	volume = clampf(float(d.get("volume", 0.8)), 0.0, 1.0); look = clampf(float(d.get("look", 1.0)), 0.3, 2.5)
 	picture = clampi(int(d.get("picture", -1)), -1, 3); found = clampi(int(d.get("found", -1)), -1, 3); fisheye = clampf(float(d.get("fisheye", 0.5)), 0.0, 1.0); hiss = clampf(float(d.get("hiss", 0.5)), 0.0, 1.0)
-	done = []
+	done = []; at = str(d.get("at", "")); part = d.part if d.get("part") is Dictionary else {}
 	for s in d.get("done", []):
-		if s in STOPS and not s in done: done.append(s)
+		if s in line() and not s in done: done.append(s)
+	rode = bool(d.get("rode", false)); past = bool(d.get("past", false))
+	if ended and not DEEP[-1] in done: ended = false          # (they'd finished it when it had seven stops: there's more of it now)
 	if d.get("beds") is Dictionary: beds = d.beds
 
 
 static func save() -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"lang": lang, "done": done, "beds": beds, "breaths": breaths, "ended": ended, "volume": volume, "look": look, "picture": picture, "found": found, "fisheye": fisheye, "hiss": hiss}))
+		f.store_string(JSON.stringify({"lang": lang, "done": done, "beds": beds, "breaths": breaths, "ended": ended, "volume": volume, "look": look, "picture": picture, "found": found, "fisheye": fisheye, "hiss": hiss, "rode": rode, "past": past, "at": at, "part": part}))
 
 
 ## LOW, MEDIUM, HIGH or ULTRA, as it is now.
@@ -51,15 +58,31 @@ static func tier() -> int:
 
 
 static func again() -> void:
-	done = []; beds = {}; breaths = 0; ended = false; save()
+	done = []; beds = {}; breaths = 0; ended = false; rode = false; past = false; at = ""; part = {}; save()
 
 
+static func line() -> Array: return STOPS + DEEP
+
+
+## The next one along from wherever you were last that you haven't finished. "": you've seen them all.
 static func next_stop() -> String:
-	for s in STOPS:
-		if not s in done: return s
+	var l := line(); var from := l.find(at) + 1
+	for i in l.size(): var s: String = l[(from + i) % l.size()]; if not s in done: return s
 	return ""
+
+
+## You've been to every stop on the map, and the train's still going.
+static func unlisted() -> bool: return rode and not past and STOPS.all(func(s): return s in done)
+
+
+## How far the later maps have got into the station: 0..5
+static func worn() -> int:
+	for i in range(DEEP.size() - 1, -1, -1): if DEEP[i] in done: return i + 1
+	return 0
 
 
 ## How overgrown the train is, 0..1
 static func grown() -> float:
-	return 1.0 if ended else 0.52 + 0.45 * done.size() / maxf(STOPS.size(), 1.0)
+	if not rode: return 0.10                # (an ordinary train, nearly)
+	if not ended and next_stop() == "mall" and "highwires" in done: return 0.62          # some of them have gone
+	return 1.0 if ended else 0.52 + 0.45 * STOPS.filter(func(s): return s in done).size() / maxf(STOPS.size(), 1.0)

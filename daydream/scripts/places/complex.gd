@@ -1,0 +1,271 @@
+extends Plain
+## 9, THE POOL COMPLEX: the white baths, gone on building themselves. Three halls and only enough water for one of them at a time.
+
+const X0 := [0.0, 32.0, 64.0]           # where each hall starts: 4 m of deck, then the pool
+const X1 := [20.0, 52.0, 92.0]          # where the pool ends (then a ledge, except in the last)
+const DEEP := [-3.2, -3.2, -4.4]        # the bottoms of them
+const FULL := -0.12
+const TOP := 8.4
+const Z := 7.0
+const WHITE := Color(0.95, 0.96, 0.95)
+const TEAL := Color(0.52, 0.76, 0.76)
+const LANE := 16.0                      # the glass corridor
+var water := 0                          # which hall has it (0: it's still in the tank)
+var _level := [-3.3, -3.3, -4.5]
+var _ponds: Array = []
+var _wheels: Array = []                 # {n, i: which hall, turn}
+var _panel: Node3D
+var _stop: StaticBody3D
+var _boat: MeshInstance3D
+var _sail := -1.0                       # how far along
+var _path := Curve3D.new()
+var _t := 0.0
+var _moving := 0.0
+var _shoals: Array = []
+
+
+func build() -> void:
+	tune = "baths"; air = "baths"; under = "tile"; haze = Vector4(0.93, 0.96, 0.97, 0.004); bed = 4; lowest = -9.0; film = {"key": 0.32, "bloom": 0.45}
+	light({"to_key": Vector3(-0.25, 0.75, 0.62), "key": Vector3(0.30, 0.29, 0.25), "above": Vector3(0.84, 0.88, 0.90), "below": Vector3(0.76, 0.79, 0.80)})
+	motes = {"box": 7.0, "amount": 0.6, "colour": Vector3(1.0, 0.99, 0.95)}; bounds = Rect2(-8.7, -12.4, 101.0, 32.0); start = Vector3(-7.4, 0.03, 0.0); start_yaw = -PI * 0.5
+	water = int(noted("water", 0)); for i in 3: _level[i] = FULL if water == i + 1 else DEEP[i] - 0.1 + (0.16 if water > i + 1 else 0.0)
+	_changing(); for i in 3: _hall(i)
+	for i in 2: _under(i)
+	_service(); _corridor(); b.done(self, look)
+	for i in 3: _ponds.append(pond(X0[i] + 4.0, X1[i], -Z, Z, _level[i], {"to_sun": Vector3(-0.2, 0.7, 0.6), "tint": Vector3(0.44, 0.76, 0.76), "sky_c": Vector3(0.94, 0.98, 0.99)}))
+	_ponds[2].mesh.size.x = 24.0; _boat_in(water == 3)
+	for q in [[1, Vector3(10.0, 1.25, -10.22)], [2, Vector3(24.0, 1.25, -10.22)], [1, Vector3(27.0, 1.25, -10.22)], [3, Vector3(56.0, 1.25, -10.22)], [2, Vector3(59.0, 1.25, -10.22)]]: _wheel(q[0], q[1])
+	spot(Vector3(X0[2] + 4.8, 0.6, 1.2), 2.8, "aboard", _aboard, func(): return finished and _sail < 0.0 and _moving <= 0.0 and _boat.position.x < X0[2] + 7.0)
+	seat(Vector3(-4.5, 1.12, 3.9), 0.0, Vector3(-4.5, 0.02, 3.1), 1.5); seat(Vector3(1.0, 1.12, 5.6), -PI * 0.5, Vector3(1.8, 0.02, 5.6), 1.5); seat(Vector3(33.0, 1.12, -5.6), -PI * 0.5, Vector3(33.8, 0.02, -5.6), 1.5)
+	main.ui.say("complex_0", 4.0); words()
+	if water == 3: finish.call_deferred()
+
+
+# ---------------------------------------------------------------- the building
+
+func _changing() -> void:
+	var c := Color(0.90, 0.93, 0.92)
+	b.span(Vector3(-9, -0.3, -5), Vector3(0, 0, 5), Color(0.86, 0.88, 0.87), Blocks.SLAB, true, "Y"); b.span(Vector3(-9, 3.4, -5), Vector3(0, 3.6, 5), WHITE, Blocks.PLAIN, false, "y")
+	b.span(Vector3(-9.3, 0, -5.2), Vector3(-9, 3.4, 5.2), c, Blocks.TILE); b.span(Vector3(-9, 0, 5), Vector3(0, 3.4, 5.2), c, Blocks.TILE); b.wall(Vector3(-9, 0, -5.1), Vector3(0, 0, -5.1), 0, 3.4, 0.2, c, Blocks.TILE, [[3.8, 5.0, 0.0, 2.1]])
+	b.span(Vector3(-9.02, 1.1, -5.0), Vector3(-8.98, 1.3, 5), TEAL, Blocks.TILE, false); b.span(Vector3(-9, 1.1, 4.98), Vector3(0, 1.3, 5.02), TEAL, Blocks.TILE, false); for q in [[-9.0, -5.2], [-4.0, 0.0]]: b.span(Vector3(q[0], 1.1, -5.02), Vector3(q[1], 1.3, -4.98), TEAL, Blocks.TILE, false)
+	b.box(Vector3(-8.97, 1.2, 0), Vector3(0.06, 2.4, 1.6), Color(0.96, 0.99, 1.0), Blocks.LIT, 0.0, false); for z in [-0.86, 0.86]: b.box(Vector3(-8.95, 1.25, z), Vector3(0.10, 2.5, 0.12), WHITE, Blocks.PLAIN, 0.0, false)
+	for i in 2: b.box(Vector3(-6.4 + i * 3.6, 3.36, 0), Vector3(0.4, 0.06, 6.0), Color(1, 1, 0.98), Blocks.LIT, 0.0, false)
+	for i in 7:                          # lockers: one's open
+		var x := -8.4 + i * 0.62
+		if x > -5.4: break
+		b.box(Vector3(x, 0.95, -4.68), Vector3(0.60, 1.9, 0.6), [Color(0.62, 0.80, 0.80), Color(0.94, 0.80, 0.72), Color(0.95, 0.90, 0.74)][i % 3], Blocks.PLAIN); b.box(Vector3(x, 1.65, -4.37), Vector3(0.34, 0.03, 0.02), Color(0.3, 0.35, 0.36), Blocks.PLAIN, 0.0, false); b.box(Vector3(x + 0.2, 1.0, -4.36), Vector3(0.03, 0.14, 0.04), Color(0.7, 0.72, 0.72), Blocks.METAL, 0.0, false)
+	for i in 6: b.box(Vector3(-0.42, 0.95, -4.6 + i * 0.62), Vector3(0.6, 1.9, 0.60), [Color(0.94, 0.80, 0.72), Color(0.62, 0.80, 0.80), Color(0.95, 0.90, 0.74)][i % 3], Blocks.PLAIN); b.box(Vector3(-0.73, 1.65, -4.6 + i * 0.62), Vector3(0.02, 0.03, 0.34), Color(0.3, 0.35, 0.36), Blocks.PLAIN, 0.0, false)
+	b.box(Vector3(-4.5, 0.44, 4.0), Vector3(3.0, 0.06, 0.46), Color(0.82, 0.66, 0.48), Blocks.BOARD); for x in [-5.7, -3.3]: b.box(Vector3(x, 0.22, 4.0), Vector3(0.08, 0.44, 0.4), WHITE, Blocks.PLAIN, 0.0, false)
+	for i in 5: var x := -6.4 + i * 0.95; b.box(Vector3(x, 1.75, 4.96), Vector3(0.05, 0.05, 0.12), Color(0.7, 0.72, 0.72), Blocks.METAL, 0.0, false); if i % 2 == 0: b.box(Vector3(x, 1.36, 4.93), Vector3(0.34, 0.72, 0.07), [Color(0.98, 0.98, 0.97), Color(0.80, 0.90, 0.92), Color(0.98, 0.88, 0.84)][i / 2], Blocks.PLAIN, 0.0, false)
+	# the bit of wall that isn't stuck down
+	_panel = part(func(p: Blocks): p.box(Vector3(0, 1.05, 0), Vector3(1.18, 2.08, 0.14), Color(0.90, 0.93, 0.92), Blocks.TILE, 0.0, false); p.box(Vector3(0, 1.2, 0.075), Vector3(1.18, 0.2, 0.02), TEAL, Blocks.TILE, 0.0, false)); _panel.position = Vector3(-4.6, 0, -5.06); _panel.rotation = Vector3(0, 0.05, 0.015)
+	_stop = StaticBody3D.new(); var c2 := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.3, 2.2, 0.2); c2.shape = sh; _stop.add_child(c2); _stop.position = Vector3(-4.6, 1.1, -5.1); add_child(_stop)
+	if noted("panel", false): _shove(true)
+	spot(Vector3(-4.6, 1.2, -5.0), 2.0, "panel", _shove, func(): return _stop.collision_layer != 0)
+
+
+func _shove(now := false) -> void:
+	_stop.collision_layer = 0; note("panel", true); var to := Vector3(-3.55, 0, -5.42)
+	if now: _panel.position = to; _panel.rotation = Vector3.ZERO; return
+	main.sound.play("tiles", -7.0); main.ui.say("complex_1", 0.5); var w := create_tween(); w.tween_property(_panel, "position", Vector3(-4.6, 0, -5.42), 0.9).set_trans(Tween.TRANS_SINE); w.parallel().tween_property(_panel, "rotation", Vector3.ZERO, 0.9); w.tween_property(_panel, "position", to, 1.2).set_trans(Tween.TRANS_SINE)
+
+
+## One of the halls: a deck, steps down, a deep pool, a ledge at the far side that only a swimmer can reach.
+func _hall(i: int) -> void:
+	var x0: float = X0[i]; var x1: float = X1[i]; var end := x1 + (4.0 if i < 2 else 0.0); var y: float = DEEP[i]; var long := end - x0
+	b.span(Vector3(x0, y - 0.3, -Z), Vector3(x0 + 4.0, 0, Z), WHITE, Blocks.SLAB, true, "YX"); b.span(Vector3(x0 + 4.0, y - 0.3, -Z), Vector3(x1, y, Z), Color(0.80, 0.91, 0.91), Blocks.TILE, true, "Y")
+	if i < 2: b.span(Vector3(x1, y - 0.3, -Z), Vector3(end, 0, Z), WHITE, Blocks.SLAB, true, "Yx")
+	b.span(Vector3(x0 + 3.86, 0.0, -Z + 3.0), Vector3(x0 + 4.0, 0.012, Z), TEAL, Blocks.TILE, false, "YxXzZ"); if i < 2: b.span(Vector3(x1, 0, -Z), Vector3(x1 + 0.14, 0.012, Z), TEAL, Blocks.TILE, false, "YxXzZ")
+	b.stairs(Vector3(x0 + 4.0 - y * 1.62, y, -Z + 1.5), Vector3(x0 + 4.0, 0, -Z + 1.5), 3.0, WHITE, Blocks.SLAB, 0.2)
+	b.post(Vector3(x0 + 4.0, 0.95, -Z + 3.0), Vector3(x0 + 4.0 - y * 1.62, y + 0.95, -Z + 3.0), 0.03, Color(0.78, 0.80, 0.80), Blocks.METAL, 8); for k in 4: var f := k / 3.0; b.post(Vector3(lerpf(x0 + 4.0, x0 + 4.0 - y * 1.62, f), y * f, -Z + 3.0), Vector3(lerpf(x0 + 4.0, x0 + 4.0 - y * 1.62, f), y * f + 0.95, -Z + 3.0), 0.022, Color(0.78, 0.80, 0.80), Blocks.METAL, 6)
+	# the walls: from the bottom of the pool to the roof, with the ways through them
+	var north := []; var south := []
+	if i == 0: north.append([8.0, 12.0, 1.0, 1.9])
+	if i < 2: north.append([21.2, 22.8, 0.0, 2.2]); south.append([16.4, 18.0, y, y + 2.1])
+	if i > 0: south.append([1.0, 2.6, 0.0, 2.25])
+	if i == 2: south.append([21.0, 25.0, -0.9, 3.0]); north.append([14.2, 17.8, y, y + 2.1])
+	b.wall(Vector3(x0, 0, -Z - 0.2), Vector3(end, 0, -Z - 0.2), y, TOP, 0.4, WHITE, Blocks.TILE, north); b.wall(Vector3(x0, 0, Z + 0.2), Vector3(end, 0, Z + 0.2), y, TOP, 0.4, WHITE, Blocks.TILE, south)
+	b.wall(Vector3(x0 - 0.15, 0, -Z), Vector3(x0 - 0.15, 0, Z), 0.0, TOP, 0.3, WHITE, Blocks.TILE, [[Z - 1.2, Z + 1.2, 0.0, 2.6]] if i == 0 else [])
+	b.span(Vector3(end, y - 0.3, -Z), Vector3(end + 0.3, TOP, Z), WHITE, Blocks.TILE)
+	# a barrel roof with ribs, and high round-topped windows on the sunny side
+	b.here = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x0, TOP, 0)); b.arch(Vector3.ZERO, Z, Z, 0.0, long, WHITE, Blocks.TILE, 0.0, PI, 18)
+	for k in int(long / 5.0) + 1: b.arch(Vector3.ZERO, Z - 0.34, Z, 0.1 + k * 4.9, 0.5 + k * 4.9, WHITE.darkened(0.05), Blocks.PLAIN, 0.0, PI, 18)
+	b.here = Transform3D.IDENTITY
+	for s in [-1, 1]:                    # (the round ends)
+		var x: float = x0 if s < 0 else end
+		for k in 18:
+			var a := PI * k / 18; var c := PI * (k + 1) / 18; var p := Vector3(x, TOP + sin(a) * Z, cos(a) * Z); var q := Vector3(x, TOP + sin(c) * Z, cos(c) * Z); if s < 0: b.tri(Vector3(x, TOP, 0), q, p, WHITE, Blocks.PLAIN)
+			else: b.tri(Vector3(x, TOP, 0), p, q, WHITE, Blocks.PLAIN)
+	for k in int((long - 3.0) / 4.0):
+		var x := x0 + 3.5 + k * 4.0
+		for s in [-1, 1]:
+			var z: float = s * (Z - 0.015); var bright := Color(1.0, 0.995, 0.96) if s > 0 else Color(0.90, 0.96, 1.0); b.box(Vector3(x, 5.2, z), Vector3(1.3, 3.2, 0.03), bright, Blocks.LIT, 0.0, false)
+			b.here = Transform3D(Basis.IDENTITY, Vector3(x, 6.8, z)); for e in 10:
+				var a := PI * e / 10; var c := PI * (e + 1) / 10; var p := Vector3(cos(a) * 0.65, sin(a) * 0.65, -s * 0.015); var q := Vector3(cos(c) * 0.65, sin(c) * 0.65, -s * 0.015); if s > 0: b.tri(Vector3(0, 0, -0.015), q, p, bright, Blocks.LIT)
+				else: b.tri(Vector3(0, 0, 0.015), p, q, bright, Blocks.LIT)
+			b.here = Transform3D.IDENTITY; b.box(Vector3(x, 3.52, z - s * 0.08), Vector3(1.6, 0.12, 0.2), WHITE, Blocks.PLAIN, 0.0, false); for e in [-0.72, 0.72]: b.box(Vector3(x + e, 5.2, z - s * 0.05), Vector3(0.12, 3.3, 0.12), WHITE, Blocks.PLAIN, 0.0, false)
+		# where the sun lands: on the far wall and the floor
+		b.quad(Vector3(x - 1.4, 1.4, -Z + 0.012), Vector3(x + 0.1, 1.4, -Z + 0.012), Vector3(x + 0.6, 3.1, -Z + 0.012), Vector3(x - 0.9, 3.1, -Z + 0.012), Color(1.12, 1.10, 1.02), Blocks.TILE)
+		if k % 2 == 0: ray(Vector3(x - 0.2, 4.0, 1.0), PI * 0.5, 1.5, 8.0, 0.15, Vector3(1.0, 0.99, 0.94), 0.0).rotation = Vector3(-0.95, 0.0, 0.0)
+
+
+## From the bottom of one pool, under the ledge and up beside the next hall. Only when there's no water in the way.
+func _under(i: int) -> void:
+	var x := 32.0 * i; var y: float = DEEP[i]; var c := Color(0.88, 0.92, 0.91); var z0 := Z + 0.4; var z1 := Z + 2.6; var up := x + 26.0; var top := x + 31.2; var end := x + 35.2
+	b.span(Vector3(x + 15.6, y - 0.3, z0 - 0.4), Vector3(up, y, z1), Color(0.80, 0.90, 0.90), Blocks.SLAB, true, "Y"); b.stairs(Vector3(up, y, (z0 + z1) * 0.5), Vector3(top, 0, (z0 + z1) * 0.5), z1 - z0, WHITE, Blocks.SLAB, 0.2); b.span(Vector3(top, -0.3, z0), Vector3(end, 0, z1), WHITE, Blocks.SLAB, true, "Y")
+	b.span(Vector3(x + 15.6, y, z1), Vector3(end, 2.6, z1 + 0.3), c, Blocks.TILE); b.span(Vector3(x + 15.3, y, z0), Vector3(x + 15.6, 2.6, z1), c, Blocks.TILE); b.span(Vector3(end, 0, z0), Vector3(end + 0.3, 2.6, z1), c, Blocks.TILE); b.span(Vector3(x + 24.0, y, z0 - 0.4), Vector3(x + 32.0, 2.6, z0), c, Blocks.TILE)
+	b.span(Vector3(x + 15.6, y + 2.4, z0), Vector3(up + 0.6, y + 2.6, z1), WHITE, Blocks.PLAIN, false, "yX"); b.quad(Vector3(up + 0.6, y + 2.4, z0), Vector3(top, 2.5, z0), Vector3(top, 2.5, z1), Vector3(up + 0.6, y + 2.4, z1), WHITE, Blocks.PLAIN); b.span(Vector3(top, 2.5, z0), Vector3(end, 2.7, z1), WHITE, Blocks.PLAIN, false, "y")
+	for q in [[19.0, y + 1.9], [24.0, y + 1.9], [33.8, 2.1]]: b.lump(Vector3(x + q[0], q[1], z1 - 0.06), Vector3(0.16, 0.10, 0.08), Color(1.0, 0.97, 0.88), Blocks.LIT, 0.0, 6, 10); glow(Vector3(x + q[0], q[1], z1 - 0.2), 1.2, Vector3(1.0, 0.92, 0.76), 0.22)
+
+
+## Behind the tiles: pipes, and the wheels.
+func _service() -> void:
+	var c := Color(0.70, 0.74, 0.73); var f := Color(0.62, 0.64, 0.63)
+	b.span(Vector3(-5.8, -0.3, -10.4), Vector3(0.0, 0, -5.0), f, Blocks.SLAB, true, "Y"); b.span(Vector3(0.0, -0.3, -10.4), Vector3(13.2, 0, -7.4), f, Blocks.SLAB, true, "Y"); b.span(Vector3(-6.0, 0, -10.6), Vector3(-5.8, 2.9, -5.2), c, Blocks.BRICK); b.span(Vector3(-3.0, 0, -7.42), Vector3(0.02, 2.9, -5.2), c, Blocks.BRICK, true, "xz"); b.span(Vector3(-5.8, 0, -10.6), Vector3(13.2, 2.9, -10.4), c, Blocks.BRICK); b.span(Vector3(13.2, 0, -10.6), Vector3(13.4, 2.9, -7.4), c, Blocks.BRICK); b.span(Vector3(-5.8, 2.9, -10.4), Vector3(0.0, 3.0, -5.2), c.darkened(0.15), Blocks.PLAIN, false, "y"); b.span(Vector3(0.0, 2.9, -10.4), Vector3(13.2, 3.0, -7.4), c.darkened(0.15), Blocks.PLAIN, false, "y")
+	b.span(Vector3(0.0, 0.0, -7.42), Vector3(8.0, 2.9, -7.40), c, Blocks.BRICK, false, "z"); b.span(Vector3(12.0, 0.0, -7.42), Vector3(13.2, 2.9, -7.40), c, Blocks.BRICK, false, "z"); b.span(Vector3(8.0, 0.0, -7.42), Vector3(12.0, 1.0, -7.40), c, Blocks.BRICK, false, "z"); b.span(Vector3(8.0, 1.9, -7.42), Vector3(12.0, 2.9, -7.40), c, Blocks.BRICK, false, "z")
+	for i in 2:
+		var x := 32.0 * i + 20.4; b.span(Vector3(x, -0.3, -10.4), Vector3(x + 9.8, 0, -7.0), f, Blocks.SLAB, true, "Y"); b.span(Vector3(x - 0.2, 0, -10.6), Vector3(x, 2.9, -7.4), c, Blocks.BRICK); b.span(Vector3(x + 9.8, 0, -10.6), Vector3(x + 10.0, 2.9, -7.4), c, Blocks.BRICK); b.span(Vector3(x, 0, -10.6), Vector3(x + 9.8, 2.9, -10.4), c, Blocks.BRICK); b.span(Vector3(x, 2.9, -10.4), Vector3(x + 9.8, 3.0, -7.4), c.darkened(0.15), Blocks.PLAIN, false, "y"); b.span(Vector3(x + 3.6, 0, -7.42), Vector3(x + 9.8, 2.9, -7.3), c, Blocks.BRICK, true, "zx")
+	for r in [[-5.6, 13.2], [20.4, 30.2], [52.4, 62.2]]:
+		for q in [[2.45, 0.16, Color(0.52, 0.70, 0.74)], [2.05, 0.10, Color(0.86, 0.66, 0.44)], [0.32, 0.12, Color(0.52, 0.70, 0.74)]]: b.post(Vector3(r[0], q[0], -10.18), Vector3(r[1], q[0], -10.18), q[1], q[2], Blocks.METAL, 10)
+		for x in range(int(r[0]) + 2, int(r[1]), 5): b.box(Vector3(x, 2.86, -8.9), Vector3(1.2, 0.05, 0.16), Color(1.0, 0.95, 0.82), Blocks.LIT, 0.0, false); glow(Vector3(x, 2.6, -8.9), 1.8, Vector3(1.0, 0.90, 0.70), 0.16)
+	# at the bottom of the last pool: a small room, and what's been growing in it
+	var x := X0[2] + 16.0; var y: float = DEEP[2]; b.span(Vector3(x - 1.8, y - 0.2, -Z - 4.8), Vector3(x + 1.8, y, -Z), Color(0.80, 0.91, 0.91), Blocks.TILE, true, "Y"); b.span(Vector3(x - 1.8, y + 2.1, -Z - 4.8), Vector3(x + 1.8, y + 2.3, -Z - 0.4), WHITE, Blocks.TILE, false, "y"); b.span(Vector3(x - 1.8, y, -Z - 5.0), Vector3(x + 1.8, y + 2.1, -Z - 4.8), WHITE, Blocks.TILE); for s in [-1, 1]: b.span(Vector3(x + s * 1.8, y, -Z - 4.8), Vector3(x + s * 2.0, y + 2.1, -Z - 0.4), WHITE, Blocks.TILE)
+	sow([[Vector3(x, y, -Z - 3.2), Vector2(1.7, 1.5)], [Vector3(x - 1.3, y, -Z - 1.0), Vector2(0.4, 0.6)], [Vector3(x + 1.3, y, -Z - 1.0), Vector2(0.4, 0.6)]], 26.0, 0.6, 9, 1.5); glow(Vector3(x, y + 1.2, -Z - 4.2), 3.0, Vector3(1.0, 0.92, 0.70), 0.32); b.lump(Vector3(x, y + 2.05, -Z - 3.0), Vector3(0.22, 0.10, 0.22), Color(1.0, 0.97, 0.86), Blocks.LIT, 0.0, 6, 12)
+
+
+## A wheel on the wall, with as many drops over it as the hall it sends the water to.
+func _wheel(i: int, at: Vector3) -> void:
+	var was := b; b = Blocks.new(); b.post(at + Vector3(0, 0, -0.1), at + Vector3(0, 0, 0.16), 0.05, Color(0.55, 0.57, 0.58), Blocks.METAL, 10); b.box(at + Vector3(0, 0.62, -0.02), Vector3(0.78, 0.42, 0.04), Color(0.97, 0.98, 0.98), Blocks.TILE, 0.0, false)
+	b.post(at + Vector3(0, -1.0, -0.02), at + Vector3(0, 0, -0.02), 0.09, Color(0.52, 0.70, 0.74), Blocks.METAL, 10)
+	for k in i: var x := (k - (i - 1) * 0.5) * 0.20; b.lump(at + Vector3(x, 0.59, 0.02), Vector3(0.062, 0.070, 0.022), Color(0.22, 0.56, 0.74), Blocks.PLAIN, 0.0, 6, 10); b.post(at + Vector3(x, 0.63, 0.02), at + Vector3(x, 0.74, 0.02), 0.048, Color(0.22, 0.56, 0.74), Blocks.PLAIN, 8, 0.002)
+	b.done(self, look); b = was
+	var n := part(func(p: Blocks):
+		for k in 16: var a := TAU * k / 16; var c := TAU * (k + 1) / 16; p.post(Vector3(cos(a), sin(a), 0) * 0.27, Vector3(cos(c), sin(c), 0) * 0.27, 0.028, Color(0.86, 0.34, 0.28), Blocks.METAL, 7, -1.0, false, false)
+		for k in 5: var a := TAU * k / 5; p.post(Vector3.ZERO, Vector3(cos(a), sin(a), 0) * 0.27, 0.018, Color(0.86, 0.34, 0.28), Blocks.METAL, 6)
+		p.lump(Vector3(0, 0, 0.02), Vector3(0.06, 0.06, 0.04), Color(0.92, 0.80, 0.44), Blocks.METAL, 0.0, 6, 10))
+	n.position = at + Vector3(0, 0, 0.17); var w := {"n": n, "i": i, "turn": 0.0}; _wheels.append(w); spot(at + Vector3(0, 0, 0.1), 1.9, "valve", func(): _turn(w), func(): return _moving <= 0.0 and water != i)
+
+
+## All the water, to this hall.
+func _turn(w: Dictionary) -> void:
+	w.turn = 1.0; water = w.i; note("water", water); _moving = 1.0; main.sound.play("valve", -6.0); main.sound.play("rush", -7.0); main.ui.say(["", "complex_2", "complex_3", "complex_4"][water], 2.0)
+
+
+# ---------------------------------------------------------------- the way out
+
+func _corridor() -> void:
+	var sea := Color(0.16, 0.42, 0.62); var top := Color(0.42, 0.74, 0.86); var x0 := 8.0; var x1 := 116.0; var z0 := 11.3; var z1 := 74.0; var lo := -34.0; var hi := 15.0
+	for q in [[Vector3(x1, lo, z0), Vector3(x0, lo, z0)], [Vector3(x0, lo, z0), Vector3(x0, lo, z1)], [Vector3(x0, lo, z1), Vector3(x1, lo, z1)], [Vector3(x1, lo, z1), Vector3(x1, lo, z0)]]:          # deep water, all round: darker lower down
+		for k in 6: var a := k / 6.0; var c := (k + 1) / 6.0; var ca := Color(0.05, 0.17, 0.34).lerp(sea, smoothstep(0.0, 0.6, a)).lerp(top, smoothstep(0.55, 1.0, a)); var h := Vector3(0, (hi - lo), 0); b.quad(q[1] + h * a, q[0] + h * a, q[0] + h * c, q[1] + h * c, ca, Blocks.LIT)
+	b.quad(Vector3(x0, hi, z0), Vector3(x1, hi, z0), Vector3(x1, hi, z1), Vector3(x0, hi, z1), Color(0.66, 0.90, 0.95), Blocks.LIT); b.quad(Vector3(x0, lo, z1), Vector3(x1, lo, z1), Vector3(x1, lo, z0), Vector3(x0, lo, z0), Color(0.04, 0.13, 0.28), Blocks.LIT)
+	# out through the wall
+	for s in [-1, 1]: b.span(Vector3(87.0 + s * 2.0, -1.6, Z + 0.4), Vector3(87.0 + s * 2.3, 3.2, 13.4), WHITE, Blocks.TILE, false)
+	b.span(Vector3(84.7, 3.0, Z + 0.4), Vector3(89.3, 3.3, 13.4), WHITE, Blocks.PLAIN, false); b.span(Vector3(84.7, -1.6, Z + 0.0), Vector3(89.3, -1.4, 13.4), TEAL, Blocks.TILE, false)
+	# a channel, and glass over it
+	var trim := Color(0.86, 0.93, 0.94)
+	b.span(Vector3(20.0, -4.4, LANE - 2.2), Vector3(90.4, -4.2, LANE + 2.2), Color(0.58, 0.80, 0.82), Blocks.TILE, false); b.span(Vector3(20.0, -4.4, LANE + 2.2), Vector3(90.4, -2.1, LANE + 2.45), trim, Blocks.TILE, false); b.span(Vector3(20.0, -4.4, LANE - 2.45), Vector3(84.7, -2.1, LANE - 2.2), trim, Blocks.TILE, false); b.span(Vector3(90.2, -4.4, LANE - 2.6), Vector3(90.45, 0.8, LANE + 2.45), trim, Blocks.TILE, false)
+	b.here = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, -2.1, LANE))
+	for k in 19: b.arch(Vector3.ZERO, 2.22, 2.42, 20.0 + k * 3.8, 20.18 + k * 3.8, Color(0.92, 0.96, 0.96), Blocks.PLAIN, 0.0, PI, 16)
+	for k in 5: var a := PI * (k + 1) / 6.0; b.box(Vector3(cos(a) * 2.32, sin(a) * 2.32, 55.0), Vector3(0.05, 0.05, 70.0), Color(0.92, 0.96, 0.96), Blocks.PLAIN, 0.0, false)
+	b.here = Transform3D.IDENTITY
+	b.wall(Vector3(20.0, 0, LANE - 5.0), Vector3(20.0, 0, LANE + 5.0), -6.0, 4.0, 0.4, trim, Blocks.TILE, [[2.6, 7.4, -4.4, 0.2]], false); for s in [-1, 1]: b.span(Vector3(10.0, -4.4, LANE + s * 2.4), Vector3(20.0, 0.6, LANE + s * 2.7), WHITE, Blocks.TILE, false)
+	b.span(Vector3(10.0, 0.2, LANE - 2.6), Vector3(20.0, 0.4, LANE + 2.6), WHITE, Blocks.PLAIN, false); b.span(Vector3(10.0, -4.4, LANE - 2.6), Vector3(20.0, -4.2, LANE + 2.6), TEAL, Blocks.TILE, false); b.box(Vector3(9.9, -1.6, LANE), Vector3(0.1, 4.0, 5.2), Color(1.0, 0.985, 0.94), Blocks.LIT, 0.0, false)
+	pond(10.0, 88.0, LANE - 2.2, LANE + 2.2, -2.7, {"tint": Vector3(0.36, 0.70, 0.76), "sky_c": Vector3(0.50, 0.80, 0.90)}); var slide := pond(85.0, 89.0, 0.0, 9.6, 0.0, {"tint": Vector3(0.44, 0.76, 0.76), "sky_c": Vector3(0.80, 0.94, 0.96), "rush": 2.0}); slide.position = Vector3(87.0, -1.35, 11.6); slide.rotation.x = atan2(2.6, 9.0)
+	for p in [Vector3(68.0 + 2.6, FULL, 1.2), Vector3(78.0, FULL, 0.4), Vector3(85.4, FULL, 2.4), Vector3(87.0, FULL, 7.0), Vector3(87.0, -2.5, 14.0), Vector3(84.4, -2.7, LANE), Vector3(60.0, -2.7, LANE + 0.2), Vector3(12.0, -2.7, LANE)]: _path.add_point(p)
+	for i in range(1, _path.point_count - 1): var d := (_path.get_point_position(i + 1) - _path.get_point_position(i - 1)) * 0.17; _path.set_point_in(i, -d); _path.set_point_out(i, d)
+	# out there: paper boats the size of ships, seen from under, and fish
+	for q in [[Vector3(66, 11.5, 34), 0.5, 95.0], [Vector3(38, 12.0, 27), -0.4, 70.0], [Vector3(92, 12.0, 52), 1.2, 120.0]]: var n := prop("boat", Vector3(0.66, 0.84, 0.90)); n.position = q[0]; n.rotation.y = q[1]; n.scale = Vector3.ONE * q[2]; _shoals.append([n, q[0], 0])
+	var fish := Blocks.new(); fish.cell = 0.0; fish.lump(Vector3.ZERO, Vector3(0.30, 0.11, 0.05), Color(0.80, 0.92, 0.94), Blocks.PLAIN, 0.0, 6, 8); fish.tri(Vector3(-0.26, 0, 0.0), Vector3(-0.46, 0.12, 0), Vector3(-0.46, -0.12, 0), Color(0.70, 0.86, 0.90)); fish.tri(Vector3(-0.26, 0, 0.0), Vector3(-0.46, -0.12, 0), Vector3(-0.46, 0.12, 0), Color(0.70, 0.86, 0.90)); var m := fish.mesh(); var rng := RandomNumberGenerator.new(); rng.seed = 4
+	for s in 4:
+		var at := []
+		for i in 34: var a := rng.randf() * TAU; var r := rng.randf_range(3.0, 5.2); at.append(Transform3D(Basis(Vector3.UP, -a - PI * 0.5).scaled(Vector3.ONE * rng.randf_range(0.7, 1.3)), Vector3(cos(a) * r, rng.randf_range(-1.3, 1.3), sin(a) * r)))
+		var mi := Blocks.many(self, m, at, look); var c: Vector3 = [Vector3(76, 0, 25), Vector3(58, -4, 23), Vector3(44, 1, 24), Vector3(29, -3, 25)][s]; mi.position = c; _shoals.append([mi, c, 1 if s % 2 else -1])
+
+
+func _boat_in(now := false) -> void:
+	if _boat == null: _boat = prop("boat"); _boat.scale = Vector3.ONE * 12.0; _boat.position = Vector3(88.5, _level[2], -3.0); _boat.visible = now
+	if now: _boat.position = _path.get_point_position(0)
+
+
+## In you get, and it goes.
+func _aboard() -> void:
+	main.sound.play("paper", -6.0); var w: Walker = main.walker; w.in_water = false; w.sit({"eye": _boat.position + Vector3(0, 1.25, 0), "yaw": -PI * 0.5, "pitch": -0.05, "stand": Vector3(66.0, 0.03, 1.2), "foot": Vector3(66.0, 0.03, 1.2)}); w.held = true; main.breath = -1e9; _sail = 0.0; main.ui.say("complex_5", 1.5); main.ui.say("complex_6", 16.0)
+
+
+func tick(delta: float) -> void:
+	_t += delta; var w: Walker = main.walker; var still := true
+	for i in 3:
+		var to: float = FULL if water == i + 1 else DEEP[i] - 0.1 + (0.16 if water > i + 1 or _level[i] > DEEP[i] - 0.05 else 0.0); var was: float = _level[i]; _level[i] = move_toward(was, to, delta * (0.42 if to > was else 0.55)); if absf(_level[i] - to) > 0.01: still = false
+		_ponds[i].position.y = _level[i]; _ponds[i].visible = _level[i] > DEEP[i] - 0.05; _ponds[i].material_override.set_shader_parameter("rush", 0.0 if still else 1.4)
+	if _moving > 0.0 and still:
+		_moving = 0.0; main.sound.play("drip", -12.0)
+		if water == 3: finish()
+	var pools := []; for i in 3: pools.append(Vector4(_level[i], X0[i] + 4.0, X1[i], 1.0 if _level[i] > DEEP[i] else 0.0))
+	look.set_shader_parameter("pool", pools)
+	for u in _wheels: if u.turn > 0.0: u.turn = maxf(0.0, u.turn - delta / 2.2); u.n.rotation.z -= delta * 3.4 * sin(u.turn * PI)
+	if _sail < 0.0:
+		if water == 3 and _level[2] > -1.0: _boat.visible = true; var to := _path.get_point_position(0); _boat.position = _boat.position.lerp(Vector3(to.x, _level[2], to.z), 1.0 - exp(-delta * 0.22)); _boat.position.y = _level[2] - 0.08 + sin(_t * 1.1) * 0.03; _boat.rotation = Vector3(sin(_t * 0.9) * 0.03, 0.15 + sin(_t * 0.3) * 0.12, sin(_t * 0.7) * 0.02)
+		elif water != 3: _boat.visible = _level[2] > -1.0; _boat.position.y = _level[2] - 0.08
+	else:
+		var long := _path.get_baked_length(); _sail += delta * lerpf(0.5, 2.5, smoothstep(0.0, 6.0, _sail)); var p := _path.sample_baked(minf(_sail, long)); var q := _path.sample_baked(minf(_sail + 0.8, long)); var d := q - p
+		if d.length() > 0.05: _boat.rotation.y = lerp_angle(_boat.rotation.y, atan2(-d.z, d.x), 1.0 - exp(-delta * 2.0)); _boat.rotation.z = lerpf(_boat.rotation.z, atan2(d.y, Vector2(d.x, d.z).length()), 1.0 - exp(-delta * 2.5))
+		_boat.position = p + Vector3(0, -0.08 + sin(_t * 1.1) * 0.03, 0)
+		if w.seat != null: w.seat.eye = _boat.position + Vector3(0, 1.28, 0); w.position = Vector3(p.x, 0.03, p.z)
+		var k := smoothstep(9.0, 15.0, p.z); RenderingServer.global_shader_parameter_set("haze", haze.lerp(Vector4(0.20, 0.48, 0.66, 0.012), k * smoothstep(16.0, 26.0, p.x)))
+		if _sail > long - 3.0: leave()
+	for s in _shoals:
+		if s[2] == 0: s[0].position = s[1] + Vector3(sin(_t * 0.05) * 5.0, sin(_t * 0.4) * 0.4, 0); s[0].rotation.z = sin(_t * 0.3) * 0.05
+		else: s[0].rotation.y = _t * 0.32 * -s[2] * -1.0 if s[2] < 0 else _t * 0.32; s[0].position = s[1] + Vector3(sin(_t * 0.1) * 4.0, sin(_t * 0.17) * 1.2, 0)
+
+
+# ---------------------------------------------------------------- in the water
+
+func _in_pool(p: Vector3) -> int:
+	for i in 3: if p.x > X0[i] + 4.0 and p.x < X1[i] and absf(p.z) < Z + 5.2: return i
+	return -1
+
+
+## The bottom under here: the steps, or the floor.
+func _bottom(i: int, p: Vector3) -> float:
+	var y: float = DEEP[i]
+	if p.z < -Z + 3.0 and p.x < X0[i] + 4.0 - y * 1.62: return maxf(y, -(p.x - X0[i] - 4.0) / 1.62)
+	return y
+
+
+func carry(w: Walker, delta: float) -> bool:
+	var p := w.position; var i := _in_pool(p)
+	if not w.in_water:
+		if i < 0 or _level[i] - p.y < 1.25: return false
+		w.in_water = true; w.sink = minf(w.velocity.y, 0.0); main.sound.play("splash", -9.0 if w.sink > -2.0 else -4.0); main.ui.say("complex_swim", 3.0)
+	if i < 0: w.in_water = false; return false
+	var top: float = _level[i]; w.surface = top; w.velocity.y = 0.0; p += Vector3(w.velocity.x, 0, w.velocity.z) * delta; var dt := minf(delta, 0.05); var to := top - 1.36 + sin(_t * 1.2) * 0.018; var low := _bottom(i, p)
+	if p.y < to - 0.22: w.sink = lerpf(w.sink, 0.55, 1.0 - exp(-dt * 0.9))          # (down there you rise slowly, so there's time to look)
+	else: w.sink += ((to - p.y) * 9.0 - w.sink * 3.2) * dt
+	p.y = maxf(p.y + w.sink * delta, low + 0.04)
+	var room := i == 2 and absf(p.x - X0[2] - 16.0) < 1.5 and p.y < DEEP[2] + 0.55          # the small one, at the bottom of the last pool
+	if p.z < -Z + 0.3: if room or (i == 2 and p.z < -Z - 0.1): p.z = maxf(p.z, -Z - 4.4); p.x = clampf(p.x, X0[2] + 14.5, X0[2] + 17.5) if p.z < -Z - 0.1 else p.x; p.y = minf(p.y, DEEP[2] + 0.42)
+	else: p.z = -Z + 0.3
+	p.z = minf(p.z, Z - 0.3)
+	if p.x < X0[i] + 4.1 or p.x > X1[i] - 0.1:                                       # out on to the side, if the water's high enough; otherwise it's a wall
+		var deck: bool = p.x < X0[i] + 4.1 or i < 2
+		if deck and top > -0.62: w.in_water = false; w.sink = 0.0; w.cam.position.y += p.y - 0.02; p.y = 0.02; p.x += -0.25 if p.x < X0[i] + 4.1 else 0.25; main.sound.play("drip", -12.0); w.position = p; return true
+		p.x = clampf(p.x, X0[i] + 4.3, X1[i] - 0.3)
+	if top - low < 1.22: w.in_water = false; w.sink = 0.0; p.y = maxf(p.y, low + 0.02)
+	w.position = p
+	if p.z < -Z - 1.0 and not has_meta("found"): set_meta("found", true); main.ui.say("complex_secret"); for k in 4: main.sound.note(k * 2 + 1, "bell", -14.0)
+	return true
+
+
+func breathed(n: int) -> void: if n == 2: main.ui.say("complex_sit")
+func allowed(p: Vector3) -> bool: return p.z < 11.0
+
+
+func next() -> Array:
+	if _sail >= 0.0 or _moving > 0.0: return []
+	if finished: return ["n_boat9", _boat.position + Vector3(0, 0.8, 0)] if main.walker.position.x > 63.0 else ["n_low", Vector3(49.2, DEEP[1] + 1.2, Z)]
+	var x: float = main.walker.position.x; var behind: bool = main.walker.position.z < -7.2
+	if _stop.collision_layer != 0: return ["n_panel", Vector3(-4.6, 1.2, -5.0)]
+	if water == 0: return ["n_wheel", Vector3(10.0, 1.25, -10.0)]
+	if water == 1: return ["n_wheel", Vector3(24.0, 1.25, -10.0)] if x > 20.0 else ["n_ledge", Vector3(22.0, 1.2, 0)]
+	if x > 52.0 or (behind and x > 50.0): return ["n_wheel", Vector3(56.0, 1.25, -10.0)]
+	return ["n_ledge", Vector3(54.0, 1.2, 0)] if x > 31.5 else ["n_low", Vector3(17.2, DEEP[0] + 1.2, Z)]

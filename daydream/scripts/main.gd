@@ -4,7 +4,9 @@ extends Node3D
 
 const PLACES := {"train": preload("res://scripts/places/train.gd"), "hill": preload("res://scripts/places/hill.gd"), "verge": preload("res://scripts/places/verge.gd"),
 	"pool": preload("res://scripts/places/pool.gd"), "terrace": preload("res://scripts/places/terrace.gd"), "cloud": preload("res://scripts/places/cloud.gd"),
-	"baths": preload("res://scripts/places/baths.gd"), "arches": preload("res://scripts/places/arches.gd")}
+	"baths": preload("res://scripts/places/baths.gd"), "arches": preload("res://scripts/places/arches.gd"),
+	"station": preload("res://scripts/places/station.gd"), "suburbia": preload("res://scripts/places/suburbia.gd"), "complex": preload("res://scripts/places/complex.gd"),
+	"highwires": preload("res://scripts/places/highwires.gd"), "mall": preload("res://scripts/places/mall.gd"), "last": preload("res://scripts/places/last.gd")}
 const IN := 4.0                         # seconds breathing in, and out
 const OUT := 6.0
 var walker: Walker
@@ -36,7 +38,7 @@ func _ready() -> void:
 	sound.level(Keep.volume)
 	var said := OS.get_cmdline_user_args(); var aboard := "--aboard" in said and not _been       # (the web page already asked)
 	for a in said: if a.begins_with("--lang=") and not _been: Keep.lang = a.trim_prefix("--lang=")
-	_been = true; _arrive("train"); walker.held = true
+	_been = true; _arrive("train" if Keep.rode else "station"); walker.held = true
 	if aboard: ui.board()
 	else: ui.title()
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.daydreamReady && window.daydreamReady()")
@@ -71,15 +73,25 @@ func ride(to: String) -> void:
 	if busy: return
 	busy = true; walker.held = true; sound.play("chime"); sound.hush()
 	await ui.veil(1.0, 1.6)
+	if to in Keep.line() and not Keep.rode: Keep.rode = true; Keep.save()
+	if to in Keep.DEEP: Keep.past = true
 	_arrive(to)
 	for i in 3: await get_tree().process_frame
 	walker.held = false; busy = false
-	ui.name_card(Words.t(to)); ui.veil(0.0, 2.4)
+	if to != "station": ui.name_card(Words.t(to))          # (that one hasn't got a name)
+	ui.veil(0.0, 2.4)
 
 
 func visited(id: String) -> void:
-	if not id in Keep.done and id in Keep.STOPS: Keep.done.append(id); Keep.save()
+	if id in Keep.line():
+		Keep.at = id
+		if not id in Keep.done: Keep.done.append(id)
+		Keep.save()
 	sound.play("open")
+
+
+## Out by the way that's opened. To the platform; but after the last stop on the map it's straight on to the train.
+func home() -> void: ride("train" if Keep.unlisted() else "station")
 
 
 func begin() -> void:
@@ -135,10 +147,11 @@ func _bloom() -> void:
 	Keep.save()
 
 
-## After the last stop, sitting on the train: what happened next.
+## The last train's gone: what happened next. Then you're on it after all.
 func finale() -> void:
 	busy = true; walker.held = true; ui.quiet(); await ui.last_words(["end_1", "end_2", "end_3"], "end_4"); Keep.ended = true; Keep.save()
-	walker.held = false; busy = false; ui.veil(0.0, 4.0); ui.say("end_5", 4.0)
+	_arrive("train"); for i in 3: await get_tree().process_frame
+	walker.held = false; busy = false; ui.veil(0.0, 4.0)
 
 
 func _process(delta: float) -> void:

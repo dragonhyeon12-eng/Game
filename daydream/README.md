@@ -1,6 +1,6 @@
 # SOLAS 0:37
 
-A quiet prequel to DREAM PROTOCOL. You ride THE 0:37 through dreams that were still kind. Sit down, breathe, and flowers grow; some of them follow you onto the train. Nothing chases you, there's no timer, and you can't lose.
+A quiet prequel to DREAM PROTOCOL. You ride THE 0:37 through dreams that were still kind. Sit down, breathe, and flowers grow; some of them follow you onto the train. There's no timer, and you can't lose.
 
 It's its own Godot 4.7 project (this folder); the first game doesn't know it's here.
 
@@ -14,8 +14,14 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 | The Long Pool | five paper boats with candles; evening falls as they go |
 | The Sunset Roof | three arches with lamps to light, then stars that come out where you're looking |
 | The Room above the Clouds | one chair |
+| *(after that, it stops somewhere that isn't on the map)* | |
+| Eternal Suburbia | the pink house, for miles; a kite as big as one of them, caught on three roofs |
+| The Pool Complex | three halls and only water enough for one of them at a time |
+| The High Wires | three wires down in the fog; whistle, and the birds answer from the way to go |
+| The Shopping District | three bulbs, eight lamps, a whole mall asleep |
+| 0:37 | the station, when there's hardly any of it left; three switches, and the last train |
 
-After the last stop, sit down on the train.
+Between rides there's the station. The first time it's full of people. After that there's nobody, and it keeps something of every place you've been: first small things, then grass where the floor was, then water, wires, shop fronts. "Choose a stop" in the menu goes straight to any of them.
 
 **Controls.** Touch: left thumb walks, right thumb looks, buttons for the rest (run and jump too). Keyboard: W A S D, mouse, E to do things, Shift to run, Space to jump or dive, C to sit, Esc for the menu, L for the language.
 
@@ -23,6 +29,7 @@ After the last stop, sit down on the train.
 
 - **Light.** Nothing is lit while you play. `tools/bake` builds every place in Blender (`kit.py` has the pieces, one file per place), Cycles works out the light, and what's saved is one picture per mesh with colour and light in it, some places twice (day and evening, faded between). So the game draws a room for the price of one picture.
 - **Grass and flowers.** `field.gd` and `grass.gdshader`: two squares of tufts that repeat round you, each tuft coloured by the ground under it. `garden.gd` and `sprout.gdshader`: what grows where you rest; a plant only knows when to start.
+- **The second half of the line.** `blocks.gd` and `block.gdshader`: the station and the five places after the seventh stop are built when you arrive, from boxes, walls with holes in, arches and stairs, merged into a few meshes. `plain.gd` is what they share; `metro.gd` is the station itself, and `last.gd` is the same one, five layers later. `crowd.gd`: people, four kinds of body in a few MultiMeshes, their steps worked out in the shader.
 - **Water and polished floors.** `mirror.gdshader`: a picture taken all round from the middle of the room, bent to fit its walls.
 - **Music.** `tools/sound/music.py`: every sound is made by this script. One melody runs through all eight pieces, and the birds on the wires sing it.
 - **Words.** `scripts/words.gd`, English and Korean. After changing it: `tools/font.sh GowunDodum-Regular.ttf` (the font only holds letters that are used).
@@ -37,6 +44,7 @@ python tools/sound/music.py             # needs ffmpeg
 godot --headless --path . --import; python tools/imports.py; godot --headless --path . --import
 godot --headless --path . -s res://tools/ride.gd        # plays it from start to end
 godot --headless --path . -s res://tools/legs.gd        # running, jumping, holes, diving, and the kite and the house
+godot --headless --fixed-fps 60 --path . -s res://tools/line.gd -- suburbia complex highwires mall last station   # walks each of the later maps from one end to the other
 godot --headless --path . -s res://tools/nudge.gd       # stands about not finding what to do, and checks the nudges come
 tools/web/build.sh <godot> <output folder>
 ```
@@ -44,6 +52,13 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**2.0, The rest of the line.** The first plain version of the second half: simple shapes, no monster yet.
+- It starts in a station full of people. They get on with you, once. After that ride there's nobody, on the train or anywhere, and that's when the flowers are there.
+- The station comes between every two rides now. It keeps one thing from each of the first seven stops, and after each of the later ones it's a little less of a station: grass where tiles were, shallow water, wires and fog, shop lamps in the walls.
+- Five new maps, bigger and stranger: Eternal Suburbia, The Pool Complex, The High Wires, The Shopping District, 0:37. Each has a station at both ends, something to work out, a secret, and somewhere to sit; where you last sat is where you start again.
+- The train changes on the way to each of them. The ending has moved to the last station, and it's one minute late.
+- If you've played before: you'll see the crowded station once, and then carry on where you were.
 
 **1.9, Lived in.** The carriage again, and the wall at The Wires.
 - Light: the sun is stronger and the sky's fill weaker, so it comes from one side and leaves real shade under the benches. Each ceiling light is its own: brighter over its tubes, dusty, two of them tired and one nearly gone. Less haze in the beams, so nothing in the sun is bleached.

@@ -29,7 +29,7 @@ func build() -> void:
 	start = Vector3(3.9, 0.05, 6.0); start_yaw = 0.12; bounds = Rect2(-16, -58, 28, 70); garden.light = Color(1.02, 1.0, 0.94)
 	_string()
 	_here = spot(Vector3.ZERO, 99.0, "whistle", _whistle, func(): return birds.size() < 8 and _flying == 0)
-	spot(Vector3(-1.5, 0.5, PIPE + 0.2), 2.8, "crawl", func(): main.ride("train"), func(): return finished)
+	spot(Vector3(-1.5, 0.5, PIPE + 0.2), 2.8, "crawl", func(): main.home(), func(): return finished)
 	_drain()
 	_glow = glow(Vector3(-1.86, 0.40, PIPE + 0.15), 0.01, Vector3(1.0, 0.88, 0.62), 0.9)
 	seat(Vector3(RW + 1.34, 1.20, -20.0), PI * 0.5, Vector3(RW + 0.6, 0.12, -20.0), 1.8, 0.22)

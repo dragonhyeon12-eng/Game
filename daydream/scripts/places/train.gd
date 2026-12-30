@@ -44,10 +44,13 @@ func build() -> void:
 		for q in [[Vector3(-0.42, 1.0, 0), Vector3(0.16, 2.1, 0.01)], [Vector3(0.42, 1.0, 0), Vector3(0.16, 2.1, 0.01)], [Vector3(0, 2.0, 0), Vector3(0.9, 0.18, 0.01)], [Vector3(0, 0.02, 0), Vector3(0.9, 0.12, 0.01)]]:
 			var b := BoxMesh.new(); b.size = q[1]; var mi := MeshInstance3D.new(); mi.mesh = b; mi.position = q[0] + Vector3(0, 0, s * 8.062); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.24, 0.18, 0.10); mi.material_override = m; add_child(mi)
 	garden.light_map = load("res://places/train_plan.png"); garden.light_rect = Rect2(-1.6, -8.2, 3.2, 16.4); garden.gain = 1.0; garden.density = 0.7
-	_meadow(Keep.grown())
+	_meadow(Keep.grown()); var to := Keep.next_stop(); var first := not Keep.rode
+	for v in _views: v.set_shader_parameter("flowers", 1.0 if to == "suburbia" and not first and not Keep.unlisted() else 0.0)
+	if first: _people()
 	for z in STEPS_Z:
 		for s in [-1, 1]:
 			if s > 0 and z > 6.0: continue                                              # (no bench in that bay)
+			if _taken.any(func(p): return p.distance_to(Vector2(s, z)) < 0.5): continue
 			seat(Vector3(s * 1.02, 1.12, z), s * PI * 0.5, Vector3(s * 0.45, 0.02, z), 1.35, -0.02)
 	spot(Vector3(0, 1.2, -7.9), 2.0, _next_words, _off)["pull"] = 0.6
 	for v in _views: v.render_priority = 100               # last of all: most of it is behind the walls, and what can't be seen needn't be worked out
@@ -55,9 +58,25 @@ func build() -> void:
 
 
 func begin() -> void:
-	if Keep.done.size() < Keep.STOPS.size(): main.ui.say("train_%d" % Keep.done.size(), 3.0)
-	elif not Keep.ended: main.ui.say("end_0", 3.0)
-	else: main.ui.say("end_5", 3.0)
+	var n := Keep.next_stop()
+	if not Keep.rode: main.ui.say("train_0", 3.0)
+	elif Keep.unlisted(): main.ui.say("train_7", 3.0)
+	elif n == "": main.ui.say("end_5", 3.0)
+	elif n in Keep.DEEP: main.ui.say("to_" + n, 3.0)
+	else: main.ui.say("train_%d" % maxi(Keep.STOPS.find(n), 1), 3.0)
+
+
+## The one time there's anybody else on it.
+var crowd: Crowd = null
+var _taken: Array = []                   # which seats somebody's in: (side, z)
+func _people() -> void:
+	crowd = Crowd.new(); add_child(crowd); crowd.setup(40, {"to_key": Vector3(0.82, 0.62, 0.34), "key": Vector3(0.40, 0.34, 0.24), "above": Vector3(0.62, 0.58, 0.54), "below": Vector3(0.40, 0.36, 0.33)}); var r := RandomNumberGenerator.new(); r.seed = 8
+	for z in STEPS_Z:
+		for s in [-1, 1]:
+			if (s > 0 and z > 6.0) or r.randf() < 0.30: continue
+			_taken.append(Vector2(s, z)); crowd.add(Vector3(s * 1.06, 0.0, z), s * PI * 0.5, Crowd.SIT_PHONE if r.randf() < 0.5 else Crowd.SIT)
+	for q in [[1.02, 5.1, 1.2], [-1.05, 5.7, -1.7], [1.04, 0.3, 1.8], [-1.02, -0.3, -1.4], [-1.04, 0.35, -1.9], [1.03, -5.2, 1.3], [-1.05, -5.6, -1.2]]: crowd.add(Vector3(q[0], 0, q[1]), q[2], Crowd.PHONE if r.randf() < 0.6 else Crowd.STAND)
+	for q in [[-0.50, 3.3, 1.5], [0.50, 1.9, -1.6], [-0.50, -2.3, 1.7], [0.50, -3.6, -1.5]]: crowd.add(Vector3(q[0], 0, q[1]), q[2], Crowd.HOLD)
 
 
 func setup() -> void:
@@ -67,17 +86,23 @@ func setup() -> void:
 
 func _next_words() -> String:
 	var n := Keep.next_stop()
-	return Words.t("choose") if n == "" else Words.t("off") + Words.t(n)
+	return Words.t("off_here") if Keep.unlisted() else Words.t("choose") if n == "" else Words.t("off") + Words.t(n)
 
 
 func _off() -> void:
-	if Keep.next_stop() == "": main.ui.choose(main.ride)
+	if Keep.unlisted(): _unlisted()
+	elif Keep.next_stop() == "": main.ui.choose(main.ride)
 	else: main.ride(Keep.next_stop())
 
 
+## After the seventh stop you sit down; and the train pulls in somewhere that isn't on the map.
 func breathed(n: int) -> void:
-	if Keep.next_stop() == "" and not Keep.ended and n == 3 and not _asked:
-		_asked = true; await main.finale(); _meadow(1.0)
+	if Keep.unlisted() and n == 1 and not _asked:
+		_asked = true; main.ui.say("end_0"); await get_tree().create_timer(7.0).timeout
+		if is_inside_tree(): _unlisted()
+
+
+func _unlisted() -> void: main.ride("station")
 
 
 func tick(delta: float) -> void:
@@ -85,6 +110,7 @@ func tick(delta: float) -> void:
 	for m in _views: m.set_shader_parameter("speed_", speed)
 	_swing(delta)
 	var w: Vector3 = main.walker.position
+	if crowd: crowd.step(minf(delta, 0.05), w)
 	for m in _grass: m.set_shader_parameter("you", Vector4(w.x, w.y, w.z, 0.36))
 
 
@@ -130,8 +156,17 @@ func _straps() -> void:
 	face.call(-0.17, -0.055, 0.17, -0.315, Color.WHITE); face.call(-0.175, -0.040, 0.175, -0.058, Color(0, 0, 0, 1)); face.call(-0.140, 0.0, -0.136, -0.045, Color(0, 0, 0, 1)); face.call(0.136, 0.0, 0.140, -0.045, Color(0, 0, 0, 1))
 	var spots_ := []
 	for z in [-5.4, -2.7, 2.7, 5.4]: for s in [-1, 1]: spots_.append(Vector3(s * 0.42, 2.255, z))
-	_hung(card.commit(), spots_, turns, {"card": 1.0, "prints": Kit.pic("train_cards")})
+	_hung(card.commit(), spots_, turns, {"card": 1.0, "prints": _deck()})
 	for i in 4: _bob.append({"a": Vector2(0.01 * i, 0), "v": Vector2.ZERO, "was": Vector2.ZERO})
+
+
+## The adverts. First one of them is a photograph of the pink house; then all of them are of places you've been; then every one's the same empty station.
+func _deck() -> Texture2D:
+	var n := Keep.next_stop(); var i := Keep.DEEP.find(n); var more := Kit.pic("train_cards2")
+	if i < 1 or more == null: return Kit.pic("train_cards")
+	var a := Kit.pic("train_cards").get_image(); var c := more.get_image(); a.convert(Image.FORMAT_RGB8); c.convert(Image.FORMAT_RGB8); a.clear_mipmaps(); c.clear_mipmaps(); var s := Vector2i(a.get_width() / 4, a.get_height() / 2)
+	for q in [[], [[2, 0]], [[2, 0], [7, 1], [4, 1], [0, 0]], [[2, 0], [7, 1], [4, 2], [0, 2], [5, 1]], [[0, 4], [1, 5], [2, 4], [3, 5], [4, 4], [5, 5], [6, 4], [7, 5]]][i]: a.blit_rect(c, Rect2i(Vector2i(q[1] % 4, q[1] / 4) * s, s), Vector2i(q[0] % 4, q[0] / 4) * s)
+	a.generate_mipmaps(); return ImageTexture.create_from_image(a)
 
 
 func _hung(mesh: Mesh, at: Array, which: Callable, values: Dictionary) -> void:
@@ -234,7 +269,7 @@ func _label(size: float, px: int, c: Color) -> Label3D:
 func words() -> void:
 	for s in _signs: s[0].text = Words.t(s[1])
 	var n := Keep.next_stop()
-	for l in _ends: _sign(l, Words.t("train") if n == "" else Words.t("next") + "\n" + Words.t(n))
+	for l in _ends: _sign(l, Words.t("next") + "\n·  ·  ·" if Keep.unlisted() else Words.t("train") if n == "" else Words.t("next") + "\n" + Words.t(n))
 
 
 func _sign(l: Label3D, s: String) -> void:
@@ -248,8 +283,8 @@ func foot_of(p: Vector3) -> Vector3: return Vector3(p.x * 0.6, 0.0, p.z)
 
 
 func next() -> Array:
-	if Keep.next_stop() != "": return ["n_off", Vector3(0, 1.3, -7.85)]
-	return [] if Keep.ended else ["n_end", null]
+	if Keep.unlisted(): return ["n_end", null]
+	return ["n_off", Vector3(0, 1.3, -7.85)] if Keep.next_stop() != "" else []
 
 
-func got_up() -> void: if Keep.next_stop() == "" and not Keep.ended and main.count in [1, 2]: main.ui.say("n_soon")
+func got_up() -> void: if Keep.unlisted() and main.count < 1: main.ui.say("n_soon")

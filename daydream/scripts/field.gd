@@ -26,6 +26,29 @@ func setup(place: String, sun: Vector3, keep_off := Vector4.ZERO, gain := Vector
 	var area := Vector4(rect.position.x - sx / nx * 0.5, rect.position.y - sz / nz * 0.5, 1.0 / sx, 1.0 / sz)
 	var day := Kit.pic(place + "_ground")
 	var v := {"heights": heights, "day": day, "area": area, "keep_off": keep_off, "sun": sun, "gain": gain, "rich": rich}
+	_plant(v, tall, flowers)
+
+
+## Level ground with nothing baked: grass everywhere except in `bare` (rectangles). `cell`: how finely that's drawn, in metres.
+var _bare: Image = null
+var _cell := 0.5
+func level(at: Rect2, cell: float, bare: Array, colour: Color, sun: Vector3, tall := 1.0, flowers := 0.5) -> void:
+	rect = at; _cell = cell; nx = 2; nz = 2; h = PackedFloat32Array([0, 0, 0, 0]); var w := int(at.size.x / cell); var d := int(at.size.y / cell)
+	_bare = Image.create_empty(w, d, false, Image.FORMAT_RF); _bare.fill(Color(0, 0, 0))
+	for r: Rect2 in bare: var a := ((r.position - at.position) / cell).floor(); _bare.fill_rect(Rect2i(Vector2i(a), Vector2i((r.size / cell).ceil())), Color(-1, 0, 0))
+	var up := _bare.duplicate(); up.convert(Image.FORMAT_RH); var g := Image.create_empty(64, 64, true, Image.FORMAT_RGB8); var rng := RandomNumberGenerator.new(); rng.seed = 3
+	for i in 64: for j in 64: var q := 0.90 + 0.20 * (0.5 + 0.5 * sin(i * 0.31 + 2.0 * sin(j * 0.17))) * (0.5 + 0.5 * cos(j * 0.27 + i * 0.11)); g.set_pixel(i, j, Color(colour.r * q, colour.g * q, colour.b * (2.0 - q)))
+	g.generate_mipmaps()
+	_plant({"heights": ImageTexture.create_from_image(up), "day": ImageTexture.create_from_image(g), "area": Vector4(at.position.x, at.position.y, 1.0 / at.size.x, 1.0 / at.size.y), "keep_off": Vector4.ZERO, "sun": sun, "gain": Vector3.ONE, "rich": 0.92}, tall, flowers)
+
+
+func bare_at(p: Vector3) -> bool:
+	if _bare == null: return false
+	var x := int((p.x - rect.position.x) / _cell); var z := int((p.z - rect.position.y) / _cell)
+	return x < 0 or z < 0 or x >= _bare.get_width() or z >= _bare.get_height() or _bare.get_pixel(x, z).r < -0.5
+
+
+func _plant(v: Dictionary, tall: float, flowers: float) -> void:
 	# five things growing: fine grass, a broader kind that keeps to its own places, seeding stalks, clover, and the coarse stuff further off
 	for q in [[Kit.tuft(6, 0.31, 0.10, 0.0155, 3, 5), 2600, NEAR, 21, 1.0, 0.0, 0.45], [Kit.tuft(5, 0.36, 0.13, 0.021, 3, 15), 850, NEAR, 23, 1.0, 0.30, 0.5], [Kit.stalks(3, 0.62, 0.12, 25), 400, NEAR, 24, 1.0, 0.48, 1.0], [Kit.clover(7, 35), 360, NEAR, 25, 1.0, 0.50, 0.0],
 			[Kit.tuft(6, 0.34, 0.30, 0.045, 2, 6), 3600, FAR, 22, 0.95, 0.0, 0.45], [Kit.tuft(4, 0.62, 0.22, 0.026, 2, 16), 850, FAR, 26, 0.95, 0.46, 1.0]]:

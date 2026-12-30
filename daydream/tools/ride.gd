@@ -29,11 +29,11 @@ func breaths(n: int) -> void: await wait(func(): return m.count >= n, 200.0)
 func _old() -> void:
 	var f := FileAccess.open(Keep.PATH, FileAccess.WRITE); f.store_string(JSON.stringify({"lang": "ko", "done": ["hill", "verge", "pool", "terrace", "cloud"], "beds": {"pool": [[2.4, 0.0, -3.0, 5]]}, "breaths": 31, "ended": true, "volume": 0.6})); f.close()
 	Keep.open(); m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; Engine.time_scale = 12.0; m.begin()
-	ok("remembers (%d stops, %d breaths)" % [Keep.done.size(), Keep.breaths], Keep.done.size() == 5 and Keep.breaths == 31 and Keep.ended and Keep.beds.has("pool")); ok("the train is still full of flowers", Keep.grown() == 1.0)
+	ok("remembers (%d stops, %d breaths)" % [Keep.done.size(), Keep.breaths], Keep.done.size() == 5 and Keep.breaths == 31 and Keep.beds.has("pool")); ok("they see the station as it was, once", m.place.id == "station" and m.place.crowd != null and not Keep.rode); Keep.rode = true; ok("their flowers are on the train (%.2f)" % Keep.grown(), Keep.grown() > 0.8)
 	for id in ["baths", "arches"]:
 		ok("next is %s" % id, Keep.next_stop() == id); m.ride(Keep.next_stop()); await wait(func(): return m.place.id == id and not m.busy, 20.0); ok("arrives", m.place.id == id); m.place.finish()
 		await wait(func(): return id in Keep.done, 5.0); m.ride("train"); await wait(func(): return m.place.id == "train" and not m.busy, 20.0)
-	ok("then you can choose", Keep.next_stop() == ""); m.ride("pool"); await wait(func(): return m.place.id == "pool" and not m.busy, 20.0); ok("their flowers are where they were", m.place.garden._sets.size() > 0)
+	ok("then the one that isn't on the map", Keep.unlisted() and Keep.next_stop() == "suburbia"); m.ride("pool"); await wait(func(): return m.place.id == "pool" and not m.busy, 20.0); ok("their flowers are where they were", m.place.garden._sets.size() > 0)
 	print("RIDE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
 
 func _initialize() -> void:
@@ -42,7 +42,8 @@ func _initialize() -> void:
 	m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false
 	await process_frame
 	var only := OS.get_cmdline_user_args(); Engine.time_scale = 12.0; Engine.max_physics_steps_per_frame = 60
-	m.begin(); ok("starts on the train, awake", m.place.id == "train" and m.mode == "play" and not m.walker.held)
+	m.begin(); ok("starts at the station, awake, with people", m.place.id == "station" and m.mode == "play" and not m.walker.held and m.place.crowd != null)
+	m.ride("train"); await wait(func(): return m.place.id == "train" and not m.busy, 20.0); ok("then the train", m.place.id == "train" and m.place.crowd != null)
 	await wait(func(): return m.walker.is_on_floor(), 5.0); ok("stands on the floor", absf(m.walker.position.y) < 0.1)
 	m.walker.stick = Vector2(0, -1); await wait(func(): return m.walker.position.z < -7.0, 12.0); m.walker.stick = Vector2.ZERO; ok("walks to the end door (z %.1f)" % m.walker.position.z, m.walker.position.z < -7.0)
 	await process_frame; await process_frame; ok("the door offers the next stop", m.near != null and m.near.say is Callable)
@@ -78,6 +79,7 @@ func _initialize() -> void:
 		m.walker.put(m.place.start, m.place.start_yaw); await wait(func(): return m.walker.is_on_floor(), 4.0); m.sit_here(); await breaths(3); ok("sitting down makes flowers grow", Keep.beds.has(id) and m.place.garden._sets.any(func(s): return s.used > 5)); m.get_up(); await process_frame
 		ok("stands up again", m.walker.seat == null)
 	if only.is_empty():
-		m.ride("train"); await wait(func(): return m.place.id == "train" and not m.busy, 20.0); do("sit"); await breaths(3); await wait(func(): return Keep.ended, 80.0); ok("the ending", Keep.ended); await wait(func(): return not m.busy, 20.0); ok("and you can go on riding", not m.walker.held)
-		Keep.open(); ok("it's all remembered (%d stops, %d breaths)" % [Keep.done.size(), Keep.breaths], Keep.done.size() == Keep.STOPS.size() and Keep.ended and Keep.beds.size() >= Keep.STOPS.size())
+		m.ride("train"); await wait(func(): return m.place.id == "train" and not m.busy, 20.0); ok("that was every stop on the map", Keep.unlisted()); do("sit"); await breaths(1); ok("it stops somewhere that isn't on it", await wait(func(): return m.place.id == "station" and not m.busy, 60.0))
+		ok("and there's nobody", m.place.crowd == null and Keep.worn() == 0); m.place._on(); await wait(func(): return m.place.id == "train" and not m.busy, 20.0); ok("the line goes on (%s)" % Keep.next_stop(), Keep.next_stop() == "suburbia" and not Keep.unlisted())
+		Keep.save(); var n := Keep.breaths; Keep.done = []; Keep.open(); ok("it's all remembered (%d stops, %d breaths)" % [Keep.done.size(), Keep.breaths], Keep.done.size() == Keep.STOPS.size() and Keep.breaths == n and Keep.rode and Keep.past and Keep.beds.size() >= Keep.STOPS.size())
 	print("RIDE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)

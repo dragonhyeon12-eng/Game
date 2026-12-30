@@ -106,7 +106,7 @@ func title() -> void:
 
 func _again(b: Button) -> void:
 	if b.text != Words.t("again_sure"): b.text = Words.t("again_sure"); return
-	Keep.again(); main._arrive("train"); main.walker.held = true; title()
+	Keep.again(); main._arrive("station"); main.walker.held = true; title()
 
 
 ## Straight in, without the title.
@@ -139,7 +139,8 @@ func menu(on: bool) -> void:
 	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 14); box.add_child(row)
 	var q := pill(_quality(), func(): pass, 21); q.pressed.connect(func(): Keep.picture = Keep.picture + 1 if Keep.picture < 3 else -1; Keep.fine = 1.0; Keep.save(); main.lens.like(); main.place.like(); q.text = _quality()); row.add_child(q)
 	row.add_child(pill(Words.t("language"), swap_language, 21))
-	if main.place.id != "train": box.add_child(_mid(pill(Words.t("to_train"), func(): main.menu(false); main.get_up(); main.ride("train"), 21)))
+	box.add_child(_mid(pill(Words.t("stops"), func(): main.menu(false); choose(func(to): main.get_up(); main.ride(to)), 21)))
+	if not main.place.id in ["train", "station"]: box.add_child(_mid(pill(Words.t("to_train"), func(): main.menu(false); main.get_up(); main.ride("train"), 21)))
 	else: box.add_child(_mid(pill(Words.t("to_title"), func(): get_tree().reload_current_scene(), 21)))
 
 
@@ -164,16 +165,18 @@ func _slid(v: float, k: String) -> void:
 		"hiss": Keep.hiss = v; main.lens.like()
 
 
-## Which stop to get off at, once you've seen them all.
+## Which stop to get off at.
 func choose(act: Callable) -> void:
 	main.mode = "menu"; main.walker.held = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _menu: _menu.queue_free()
 	_menu_b.visible = false; _prompt.visible = false; _sit.visible = false; _menu = _layer(); _menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new(); dim.color = Color(0.97, 0.90, 0.87, 0.68); dim.set_anchors_preset(Control.PRESET_FULL_RECT); dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; _menu.add_child(dim)
 	var box := VBoxContainer.new(); box.alignment = BoxContainer.ALIGNMENT_CENTER; box.set_anchors_preset(Control.PRESET_FULL_RECT); box.add_theme_constant_override("separation", 13); _menu.add_child(box)
-	var two := GridContainer.new(); two.columns = 2 if Keep.STOPS.size() > 5 else 1; two.add_theme_constant_override("h_separation", 14); two.add_theme_constant_override("v_separation", 13); two.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(two)
-	for s in Keep.STOPS: two.add_child(_mid(pill(Words.t(s), func(): main.menu(false); act.call(s), 25, s == Keep.next_stop())))
-	box.add_child(_gap(6)); box.add_child(_mid(pill(Words.t("back"), func(): main.menu(false), 20)))
+	var two := GridContainer.new(); two.columns = 3; two.add_theme_constant_override("h_separation", 14); two.add_theme_constant_override("v_separation", 13); two.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; box.add_child(two)
+	var all := Keep.line()
+	for i in all.size(): var s: String = all[i]; var p := pill("%d  %s" % [i + 1, Words.t(s)], func(): main.menu(false); act.call(s), 22, s == Keep.next_stop()); p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; two.add_child(p)
+	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 14); box.add_child(_gap(6)); box.add_child(row)
+	row.add_child(pill(Words.t("first"), func(): main.menu(false); Keep.rode = false; act.call("station"), 20)); row.add_child(pill(Words.t("back"), func(): main.menu(false), 20))
 
 
 # ---------------------------------------------------------------- while you're there

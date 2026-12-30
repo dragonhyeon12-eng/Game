@@ -1,0 +1,101 @@
+extends SceneTree
+## Somebody small walks each of the maps after the seventh stop, on foot, from where the train leaves them to the way out:
+## godot --headless --fixed-fps 60 --path daydream -s res://tools/line.gd -- station | suburbia | complex | highwires | mall | last
+var m; var w: Walker; var bad := 0
+func ok(what: String, yes: bool) -> void:
+	print("  ok    " if yes else "  WRONG ", what)
+	if not yes: bad += 1
+func secs(t: float) -> void: for i in int(t * 60): await physics_frame
+func until(f: Callable, t: float) -> bool:
+	for i in int(t * 60):
+		await physics_frame
+		if f.call(): return true
+	return false
+func aim(p: Vector3) -> void: var d := p - w.cam.global_position; w.yaw = atan2(-d.x, -d.z); w.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+func walk(points: Array, run := true) -> void:          # [x, z] each
+	for q in points:
+		var last := w.position; var still := 0; var there := false; w.pitch = 0.0
+		for i in 60 * 90:
+			var d := Vector2(q[0] - w.position.x, q[1] - w.position.z)
+			if d.length() < 0.45: there = true; break
+			w.yaw = atan2(-d.x, -d.y); w.stick = Vector2(0, -1); w.run = run and d.length() > 1.5; w.stamina = 1.0; await physics_frame
+			if m.busy: w.stick = Vector2.ZERO; return
+			if i % 30 == 29:
+				still = still + 1 if last.distance_to(w.position) < 0.25 else 0; last = w.position
+				if still > 6: break
+		w.stick = Vector2.ZERO
+		if not there: ok("can get to %s (stopped at %s)" % [q, w.position], false); w.put(Vector3(q[0], w.position.y + 0.1, q[1]), w.yaw)
+		await secs(0.1)
+func use(say: String, i := 0, only := Callable()) -> bool:          # face what offers this, and do it, if the game would let you
+	var l: Array = m.place.spots.filter(func(s): return s.say is String and s.say == say and (not s.when.is_valid() or s.when.call()) and (not only.is_valid() or only.call(s))); l.sort_custom(func(a, b): return a.at.distance_to(w.position) < b.at.distance_to(w.position))
+	if l.size() <= i: ok("something here says '%s' (at %s)" % [say, w.position], false); return false
+	aim(l[i].at); await process_frame; await process_frame; var got: bool = m.near != null and m.near.say is String and m.near.say == say
+	if not got: ok("'%s' is offered from %s (offered: %s, it's at %s)" % [say, w.position, m.near.say if m.near else "-", l[i].at], false); l[i].act.call()
+	else: m.act()
+	await secs(0.2); return got
+func go(id: String, done: Array) -> void:
+	Keep.done = done.duplicate(); Keep.rode = not done.is_empty(); Keep.past = done.size() >= 7; Keep.at = done[-1] if not done.is_empty() else ""; Keep.part = {}; Keep.beds = {}
+	m._arrive(id); m.mode = "play"; m.busy = false; w.held = false; await secs(0.5); ok("stands at %s" % w.position, w.is_on_floor())
+func left() -> bool: return m.busy or m.place.id == "station" or m.place.id == "train"
+
+func _initialize() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://daydream.json"))
+	m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; m.begin(); w = m.walker; var all := Keep.STOPS
+	for id in OS.get_cmdline_user_args():
+		print(id); await call("_" + id, all); await secs(0.2)
+	print("LINE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
+
+func _station(all: Array) -> void:
+	await go("station", []); ok("it's full of people (%d)" % m.place.crowd.all.size(), m.place.crowd.all.size() > 60); await walk([[-10.6, 5.5], [-10.6, 2.6]], false); ok("the train comes and opens", await until(func(): return m.place.open_ > 0.8, 40.0)); await secs(10.0); var on: int = m.place.crowd.all.filter(func(q): return q.p.z < -0.3).size(); ok("they get on (%d so far)" % on, on > 10)
+	await walk([[-10.6, 1.2], [-10.6, -1.4]]); ok("and so do you", await until(func(): return m.place.id == "train", 12.0)); ok("the first ride", not Keep.rode and Keep.grown() < 0.2)
+	for n in [3, 7, 8, 9, 10, 11]:
+		await go("station", all.slice(0, n)); ok("nobody (after %d)" % n, m.place.crowd == null); ok("the train opens", await until(func(): return m.place.open_ > 0.8, 30.0)); await walk([[-10.6, 4.0], [-10.6, 1.2], [-10.6, -1.4]]); ok("on it", await until(func(): return m.place.id == "train", 12.0))
+
+func _suburbia(all: Array) -> void:
+	await go("suburbia", all.slice(0, 7)); var p = m.place; await walk([[-4, -0.5], [40, 0], [66, 0], [66, -5.6]])
+	var knot := func(k: int, near: Array) -> void:
+		for i in near.size():
+			await walk(near[i]); var v: Dictionary = p._vanes.filter(func(u): return u.k == k and u.i == i)[0]
+			for t in 4:
+				if v.d == p.WANT[k]: break
+				await use("vane", 0, func(s): return s.at.distance_to(v.n.position) < 1.0); await secs(1.1)
+		await secs(5.0); ok("knot %d comes loose" % (k + 1), p.free == k + 1)
+	await knot.call(0, [[[66, -5.6]]]); await walk([[66, 0], [80, 0], [80, -26], [84.4, -28], [84.4, -31.8]]); await knot.call(1, [[[84.4, -31.8]], [[84.4, -29], [96, -29], [96, -32]]])
+	await walk([[96, -27], [100, -26], [100, -52], [124.2, -53], [124.2, -58]]); await knot.call(2, [[[124.2, -58]], [[124.2, -54], [136, -54], [136, -57.5]], [[140, -54], [140, -78], [134.8, -78], [134.8, -73.0]]])
+	ok("the kite's tight and the door's open", p.finished); await walk([[134.8, -78], [140, -78], [140, -54], [170, -54], [170, -60.8], [170, -63.8], [170, -67.5]]); ok("down the stairs to the station (y %.1f)" % w.position.y, await until(func(): return left(), 6.0))
+	await until(func(): return not m.busy, 20.0); await go("suburbia", all.slice(0, 7)); w.put(Vector3(50, 0.05, -34), 0.0); await walk([[50, -36.5], [50.4, -37.6]]); ok("the house with the tea", m.place.has_meta("tea"))
+
+func _complex(all: Array) -> void:
+	await go("complex", all.slice(0, 8)); var p = m.place; await walk([[-4.6, -4.0]]); await use("panel"); await secs(2.6); await walk([[-4.6, -6.2], [-4.6, -8.2], [10, -9.2]]); await use("valve"); ok("hall 1 fills", await until(func(): return p._moving <= 0.0, 20.0) and p._level[0] > -0.2)
+	await walk([[-4.6, -8.6], [-4.6, -4.0], [-1.4, 0.0], [1.6, 0.0], [21.9, 0.0]]); ok("swum across to the ledge (y %.2f)" % w.position.y, w.position.y > -0.1 and w.position.x > 21.0); await walk([[22.0, -5.5], [22.0, -8.6], [24, -9.2]]); await use("valve"); ok("it all goes to hall 2", await until(func(): return p._moving <= 0.0, 20.0) and p._level[1] > -0.2 and p._level[0] < -3.0)
+	await walk([[22, -8.6], [22, -5.5], [21.2, 3.0], [18, 3.0], [17.2, 5.5], [17.2, 8.5], [25, 8.5], [32.2, 8.5], [33.8, 8.5], [33.8, 5.0]]); ok("under the ledge and up (y %.2f)" % w.position.y, w.position.y > -0.1); await walk([[34.0, 0.0], [54.0, 0.0], [54.0, -5.5], [54.0, -8.6], [56.0, -9.2]]); await use("valve"); ok("and to hall 3", await until(func(): return p._moving <= 0.0, 30.0) and p._level[2] > -0.2 and p.finished)
+	await walk([[54.0, -8.6], [54.0, -5.5], [53.2, 3.0], [50.0, 3.0], [49.2, 5.5], [49.2, 8.5], [57, 8.5], [64.2, 8.5], [65.8, 8.5], [65.8, 5.0]]); ok("hall 3 (y %.2f)" % w.position.y, w.position.y > -0.1)
+	await walk([[67.6, 1.0]]); await secs(20.0); ok("a boat (%s)" % p._boat.position, p._boat.position.distance_to(Vector3(70.6, 0, 1.2)) < 2.5)
+	w.put(Vector3(80.0, -1.2, -5.0), 0.0); w.in_water = true; await secs(0.5); var low := 0.0
+	for k in 3: w.sink = -3.4; w.yaw = 0.0; w.stick = Vector2(0, -1); for i in 100: await physics_frame; low = minf(low, w.position.y)
+	w.stick = Vector2.ZERO; ok("the flowers under the water (down to %.1f, z %.1f)" % [low, w.position.z], p.has_meta("found")); w.stick = Vector2(0, 1); await secs(6.0); w.stick = Vector2.ZERO; ok("and out of there again (%s)" % w.position, w.position.z > -6.8); w.in_water = false; w.put(Vector3(67.6, 0.05, 1.0), -PI * 0.5); await secs(0.3)
+	await use("aboard"); ok("it sails", p._sail >= 0.0); ok("to the station", await until(func(): return left(), 90.0))
+
+func _highwires(all: Array) -> void:
+	await go("highwires", all.slice(0, 9)); var p = m.place; await walk([[-56, 61.5]]); await use("whistle"); await secs(1.2); ok("they answer", p._song == 1 and p._flock[0].n.visible)
+	var at := [[[-44, 60], [-32, 52], [-22, 43]], [[-11, 37], [-2, 25], [8, 12]], [[20, -4], [32, -20]]]
+	for i in 3:
+		await walk(at[i]); var s: Dictionary = p.spots.filter(func(q): return q.say is String and q.say == "crank" and q.at.distance_to(p.CRANKS[i]) < 2.0)[0]; var out: Vector3 = (s.at - p.CRANKS[i]) * Vector3(1, 0, 1); var by: Vector3 = p.CRANKS[i] + out.normalized() * 1.9; await walk([[by.x, by.z]]); await use("crank"); ok("wire %d goes up" % (i + 1), await until(func(): return p._down[i].up >= 1.0, 12.0))
+	await secs(4.0)
+	for k in 8: p._since = 0.0; p._whistle(); await secs(1.0)
+	ok("the fog opens", p._clear); await walk([[37, -36], [33.6, -44.0]]); await use("signal"); ok("the barrier goes up", await until(func(): return p._arm[0].bar.collision_layer == 0, 5.0)); await walk([[30, -45], [30, -52], [30, -59]]); await secs(1.0); ok("and a wagon comes through after you", p._roll >= 0.0); await walk([[32, -63], [34, -66.6]]); await use("crawl"); ok("out", await until(func(): return left(), 6.0))
+
+func _mall(all: Array) -> void:
+	await go("mall", all.slice(0, 10)); var p = m.place; await walk([[0, 28], [0, 25], [0, 16.4]]); ok("down from the arch (y %.1f)" % w.position.y, absf(w.position.y - 10.0) < 0.1)
+	await walk([[8, 16], [9, 12], [15.0, 12.2]]); await use("bulb_get"); await walk([[10, 12], [9.6, -5.6], [15.2, -5.6]]); await use("bulb_get"); await walk([[10.4, -6], [9, -18], [-9, -18], [-9.6, -11.5], [-12.8, -12.6]]); await use("bulb_get"); ok("three bulbs", p.hand == 3)
+	await walk([[-9.8, -12], [-9.8, 17], [-2.3, 17.2]]); await use("bulb_in"); await secs(2.0); await walk([[-4.4, 16.6], [-4.4, 14.6], [-4.4, 5.4], [-4.4, 3.2], [-7.6, 3.2]]); ok("down the first one (y %.1f)" % w.position.y, absf(w.position.y - 5.0) < 0.1)
+	await walk([[-8.0, -6.8]]); await use("bulb_in"); await secs(2.0); await walk([[-9.4, -7.6], [-9.4, -11.2], [-8.0, -11.2]]); await use("bulb_in"); await secs(0.5); await walk([[-9.4, -11.2], [-9.4, -7.2], [-8.0, -6.8]]); await use("bulb_out"); await secs(1.0); ok("the shutter stays up", p._shut.across.to == 1.0); await walk([[-9.4, -7.2], [-9.4, -11.2]])
+	await walk([[-6, -18], [10, -18], [10.8, 4], [10.8, 9], [8.6, 18], [8.4, 25.2], [10.9, 25.2], [10.9, 18.0]]); ok("up the back stairs (y %.1f)" % w.position.y, w.position.y > 9.0); await use("unbolt"); await secs(2.0); await walk([[10.9, 15.6], [8.4, 16.0], [-1.6, 17.0]]); await use("bulb_out"); ok("two in hand, the first one asleep", p.hand == 2 and not p.lit[0])
+	await walk([[8.4, 16.0], [10.9, 15.6], [10.9, 18], [10.9, 25.2], [8.4, 25.2], [8.6, 18], [10.8, 9], [10.8, 4], [10, -18], [-6.6, -11.6]]); await use("bulb_out"); ok("all three", p.hand == 3); await walk([[-4, -17.5], [2.3, -17.2]]); await use("bulb_in"); await secs(2.0); await walk([[4.4, -16.8], [4.4, -14.6], [4.4, -5.4], [6.2, -4.4]]); ok("down the second (y %.1f)" % w.position.y, absf(w.position.y) < 0.1); await use("bulb_in"); await secs(1.0)
+	await walk([[4.4, -4.8], [4.4, -15.4], [4.4, -17.0], [2.6, -17.2]]); await use("bulb_out"); await walk([[4.4, -16.8], [4.4, -14.6], [4.4, -5.4], [6.2, -4.4]]); await use("bulb_out"); ok("all three, downstairs", p.hand == 3 and w.position.y < 0.2)
+	await walk([[0, 0], [-10.6, -2.2]]); for i in 3: await use("bulb_in"); await secs(0.4)
+	ok("the lift has them", p.inside == 3); await walk([[-10.6, 0], [-13.7, 0]]); await use("lift"); ok("down (y %.1f)" % w.position.y, await until(func(): return p.finished, 12.0)); await walk([[-9, 0], [20, 0], [22.6, -4.0], [26.6, -4.0]]); ok("out", await until(func(): return left(), 6.0))
+
+func _last(all: Array) -> void:
+	await go("last", all.slice(0, 11)); var p = m.place; await secs(9.0); ok("it goes without you", p._mine.position.x < -20.0); await walk([[-8.2, 3.0]]); await use("points"); ok("nothing, with no power", p.done_ == 0); await walk([[-14, 5.4], [-28.4, 5.6]]); await use("power"); ok("power", p.done_ == 1); await walk([[-14, 5.4], [-8.2, 3.0]]); await use("points"); ok("track", p.done_ == 2); ok("something rolls through", await until(func(): return p._roll > 0.0, 14.0)); await walk([[0, 3.4], [9.6, 3.0]]); await use("signal_on"); ok("signals", p.done_ == 3)
+	ok("the way across", await until(func(): return p._k >= 1.0, 30.0)); await walk([[0, 2.0], [0, -10.0]]); ok("over (y %.1f)" % w.position.y, w.position.y > -0.2); ok("the last train", await until(func(): return p._late == "open", 14.0)); await walk([[0.6, -9.2]]); ok("a minute late", await until(func(): return p._late == "gone", 24.0) and p.clock == 38.0); ok("it's over", await until(func(): return m.busy, 20.0) and "last" in Keep.done); ok("and then there's the train", await until(func(): return m.place.id == "train" and not m.busy, 90.0))
