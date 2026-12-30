@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays it from the first ride to the last, quickly: godot --headless --path daydream -s res://tools/ride.gd [-- stop,stop]
+## Plays it from the first ride to the last, quickly: godot --headless --path daydream -s res://tools/ride.gd [-- stop,stop | old]
 var m; var bad := 0
 
 func ok(what: String, yes: bool) -> void:
@@ -25,7 +25,19 @@ func _swim(from: Vector3, face: float) -> void:
 
 func breaths(n: int) -> void: await wait(func(): return m.count >= n, 200.0)
 
+## Somebody who finished it when there were five stops: their flowers are still there, and the train goes to the new ones.
+func _old() -> void:
+	var f := FileAccess.open(Keep.PATH, FileAccess.WRITE); f.store_string(JSON.stringify({"lang": "ko", "done": ["hill", "verge", "pool", "terrace", "cloud"], "beds": {"pool": [[2.4, 0.0, -3.0, 5]]}, "breaths": 31, "ended": true, "volume": 0.6})); f.close()
+	Keep.open(); m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; Engine.time_scale = 12.0; m.begin()
+	ok("remembers (%d stops, %d breaths)" % [Keep.done.size(), Keep.breaths], Keep.done.size() == 5 and Keep.breaths == 31 and Keep.ended and Keep.beds.has("pool")); ok("the train is still full of flowers", Keep.grown() == 1.0)
+	for id in ["baths", "arches"]:
+		ok("next is %s" % id, Keep.next_stop() == id); m.ride(Keep.next_stop()); await wait(func(): return m.place.id == id and not m.busy, 20.0); ok("arrives", m.place.id == id); m.place.finish()
+		await wait(func(): return id in Keep.done, 5.0); m.ride("train"); await wait(func(): return m.place.id == "train" and not m.busy, 20.0)
+	ok("then you can choose", Keep.next_stop() == ""); m.ride("pool"); await wait(func(): return m.place.id == "pool" and not m.busy, 20.0); ok("their flowers are where they were", m.place.garden._sets.size() > 0)
+	print("RIDE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
+
 func _initialize() -> void:
+	if "old" in OS.get_cmdline_user_args(): _old(); return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://daydream.json"))
 	m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false
 	await process_frame
