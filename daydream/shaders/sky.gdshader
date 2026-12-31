@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, shadows_disabled, cull_disabled, depth_draw_never, world_vertex_coords, fog_disabled;
+render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords, fog_disabled;          // (depth_draw_never would make it one of the see-through things, and drawn last it would cover the clouds, the stars and every glow in front of it)
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/air.gdshaderinc"
 uniform float misty = 0.0;                              // 1: there are shafts of sun in the air between you and it
