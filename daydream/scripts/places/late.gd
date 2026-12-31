@@ -60,6 +60,9 @@ var _coat: ShaderMaterial               # the train's own, so it can go dark
 var _back := 0.0                        # how far the clock's been turned back, 0..1
 
 
+func made_as() -> String: return "late"
+
+
 func _dressed() -> void:
 	tune = "late"; air = "late"; under = "tile"; bed = 3; lowest = -17.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
 	film = {"key": 0.20, "bloom": 0.62, "vignette": 0.62, "film": 0.95, "sat": 0.88, "low": Vector3(0.93, 0.99, 1.0), "high": Vector3(1.0, 1.0, 0.96), "exposure": 0.95}
@@ -187,7 +190,7 @@ func _viaduct() -> void:
 ## One carriage, where it was left. Everything in it is measured from the middle of its floor, along x. how: "inside" (its seats and floor can be walked on), "open" (ends without a front), "bare" (seen from outside only), "off" (no wheels), "out" (its lamps don't work), "down" (which way things hang in it).
 func _car(at: Transform3D, how := {}, to: Blocks = null) -> void:
 	var c := to if to else b; var was := c.here; c.here = at; var l := 7.85; var inside: bool = how.get("inside", false); var tint: Color = how.get("tint", Color(0.80, 0.80, 0.78)); var gone: float = how.get("gone", 0.0); var seed_: float = how.get("seed", 1.0)
-	c.span(Vector3(-l, -0.10, -1.36), Vector3(l, 0.0, 1.36), Color(0.38, 0.38, 0.37), Blocks.SLAB, false); c.span(Vector3(-l, 2.28, -1.36), Vector3(l, 2.32, 1.36), Color(0.76, 0.75, 0.71), Blocks.METAL, false, "y")
+	c.span(Vector3(-l, -0.10, -1.36), Vector3(l, 0.0, 1.36), Color(0.38, 0.38, 0.37), Blocks.SLAB, false); c.span(Vector3(-l, 2.28, -1.36), Vector3(l, 2.32, 1.36), Color(0.76, 0.73, 0.63), Blocks.METAL, false, "y")
 	c.span(Vector3(-l + 0.6, 2.262, -0.16), Vector3(l - 0.6, 2.282, 0.16), Color(1.0, 0.98, 0.92) if not how.has("out") else Color(0.40, 0.40, 0.38), Blocks.LIT if not how.has("out") else Blocks.PLAIN, false)
 	for s in [-1, 1]:
 		var turn := 0.0 if s > 0 else PI
@@ -203,8 +206,8 @@ func _car(at: Transform3D, how := {}, to: Blocks = null) -> void:
 		c.put("car_roof", Vector3(s * 3.925, 0, 0), turn, tint); c.put("car_cooler", Vector3(s * 3.0, 2.71, 0), turn, tint); if not how.has("off") or s > 0: c.put("car_bogie", Vector3(s * 5.4, 0, 0), turn, tint)
 		if not s in how.get("open", [-1, 1]): c.put("car_front", Vector3(s * l, 0, 0), s * PI * 0.5, tint)
 		else:                            # just the way through to the next one, and there isn't a next one
-			for e in [-1, 1]: c.span(Vector3(s * l - 0.05, 0, e * 0.96 - 0.41), Vector3(s * l + 0.03, 2.3, e * 0.96 + 0.41), Color(0.52, 0.53, 0.52), Blocks.METAL, false)
-			c.span(Vector3(s * l - 0.05, 2.02, -0.56), Vector3(s * l + 0.03, 2.5, 0.56), Color(0.52, 0.53, 0.52), Blocks.METAL, false)
+			for e in [-1, 1]: c.span(Vector3(s * l - 0.05, 0, e * 0.96 - 0.41), Vector3(s * l + 0.03, 2.3, e * 0.96 + 0.41), Color(0.78, 0.74, 0.62), Blocks.METAL, false)
+			c.span(Vector3(s * l - 0.05, 2.02, -0.56), Vector3(s * l + 0.03, 2.5, 0.56), Color(0.78, 0.74, 0.62), Blocks.METAL, false)
 	c.put("car_gear", Vector3.ZERO, 0.0, tint)
 	if inside:
 		c.bar(Vector3(-l, -0.4, -1.4), Vector3(l, 0.0, 1.4)); c.bar(Vector3(-l, 2.3, -1.4), Vector3(l, 2.8, 1.4)); for s in [-1, 1]:
@@ -241,7 +244,7 @@ func _floor() -> void:
 	b.here = Transform3D(Basis.from_euler(Vector3(0.05, -PI * 0.5 + 0.06, 0.09)), Vector3(104.6, -5.0, 11.0)); b.put("flap_board", Vector3.ZERO); b.here = Transform3D.IDENTITY; for z in [5.6, 16.0]: b.post(Vector3(104.7, -3.4 + (z - 5.6) * 0.09, z), Vector3(105.0, HIGH, z), 0.03, CON, Blocks.METAL, 5)
 	b.stairs(Vector3(131.0, LOW, 25.4), Vector3(124.0, LOW + 4.6, 25.4), 4.0, STONE, Blocks.SLAB); b.stairs(Vector3(123.0, LOW, -37.0), Vector3(131.6, LOW + 5.7, -37.0), 4.0, STONE, Blocks.SLAB)          # (two that used to go up)
 	b.bar(Vector3(123.5, LOW + 3.6, 23.2), Vector3(124.3, LOW + 7.2, 27.6)); b.bar(Vector3(131.3, LOW + 4.0, -39.2), Vector3(132.0, LOW + 8.4, -34.8))
-	for q in [[Vector3(80.0, LOW, 27.8), 0.0], [Vector3(66.6, LOW, 14.0), PI * 0.5], [Vector3(116.0, LOW, -41.6), 0.0]]: _booth(q[0], q[1])
+	for q in [[Vector3(80.0, LOW, 27.8), PI], [Vector3(66.6, LOW, 14.0), PI * 0.5], [Vector3(116.0, LOW, -41.6), 0.0]]: _booth(q[0], q[1])
 	for q in [[Vector3(98.0, LOW, 27.6), PI], [Vector3(114.0, LOW, 27.6), PI], [Vector3(84.0, LOW, -42.0), 0.0]]: b.put("bench", q[0], q[1], Color(0.7, 0.7, 0.7)); b.bar(q[0] + Vector3(-1.05, 0, -0.36), q[0] + Vector3(1.05, 0.9, 0.36))
 
 
@@ -336,9 +339,9 @@ func _last() -> void:
 	b.span(Vector3(xa, y + BED, 0.0), Vector3(xb, y, EDGE), Color(0.90, 0.89, 0.86), Blocks.SLAB, true, "YzZ"); flat(xa, xb, EDGE, WIDE, y, FLOOR, Blocks.SLAB); b.bar(Vector3(xa, y - 0.6, 0.0), Vector3(xb, y, WIDE + 0.4)); b.span(Vector3(xa, y, 0.52), Vector3(xb, y + 0.012, 0.82), YELLOW, Blocks.BUMPS, false, "YzZ")
 	b.span(Vector3(xa, y, WIDE), Vector3(xb, top, WIDE + 0.3), c, Blocks.TILE); b.span(Vector3(xa, y + 1.45, WIDE - 0.012), Vector3(xb, y + 1.72, WIDE), YELLOW, Blocks.TILE, false, "yYz"); b.span(Vector3(xa, y, WIDE - 0.02), Vector3(xb, y + 0.16, WIDE), Color(0.55, 0.53, 0.52), Blocks.PLAIN, false, "Yz")
 	b.span(Vector3(xa - 0.3, y + BED, 0.0), Vector3(xa, top, 4.4), c, Blocks.TILE); b.span(Vector3(xa - 0.3, y + 3.4, 4.1), Vector3(xa, top, 7.9), c, Blocks.TILE, false); b.span(Vector3(xb, y + BED, 0.0), Vector3(xb + 0.3, top, WIDE), c, Blocks.TILE)
-	b.span(Vector3(xa - 30.0, y + BED - 0.2, -3.6), Vector3(xb + 30.0, y + BED, 0.0), Color(0.50, 0.48, 0.46), Blocks.ROAD, true, "Y"); b.span(Vector3(xa - 30.0, y + BED, -3.9), Vector3(xb + 30.0, top, -3.6), c.darkened(0.05), Blocks.TILE); b.span(Vector3(xa, top, -3.9), Vector3(xb, top + 0.2, WIDE), Color(0.84, 0.85, 0.87), Blocks.PLAIN, false, "y")
-	for s in [-0.72, 0.72]: b.span(Vector3(xa - 30.0, y + BED + 0.13, -1.55 + s - 0.035), Vector3(xb + 30.0, y + BED + 0.27, -1.55 + s + 0.035), Color(0.62, 0.60, 0.60), Blocks.METAL, false, "YzZ")
-	for q in [[xa - 30.0, xa - 0.3], [xb + 0.3, xb + 30.0]]: b.span(Vector3(q[0], y + BED, 0.0), Vector3(q[1], top, 0.3), Color(0.30, 0.30, 0.33), Blocks.BRICK, false, "z"); b.span(Vector3(q[0], y + 3.5, -3.6), Vector3(q[1], y + 3.6, 0.0), Color(0.24, 0.24, 0.27), Blocks.PLAIN, false, "y")
+	b.span(Vector3(X2 + 0.3, y + BED - 0.2, -3.6), Vector3(xb + 30.0, y + BED, 0.0), Color(0.50, 0.48, 0.46), Blocks.ROAD, true, "Y"); b.span(Vector3(X2 + 0.3, y + BED, -3.9), Vector3(xb + 30.0, top, -3.6), c.darkened(0.05), Blocks.TILE); b.span(Vector3(xa, top, -3.9), Vector3(xb, top + 0.2, WIDE), Color(0.84, 0.85, 0.87), Blocks.PLAIN, false, "y")
+	for s in [-0.72, 0.72]: b.span(Vector3(X2 + 0.3, y + BED + 0.13, -1.55 + s - 0.035), Vector3(xb + 30.0, y + BED + 0.27, -1.55 + s + 0.035), Color(0.62, 0.60, 0.60), Blocks.METAL, false, "YzZ")
+	for q in [[X2 + 0.3, xa - 0.3], [xb + 0.3, xb + 30.0]]: b.span(Vector3(q[0], y + BED, 0.0), Vector3(q[1], top, 0.3), Color(0.30, 0.30, 0.33), Blocks.BRICK, false, "z"); b.span(Vector3(q[0], y + 3.5, -3.6), Vector3(q[1], y + 3.6, 0.0), Color(0.24, 0.24, 0.27), Blocks.PLAIN, false, "y")
 	for i in 11: var x := xa + 1.5 + i * 4.5; b.span(Vector3(x - 0.16, top - 0.34, -3.6), Vector3(x + 0.16, top, WIDE), Color(0.79, 0.80, 0.82), Blocks.PLAIN, false, "yxX")
 	for i in 10: for z in [1.7, 5.7]: var x := xa + 3.75 + i * 4.5; b.box(Vector3(x, top - 0.13, z), Vector3(3.1, 0.12, 0.42), Color(0.92, 0.92, 0.92), Blocks.PLAIN, 0.0, false, "xXzZ"); b.box(Vector3(x, top - 0.19, z), Vector3(3.0, 0.02, 0.34), Color(1.0, 0.97, 0.90), Blocks.LIT, 0.0, false, "yxXzZ")
 	for x in [170.7, 181.3, 192.0, 202.7]: b.box(Vector3(x, y + TOP * 0.5, 4.3), Vector3(0.56, TOP, 0.56), Color(0.70, 0.81, 0.76), Blocks.TILE); b.box(Vector3(x, y + 0.09, 4.3), Vector3(0.64, 0.18, 0.64), Color(0.52, 0.54, 0.53), Blocks.PLAIN, 0.0, false); b.box(Vector3(x, top - 0.15, 4.3), Vector3(0.70, 0.30, 0.70), Color(0.84, 0.85, 0.87), Blocks.PLAIN, 0.0, false)

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stands about in every place, not finding what to do, and checks that the nudges come (and don't when they shouldn't):
-## godot --headless --path daydream -s res://tools/nudge.gd [-- stuck | more | line | line2 | line3 | night | quiet]
+## godot --headless --path daydream -s res://tools/nudge.gd [-- stuck | more | line | line2 | line3 | night | night2 | quiet]
 var m; var bad := 0
 func ok(what: String, yes: bool) -> void:
 	print("  ok    " if yes else "  WRONG ", what)
@@ -29,7 +29,7 @@ func _initialize() -> void:
 	await process_frame
 	Engine.time_scale = 12.0; Engine.max_physics_steps_per_frame = 60; m.begin()
 	for k in Words.T: if k.begins_with("n_"): ok("%s has both languages" % k, Words.T[k].size() == 2 and Words.T[k][0] != "" and Words.T[k][1] != "") if Words.T[k].size() != 2 else null
-	var part := OS.get_cmdline_user_args(); if part.is_empty(): part = ["stuck", "more", "line", "line2", "line3", "night", "quiet"]
+	var part := OS.get_cmdline_user_args(); if part.is_empty(): part = ["stuck", "more", "line", "line2", "line3", "night", "night2", "quiet"]
 	if "stuck" in part:
 		Keep.rode = true; await go("train"); await stuck("n_off")
 		await go("hill"); await stuck("n_kite"); m.place._take(); await stuck("n_post"); m.place._tie(); await stuck("n_house")
@@ -57,6 +57,10 @@ func _initialize() -> void:
 		await go("drowned"); await stuck("n_chain"); m.place.chain = 1; m.place._going = -1.0; await stuck("n_drowned_in"); m.walker.put(Vector3(33.7, 2.2, 14.98), 0.0); await stuck("n_drowned_over")
 		if "nobody" in Keep.NIGHT: await go("nobody"); await stuck("n_ring"); for q in [[1, "n_heap"], [2, "n_hedge"], [3, "n_thread"]]: m.place.stage = q[0]; m.place._out = -1.0; await stuck(q[1])
 		if "lines" in Keep.NIGHT: await go("lines"); await stuck("n_wire"); for q in [[1, "n_pipes"], [2, "n_wreck"]]: m.place.stage = q[0]; m.place._after = -1.0; await stuck(q[1])
+	if "night2" in part and not Keep.NIGHT.is_empty():
+		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + Keep.DEEP
+		if "closing" in Keep.NIGHT: await go("closing"); await stuck("n_cl_up"); for q in [[0, Vector3(16, 0.1, 6), "n_cl_in"], [0, Vector3(-4, 0.1, 12), "n_cl_umb"], [0, Vector3(-19, 0.1, 4), "n_cl_off"], [1, Vector3(-4, 0.1, 6), "n_cl_esc"], [1, Vector3(-9, 5.1, -22), "n_cl_wall"], [2, Vector3(-1.2, 5.1, -40), "n_cl_shop"]]: m.place.stage = q[0]; m.place._after = -1.0; m.walker.put(q[1], 0.0); await stuck(q[2])
+		if "late" in Keep.NIGHT: await go("late"); await stuck("n_lt_points"); for q in [[1, Vector3(0, 0.1, 3), "n_lt_wall"], [1, Vector3(40, -1.0, -2), "n_lt_far"], [1, Vector3(76, -3, -1.8), "n_lt_wreck"], [1, Vector3(110, -11.9, 10), "n_lt_cabin"], [2, Vector3(110, -11.9, 10), "n_lt_climb"], [2, Vector3(136, -3.9, 5), "n_lt_clock"], [3, Vector3(145, -3.9, 5), "n_lt_door"], [3, Vector3(170, -11.9, 3), "n_lt_seat"]]: m.place.stage = q[0]; m.place._after = -1.0; m.walker.put(q[1], 0.0); await stuck(q[2])
 	if "quiet" in part:
 		await go("cloud")
 		# resting is not being stuck

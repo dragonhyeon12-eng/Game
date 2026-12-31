@@ -84,8 +84,9 @@ def lines_of(b, r):
         for k in range(n):
             if k in gone: continue
             b.put("track", (x0 + 1.8 + k * 3.6, y - 0.88, z), math.pi * ((k + seed) % 2), tint=(0.80 + 0.10 * h3(k, z),) * 3)
-    row(X0 - 32.4, 69.2, -1.55); row(X0, 57.0, -6.45, 0.0, 1); row(X1, X2 + 14.0, NORTH, 0.0, 1); row(131.0, 239.0, -1.55, LOW); st = (0.36, 0.34, 0.325); n = lambda: len(b.things) + int(r.integers(99))
-    bed(b, X0 - 32, T1, [(0.0, -1.12), (-0.35, -1.10), (-0.5, -1.068), (-2.6, -1.068), (-3.2, -1.14), (-4.0, -1.20)], st, seed=n()); bed(b, X0, T1, [(-4.3, -1.20), (-4.8, -1.14), (-5.4, -1.068), (-7.5, -1.068), (-8.0, -1.12)], st, seed=n()); bed(b, X1, T1, [(-8.2, -1.12), (-9.2, -1.10), (-9.6, -1.068), (-11.6, -1.068), (-12.6, -1.10)], st, seed=n()); bed(b, T1, X2 + 14, [(-8.52, -1.12), (-9.3, -1.10), (-9.6, -1.068), (-11.6, -1.068), (-12.40, -1.10)], st, seed=n()); bed(b, 131.0, 239.0, [(0.0, LOW - 1.12), (-0.5, LOW - 1.068), (-2.6, LOW - 1.068), (-3.6, LOW - 1.12)], (0.50, 0.47, 0.45), seed=n())
+    row(X0 - 32.4, 69.2, -1.55); row(X0, 57.0, -6.45, 0.0, 1); row(X1, X2 + 14.0, NORTH, 0.0, 1); row(140.6, 239.0, -1.55, LOW); st = (0.36, 0.34, 0.325); n = lambda: len(b.things) + int(r.integers(99))
+    bed(b, X0 - 32, T1, [(0.0, -1.12), (-0.35, -1.10), (-0.5, -1.068), (-2.6, -1.068), (-3.2, -1.14), (-4.0, -1.20)], st, seed=n()); bed(b, X0, T1, [(-4.3, -1.20), (-4.8, -1.14), (-5.4, -1.068), (-7.5, -1.068), (-8.0, -1.12)], st, seed=n()); bed(b, X1, T1, [(-8.2, -1.12), (-9.2, -1.10), (-9.6, -1.068), (-11.6, -1.068), (-12.6, -1.10)], st, seed=n()); bed(b, T1, X2 + 14, [(-8.52, -1.12), (-9.3, -1.10), (-9.6, -1.068), (-11.6, -1.068), (-12.40, -1.10)], st, seed=n()); bed(b, X2 + 0.3, 239.0, [(0.0, LOW - 1.12), (-0.5, LOW - 1.068), (-2.6, LOW - 1.068), (-3.6, LOW - 1.12)], (0.50, 0.47, 0.45), seed=n())
+    b.span((X0, BED - 0.30, -4.32), (T1, BED - 0.16, -3.98), T(CONC * 0.55), CONCRETE, "Y"); b.span((X1, BED - 0.12, -8.6), (T1, BED + 0.02, -7.95), T(CONC * 0.6), CONCRETE, "YzZ"); [b.box((x, BED - 0.10, z), (3.78, 0.16, 0.05), T(CONC * r.uniform(0.7, 0.85)), CONCRETE, r=0.004) for x in np.arange(X1 + 1.9, T1, 3.8) for z in (-3.97, -4.33)]          # (a drain between the two)
     # where the south line stops: rails out over nothing, bent down
     for z in (-2.27, -0.83):
         b.tube([(67.6, BED + 0.20, z), (69.8, BED + 0.20, z), (71.3, BED + 0.02 - 0.3 * (z > -1), z - 0.10), (72.5, BED - 0.85 - 0.8 * (z > -1), z - 0.30 + 0.9 * (z > -1)), (73.0, BED - 1.75 - 0.9 * (z > -1), z - 0.55 + 1.3 * (z > -1))], 0.045, T(RUSTY), METAL, 6, 0.3)
@@ -134,7 +135,7 @@ def platform_(b, r):
             elif zc < -4.4 and r.random() < 0.7: bits_of(b, (xc, BED + 0.08, zc), 1.4, 14, r)
     for x0, x1, z in ((-45.0, -33.0, 6.95), (-31.5, -24.0, 6.95), (-7.6, 1.0, 6.95), (4.0, 18.0, 6.95)):          # a duct along the back, in lengths; two pipes; what's left of the sprinklers
         t = 0.05 if x0 in (-31.5, 4.0) else 0.0
-        with at(b, (x0, TOP - 0.44, z), 0.0, (0.0, -t)): duct(b, (0, 0, 0), (x1 - x0, 0, 0), 0.55, 0.34, (0.50, 0.51, 0.50), 1.5)
+        with at(b, (x0, TOP - 0.44, z), 0.0, (0.0, -t)): duct(b, (0, 0, 0), (x1 - x0, 0, 0), 0.55, 0.34, (0.56, 0.53, 0.44), 1.5)
     pipes(b, (X0, TOP, 3.7), (X1, TOP, 3.7), (0.026, 0.020, 0.030), ((0.42, 0.41, 0.40), (0.42, 0.24, 0.16), (0.40, 0.40, 0.40)), 0.03, 3.0, reach=0.40); pipes(b, (X0, TOP, 2.6), (-14.0, TOP, 2.6), (0.032,), ((0.42, 0.14, 0.11),), 0.02, 3.4, reach=0.40)
     for i in range(14):                       # lamps: out; hanging by one end; on the floor; and one that's going
         for z in (1.75, 5.6):
@@ -155,7 +156,7 @@ def platform_(b, r):
     W = WIDE; f = math.pi
     for x in (-42.5, -34.6, -20.2, -4.0, 6.4, 17.2): b.put("vent", (x, 3.35, W), f, (0, 0.10 * (h3(x, 1) - 0.5)), tint=(0.68, 0.66, 0.62))
     for x, n, y, q in ((-30.0, "phone", 1.35, 1), (-23.4, "map_case", 1.78, 1), (-0.8, "hose", 1.30, 1), (0.2, "extinguisher", 0.62, 1), (9.0, "map_case", 1.62, 1), (15.8, "cabinet", 1.30, 1)): b.put(n, (x, y, W), f, (0, {9.0: 0.13}.get(x, 0.0)), tint=(0.80, 0.79, 0.75))
-    b.solid((-30.4, 0.9, W - 0.45), (-29.6, 1.9, W)); b.put("nameboard", (-36.6, 2.55, W - 0.01), f, tint=(0.80, 0.78, 0.72)); b.put("nameboard", (5.0, 2.40, W - 0.04), f, (0.0, 0.17), tint=(0.80, 0.78, 0.72))
+    b.solid((15.4, 0.8, W - 0.35), (16.2, 1.9, W)); b.solid((-30.4, 0.9, W - 0.45), (-29.6, 1.9, W)); b.put("nameboard", (-36.6, 2.55, W - 0.01), f, tint=(0.80, 0.78, 0.72)); b.put("nameboard", (5.0, 2.40, W - 0.04), f, (0.0, 0.17), tint=(0.80, 0.78, 0.72))
     b.put("vending", (-16.2, 0, W - 0.42), f + 0.06, tint=(0.70, 0.68, 0.66)); b.solid((-16.8, 0, W - 0.85), (-15.6, 1.95, W)); b.put("vending", (-17.6, 0.40, W - 1.45), 2.0, (-math.pi / 2, 0), tint=(0.62, 0.62, 0.64)); b.solid((-18.7, 0, W - 2.4), (-16.6, 0.85, W - 0.5))
     for x, t in ((-40.0, 0.2), (3.7, 1.2), (14.4, 0.4)): b.put("bin", (x, 0, 7.10), t, (0, 0.03), tint=(0.75, 0.75, 0.75)); b.solid((x - 0.24, 0, 6.86), (x + 0.24, 0.82, 7.34))
     b.put("bin", (-25.0, 0.22, 5.9), 0.7, (math.pi / 2, 0.4), tint=(0.7, 0.7, 0.7)); b.solid((-25.6, 0, 5.5), (-24.4, 0.45, 6.5))
@@ -210,8 +211,8 @@ def hall_(b, r):
     b.put("long_fitting", (128.0, LOW + 1.4, 21.4), 0.5, (0.0, 0.26), tint=(0.62, 0.61, 0.57)); bits_of(b, (127.0, LOW, 21.0), 3.0, 26, r)
     for pts, q, s in (((( 74, 9, 13), (91, 8, -3), (108, 11, -4.6)), 0.030, 2.6), (((108, 10, 13.6), (125, 11.5, 14.0), (139.8, 9, 16.0)), 0.034, 3.4), (((64.2, 11, 9), (74, 12, 13), (90, 13, 29.8)), 0.026, 2.0), (((91, 7, -29), (108, 9, -27), (125, 7.4, -28)), 0.034, 4.2), (((74, 12, -26), (74, 11, 13)), 0.024, 3.6)): cable(b, pts, q, (0.05, 0.05, 0.055), s, 5, 12)
     # pipes and ducts on the walls: the same ones, for somebody bigger
-    for z, y in ((Z1 - 0.02, 1.8),): pipes(b, (T1, y, z), (X2, y, z), (0.26, 0.15, 0.10), ((0.40, 0.40, 0.38), (0.40, 0.235, 0.16), (0.36, 0.37, 0.37)), 0.14, 6.0, down=(0, 0, -1), reach=0.35, n=12)
-    pipes(b, (X2 - 5.4, HIGH, Z1 - 1.4), (X2 - 5.4, HIGH - 14, Z1 - 1.4), (0.22, 0.12), ((0.40, 0.40, 0.38), (0.38, 0.38, 0.36)), 0.1, 5.0, down=(0, 0, 1), reach=0.6, n=10); duct(b, (T1 + 0.3, 10.4, Z0 + 2.0), (104.0, 10.4, Z0 + 2.0), 2.4, 1.5, (0.44, 0.45, 0.44), 5.0)
+    for z, y in ((Z1 - 0.02, 1.8),): pipes(b, (T1, y, z), (X2, y, z), (0.26, 0.15, 0.10), ((0.46, 0.43, 0.34), (0.40, 0.235, 0.16), (0.30, 0.38, 0.36)), 0.14, 6.0, down=(0, 0, -1), reach=0.35, n=12)
+    pipes(b, (X2 - 5.4, HIGH, Z1 - 1.4), (X2 - 5.4, HIGH - 14, Z1 - 1.4), (0.22, 0.12), ((0.46, 0.43, 0.34), (0.30, 0.38, 0.36)), 0.1, 5.0, down=(0, 0, 1), reach=0.6, n=10); duct(b, (T1 + 0.3, 10.4, Z0 + 2.0), (104.0, 10.4, Z0 + 2.0), 2.4, 1.5, (0.47, 0.44, 0.35), 5.0)
     for i, (x, z, t, s, y) in enumerate(((78.0, Z1, 1.0, 5.0, 4.4), (104.0, Z1, 1.0, 4.0, 6.0), (128.0, Z1, 1.0, 5.0, -2.2), (72.0, Z0, 0.0, 5.0, 3.0), (124.0, Z0, 0.0, 6.0, 5.0), (T1, 20.0, 0.5, 5.0, 9.0), (T1, -30.0, 0.5, 5.0, 2.0))): b.put("vent", (x, y, z), t * math.pi, (0, 0.05 * (i % 3 - 1)), big=(s, s, 2.0), tint=(0.60, 0.58, 0.53))
     for x, z, t, y, q in ((112.0, Z1 - 0.05, 1.0, -1.0, 0.0), (T1 + 0.06, 17.0, 0.5, -3.0, 0.06), (92.0, Z0 + 0.05, 0.0, -4.2, -0.05)): b.put("nameboard", (x, y, z), t * math.pi, (0, q), big=(4.6, 4.6, 3.0), tint=(0.72, 0.70, 0.64))
     for x, z, y, t, q in ((96.0, 3.0, 9.4, math.pi / 2, 0.0), (117.0, 9.0, 8.6, math.pi / 2, 0.13), (82.0, -20.0, 9.8, math.pi / 2, 0.0)): b.put("hanging_sign", (x, y, z), t, (0, q), big=(4.2, 4.2, 3.0), tint=(0.70, 0.69, 0.64)); [b.tube([(x, y + 4.4, z + s * 3.2), (x, HIGH, z + s * 3.2)], 0.03, STEEL_, METAL, 5) for s in (-1, 1)]
@@ -232,9 +233,28 @@ def hall_(b, r):
     for p, q, n in (((79.0, LOW, -2.4), 5.2, 70), ((74.6, LOW, 0.6), 3.0, 34), ((104.0, LOW, -20.6), 3.4, 34), ((104.0, LOW, -29.0), 8.5, 80), ((95.0, LOW, -38.0), 4.0, 30), ((87.0, LOW, 3.4), 3.0, 26), ((123.0, LOW, 9.4), 2.4, 16)): bits_of(b, p, q, n, r)
     for i in range(60): x, z = r.uniform(T1 + 1, X2 - 8), r.uniform(Z0 + 1, Z1 - 1); (off(x, z) > 0.8) and shard(b, (x, LOW - 0.004, z), r.uniform(0, 6), r.uniform(0.10, 0.34), r.uniform(0.02, 0.06), T(STONE_ * r.uniform(0.8, 1.1)), SLAB, int(r.integers(0, 9999)), (r.normal(0, 0.05), r.normal(0, 0.05)))
     for i in range(9): b.box((76.4 + r.normal(0, 1.8), LOW + 0.5 + 0.35 * i % 1.6, -3.0 + r.normal(0, 1.5)), (r.uniform(0.9, 2.4), r.uniform(0.3, 0.7), r.uniform(0.7, 1.6)), T(np.array((0.46, 0.42, 0.39)) * r.uniform(0.9, 1.2)), [CONCRETE, BRICK][i % 2], r.uniform(0, 3), tilt=(r.normal(0, 0.35), 0, r.normal(0, 0.35)))
-    b.solid((74.0, LOW, -5.0), (79.0, LOW + 1.5, -0.6))
+    b.solid((74.0, LOW, -5.0), (79.9, LOW + 1.5, -0.6))
     for k in range(26):                       # flaps that came off the board
         x, z = 103.2 + r.normal(0, 1.0), 11.0 + r.normal(0, 3.0); (off(x, z) > 0.5) and b.box((x, LOW + 0.008, z), (0.30, 0.006, 0.236), (0.05, 0.05, 0.055), PLAIN, r.uniform(0, 6), tilt=(r.normal(0, 0.04), 0, 0))
+
+
+def stumps(b, r):
+    """The two flights that used to go somewhere: tiled down their sides, rails on them, and nothing at the top."""
+    for (x0, y1, z, way, L) in ((131.0, 4.6, 25.4, -1, 7.0), (123.0, 5.7, -37.0, 1, 8.6)):
+        xe = x0 + way * L; top = LOW + y1
+        for s in (-1, 1):                     # its sides
+            zs = z + s * 2.02; n = 8
+            for i in range(n):
+                a, c = i / n, (i + 1) / n; q = [(x0 + way * L * a, LOW, zs), (x0 + way * L * c, LOW, zs), (x0 + way * L * c, LOW + y1 * c + 0.10, zs), (x0 + way * L * a, LOW + y1 * a + 0.10, zs)]; q = q if (way > 0) == (s > 0) else q[::-1]; w = grime(np.array(q), np.array([[0, 0, s]] * 4, float), TILE_ * 0.86, LOW, 0.4, 6.0); b.quad(*q, T(w.mean(0)), TILE, [(p[0] / 1.4, p[1] / 1.4) for p in q])
+            p, e = np.array([x0, LOW, zs - s * 0.10]), np.array([xe, top, zs - s * 0.10]); m = 7; keep = [r.random() < 0.72 for _ in range(m)]
+            for i in range(m):                 # rails
+                a, c = p + (e - p) * i / m, p + (e - p) * (i + 1) / m; b.tube([a, a + [r.normal(0, 0.03), 1.0, r.normal(0, 0.04)]], 0.026, T(YELL * 0.8), METAL, 6)
+                if keep[i]: b.tube([a + [0, 1.0, 0], c + [0, 1.0, 0]], 0.032, T(YELL * 0.85), METAL, 7); b.tube([a + [0, 0.52, 0], c + [0, 0.52, 0]], 0.018, T(YELL * 0.8), METAL, 5)
+                else: b.tube([a + [0, 1.0, 0], a + [way * 0.35, 1.0 + r.normal(0, 0.1), s * 0.15], a + [way * 0.5, 0.7, s * 0.45]], 0.030, T(YELL * 0.75), METAL, 6, 0.08)
+        ragged(b, (xe, 0, z - 2.0), (xe, 0, z + 2.0), (way, 0, 0), top - 0.42, top, r, 1.2, CONC); n = 12; t = np.linspace(z - 2, z + 2, n); d = 1.2 * np.clip(0.2 + 0.3 * np.abs(r.normal(0, 1, n)), 0.05, 1.0)
+        g = grid(np.stack([np.stack([0 * t + xe - way * 0.05, 0 * t + top - 0.006, t], -1), np.stack([xe + way * d * 0.7, 0 * t + top - 0.01, t], -1)]), None, np.stack([np.stack([t, 0 * t], -1), np.stack([t, d], -1)]), 4.0, 1.0, T(STONE_ * 0.85), SLAB); b.add(turned_(g, (0, 1, 0)))
+        q = [(xe + way * 0.02, LOW, z - 2.02), (xe + way * 0.02, LOW, z + 2.02), (xe + way * 0.02, top - 0.42, z + 2.02), (xe + way * 0.02, top - 0.42, z - 2.02)]; q = q[::-1] if way > 0 else q; b.quad(*q, T(CONC * 0.85), CONCRETE); b.put("vent", (xe + way * 0.03, LOW + 1.9, z - 0.9), way * math.pi / 2, big=(2.0, 2.0, 1.0), tint=(0.62, 0.60, 0.55)); b.put("map_case", (xe + way * 0.03, LOW + 1.7, z + 0.8), way * math.pi / 2, (0, 0.07), big=(0.7, 1.0, 1.0), tint=(0.74, 0.72, 0.68))
+        bits_of(b, (xe + way * 1.6, LOW, z), 2.6, 34, r)
 
 
 def bridge_(b, r):
@@ -262,6 +282,11 @@ def inside_(b, M, r, lit=True, n=15):
                 X = np.linspace(w - k / 2, w + k / 2, 9); Y = 0.90 + np.abs(r.normal(0.06, 0.20, 9)); 
                 for q in (1, -1): b.add(turned_(grid(np.stack([np.stack([X, 0 * X + 0.90, 0 * X + s * 1.405 + q * 0.003], -1), np.stack([X, np.clip(Y, 0.92, 1.9), 0 * X + s * 1.405 + q * 0.003], -1)]), None, np.stack([np.stack([X, 0 * X], -1), np.stack([X, Y], -1)]), k, 0.5, (0.60, 0.70, 0.70), GLASS), (0, 0, q)))
         b.tube([(-7.5, 1.96, s * 0.62), (7.5, 1.96, s * 0.62)], 0.0155, (0.55, 0.55, 0.55), METAL, 7, caps=False); [b.tube([(q, 1.96, s * 0.62), (q, 2.28, s * 0.62)], 0.012, (0.55, 0.55, 0.55), METAL, 5, caps=False) for q in (-6.4, -2.2, 2.2, 6.4)]
+    for e in (-1, 1):                         # where the next one was joined on: a rubber frame, what's left of the bellows, a rail to hold
+        x = e * 7.89; b.tube([(x, 0.03, -0.60), (x, 2.02, -0.60), (x, 2.12, -0.50), (x, 2.12, 0.50), (x, 2.02, 0.60), (x, 0.03, 0.60)], 0.055, (0.045, 0.045, 0.05), PLAIN, 8, 0.05); [b.tube([(x + e * 0.02, 0.55, z), (x + e * 0.09, 0.60, z), (x + e * 0.09, 1.55, z), (x + e * 0.02, 1.60, z)], 0.014, (0.55, 0.55, 0.54), METAL, 6, 0.04) for z in (-0.86, 0.86)]
+        for z in (-1, 1): X = np.linspace(0.05, 2.0, 9); q = 0.10 + 0.22 * np.abs(r.normal(0.3, 0.6, 9)); [b.add(turned_(grid(np.stack([np.stack([0 * X + x, X, 0 * X + z * 0.62], -1), np.stack([x + e * q, X, 0 * X + z * (0.60 + 0.05 * np.sin(X * 9))], -1)]), None, np.stack([np.stack([X, 0 * X], -1), np.stack([X, q], -1)]), 1.95, 0.3, (0.07, 0.07, 0.075), CLOTH), (0, 0, f))) for f in (1, -1)]
+        b.box((x + e * 0.02, 2.36, 0), (0.05, 0.20, 1.10), (0.30, 0.29, 0.26), METAL); b.box((x + e * 0.045, 2.36, 0), (0.02, 0.13, 0.9), (0.05, 0.05, 0.055), PLAIN)
+        for z in (-1.0, 1.0): b.box((e * 7.79, 1.35, z), (0.012, 0.5, 0.42), (0.62, 0.58, 0.48), PLAIN); b.put("note_a", (e * 7.782, 1.36, z), -e * math.pi / 2, tint=(0.72, 0.70, 0.66))
     b.here = was
 
 
@@ -293,7 +318,7 @@ def cabin_(b, r):
 
 
 def booths(b, r):
-    for i, (p, t) in enumerate((((80.0, LOW, 27.8), 0.0), ((66.6, LOW, 14.0), 0.5), ((116.0, LOW, -41.6), 0.0))):
+    for i, (p, t) in enumerate((((80.0, LOW, 27.8), 1.0), ((66.6, LOW, 14.0), 0.5), ((116.0, LOW, -41.6), 0.0))):
         front = 1.0 if i != 0 else 1.0
         with at(b, p, t * math.pi):
             g = GREEN_ * 0.78
@@ -334,6 +359,7 @@ def clockroom(b, r):
     b.put("toolbox", (146.9, GAL, -3.2), 1.7, tint=(0.8, 0.75, 0.72)); b.solid((146.7, GAL, -3.45), (147.1, GAL + 0.25, -2.95)); b.put("old_phone" if False else "stool", (146.6, GAL, -4.3), 0.4, tint=(0.75, 0.72, 0.68)); b.solid((146.4, GAL, -4.5), (146.8, GAL + 0.5, -4.1)); b.put("lantern", (146.6, GAL + 0.80, -4.3), 0.4, tint=(0.8, 0.8, 0.8)); b.put("newspaper", (146.0, GAL + 0.006, -4.9), 2.0, tint=(0.70, 0.66, 0.56))
     b.box((x1 - 0.01, GAL + 1.1, 6.0 - 0.80), (0.10, 2.3, 0.14), T(np.array((0.62, 0.48, 0.20))), BOARD); b.box((x1 - 0.01, GAL + 1.1, 6.0 + 0.80), (0.10, 2.3, 0.14), T(np.array((0.62, 0.48, 0.20))), BOARD); b.box((x1 - 0.01, GAL + 2.29, 6.0), (0.10, 0.16, 1.74), T(np.array((0.62, 0.48, 0.20))), BOARD)
     for k in range(4): b.box((x1 - 0.02, 1.0 + k * 2.4, 1.0), (0.05, 0.05, 11.0), I, METAL)
+    b.solid((x1 + 0.6, GAL, 4.95), (x1 + 1.3, GAL + 2.4, 5.35)); b.solid((141.1, GAL, 2.2), (141.7, GAL + 1.5, 3.0))
     litter(b, (x0 + 3.0, -8.6, x1 - 0.3, 11.6), GAL, 20, r)
 
 
@@ -392,8 +418,11 @@ def late(b, tape):
     b.things = [t for t in b.things if t.name not in names]; b.boxes = [q for q in b.boxes if q[7] in b.things]; b.models = [q for q in b.models if q[3] in b.things]; tower = next(t["name"] for t in b.tape if t["own"] and t["name"] not in names and any(q[0] == "model" and q[3] == "car_gear" for q in t["ops"]))
     big = lambda p: abs(p.N[0][1]) < 0.5 and p.w * p.h > 9.0
     fine(b, lambda p: p.kind == TILE and big(p) and p.P[:, 0].min() < 141 and p.P[:, 0].max() > T1 - 0.6 and p.P[:, 1].min() < 17, 1.7, lambda P, N: grime(P, N, TILE_ * 0.92, LOW, 0.30, 28.0)); fine(b, lambda p: p.kind == TILE and big(p) and p.P[:, 0].max() < X1 + 1, 0.9, lambda P, N: grime(P, N, TILE_ * 0.92, 0.0, 0.25, TOP))
-    fine(b, lambda p: p.kind == CONCRETE and p.w * p.h > 9.0 and p.P[:, 0].max() < 148, 1.6, lambda P, N: grime(P, N, CONC, LOW, 0.35, 14.0)); fine(b, lambda p: p.kind == SLAB and p.N[0][1] > 0.9 and p.w * p.h > 9.0 and p.P[:, 0].max() < 148, 1.3, lambda P, N: trodden(P, N, STONE_ * 0.95)); fine(b, lambda p: p.kind == BRICK and big(p) and p.P[:, 0].max() < 148, 1.3, lambda P, N: grime(P, N, DARKB * 1.02, BED, 0.4, 5.0))
-    b.here = np.eye(4); lines_of(b, r); tunnels(b, r); platform_(b, r); hall_(b, r); bridge_(b, r); [inside_(b, M, r) for M in (C1, C2)]; slid(b, C1, r); inside_(b, C3, r); cabin_(b, r); booths(b, r); gallery_(b, r); clockroom(b, r); home_(b, r)
+    fine(b, lambda p: p.kind == CONCRETE and p.w * p.h > 9.0 and p.P[:, 0].max() < 148, 1.6, lambda P, N: grime(P, N, CONC, LOW, 0.35, 14.0)); fine(b, lambda p: p.kind == SLAB and p.N[0][1] > 0.9 and p.w * p.h > (9.0 if p.P[:, 0].min() > X1 else 0.5) and p.P[:, 0].max() < 148, 1.3, lambda P, N: trodden(P, N, STONE_ * 0.95)); fine(b, lambda p: p.kind == BRICK and big(p) and p.P[:, 0].max() < 148, 1.3, lambda P, N: grime(P, N, DARKB * 1.02, BED, 0.4, 5.0))
+    for p in main.patches:                   # (its tiles are as much bigger as it is)
+        c = p.P.mean(0)
+        if p.kind == TILE and T1 - 0.6 < c[0] < X2 + 0.2 and c[1] < 17: p.U = p.U / 2.6
+    b.here = np.eye(4); lines_of(b, r); tunnels(b, r); platform_(b, r); hall_(b, r); stumps(b, r); bridge_(b, r); [inside_(b, M, r) for M in (C1, C2)]; slid(b, C1, r); inside_(b, C3, r); cabin_(b, r); booths(b, r); gallery_(b, r); clockroom(b, r); home_(b, r)
     b.now = thing[tower]; inside_(b, np.eye(4), r); b.now = main; b.here = np.eye(4); b.boxed()
     way = lambda pts, y, n=2.0, h=1.6: [(a[0] + (c[0] - a[0]) * t, y + h, a[1] + (c[1] - a[1]) * t) for a, c in zip(pts, pts[1:]) for t in np.linspace(0, 1, max(2, int(math.hypot(c[0] - a[0], c[1] - a[1]) / n)))]
     stand = [(x, 1.6, z) for x in np.arange(X0 + 1, 19, 2.6) for z in (0.7, 2.6, 4.6, 6.6)] + [(x, BED + 1.6, z) for x in np.arange(21.6, 70, 2.4) for z in (-0.7, -2.0, -3.4)] + [tuple((M @ np.array([x, 1.55, 0, 1.0]))[:3]) for M in (C1, C2, LANDED) for x in np.arange(-7, 7.1, 2.0)]
