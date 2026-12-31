@@ -24,7 +24,7 @@ def hall(b, i, rng):
             for e in (-1, 1): b.box((x + e * (R - 0.02), (SILL + SPRING) / 2, f), (0.04, SPRING - SILL, 0.05), (0.92, 0.93, 0.92), METAL, r=0.004)
             b.box((x, (SILL + SPRING) / 2, f), (1.3, SPRING - SILL, 0.006), (0.86, 0.94, 0.94), GLASS, faces="z" if s > 0 else "Z"); a = np.linspace(0, math.pi, 13); P = np.concatenate([[[x, SPRING, f]], np.stack([x + np.cos(a) * R, SPRING + np.sin(a) * R, 0 * a + f], -1)]); b.add(Patch(P, [[0, 0, -s]] * 14, P[:, :2], np.zeros((14, 2)), [[0, k + 1, k + 2] if s < 0 else [0, k + 2, k + 1] for k in range(12)], 1, 1, (0.86, 0.94, 0.94), GLASS))
             # radiators under some, a trickle of rust under others
-            if (n + (s > 0)) % 2 == 0 and not (i == 0 and s < 0 and 7 < x < 13): radiator(b, (x, 2.55, z - s * 0.10), math.pi if s > 0 else 0.0)
+            if (n + (s > 0)) % 2 == 0 and not (i == 0 and s < 0 and 7 < x < 13) and not (i == 2 and s > 0 and 84.5 < x < 89.5): radiator(b, (x, 2.55, z - s * 0.10), math.pi if s > 0 else 0.0)
         for k in range(len(at_x) + 1):          # flat columns between them, up to a moulding
             x = x0 + 1.5 + k * 4.0 + (0.0 if k else 0.1)
             if x > end - 0.3 or any(x0 + h[0] - 0.3 < x < x0 + h[1] + 0.3 and h[2] >= -1 and h[3] > 0.4 for h in (north if s < 0 else south)): continue
@@ -246,18 +246,13 @@ def under(b, i):
 
 
 def deep(b, rng):
-    """Out there: ribs, bolts, panes, and a sea floor a long way down."""
+    """Out there: ribs, bolts and panes. (The sea bed is tools/bake/reef.py.)"""
     b.here = move((0, -2.1, LANE), rot(0, math.pi / 2))
     for k in range(18):                    # the glass between the ribs
         a = np.linspace(0, math.pi, 13); d = np.stack([np.cos(a), np.sin(a), 0 * a], -1) * 2.34; z0, z1 = 20.18 + k * 3.8, 20.0 + (k + 1) * 3.8; z = np.array([0, 0, 1.0]); b.add(grid([d + z * z0, d + z * z1], [-d / 2.34, -d / 2.34], np.zeros((2, 13, 2)), 7, 3.6, (0.80, 0.92, 0.94), GLASS))
     for k in range(19):
         for q in np.linspace(0.12, math.pi - 0.12, 9): p = np.array([math.cos(q), math.sin(q), 0]); [b.post(p * 2.225 + [0, 0, 20.0 + k * 3.8 + e], p * 2.20 + [0, 0, 20.0 + k * 3.8 + e], 0.014, (0.70, 0.74, 0.75), METAL, n=7) for e in (0.04, 0.14)]
     b.here = np.eye(4)
-    for k in range(26):                    # rocks, and weed as tall as houses
-        x, z = rng.uniform(16, 108), rng.uniform(20, 66); h = rng.uniform(-30, -17); r = rng.uniform(3, 7); b.lump((x, -34, z), (r, h + 34, r * rng.uniform(0.7, 1.2)), (0.34, 0.48, 0.52), MOSS, 0.32, k, (10, 16))
-        crown = Crown()
-        for j in range(5): p = np.array([x + rng.normal(0, r * 0.4), h - 1.5, z + rng.normal(0, r * 0.4)]); a = rng.uniform(0, 3.1); s = rng.uniform(7, 13); crown.put(p, np.array([math.cos(a), 0, math.sin(a)]) * s * 0.32, np.array([rng.normal(0, 0.1), 1, rng.normal(0, 0.1)]) * s, (0, 1, 0), "blades", rng.uniform(0.2, 0.6), 1.0)
-        crown.into(b)
 
 
 @place("complex")
@@ -290,8 +285,6 @@ def complex_(b, tape):
     main.patches = keep; deep(b, rng); b.boxed()
     for p in sea.patches: p.thing = sea
     for x0, x1 in ((-1.0, 25.4), (31.0, 57.4), (63.0, 93.4)): outlook(b, main, [((x0, 10.9), (x1, 10.9), [(0, 3.35), (0, 6.0), (0.1, 9.0), (1.4, 13.0), (3.3, 16.0)]), ((x1, -11.2), (x0, -11.2), [(0, 3.1), (0, 6.0), (0.1, 9.0), (1.6, 13.0), (3.6, 16.0)])])
-    for t in b.things:
-        if t.name[0] == "m": t.layer = 1; t.at = [move((40.0, -3.0, 34.0))]          # (fish)
     stand = [(x, y, z) for i in range(3) for x in np.arange(X0[i] + 0.6, X0[i] + 4, 1.1) for z in (-5, -1.5, 2, 5.5) for y in (0.9, 1.6)] + [(x, DEEP[i] + 1.6, z) for i in range(3) for x in np.arange(X0[i] + 5, X1[i], 2.2) for z in (-5, 0, 5)] + [(x, 1.6, z) for i in range(3) for x in np.arange(X0[i] + 5, X1[i], 3) for z in (-4, 0, 4)] + [(X1[i] + 1 + d, 1.6, z) for i in range(2) for d in (0, 2) for z in (-5, 0, 5)] + [(x, 1.6, z) for x in (-8, -6, -4, -2) for z in (-3, 0, 3)] + [(x, 1.6, -9.0) for a, c in ((-5, 13), (21, 30), (53, 62)) for x in np.arange(a, c, 1.6)] + [(-4.0, 1.6, -6.4), (-1.5, 1.6, -8.5)] + [(32 * i + 16.4 + k * 1.5, max(DEEP[i], DEEP[i] - DEEP[i] * (k * 1.5 - 9.6) / 5.2 if k * 1.5 > 9.6 else DEEP[i]) + 1.6, 8.6) for i in range(2) for k in range(10)] + [(x, -1.4, LANE) for x in np.arange(12, 88, 4)] + [(87, 0.8, z) for z in (7, 10, 13)] + [(80, -3.4, -9 + k) for k in range(3)]
     hidden = [((x - 0.29, 3.37, -3.10), (x + 0.29, 3.43, 3.10)) for x in (-6.4, -2.8)] + [((-0.36, 3.36, -1.3), (-0.24, 4.2, 1.3))]          # (behind the changing room's lamps, and over its ceiling)
     return dict(shut=hidden, size=2048, dens=26, glow=3.2, up=1.6, near=3.0, stand=stand, samples=26, lit=lambda p: 1.6 if p.thing is sea else 5.0 if p.w * p.h < 0.5 else 0.8, sky=lambda L: (sun(L, SUN, 5.6, (1.0, 0.90, 0.72)), sky(L, (0.74, 0.87, 1.0), 2.5)), eyes=[((12.0, 2.2, 0.0), None, None)], look=((1.2, 1.7, 5.2), (14.0, 1.0, -3.0)))

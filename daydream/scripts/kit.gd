@@ -141,6 +141,7 @@ static func kinds() -> Array:
 
 
 static func ripples() -> Texture2D: return load("res://places/ripples.png")
+static func caustic() -> Texture2D: return load("res://places/caustic.png")
 static func grain() -> Texture2D: return load("res://places/grain.png")
 static func relief() -> Texture2D: return load("res://places/relief.png")
 

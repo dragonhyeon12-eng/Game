@@ -163,8 +163,8 @@ func glow(at: Vector3, size: float, colour: Vector3, strength: float, flicker :=
 	return mi
 
 
-func prop(n: String, tint := Vector3.ONE, tint2 := Vector3.ONE) -> MeshInstance3D:
-	var s: Node3D = load("res://places/props.glb").instantiate(); var mi: MeshInstance3D = s.find_child(n, true, false); mi.get_parent().remove_child(mi); mi.owner = null; s.free()
+func prop(n: String, tint := Vector3.ONE, tint2 := Vector3.ONE, file := "props") -> MeshInstance3D:
+	var s: Node3D = load("res://places/%s.glb" % file).instantiate(); var mi: MeshInstance3D = s.find_child(n, true, false); mi.get_parent().remove_child(mi); mi.owner = null; s.free()
 	mi.material_override = Kit.mat("prop", {"day": Kit.pic("prop_" + n), "tint": tint, "tint2": tint2}); mi.transform = Transform3D.IDENTITY; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 	return mi
 

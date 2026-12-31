@@ -1,12 +1,12 @@
 extends Plain
-## 8, ETERNAL SUBURBIA: the pink house, for miles. A kite as big as one of them is caught on three roofs, and its string leads home.
+## 8, ETERNAL SUBURBIA: the pink house, for miles. A kite as big as one of them is tied to somebody's yellow door, and its string is caught on three roofs on the way there.
 
 const ROWS := 4
 const COLS := 9
 const PINK := Color(0.93, 0.70, 0.74)
 const OUT := Vector2i(8, 2)             # the house with the way down
 const TEA := Vector2i(2, 1)             # and the one with the table set
-const KNOTS := [Vector2i(3, 0), Vector2i(4, 1), Vector2i(6, 2)]
+const KNOTS := [Vector2i(3, 0), Vector2i(4, 1), OUT]          # the roofs the string is caught on; the last is the house it leads to
 const WANT := [2, 3, 1]                 # which way each has to be pulled: 0 east, 1 north, 2 west, 3 south (back the way it came)
 const WAYS := [Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 0, 1)]
 const RED := Color(0.90, 0.30, 0.24)
@@ -20,7 +20,9 @@ var _at := Vector3.ZERO
 var _t := 0.0
 var _slip := -1.0                       # a knot coming loose
 var _leaf: Node3D                       # the yellow door
-var _bend := Vector3.ZERO               # which way the wind is
+var _tie: Cord                          # what holds the yellow door shut
+var _last := 0                          # the knot whose vanes were turned last
+var _tried := -9.0
 var _swung := -9.0
 
 
@@ -41,12 +43,14 @@ func build() -> void:
 	for c in COLS: for r in ROWS: var p := home_of(Vector2i(c, r)); bare.append(Rect2(p.x - 3.8, p.z - 3.0, 7.6, 6.0)); bare.append(Rect2(p.x - 0.8, p.z + 2.6, 1.6, 6.0))
 	field.level(Rect2(-30, -114, 240, 128), 0.5, bare, Color(0.42, 0.51, 0.235), sun, 0.85, 0.75, "suburbia_lawn")
 	_ground(); _houses(); _kerbs(); halt(Vector3(-10, 0, -0.5), "suburbia"); _exit(); _tea(); _signs(); b.done(self, look)
-	_string = Cord.new(RED, 0.012, 0.05, 0.0012); add_child(_string); _pull = Cord.new(RED, 0.012, 0.20, 0.0012); add_child(_pull); _tail = Cord.new(Color(0.98, 0.86, 0.50), 0.05, 0.5, 0.0016); add_child(_tail)
+	_string = Cord.new(RED, 0.012, 0.05, 0.0012); add_child(_string); _pull = Cord.new(RED, 0.012, 0.20, 0.0012); add_child(_pull); _tail = Cord.new(Color(0.98, 0.86, 0.50), 0.05, 0.5, 0.0016); add_child(_tail); _tie = Cord.new(RED, 0.012, 0.03, 0.0012); add_child(_tie)
 	kite = prop("kite"); kite.scale = Vector3.ONE * 15.0; _at = _wants(); _lay()
-	for q in [[0, Vector3(66.0, 0, -7.0), 0], [1, Vector3(84.4, 0, -33.4), 1], [1, Vector3(96.0, 0, -33.6), 0], [2, Vector3(124.2, 0, -59.6), 0], [2, Vector3(136.0, 0, -59.0), 2], [2, Vector3(134.6, 0, -71.4), 3]]: _vane(q[0], q[1], q[2])
-	spot(home_of(OUT) + Vector3(0, -1.9, -2.6), 2.4, "down", leave, func(): return finished)
+	for q in [[0, Vector3(66.0, 0, -7.0), 0], [1, Vector3(84.4, 0, -33.4), 1], [1, Vector3(96.0, 0, -33.6), 0], [2, Vector3(164.2, 0, -59.6), 0], [2, Vector3(176.0, 0, -59.0), 2], [2, Vector3(174.6, 0, -71.4), 3]]: _vane(q[0], q[1], q[2])
+	spot(home_of(OUT) + Vector3(0, -1.9, -2.6), 2.4, "down", leave, func(): return finished); spot(home_of(OUT) + Vector3(0.2, 1.3, 2.75), 2.6, "yellow", _try, func(): return free < 3 and _t - _tried > 1.2)
+	for x in [-0.86, 0.86]: sow([[home_of(OUT) + Vector3(x, 0, 6.0), Vector2(0.26, 1.7)]], 30.0, 0.85, 8 + int(x * 3.0), 1.15)          # (the only garden with anything planted in it)
 	main.ui.say("suburbia_0", 4.0); main.ui.say("suburbia_1", 6.0)
 	if free >= 3: finish.call_deferred(); _open(true)
+	elif _right(free): _slip = 0.0          # (left just as it was coming loose)
 	words()
 
 
@@ -83,7 +87,7 @@ func _house(p: Blocks, hollow: bool, door: Color, open := false) -> void:
 	p.span(Vector3(-0.10, peak + 0.05, -d - 0.42), Vector3(0.10, peak + 0.19, d + 0.42), roof.darkened(0.12), Blocks.PLAIN, false)
 	p.span(Vector3(1.25, 3.7, -1.25), Vector3(1.95, 6.25, -0.55), Color(0.72, 0.42, 0.36), Blocks.BRICK, false, "xXzZY"); p.span(Vector3(1.17, 6.25, -1.33), Vector3(2.03, 6.38, -0.47), Color(0.80, 0.76, 0.72), Blocks.PLAIN, false); p.post(Vector3(1.6, 6.38, -0.9), Vector3(1.6, 6.66, -0.9), 0.15, Color(0.60, 0.36, 0.30), Blocks.PLAIN, 10)
 	for s in [-1, 1]: for z in [-d, d]: p.span(Vector3(s * w - 0.07, 0.16, z - 0.07), Vector3(s * w + 0.07, eave, z + 0.07), trim, Blocks.PLAIN, false, "xXzZ")
-	var pane := Color(0.52, 0.66, 0.78); var shut := Color(0.52, 0.62, 0.72)
+	var pane := Color(0.52, 0.66, 0.78); var shut := YELLOW if door == YELLOW else Color(0.52, 0.62, 0.72)
 	var window := func(c: Vector3, turn: float, ww: float, hh: float, shutters: bool):
 		var was := p.here; p.here = p.here * Transform3D(Basis(Vector3.UP, turn), c); p.box(Vector3(0, 0, 0.02), Vector3(ww, hh, 0.04), pane, Blocks.GLASS, 0.0, false, "Z")
 		for e in [[Vector3(0, hh * 0.5, 0.04), Vector3(ww + 0.16, 0.09, 0.09)], [Vector3(0, -hh * 0.5, 0.05), Vector3(ww + 0.22, 0.09, 0.14)], [Vector3(-ww * 0.5, 0, 0.04), Vector3(0.09, hh, 0.08)], [Vector3(ww * 0.5, 0, 0.04), Vector3(0.09, hh, 0.08)], [Vector3(0, 0, 0.05), Vector3(0.05, hh, 0.05)], [Vector3(0, 0, 0.05), Vector3(ww, 0.05, 0.05)]]: p.box(e[0], e[1], trim, Blocks.PLAIN, 0.0, false, "xXyYZ")
@@ -187,7 +191,7 @@ func _tea() -> void:
 
 func _signs() -> void:
 	# [where, which way it faces, which]
-	for q in [[Vector3(1.9, 0, -5.9), 0.35, 0], [Vector3(38.0, 0, 5.9), PI - 0.3, 5], [Vector3(58.1, 0, -5.9), 0.3, 1], [Vector3(61.9, 0, -5.9), 0.2, 3], [Vector3(81.9, 0, -20.1), PI + 0.3, 2], [Vector3(98.1, 0, -31.9), 0.2, 4], [Vector3(118.1, 0, -46.1), PI - 0.5, 6], [Vector3(141.9, 0, -57.9), 0.2, 8], [Vector3(41.9, 0, -31.9), 0.3, 7], [Vector3(178.0, 0, -5.9), 0.0, 9], [Vector3(121.9, 0, -83.9), 0.4, 4], [Vector3(161.9, 0, -57.9), 0.2, 1]]:
+	for q in [[Vector3(1.9, 0, -5.9), 0.35, 0], [Vector3(38.0, 0, 5.9), PI - 0.3, 5], [Vector3(58.1, 0, -5.9), 0.3, 1], [Vector3(61.9, 0, -5.9), 0.2, 3], [Vector3(81.9, 0, -20.1), PI + 0.3, 2], [Vector3(98.1, 0, -31.9), 0.2, 4], [Vector3(118.1, 0, -46.1), PI - 0.5, 6], [Vector3(141.9, 0, -57.9), 0.2, 1], [Vector3(41.9, 0, -31.9), 0.3, 7], [Vector3(178.0, 0, -5.9), 0.0, 9], [Vector3(121.9, 0, -83.9), 0.4, 4], [Vector3(161.9, 0, -57.9), 0.2, 8]]:
 		var p: Vector3 = q[0]; var t: float = q[1]; b.post(p, p + Vector3(0, 2.72, 0), 0.04, Color(0.62, 0.64, 0.64), Blocks.METAL, 8, -1.0, true); b.box(p + Vector3(0, 2.36, 0) + Vector3(sin(t), 0, cos(t)) * 0.05, Vector3(1.55, 0.58, 0.04), Color(0.24, 0.46, 0.38), Blocks.PLAIN, t, false); b.box(p + Vector3(0, 2.36, 0) + Vector3(sin(t), 0, cos(t)) * 0.048, Vector3(1.62, 0.65, 0.03), Color(0.98, 0.98, 0.96), Blocks.PLAIN, t, false)
 		label(p + Vector3(0, 2.36, 0) + Vector3(sin(t), 0, cos(t)) * 0.076, t, "", 0.20, Color(0.99, 0.99, 0.97), 1.42, "sign_%d" % q[2])
 
@@ -204,35 +208,52 @@ func _vane(k: int, at: Vector3, d: int) -> void:
 			var tl := [Vector3(-0.78, 0.20, e), Vector3(-0.78, -0.20, e), Vector3(-0.38, -0.05, e), Vector3(-0.38, 0.05, e)]; if z < 0: tl.reverse()
 			q.quad(tl[0], tl[1], tl[2], tl[3], Color(0.98, 0.96, 0.92)))
 	n.position = at + Vector3(0, 1.72, 0); n.scale = Vector3.ONE * 0.95; var mine: int = _vanes.filter(func(v): return v.k == k).size(); d = int(noted("v%d" % _vanes.size(), WANT[k] if k < free else d)); var v := {"n": n, "k": k, "i": mine, "all": _vanes.size(), "d": d, "spin": d * PI * 0.5}; _vanes.append(v); n.rotation.y = v.spin
-	spot(at + Vector3(0, 1.6, 0), 2.0, "vane", func(): _spin(v), func(): return free == k and _slip < 0.0 and _t - _swung > 0.9)
+	spot(at + Vector3(0, 1.6, 0), 2.0, "vane", func(): _spin(v), func(): return free <= k and _slip < 0.0 and _t - _swung > 0.9)
 
 
 ## Turning one turns the next one along with it. When they all agree, that's the wind.
 func _spin(v: Dictionary) -> void:
-	_swung = _t; main.sound.play("vane", -9.0, randf_range(0.95, 1.05)); main.sound.play("whoosh", -12.0)
+	_swung = _t; _last = v.k; main.sound.play("vane", -9.0, randf_range(0.95, 1.05)); main.sound.play("whoosh", -12.0)
 	for u in _vanes: if u.k == v.k and (u.i == v.i or u.i == v.i + 1): u.d = (u.d + 1) % 4; note("v%d" % u.all, u.d)
-	var mine := _vanes.filter(func(u): return u.k == v.k)
-	if mine.all(func(u): return u.d == WANT[v.k]): _slip = 0.0; main.ui.say("suburbia_2", 0.5)
-	else: main.sound.note(v.d * 2 % 5, "bell", -20.0)
+	if not _right(v.k): main.sound.note(v.d * 2 % 5, "bell", -20.0)
+	elif v.k == free: _slip = 0.0; main.ui.say("suburbia_2", 0.5)
+	else: main.sound.note(4, "bell", -14.0); main.ui.say("suburbia_held", 0.5)          # (it'll let go here once it has further back)
+
+
+func _right(k: int) -> bool: return _vanes.filter(func(u): return u.k == k).all(func(u): return u.d == WANT[k])
+
+
+## The yellow door, before anything's been let go of.
+func _try() -> void:
+	_tried = _t; main.sound.play("click", -7.0, 0.62); main.ui.say("suburbia_tied%d" % free)
 
 
 ## Where the wind takes the kite now. Until it's free it can only swing round the roof it's caught on.
 func _wants() -> Vector3:
 	if free >= 3: return home_of(OUT) + Vector3(9.0, 47.0, -14.0)
-	var c := stack(KNOTS[2]); var all := _vanes.filter(func(v): return v.k == free); var d := Vector3.ZERO
+	var c := stack(KNOTS[2]); var k := maxi(_last, free); var all := _vanes.filter(func(v): return v.k == k); var d := Vector3.ZERO
 	for v in all: d += WAYS[v.d]
-	d /= maxf(all.size(), 1.0); return c + Vector3(14.0, 38.0, -10.0) * 0.6 + d * 34.0 + Vector3(0, 6.0, 0)
+	d /= maxf(all.size(), 1.0); return c + Vector3(14.0, 38.0, -10.0) * 0.6 + d * 34.0 + Vector3(0, 11.0, 0)
 
 
-## The part that's lying about: from the platform's fence, over hedges and along lanes, and across the roofs it's still caught on.
+## The part that's lying about: from the platform's fence, over hedges and along lanes, across the roofs it's still caught on, and down to the yellow door.
 func _lay() -> void:
-	var runs := []; var s := [stack(KNOTS[0]), stack(KNOTS[1]), stack(KNOTS[2]), stack(OUT)]
+	var runs := []; var s := [stack(KNOTS[0]), stack(KNOTS[1]), stack(OUT)]; var h := home_of(OUT)
 	var way := [[Vector3(-6.3, 1.3, -4.2), Vector3(1.6, 2.0, -7.0), Vector3(18.0, 1.35, -9.0), Vector3(22.0, 1.35, -9.4), Vector3(38.0, 1.40, -8.4), Vector3(42.0, 1.40, -8.0), Vector3(57.8, 1.5, -11.0), Vector3(64.0, 3.35, s[0].z), s[0]],
 		[s[0], Vector3(74.4, 2.9, -13.8), Vector3(79.0, 1.6, -20.0), Vector3(82.0, 2.2, -20.4), Vector3(s[1].x, 2.0, -30.5), Vector3(s[1].x, 3.4, -36.0), s[1]],
-		[s[1], Vector3(95.2, 2.8, -40.4), Vector3(98.0, 1.5, -48.0), Vector3(118.0, 2.0, -46.4), Vector3(122.0, 1.6, -72.0), Vector3(s[2].x, 1.8, -74.6), Vector3(s[2].x, 3.4, -68.9), s[2]]]
+		[s[1], Vector3(95.2, 2.8, -40.4), Vector3(98.0, 1.5, -48.0), Vector3(118.1, 2.1, -46.15), Vector3(141.9, 2.1, -57.86), Vector3(157.85, 1.26, -58.4), Vector3(157.85, 1.26, -62.2), Vector3(157.85, 1.26, -68.2), Vector3(157.85, 1.26, -72.2), h + Vector3(1.6, 4.62, -3.14), h + Vector3(1.6, 6.44, -1.36), s[2]]]
 	for i in range(free, 3): runs.append([PackedVector3Array(way[i]), 0.16, 0.35])
-	if free >= 3: runs.append([PackedVector3Array([s[3], s[3] + Vector3(0, -1.0, 0)]), 0.0, 0.0])
 	_string.lay(runs, 8)
+	# from the chimney over the front of the roof, past the porch, three times round its post, and to the handle in a bow
+	var post := Vector3(0.80, 0, 3.38); var hold := Vector3(0.40, 1.12, 2.80); var round := PackedVector3Array(); var bow := PackedVector3Array(); var ends := []
+	for i in 53: var a := -0.6 - i * TAU / 16.0; round.append(h + post + Vector3(cos(a), 0, sin(a)) * (0.050 / maxf(absf(cos(a)), absf(sin(a))) * 0.7 + 0.022) + Vector3(0, 1.60 - i * 0.0042 - 0.012 * sin(i * 0.31), 0))
+	if free < 3:
+		runs = [[PackedVector3Array([h + Vector3(1.6, 6.58, -0.72), h + Vector3(1.6, 6.42, -0.44)]), 0.0, 0.0], [PackedVector3Array([h + Vector3(1.6, 6.42, -0.44), h + Vector3(1.6, 4.60, 3.13)]), 0.03, 0.4], [PackedVector3Array([h + Vector3(1.6, 4.60, 3.13), h + Vector3(1.0, 2.52, 3.47)]), 0.0, 0.3], [PackedVector3Array([h + Vector3(1.0, 2.52, 3.47), round[0]]), 0.0, 0.2], [round, 0.0, 0.0], [PackedVector3Array([round[-1], h + hold]), 0.02, 0.2]]
+		for i in 25: var a := TAU * i / 24.0; var k := 1.0 / (1.0 + sin(a) * sin(a)); bow.append(h + hold + Vector3(cos(a) * 0.135 * k, sin(a) * cos(a) * 0.12 * k - absf(cos(a)) * 0.030, 0.018 + 0.016 * sin(a)))
+		for q in [[-0.05, -0.24], [0.06, -0.31]]: ends.append([PackedVector3Array([h + hold + Vector3(0, 0, 0.02), h + hold + Vector3(q[0] * 0.6, q[1] * 0.4, 0.03), h + hold + Vector3(q[0], q[1], 0.012)]), 0.0, 0.4])
+		runs.append([bow, 0.0, 0.0])
+	else: runs = [[round, 0.0, 0.0]]; ends = [[PackedVector3Array([round[-1], h + Vector3(0.89, 0.92, 3.43), h + Vector3(0.90, 0.30, 3.45), h + Vector3(1.02, 0.05, 3.62), h + Vector3(1.24, 0.03, 3.70)]), 0.0, 0.0]]          # (let go: an end of it's left hanging)
+	_tie.lay(runs + ends, 4)
 
 
 func _open(now := false) -> void:
@@ -242,9 +263,10 @@ func _open(now := false) -> void:
 
 
 func _loose() -> void:
-	free += 1; note("free", free); _slip = -1.0; _lay(); for i in 4: main.sound.note(free * 2 + i, "bell", -13.0 + i)
+	free += 1; note("free", free); _slip = -1.0; _lay(); _last = 0; for i in 4: main.sound.note(free * 2 + i, "bell", -13.0 + i)
 	main.ui.say("suburbia_%d" % (free + 2))
 	if free >= 3: main.sound.play("whoosh", -5.0); _open(); finish(); create_tween().tween_property(_glow, "scale", Vector3(2.4, 3.0, 1.0), 5.0)
+	elif _right(free): _slip = 0.0          # (somebody's been there already)
 
 
 func tick(delta: float) -> void:
@@ -255,11 +277,12 @@ func tick(delta: float) -> void:
 		_slip += delta
 		if _slip > 4.2: _loose()
 	var to := _wants() + Vector3(sin(_t * 0.21) * 5.0, sin(_t * 0.33) * 2.4, cos(_t * 0.17) * 4.0); _at = _at.lerp(to, 1.0 - exp(-dt * (0.55 if free < 3 else 0.35)))
-	var root: Vector3 = stack(OUT) if free >= 3 else stack(KNOTS[2]); var shake := sin(_t * 9.0) * 0.25 * smoothstep(0.0, 1.0, _slip) if _slip >= 0.0 else 0.0
+	var root := stack(OUT); var shake := sin(_t * 9.0) * 0.25 * smoothstep(0.0, 1.0, _slip) if _slip >= 0.0 else 0.0
 	var pts := PackedVector3Array([root, root + Vector3(shake, 0.5, 0), _at]); _pull.lay([[pts, 0.0 if free >= 3 else 1.6, 0.4]], 14)
 	var face := (root - _at).normalized(); var up := (Vector3.UP + (_at - root).normalized() * 0.6).normalized(); var x := up.cross(face).normalized(); kite.global_transform = Transform3D(Basis(x, up, x.cross(up)).rotated(face, sin(_t * 0.6) * 0.10).scaled(Vector3.ONE * 15.0), _at)
 	var tail := PackedVector3Array(); var foot := kite.to_global(Vector3(0, -0.53, 0)); for i in 9: tail.append(foot + Vector3(sin(_t * 1.1 - i * 0.7) * 0.32 * i, -2.1 * i, cos(_t * 0.8 - i * 0.6) * 0.30 * i))
 	_tail.lay([[tail, 0.0, 0.0]], 4)
+	if free < 3: _leaf.rotation.y = 0.022 * sin((_t - _tried) * 34.0) * exp(-(_t - _tried) * 5.0) if _t - _tried < 1.2 else 0.0          # (it gives a little, and that's all)
 	under = "stone" if field.bare_at(w.position) else "grass"
 	if w.position.distance_to(home_of(TEA)) < 2.6 and not has_meta("tea"): set_meta("tea", true); main.ui.say("suburbia_tea"); main.sound.note(5, "bell", -14.0)
 	if finished and w.position.y < -2.6: leave()

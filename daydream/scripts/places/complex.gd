@@ -10,6 +10,7 @@ const Z := 7.0
 const WHITE := Color(0.95, 0.96, 0.95)
 const TEAL := Color(0.52, 0.76, 0.76)
 const LANE := 16.0                      # the glass corridor
+const SEA := Vector4(0.20, 0.48, 0.66, 0.016)
 var water := 0                          # which hall has it (0: it's still in the tank)
 var _level := [-3.3, -3.3, -4.5]
 var _ponds: Array = []
@@ -21,13 +22,15 @@ var _sail := -1.0                       # how far along
 var _path := Curve3D.new()
 var _t := 0.0
 var _moving := 0.0
-var _shoals: Array = []
+var _ships: Array = []
+var _sea: Node3D                        # everything that lives out there
+var _candle: MeshInstance3D
 
 
 func build() -> void:
 	tune = "baths"; air = "baths"; under = "tile"; haze = Vector4(0.93, 0.96, 0.97, 0.004); bed = 4; lowest = -9.0; film = {"key": 0.32, "bloom": 0.45}
 	around = [Vector3(12.0, 2.2, 0.0), Vector3(0, DEEP[0], -Z), Vector3(24.0, 14.6, Z)]
-	light({"age": 0.28, "vary": 0.25, "to_key": SUN.normalized(), "key": Vector3(0.30, 0.29, 0.25), "above": Vector3(0.84, 0.88, 0.90), "below": Vector3(0.76, 0.79, 0.80)})
+	light({"sea_from": 7.4, "age": 0.28, "vary": 0.25, "to_key": SUN.normalized(), "key": Vector3(0.30, 0.29, 0.25), "above": Vector3(0.84, 0.88, 0.90), "below": Vector3(0.76, 0.79, 0.80)})
 	if Blocks.leaves: Blocks.leaves.set_shader_parameter("bright", 0.55)          # (they're outside, against the sky)
 	motes = {"box": 7.0, "amount": 0.35, "colour": Vector3(1.0, 0.99, 0.95)}; bounds = Rect2(-8.7, -12.4, 101.0, 32.0); start = Vector3(-7.4, 0.03, 0.0); start_yaw = -PI * 0.5
 	beams = _sun(0)
@@ -184,23 +187,84 @@ func _corridor() -> void:
 	pond(10.0, 88.0, LANE - 2.2, LANE + 2.2, -2.7, {"mirrored": 0.0, "tint": Vector3(0.36, 0.70, 0.76), "sky_c": Vector3(0.50, 0.80, 0.90)}); var slide := pond(85.0, 89.0, 0.0, 9.6, 0.0, {"mirrored": 0.0, "tint": Vector3(0.44, 0.76, 0.76), "sky_c": Vector3(0.80, 0.94, 0.96), "rush": 2.0}); slide.position = Vector3(87.0, -1.35, 11.6); slide.rotation.x = atan2(2.6, 9.0)
 	for p in [Vector3(68.0 + 2.6, FULL, 1.2), Vector3(78.0, FULL, 0.4), Vector3(85.4, FULL, 2.4), Vector3(87.0, FULL, 7.0), Vector3(87.0, -2.5, 14.0), Vector3(84.4, -2.7, LANE), Vector3(60.0, -2.7, LANE + 0.2), Vector3(12.0, -2.7, LANE)]: _path.add_point(p)
 	for i in range(1, _path.point_count - 1): var d := (_path.get_point_position(i + 1) - _path.get_point_position(i - 1)) * 0.17; _path.set_point_in(i, -d); _path.set_point_out(i, d)
-	# out there: paper boats the size of ships, seen from under, and fish
-	for q in [[Vector3(66, 11.5, 34), 0.5, 95.0], [Vector3(38, 12.0, 27), -0.4, 70.0], [Vector3(92, 12.0, 52), 1.2, 120.0]]: var n := prop("boat", Vector3(0.66, 0.84, 0.90)); n.position = q[0]; n.rotation.y = q[1]; n.scale = Vector3.ONE * q[2]; _shoals.append([n, q[0], 0])
-	var fish := Blocks.new(); fish.cell = 0.0; fish.lump(Vector3.ZERO, Vector3(0.30, 0.11, 0.05), Color(0.80, 0.92, 0.94), Blocks.PLAIN, 0.0, 6, 8); fish.tri(Vector3(-0.26, 0, 0.0), Vector3(-0.46, 0.12, 0), Vector3(-0.46, -0.12, 0), Color(0.70, 0.86, 0.90)); fish.tri(Vector3(-0.26, 0, 0.0), Vector3(-0.46, -0.12, 0), Vector3(-0.46, 0.12, 0), Color(0.70, 0.86, 0.90)); var m := fish.mesh(); var rng := RandomNumberGenerator.new(); rng.seed = 4
-	for s in 4:
-		var at := []
-		for i in 34: var a := rng.randf() * TAU; var r := rng.randf_range(3.0, 5.2); at.append(Transform3D(Basis(Vector3.UP, -a - PI * 0.5).scaled(Vector3.ONE * rng.randf_range(0.7, 1.3)), Vector3(cos(a) * r, rng.randf_range(-1.3, 1.3), sin(a) * r)))
-		var mi := Blocks.many(self, m, at, look); var c: Vector3 = [Vector3(76, 0, 25), Vector3(58, -4, 23), Vector3(44, 1, 24), Vector3(29, -3, 25)][s]; mi.position = c; _shoals.append([mi, c, 1 if s % 2 else -1])
+	_out_there(Vector3(x0, lo, z0), Vector3(x1, hi, z1))
 
 
+# ---------------------------------------------------------------- the sea
+
+# [which sort, their coats, how many, the middle of where they go, how spread out they are, how long they are, their round (half its size each way),
+#  how many turns of it a second, an eight or an oval, how much each wanders, how fast the tails go]
+const FISH := [
+	["fusilier", [0, 0, 2], 26, Vector3(68, 2.5, 18.2), Vector3(2.4, 0.8, 1.2), Vector2(0.42, 0.58), Vector3(13, 0.5, 4.2), 0.022, 0.0, 0.10, 8.0],
+	["fusilier", [1], 26, Vector3(36, 2.7, 18.4), Vector3(2.4, 0.8, 1.2), Vector2(0.42, 0.58), Vector3(13, 0.5, 4.2), -0.022, 0.0, 0.10, 8.0],
+	["fusilier", [2, 2, 0], 26, Vector3(56, 0.2, 22.6), Vector3(2.0, 0.8, 0.8), Vector2(0.40, 0.55), Vector3(15, 0.5, 2.0), 0.020, 0.0, 0.10, 8.0],
+	["fusilier", [0], 22, Vector3(34, 0.0, 22.6), Vector3(1.8, 0.8, 0.8), Vector2(0.40, 0.55), Vector3(11, 0.5, 2.0), -0.022, 0.0, 0.10, 8.0],
+	["fusilier", [1, 0, 2], 12, Vector3(52, -0.35, 12.5), Vector3(1.6, 0.5, 0.12), Vector2(0.30, 0.40), Vector3(24, 0.4, 0.22), 0.011, 0.0, 0.04, 8.0],
+	["tang", [0], 9, Vector3(70, -1.2, 21.0), Vector3(1.7, 0.7, 0.4), Vector2(0.28, 0.38), Vector3(5.0, 0.5, 0.9), 0.030, 0.0, 0.16, 7.0],
+	["tang", [1], 9, Vector3(44, -0.4, 21.0), Vector3(1.7, 0.7, 0.4), Vector2(0.24, 0.34), Vector3(5.5, 0.5, 0.9), -0.028, 0.0, 0.16, 7.0],
+	["tang", [2, 2, 1], 7, Vector3(29, -1.6, 20.9), Vector3(1.4, 0.5, 0.4), Vector2(0.26, 0.36), Vector3(4.0, 0.4, 0.9), 0.030, 0.0, 0.14, 7.0],
+	["butterfly", [0, 1, 2], 16, Vector3(52, -0.7, 20.9), Vector3(27, 1.4, 0.5), Vector2(0.24, 0.33), Vector3(1.6, 0.22, 0.45), 0.034, 1.0, 0.10, 6.0],
+	["koi", [0, 1, 2, 3], 4, Vector3(50, 2.35, 16.6), Vector3(21, 0.25, 0.3), Vector2(0.80, 1.05), Vector3(5.0, 0.25, 3.0), 0.018, 1.0, 0.16, 4.2],
+	["koi", [3, 0, 2, 1, 0], 5, Vector3(54, -0.6, 22.4), Vector3(22, 1.0, 0.4), Vector2(0.62, 0.90), Vector3(4.6, 0.3, 1.5), -0.020, 1.0, 0.16, 4.6],
+	["clown", [0, 0, 1, 0, 2], 3, Vector3.ZERO, Vector3(0.30, 0.10, 0.22), Vector2(0.15, 0.20), Vector3(0.34, 0.09, 0.22), 0.060, 1.0, 0.05, 10.0],          # (at home: so many to an anemone)
+	["puffer", [0, 1], 6, Vector3(47, -0.4, 20.7), Vector3(24, 1.3, 0.3), Vector2(0.32, 0.46), Vector3(1.4, 0.18, 0.45), 0.018, 1.0, 0.08, 5.0],
+	["ray", [0], 1, Vector3(54, 3.7, 20.0), Vector3.ZERO, Vector2(2.8, 2.8), Vector3(22, 0.6, 5.0), 0.012, 0.0, 0.0, 1.7],
+	["ray", [1, 2], 2, Vector3(48, -1.0, 31.0), Vector3(9, 0.4, 0.5), Vector2(2.0, 2.6), Vector3(17, 0.6, 4.0), -0.011, 0.0, 0.3, 1.9],
+	["koi", [0], 1, Vector3(50, 1.6, 44.0), Vector3.ZERO, Vector2(11.0, 11.0), Vector3(27, 1.4, 8.0), 0.0055, 0.0, 0.0, 0.95],
+	["koi", [3], 1, Vector3(66, 5.6, 53.0), Vector3.ZERO, Vector2(8.0, 8.0), Vector3(24, 1.2, 7.0), -0.006, 0.0, 0.0, 1.15],
+]
+const COATS := {"fusilier": 3, "tang": 3, "butterfly": 3, "koi": 4, "clown": 3, "puffer": 2, "ray": 3}
+
+
+## Deep water with no sides to it, a reef on the bottom (tools/bake/reef.py), paper boats the size of ships going over, and fish: seven kinds, in all
+## their coats (tools/bake/fish.py).
+func _out_there(lo: Vector3, hi: Vector3) -> void:
+	_sea = Node3D.new(); add_child(_sea); var wet := {"caustic": Kit.caustic(), "surface": hi.y}
+	var box := BoxMesh.new(); box.size = hi - lo - Vector3.ONE * 0.10; box.flip_faces = true; var deep := MeshInstance3D.new(); deep.mesh = box; deep.position = (lo + hi) * 0.5; deep.material_override = Kit.mat("deep", {"ripples": Kit.ripples()}.merged(wet)); deep.sorting_offset = -400.0; add_child(deep)          # (drawn last: most of it's behind something)
+	for q in [[Vector3(66, 11.0, 34), 0.5, 7.9], [Vector3(38, 11.6, 27), -0.4, 5.8], [Vector3(92, 11.4, 52), 1.2, 10.0]]: var n := prop("skiff", Vector3(0.80, 1.06, 1.12), Vector3.ONE, "skiff"); n.position = q[0]; n.rotation.y = q[1]; n.scale = Vector3.ONE * q[2]; _ships.append([n, q[0]])
+	var homes := _reef(wet); var made: Node3D = load("res://places/fish.glb").instantiate(); var rng := RandomNumberGenerator.new(); rng.seed = 11
+	for f in FISH:
+		var home_: bool = f[0] == "clown"; var many: int = f[2] * (homes.size() if home_ else 1); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = (made.find_child(f[0], true, false) as MeshInstance3D).mesh; mm.instance_count = many
+		var spread: Vector3 = f[4]; var alone: bool = f[8] > 0.5; var pair: bool = f[0] == "butterfly"; var turn := 0.0; var last := Vector3.ZERO; var all := AABB()
+		for i in many:
+			var o := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)); if not alone and o.length() > 1.0: o /= o.length()          # (a shoal's round; the rest are strung out along the glass)
+			if alone and not home_: o.x = (i + 0.5 + rng.randf_range(-0.28, 0.28)) / many * 2.0 - 1.0
+			if pair and i % 2: o = last + Vector3(0.5, rng.randf_range(-0.12, 0.12), 0.22) / spread; turn += 0.03          # (these go about in twos)
+			else: last = o; turn = rng.randf() if alone else rng.randf_range(-0.012, 0.012)
+			var at: Vector3 = (homes[i / f[2]] if home_ else f[3]) + o * spread; all = AABB(at, Vector3.ZERO) if i == 0 else all.expand(at)
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(f[5].x, f[5].y)), at)); mm.set_instance_custom_data(i, Color(turn, f[1][(i / 2 if pair else i) % f[1].size()], rng.randf_range(0.85, 1.15), f[9] * rng.randf_range(0.5, 1.0)))
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; var more: Vector3 = f[6] + Vector3.ONE * (0.4 + f[5].y); mi.custom_aabb = AABB(all.position - more, all.size + more * 2.0); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.set_meta("sort", f)
+		mi.material_override = Kit.mat("fish", {"coat": Kit.pic("fish_" + f[0]), "coats": float(COATS[f[0]]), "reach": f[6], "pace": f[7], "eight": f[8], "beat": f[10], "wings": 1.0 if f[0] == "ray" else 0.0, "bend": {"tang": 0.055, "butterfly": 0.05, "puffer": 0.045, "clown": 0.09}.get(f[0], 0.10), "shiny": 0.75 if f[0] == "fusilier" else 0.45}.merged(wet)); _sea.add_child(mi)
+	made.free()
+
+
+## The bottom, and what grows on it. -> where the anemones are
+func _reef(wet: Dictionary) -> Array:
+	var made: Node3D = load("res://places/reef.glb").instantiate(); var bed := MeshInstance3D.new(); bed.mesh = (made.find_child("ground", true, false) as MeshInstance3D).mesh; bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; bed.sorting_offset = -200.0; _sea.add_child(bed)
+	bed.material_override = Kit.mat("seabed", {"light": Kit.pic("reef_light"), "sand": Kit.pic("sand"), "rock": Kit.pic("rock"), "grain": Kit.grain()}.merged(wet)); var skin := Kit.mat("reef", {"coat": Kit.pic("reef_coat")}.merged(wet))
+	var where: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://places/reef.bin")); var homes := []
+	for k in where:
+		var mesh: Mesh = (made.find_child(k, true, false) as MeshInstance3D).mesh; var parts := {}
+		for q in where[k]:
+			parts.get_or_add(int(q[0] / 26.0), []).append(q)          # (a stretch at a time, so what's behind you isn't drawn)
+			if k == "anemone": homes.append(Vector3(q[0], q[1] + 0.52 * q[4], q[2]))
+		for p in parts:
+			var l: Array = parts[p]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = l.size()
+			for i in l.size(): var q: Array = l[i]; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, q[3]) * Basis.from_scale(Vector3(q[4], q[5], q[4])), Vector3(q[0], q[1], q[2]))); mm.set_instance_custom_data(i, Color(q[6], q[7], q[8]))
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = skin; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.extra_cull_margin = 1.5; mi.visibility_range_end = {"grass": 42.0, "anemone": 40.0, "rubble": 48.0}.get(k, 64.0); mi.set_meta("reef", k); _sea.add_child(mi)
+	made.free(); return homes
+
+
+## The one you can sit in (tools/bake/skiff.py): everything on it is lower than your eyes.
+const SEAT := Vector3(0.34, 1.43, 0.0)
 func _boat_in(now := false) -> void:
-	if _boat == null: _boat = prop("boat"); _boat.scale = Vector3.ONE * 12.0; _boat.position = Vector3(88.5, _level[2], -3.0); _boat.visible = now
+	if _boat == null: _boat = prop("skiff", Vector3.ONE, Vector3.ONE, "skiff"); _boat.position = Vector3(87.5, _level[2], -3.0); _boat.visible = now; _candle = glow(Vector3.ZERO, 0.5, Vector3(1.0, 0.78, 0.42), 0.55, 1.0); _candle.reparent(_boat); _candle.position = Vector3(1.02, 0.42, 0.0)
 	if now: _boat.position = _path.get_point_position(0)
 
 
 ## In you get, and it goes.
 func _aboard() -> void:
-	main.sound.play("paper", -6.0); var w: Walker = main.walker; w.in_water = false; w.sit({"eye": _boat.position + Vector3(0, 1.25, 0), "yaw": -PI * 0.5, "pitch": -0.05, "stand": Vector3(66.0, 0.03, 1.2), "foot": Vector3(66.0, 0.03, 1.2)}); w.held = true; main.breath = -1e9; _sail = 0.0; main.ui.say("complex_5", 1.5); main.ui.say("complex_6", 16.0)
+	main.sound.play("paper", -6.0); var w: Walker = main.walker; w.in_water = false; var eye := w.cam.global_position; w.sit({"eye": _boat.to_global(SEAT), "yaw": -PI * 0.5, "pitch": -0.04, "stand": Vector3(66.0, 0.03, 1.2), "foot": Vector3(66.0, 0.03, 1.2)}); w.held = true; w.position = _boat.position; w.cam.position = eye - w.position; main.breath = -1e9; _sail = 0.0; main.ui.say("complex_5", 1.5); main.ui.say("complex_6", 16.0)
 
 
 func tick(delta: float) -> void:
@@ -219,15 +283,15 @@ func tick(delta: float) -> void:
 		if water == 3 and _level[2] > -1.0: _boat.visible = true; var to := _path.get_point_position(0); _boat.position = _boat.position.lerp(Vector3(to.x, _level[2], to.z), 1.0 - exp(-delta * 0.22)); _boat.position.y = _level[2] - 0.08 + sin(_t * 1.1) * 0.03; _boat.rotation = Vector3(sin(_t * 0.9) * 0.03, 0.15 + sin(_t * 0.3) * 0.12, sin(_t * 0.7) * 0.02)
 		elif water != 3: _boat.visible = _level[2] > -1.0; _boat.position.y = _level[2] - 0.08
 	else:
-		var long := _path.get_baked_length(); _sail += delta * lerpf(0.5, 2.5, smoothstep(0.0, 6.0, _sail)); var p := _path.sample_baked(minf(_sail, long)); var q := _path.sample_baked(minf(_sail + 0.8, long)); var d := q - p
+		var long := _path.get_baked_length(); var was := _boat.rotation.y; _sail += delta * lerpf(0.5, 2.1, smoothstep(0.0, 6.0, _sail)); var p := _path.sample_baked(minf(_sail, long)); var q := _path.sample_baked(minf(_sail + 0.8, long)); var d := q - p
 		if d.length() > 0.05: _boat.rotation.y = lerp_angle(_boat.rotation.y, atan2(-d.z, d.x), 1.0 - exp(-delta * 2.0)); _boat.rotation.z = lerpf(_boat.rotation.z, atan2(d.y, Vector2(d.x, d.z).length()), 1.0 - exp(-delta * 2.5))
 		_boat.position = p + Vector3(0, -0.08 + sin(_t * 1.1) * 0.03, 0)
-		if w.seat != null: w.seat.eye = _boat.position + Vector3(0, 1.28, 0); w.position = Vector3(p.x, 0.03, p.z)
-		var k := smoothstep(9.0, 15.0, p.z); RenderingServer.global_shader_parameter_set("haze", haze.lerp(Vector4(0.20, 0.48, 0.66, 0.012), k * smoothstep(16.0, 26.0, p.x)))
+		_boat.rotation.x = sin(_t * 0.8) * 0.018; var by := angle_difference(was, _boat.rotation.y)          # (you turn as it turns; you can still look about)
+		if w.seat != null: w.position = _boat.position; w.seat.eye = _boat.to_global(SEAT); w.yaw = wrapf(w.yaw + by, -PI, PI); w._look_to.x += by
+		var k := smoothstep(9.0, 15.0, p.z); RenderingServer.global_shader_parameter_set("haze", haze.lerp(SEA, k * smoothstep(16.0, 26.0, p.x))); _boat.material_override.set_shader_parameter("tint", Vector3.ONE.lerp(Vector3(0.84, 0.95, 1.0), k))
 		if _sail > long - 3.0: leave()
-	for s in _shoals:
-		if s[2] == 0: s[0].position = s[1] + Vector3(sin(_t * 0.05) * 5.0, sin(_t * 0.4) * 0.4, 0); s[0].rotation.z = sin(_t * 0.3) * 0.05
-		else: s[0].rotation.y = _t * 0.32 * -s[2] * -1.0 if s[2] < 0 else _t * 0.32; s[0].position = s[1] + Vector3(sin(_t * 0.1) * 4.0, sin(_t * 0.17) * 1.2, 0)
+	_sea.visible = hall == 2 or _sail >= 0.0
+	for s in _ships: s[0].visible = _sea.visible; s[0].position = s[1] + Vector3(sin(_t * 0.05) * 5.0, sin(_t * 0.4) * 0.4, 0); s[0].rotation.z = sin(_t * 0.3) * 0.05
 
 
 # ---------------------------------------------------------------- in the water

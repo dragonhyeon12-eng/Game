@@ -63,9 +63,18 @@ func _suburbia(all: Array) -> void:
 				await use("vane", 0, func(s): return s.at.distance_to(v.n.position) < 1.0); await secs(1.1)
 		await secs(5.0); ok("knot %d comes loose" % (k + 1), p.free == k + 1)
 	await knot.call(0, [[[66, -5.6]]]); await walk([[66, 0], [80, 0], [80, -26], [84.4, -28], [84.4, -31.8]]); await knot.call(1, [[[84.4, -31.8]], [[84.4, -29], [96, -29], [96, -32]]])
-	await walk([[96, -27], [100, -26], [100, -52], [124.2, -53], [124.2, -58]]); await knot.call(2, [[[124.2, -58]], [[124.2, -54], [136, -54], [136, -57.5]], [[140, -54], [140, -78], [134.8, -78], [134.8, -73.0]]])
-	ok("the kite's tight and the door's open", p.finished); await walk([[134.8, -78], [140, -78], [140, -54], [170, -54], [170, -60.8], [170, -63.8], [170, -67.5]]); ok("down the stairs to the station (y %.1f)" % w.position.y, await until(func(): return left(), 6.0))
-	await until(func(): return not m.busy, 20.0); await go("suburbia", all.slice(0, 7)); w.put(Vector3(50, 0.05, -34), 0.0); await walk([[50, -36.5], [50.4, -37.6]]); ok("the house with the tea", m.place.has_meta("tea"))
+	await walk([[96, -27], [100, -26], [100, -52], [164.2, -53], [170, -54], [170, -60.6]]); await use("yellow"); await secs(1.5); ok("the yellow door's tied", p.free == 2 and absf(p._leaf.rotation.y) < 0.05)
+	await walk([[170, -56], [164.2, -55], [164.2, -58]]); await knot.call(2, [[[164.2, -58]], [[164.2, -54], [176, -54], [176, -57.5]], [[180, -54], [180, -78], [174.8, -78], [174.8, -73.0]]])
+	ok("the kite's tight and the door's open", p.finished); await walk([[174.8, -78], [180, -78], [180, -54], [170, -54], [170, -60.8]]); await secs(1.0); ok("it's swung open", p._leaf.rotation.y > 1.5); await walk([[170, -63.8], [170, -67.5]]); ok("down the stairs to the station (y %.1f)" % w.position.y, await until(func(): return left(), 6.0))
+	# from the wrong end: the last house first
+	await until(func(): return not m.busy, 20.0); await go("suburbia", all.slice(0, 7)); p = m.place
+	for k in [2, 1, 0]:
+		for v in p._vanes.filter(func(u): return u.k == k):
+			for t in 4:
+				if v.d == p.WANT[k]: break
+				p._spin(v)
+	ok("nothing gives out of turn", p.free == 0); ok("but then they all go, one after another", await until(func(): return p.free == 3 and p.finished, 20.0)); await secs(3.0); ok("and the door's open", p._leaf.rotation.y > 1.8 and p._leaf.get_meta("bar").collision_layer == 0)
+	await go("suburbia", all.slice(0, 7)); w.put(Vector3(50, 0.05, -34), 0.0); await walk([[50, -36.5], [50.4, -37.6]]); ok("the house with the tea", m.place.has_meta("tea"))
 
 func _complex(all: Array) -> void:
 	await go("complex", all.slice(0, 8)); var p = m.place; await walk([[-4.6, -4.0]]); await use("panel"); await secs(2.6); await walk([[-4.6, -6.2], [-4.6, -8.2], [10, -9.2]]); await use("valve"); ok("hall 1 fills", await until(func(): return p._moving <= 0.0, 20.0) and p._level[0] > -0.2)

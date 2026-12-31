@@ -97,7 +97,7 @@ def lot(b, c, r, rng):
         if rng.random() < 0.08: continue
         b.box(g(rng.uniform(-0.06, 0.06), 3.86 + i * 0.52, 0.010 + rng.uniform(0, 0.012)), (rng.uniform(0.62, 0.80), 0.055, rng.uniform(0.36, 0.44)), tuple(np.array((0.80, 0.78, 0.74)) * rng.uniform(0.90, 1.05)), SLAB, rng.uniform(-0.12, 0.12), tilt=(rng.uniform(-0.03, 0.03), 0, rng.uniform(-0.03, 0.03)), r=0.02)
     # its letter box
-    x = 1.15 if rng.random() < 0.7 else -1.15; t = rng.uniform(-0.25, 0.25); lean = rng.normal(0, 0.05); col = pick((0.42, 0.50, 0.56), (0.86, 0.86, 0.84), (0.60, 0.26, 0.22), (0.36, 0.48, 0.38))
+    x = 1.15 if rng.random() < 0.7 else -1.15; t = rng.uniform(-0.25, 0.25); lean = rng.normal(0, 0.05); col = pick((0.42, 0.50, 0.56), (0.86, 0.86, 0.84), (0.60, 0.26, 0.22), (0.36, 0.48, 0.38)); col = (0.96, 0.76, 0.28) if (c, r) == (8, 2) else col          # (yellow, like its door)
     with at(b, g(x, 7.35), t, (rng.normal(0, 0.03), lean)):
         b.box((0, 0.52, 0), (0.085, 1.10, 0.085), (0.90, 0.88, 0.84), BOARD); b.box((0, 1.08, 0), (0.18, 0.03, 0.44), (0.90, 0.88, 0.84), BOARD); b.box((0, 1.17, 0), (0.17, 0.15, 0.46), col, METAL, faces="xXyzZ"); b.lathe((0, 1.245, -0.23), (0, 0, 1), [(0, 0.085), (0.46, 0.085)], col, METAL, 16); b.box((0.095, 1.25, 0.10), (0.012, 0.16, 0.03), (0.80, 0.24, 0.18), PLAIN, tilt=(0 if rng.random() < 0.6 else -1.4, 0, 0)); b.box((0, 1.24, 0.234), (0.03, 0.02, 0.02), STEEL, METAL)
     near = r < 4 and c < 9; k = (c * 7 + r * 5) % 9

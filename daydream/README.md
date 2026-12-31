@@ -15,7 +15,7 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 | The Sunset Roof | three arches with lamps to light, then stars that come out where you're looking |
 | The Room above the Clouds | one chair |
 | *(after that, it stops somewhere that isn't on the map)* | |
-| Eternal Suburbia | the pink house, for miles; a kite as big as one of them, caught on three roofs |
+| Eternal Suburbia | the pink house, for miles; a kite as big as one of them, tied to a yellow door, its string caught on three roofs |
 | The Pool Complex | three halls and only water enough for one of them at a time |
 | The High Wires | three wires down in the fog; whistle, and the birds answer from the way to go |
 | The Shopping District | three bulbs, eight lamps, a whole mall asleep |
@@ -32,6 +32,8 @@ Between rides there's the station. The first time it's full of people. After tha
 - **The second half of the line.** `blocks.gd` holds the plan of the station and the five places after the seventh stop: boxes, walls with holes in, arches and stairs. The game still uses that plan for what you can walk on, but what you see is made from it offline. `tools/out.gd` writes the plan down, `tools/bake/place.py` rounds its edges, adds everything a plan leaves out (one file per place: `suburb.py`, `complex_.py`, `wires.py`, `mall.py`, `last.py`; `bits.py` and `grow.py` have the small things and the plants), Cycles works out where the light goes, and `real.gd` puts the result on screen. `plain.gd` is what the places share; `metro.gd` is the station itself, and `last.gd` is the same one, five layers later.
 - **What things are made of.** `stuff.py` makes two dozen materials (glazed tile, cloth, bark, rust, brick, gravel...) as pictures with relief in them. `block.gdshader` lays them on, then the years: dust in corners, streaks down walls, cracks, tiles gone in patches, moss from the bottom up. The light from the bake has a direction, so relief faces the right way, and shiny things show a blurred picture of the room they're in.
 - **People.** `people.py` and `crowd.gd`: the bodies under the clothes come from [MakeHuman](https://static.makehumancommunity.org/) (CC0, public domain); clothes, hair and shoes are made here, and their steps are worked out in the shader.
+- **Fish.** `fish.py`: seven bodies, built ring by ring, and their coats painted from the same shape (scales, gill covers, the rays in each fin). A shoal is one draw; `fish.gdshader` works out where each of them is and how it bends to get there.
+- **The sea.** `seabed.py` bends light through a rippled surface and counts where it lands; that one picture makes the net on the bottom, the shafts of sun and the glints on the fish, all looked up where a ray of sun from there would have come in (`deep.gdshaderinc`). `reef.py`: the ground, twelve things that grow, their light, and where they all are.
 - **Water and polished floors.** `mirror.gdshader`: a picture taken all round from the middle of the room, bent to fit its walls.
 - **Music.** `tools/sound/music.py`: every sound is made by this script. One melody runs through all eight pieces, and the birds on the wires sing it.
 - **Words.** `scripts/words.gd`, English and Korean. After changing it: `tools/font.sh GowunDodum-Regular.ttf` (the font only holds letters that are used).
@@ -42,7 +44,7 @@ Between rides there's the station. The first time it's full of people. After tha
 python tools/bake/<place>.py            # needs bpy, numpy, scipy, pillow; add: look <picture.png> for a quick photo
 godot --headless --path . --audio-driver Dummy -s res://tools/out.gd -- <folder> suburbia complex:1 highwires:2 mall:3 last:4 station:0        # the later places' plans
 python tools/bake/place.py <folder> suburbia                                # and what's made of one (20 to 50 minutes each; add: quick)
-python tools/bake/clouds.py all; python tools/bake/props.py
+python tools/bake/clouds.py all; python tools/bake/props.py; python tools/bake/fish.py; python tools/bake/skiff.py; python tools/bake/seabed.py; python tools/bake/reef.py
 python tools/bake/plan.py tiles train pool terrace cloud baths arches
 python tools/sound/music.py             # needs ffmpeg
 godot --headless --path . --import; python tools/imports.py; godot --headless --path . --import
@@ -56,6 +58,15 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**2.2, The right house, and a real sea.** Four things that got in the way, and the water.
+- Eternal Suburbia: the red string goes all the way to the house with the yellow door now, over its roof, round the porch and on to the door handle in a bow. It used to stop two houses short. That house has yellow shutters, a yellow letter box and the only flower beds in the street, and the kite flies over it from the start, so you can see where you're going from the station.
+- The yellow door tells you why it won't open: the kite's string is holding it shut, and it's caught on three roofs. Try the handle and it says how many are left. The vanes turn in any order now; one that's right before its turn is remembered. When the last one gives, the bow comes undone and the door swings open.
+- The Pool Complex: the boat you ride is a new one, folded from squared paper, with an open bow, a candle, and its peak low and behind you. Your eyes are above every edge of it, it turns you as it turns, and it goes a little slower past the glass.
+- Fish: seven kinds modelled in Blender (fusiliers, tangs, butterflyfish, koi, clownfish, puffers and rays) in 21 coats, with scales, gills, eyes and rays in their fins. They swim in shoals, in pairs or alone, each at its own pace; rays go over the glass, and something much bigger goes by further out.
+- The sea round the glass is a sea now. There's a reef on the bottom, modelled in Blender: brain, staghorn, finger, table and plate corals, tube sponges, sea fans, anemones with clownfish living in them, sea grass, and kelp that leans with the swell, on combed sand and old, crusted rock. Overhead are the waves from underneath: straight up you see out through them, further off they're a mirror.
+- God rays: long shafts of sun come down through those waves, move with them, and stay where they are as you go by. They fall on the reef, the fish and the sand alike.
+- Water light: the net of light on the pool floors, the steps, the sea bed and the glass corridor is made from real light bent through real waves. Under water, sun from the windows comes down in strands. The pools' surfaces have long, slow waves under the small ones.
 
 **2.1, In the light.** The second half of the line, made properly: the station, the train at the platform, and all five new maps.
 - Light: worked out by Cycles, the way the first seven stops are. Sun through roofs, gaps and windows; shade that belongs to things; light that comes back off the floor. Sunbeams you can walk through in the pools, the mall, the last station and, out of the cloud, at the High Wires.
