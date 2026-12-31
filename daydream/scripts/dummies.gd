@@ -18,27 +18,33 @@ func setup(many: int, look := {}) -> void:
 
 
 func add(p: Vector3, yaw: float, gone := 0) -> Dictionary:
-	var kind := _rng.randi() % Crowd.KINDS; var q := {"p": p, "yaw": yaw, "head": 0.0, "kind": kind, "i": 0, "far": true, "me": _rng.randf(), "how": _rng.randf(), "gone": gone, "size": _rng.randf_range(0.96, 1.04) * (0.95 if kind in Crowd.WOMEN else 1.0), "top": Crowd.TOPS[_rng.randi() % Crowd.TOPS.size()], "lean": Basis.IDENTITY}
-	_in(q, true); all.append(q); return q
+	var kind := _rng.randi() % Crowd.KINDS; var q := {"p": p, "yaw": yaw, "head": 0.0, "kind": kind, "i": 0, "far": 1, "in": "", "me": _rng.randf(), "how": _rng.randf(), "gone": gone, "size": _rng.randf_range(0.96, 1.04) * (0.95 if kind in Crowd.WOMEN else 1.0), "top": Crowd.TOPS[_rng.randi() % Crowd.TOPS.size()], "lean": Basis.IDENTITY}
+	_in(q, 1); all.append(q); return q
 
 
-func _in(q: Dictionary, far: bool) -> void:
-	q.far = far; var n: int = q.kind + (Crowd.KINDS if far else 0); var mm: MultiMesh = _sets[n]; q.i = _who[n].size(); _who[n].append(q); mm.visible_instance_count = q.i + 1; mm.set_instance_color(q.i, q.top); show_(q)
+## far: 0 near by, 1 further off, 2 not drawn at all
+func _in(q: Dictionary, far: int) -> void:
+	q.far = far; if far == 2: return
+	var n: int = q.kind + (Crowd.KINDS if far == 1 else 0); var mm: MultiMesh = _sets[n]; q.i = _who[n].size(); _who[n].append(q); mm.visible_instance_count = q.i + 1; mm.set_instance_color(q.i, q.top); show_(q)
 
 
 func _out(q: Dictionary) -> void:
-	var n: int = q.kind + (Crowd.KINDS if q.far else 0); var last: Dictionary = _who[n].pop_back(); _sets[n].visible_instance_count = _who[n].size()
+	if q.far == 2: return
+	var n: int = q.kind + (Crowd.KINDS if q.far == 1 else 0); var last: Dictionary = _who[n].pop_back(); _sets[n].visible_instance_count = _who[n].size()
 	if last.i != q.i: last.i = q.i; _who[n][q.i] = last; _sets[n].set_instance_color(last.i, last.top); show_(last)
 
 
 func show_(q: Dictionary) -> void:
-	var mm: MultiMesh = _sets[q.kind + (Crowd.KINDS if q.far else 0)]; mm.set_instance_transform(q.i, Transform3D(q.lean * Basis(Vector3.UP, q.yaw).scaled(Vector3.ONE * q.size), q.p)); mm.set_instance_custom_data(q.i, Color(q.me, q.head, q.how, q.gone))
+	if q.far == 2: return
+	var mm: MultiMesh = _sets[q.kind + (Crowd.KINDS if q.far == 1 else 0)]; mm.set_instance_transform(q.i, Transform3D(q.lean * Basis(Vector3.UP, q.yaw).scaled(Vector3.ONE * q.size), q.p)); mm.set_instance_custom_data(q.i, Color(q.me, q.head, q.how, q.gone))
 
 
-## Which are near enough to be drawn properly.
-func near(you: Vector3) -> void:
+## Which are near enough to be drawn properly, and which can't be seen from here. seen: the parts of the place that are drawn (all of them, if it's empty).
+func near(you: Vector3, seen := {}, reach := 34.0) -> void:
 	_turn = (_turn + 1) % 5
-	for k in range(_turn, all.size(), 5): var q: Dictionary = all[k]; var d: float = q.p.distance_to(you); if (d > FAR) != q.far and absf(d - FAR) > 0.4: _out(q); _in(q, d > FAR)
+	for k in range(_turn, all.size(), 5):
+		var q: Dictionary = all[k]; var d: float = q.p.distance_to(you); var to := 2 if d > reach + (1.0 if q.far != 2 else 0.0) or not seen.is_empty() and not seen.has(q.in) else 1 if d > FAR + (0.4 if q.far == 0 else -0.4) else 0
+		if to != q.far: _out(q); _in(q, to)
 
 
 ## They look at `to`: some with all of themselves, some only with the head. (A body's front is -z.)

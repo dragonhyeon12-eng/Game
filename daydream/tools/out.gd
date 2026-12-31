@@ -22,5 +22,6 @@ func _initialize() -> void:
 			else:
 				var d := {"name": t.name, "own": t.own, "ops": plain(t.ops), "at": [plain(t.to.global_transform if t.has("to") and t.to is Node3D else Transform3D.IDENTITY)]}; out.append(d); names[t.name] = d
 		Blocks.tape = null; var f := FileAccess.open("%s/%s.json" % [a[0], w.replace(":", "")], FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close(); var n := 0; for o in out: n += o.ops.size()
+		if "_them" in m.place: f = FileAccess.open("%s/%s_who.json" % [a[0], id], FileAccess.WRITE); f.store_string(JSON.stringify(m.place._them.all.map(func(q): return plain(q.p)))); f.close()          # (where the dummies stand: nothing's to be put there)
 		print("%s: %d things, %d shapes" % [w, out.size(), n])
 	quit()

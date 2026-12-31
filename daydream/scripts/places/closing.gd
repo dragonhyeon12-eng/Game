@@ -29,6 +29,8 @@ const STONE := Color(0.62, 0.58, 0.54)
 const AT := [Vector3(-17.12, 1.55, -13.4), Vector3(-1.02, 11.55, -50.0), Vector3(0.0, SHOP + 1.55, DEEP + 0.14), Vector3(1.2, UP + 0.98, WN - 1.05)]          # where each is switched off
 const FACES := [PI * 0.5, -PI * 0.5, 0.0, PI]
 const HEARD := [Vector3(-16.8, 2.9, -13.4), Vector3(-1.4, 13.2, -50.0), Vector3(0.0, SHOP + 3.0, DEEP + 0.4), Vector3(1.2, UP + 1.0, WN - 1.2)]
+const DYES := [Vector3(1.0, 0.78, 0.46), Vector3(1.0, 0.72, 0.40), Vector3(0.78, 0.95, 1.0), Vector3(1.0, 0.68, 0.34), Vector3(1.0, 0.48, 0.09), Vector3(1.0, 0.78, 0.42)]          # the lamps: at each loudspeaker, on the desk, the car's, at the way out
+const BULBS := [[Vector3(-16.5, 2.72, -11.0), 0, 0.7], [Vector3(-13.6, 2.72, -13.4), 0, 0.6], [Vector3(0.858, 13.5, -49.413), 1, 1.1], [Vector3(-0.587, 13.5, -49.142), 1, 1.1], [Vector3(-0.858, 13.5, -50.587), 1, 1.1], [Vector3(0.587, 13.5, -50.858), 1, 1.1], [Vector3(0.0, SHOP + 3.80, -102.4), 2, 1.6], [Vector3(-8.0, SHOP + 3.80, -90.0), 2, 1.4], [Vector3(8.0, SHOP + 3.80, -84.0), 2, 1.4], [Vector3(0.0, SHOP + 3.80, -72.4), 2, 1.4], [Vector3(0.74, UP + 1.34, -71.04), 3, 0.7]]
 const GREEN_ := Vector3(0.30, 1.0, 0.52)
 const SIGNS := [[Vector3(-9.0, PARK + 3.3, 6.0), PI * 0.5], [Vector3(12.2, PARK + 3.3, 6.0), -PI * 0.5], [Vector3(29.6, PARK + 3.3, 6.0), -PI * 0.5], [Vector3(26.0, 2.75, 6.0), PI * 0.5], [Vector3(-9.0, 9.35, -25.9), 0.0], [Vector3(-13.6, 2.95, 12.0), PI * 0.5], [Vector3(14.0, 10.6, -28.1), PI], [Vector3(-16.8, SHOP + 2.55, -98.0), PI * 0.5], [Vector3(-19.0, UP + 2.7, -80.0), 0.0], [Vector3(0.0, 3.8, -26.1), 0.0]]          # the green ones: where, and which way they face
 var stage := 0                          # how many are off
@@ -52,6 +54,12 @@ var _arm: Node3D
 var _groups := {}
 var _t := 0.0
 var _said := {}
+var _nodes: Array = []
+var _halos: Array = []                  # [glow, whose lamp it is]
+var _sign: Label3D
+var _blind: Node3D                      # what's in the holes in the wall when the hall isn't drawn: the dark
+var _seen := {}                         # which parts are drawn
+var _was_in := ""
 
 
 func build() -> void:
@@ -60,10 +68,10 @@ func build() -> void:
 	haze = Vector4(0.020, 0.026, 0.028, 0.026); motes = {"box": 8.0, "amount": 0.7, "colour": Vector3(0.80, 0.86, 0.84)}
 	sky({"top": Vector3(0.012, 0.015, 0.022), "middle": Vector3(0.022, 0.028, 0.036), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.3, "disc": 0.0, "hills": 0.0, "storm": 0.6})
 	around = [Vector3(0.0, 1.7, 0.0), Vector3(-W, 0, -L), Vector3(W, ROOF, L)]
-	light({"age": 0.75, "vary": 0.5, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.02, 0.025, 0.03), "above": Vector3(0.05, 0.06, 0.065), "below": Vector3(0.02, 0.024, 0.025)}); garden.light = Color(0.80, 0.86, 0.84)
+	var c := around_(3.5, 5.9, 0.0); light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(-17.3, -15.0, -12.2, -9.1), Vector4(-5.0, -55.0, 5.0, -45.0), Vector4(-16.0, -104.0, 17.0, -70.4), Vector4(-5.2, -76.0, 5.2, -70.3), Vector4(c.x - 2.8, c.z - 2.8, c.x + 2.8, c.z + 2.8), Vector4(17.3, -101.6, 20.7, -95.9)], "age": 0.75, "vary": 0.5, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.02, 0.025, 0.03), "above": Vector3(0.05, 0.06, 0.065), "below": Vector3(0.02, 0.024, 0.025)}); garden.light = Color(0.80, 0.86, 0.84)
 	if OS.has_environment("DAY"): haze = Vector4(0.6, 0.62, 0.64, 0.003); lamp = 0.0; film = {}; motes = {}; light({"to_key": Vector3(0.3, 0.8, 0.45), "key": Vector3(0.6, 0.58, 0.52), "above": Vector3(0.50, 0.51, 0.54), "below": Vector3(0.28, 0.28, 0.28)})          # (to look at how it's built)
 	bounds = Rect2(-31.0, -104.4, 78.0, 130.8); start = [HALT + Vector3(1.0, 0.32, 0.1), Vector3(-15.2, 0.05, -12.0), ISLE + Vector3(-2.6, 0.05, 0.0), Vector3(0.0, SHOP + 0.05, -101.6), Vector3(-0.6, UP + 0.05, -73.0)][stage]; start_yaw = [-PI * 0.5, PI * 0.5, -PI * 0.5, 0.0, PI][stage]
-	_park(); _ramp(); _passage(); _old(); _behind(); _well(); _climbs(); _store(); _upstairs(); _roof(); halt(HALT, "closing_sign", 31.4, 24.4); b.done(self, look)
+	_park(); _ramp(); _passage(); _old(); _behind(); _well(); _climbs(); _store(); _upstairs(); _roof(); halt(HALT, "closing_sign", 31.4, 24.4); _nodes = b.done(self, look)
 	_moving(); _switches(); _people(); _hang(); _lamps(); _sounds(); words(); _settle()
 	main.ui.say(["closing_0", "closing_back", "closing_back", "closing_back", "closing_back"][stage], 4.0); if stage == 0: main.ui.say("closing_1", 6.0)
 
@@ -108,6 +116,7 @@ func _ramp() -> void:
 		var a := TAU * i / 28.0; var c := TAU * (i + 1) / 28.0; var gate := absf(angle_difference((a + c) * 0.5, 0.0)) < 0.30; var p := around_(a, OUT + 0.02, 0); var q := around_(c, OUT + 0.02, 0); var bits := [[PARK, 4.0]] if not gate else [[PARK + 3.0, 0.0 - 0.3], [3.0, 4.0]]
 		for h in bits: b.wall(p, q, h[0], h[1], 0.24, CON, Blocks.CONCRETE)
 		b.tri(Vector3(TURN.x, 4.0, TURN.z), around_(c, OUT + 0.1, 4.0), around_(a, OUT + 0.1, 4.0), CON, Blocks.CONCRETE)
+	b.wall(around_(-a0, IN, 0), around_(-a0, OUT + 0.1, 0), PARK, -0.25, 0.24, CON, Blocks.CONCRETE); b.wall(around_(a0, IN, 0), around_(a0, OUT + 0.1, 0), -0.3, 4.0, 0.24, CON, Blocks.CONCRETE)          # (under the end of it; over the start)
 	for z in [3.4, 8.6]: b.span(Vector3(28.6, PARK, z - 0.12), Vector3(30.7, 3.2, z + 0.12), CON, Blocks.CONCRETE)
 	var f := 3.5; var at_ := around_(f, 5.9, lerpf(PARK, 0.0, (f - a0) / (a1 - a0))); _car(at_, -f + 0.55, 0, Vector2(0.06, -0.15))          # one that didn't get out
 
@@ -229,7 +238,7 @@ func _store() -> void:
 	for z in LOOPS:                      # what the coats go round on
 		for k in 40: var a := _loop(z, k / 40.0 * LONG); var e := _loop(z, (k + 1) / 40.0 * LONG); b.post(a + Vector3(0, y + 2.02, 0), e + Vector3(0, y + 2.02, 0), 0.028, Color(0.50, 0.50, 0.52), Blocks.METAL, 6, -1.0, false, false)
 		for k in 8: var a := _loop(z, k / 8.0 * LONG); b.post(a + Vector3(0, y + 2.02, 0), a + Vector3(0, y + 4.0, 0), 0.018, Color(0.50, 0.50, 0.52), Blocks.METAL, 6)
-	b.put("till", Vector3(-6.4, y + 0.90, -72.6), 0.6, Color(0.7, 0.7, 0.7)); b.box(Vector3(-6.6, y + 0.45, -72.6), Vector3(2.4, 0.9, 0.7), Color(0.46, 0.34, 0.26), Blocks.BOARD); label(Vector3(0, SHOP + 4.55, WN + 0.03), 0.0, "", 1.05, Color(0.75, 0.70, 0.62), 9.0, "c_store")
+	b.put("till", Vector3(-6.4, y + 0.90, -72.6), 0.6, Color(0.7, 0.7, 0.7)); b.box(Vector3(-6.6, y + 0.45, -72.6), Vector3(2.4, 0.9, 0.7), Color(0.46, 0.34, 0.26), Blocks.BOARD); _sign = label(Vector3(0, SHOP + 4.55, WN + 0.03), 0.0, "", 1.05, Color(0.75, 0.70, 0.62), 9.0, "c_store")
 
 
 const HALF := 12.6                      # half as long as the straight part of a loop, and how far across
@@ -322,6 +331,7 @@ func _moving() -> void:
 	# what it's all been coming from
 	var o: Vector3 = Vector3(AT[3].x, UP + 0.90, AT[3].z); var box := part(func(p: Blocks): p.put("turntable")); box.position = o; box.rotation.y = PI
 	_disc = part(func(p: Blocks): p.put("record")); _disc.position = o + Vector3(0.06, 0.1135, 0.0); _arm = part(func(p: Blocks): p.put("tone_arm")); _arm.position = o + Vector3(-0.165, 0.135, 0.10)
+	_blind = part(func(p: Blocks): for q in [[-11.4, -6.3, 4.9, 9.2], [-3.5, 3.9, -0.1, 4.2]]: p.box(Vector3((q[0] + q[1]) * 0.5, (q[2] + q[3]) * 0.5, -25.9), Vector3(q[1] - q[0], q[3] - q[2], 0.02), Color(0.010, 0.011, 0.012), Blocks.PLAIN, 0.0, false, "z")); _blind.visible = false
 	_way = part(func(p: Blocks): p.put("doorway", Vector3.ZERO, 0.0, Color(1.0, 0.82, 0.30)); p.box(Vector3(0, 1.1, 0.01), Vector3(1.3, 2.2, 0.02), Color(1.0, 0.82, 0.42), Blocks.LIT, 0.0, false)); _way.position = Vector3(19.0, UP, -100.88); _glow = glow(Vector3(19.0, UP + 1.2, -100.4), 0.01, Vector3(1.0, 0.80, 0.42), 0.8)
 
 
@@ -381,7 +391,7 @@ func _settle() -> void:
 func _people() -> void:
 	_them = Dummies.new(); add_child(_them); _them.setup(90); var rng := RandomNumberGenerator.new(); rng.seed = 7; var hard := StaticBody3D.new(); add_child(hard)
 	var put := func(p: Vector3, late := false) -> void:
-		var q: Dictionary = _them.add(p, rng.randf() * TAU, [0, 0, 0, 0, 0, 0, 2, 4, 0, 1][rng.randi() % 10]); var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 0.23; s.height = 1.7; c.shape = s; c.position = p + Vector3(0, 0.85, 0); hard.add_child(c); if late: _late.append([q, c, p])
+		var q: Dictionary = _them.add(p, rng.randf() * TAU, [0, 0, 0, 0, 0, 0, 2, 4, 0, 1][rng.randi() % 10]); var c := CollisionShape3D.new(); var s := CylinderShape3D.new(); s.radius = 0.23; s.height = 1.7; c.shape = s; c.position = p + Vector3(0, 0.85, 0); hard.add_child(c); q.in = part_of(p); if late: _late.append([q, c, p])
 	for p in [Vector3(-11.0, PARK, 0.4), Vector3(7.0, PARK, 7.6), Vector3(16.0, PARK, -4.2), Vector3(23.2, PARK, 2.0), Vector3(24.6, 0, 5.0), Vector3(17.6, 0, 7.1)]: put.call(p)
 	var a := around_(4.6, 6.9, lerpf(PARK, 0.0, (4.6 - 0.36) / (TAU - 0.72))); put.call(a)
 	var keep := [Vector3(0, 0, 4.0), Vector3(8.5, 0, 17), Vector3(-5.0, 0, -15.0), Vector3(3.4, 0, 9.0), Vector3(-7.8, 0, 7.4), Vector3(4.4, 0, -4.2), Vector3(4.4, 0, -8.0), Vector3(4.4, 0, -12.0), Vector3(-11.5, 0, 12), Vector3(-11.4, 0, -12), Vector3(11, 0, 6), Vector3(8.4, 0, 6), Vector3(0, 0, -25), Vector3(9.4, 0, 9.0), Vector3(8.6, 0, 12), Vector3(4.0, 0, 13.4), Vector3(0, 0, 13.6), Vector3(-4, 0, 13), Vector3(-8, 0, 12.6), Vector3(-9, 0, -12), Vector3(-7.6, 0, -8), Vector3(-7.6, 0, -5), Vector3(-3.6, 0, -4.8), Vector3(0, 0, -4.6)]; var taken := []
@@ -398,7 +408,7 @@ func _people() -> void:
 	for q in [Vector3(2.9, 10, 2.4), Vector3(0.6, 10, 3.4), Vector3(-0.4, 10, -3.2), Vector3(1.9, 10, -2.9)]: put.call(Vector3(q.x, q.y, ISLE.z + q.z))
 	keep.assign([Vector3(14, SHOP, -63.4), Vector3(9, SHOP, -65), Vector3(4, SHOP, -66), Vector3(0, SHOP, -68), Vector3(0, SHOP, -66)]); some.call(9, Rect2(-16.5, -69, 33, 5.6), SHOP, 1.8)
 	keep.assign([Vector3(0, SHOP, -73), Vector3(-6.6, SHOP, -72.6), Vector3(0, SHOP, -102.6), Vector3(-15.6, SHOP, -98.0), Vector3(-15.6, SHOP, -100), Vector3(0, SHOP, -100.5)])
-	for z in [-75.4, -81.0, -87.0, -93.0, -100.6]: some.call(6, Rect2(-14.4, z - 0.9, 28.8, 1.8), SHOP, 2.6)
+	for z in [-75.4, -81.0, -87.0, -93.0, -100.0]: some.call(6, Rect2(-14.4, z - (0.9 if z > -99.0 else 0.7), 28.8, 1.8 if z > -99.0 else 1.2), SHOP, 2.6)
 	put.call(Vector3(-20.0, UP, -78.6)); put.call(Vector3(-9.0, UP, -72.8)); put.call(Vector3(-5.9, UP, -73.2), true); put.call(Vector3(-2.9, UP, -72.9), true)
 	for q in _late: q[0].p = Vector3(0, -60, 0); q[1].disabled = true; _them.show_(q[0])
 
@@ -426,13 +436,56 @@ func _hang() -> void:
 
 # ---------------------------------------------------------------- light and sound
 
+## The lit front of a sign: green, and somebody white running out of it.
+static func _face_of(p: Blocks) -> void:
+	var w := Color(0.86, 1.0, 0.92); var g := Color(0.05, 0.62, 0.26); p.box(Vector3(0, 0, 0.030), Vector3(0.40, 0.205, 0.003), g, Blocks.LIT, 0.0, false, "Z")
+	var bit := func(a: Vector2, c: Vector2, r: float) -> void: var d := (c - a).normalized() * r; var n := Vector2(-d.y, d.x); var k := [a - d * 0.6 - n, c + d * 0.6 - n, c + d * 0.6 + n, a - d * 0.6 + n].map(func(v: Vector2): return Vector3(v.x, v.y, 0.0325)); p.quad(k[0], k[1], k[2], k[3], w, Blocks.LIT)
+	for q in [[Vector2(-0.062, 0.030), Vector2(-0.086, -0.022), 0.013], [Vector2(-0.086, -0.020), Vector2(-0.052, -0.040), 0.0095], [Vector2(-0.052, -0.040), Vector2(-0.066, -0.080), 0.008], [Vector2(-0.088, -0.022), Vector2(-0.112, -0.052), 0.0095], [Vector2(-0.112, -0.052), Vector2(-0.150, -0.050), 0.008], [Vector2(-0.062, 0.030), Vector2(-0.034, 0.006), 0.007], [Vector2(-0.034, 0.006), Vector2(-0.008, 0.020), 0.0065], [Vector2(-0.066, 0.032), Vector2(-0.100, 0.026), 0.007], [Vector2(-0.100, 0.026), Vector2(-0.114, 0.000), 0.0065]]: bit.call(q[0], q[1], q[2])
+	for k in 8: var a := TAU * k / 8.0; var e := TAU * (k + 1) / 8.0; p.tri(Vector3(-0.048, 0.062, 0.0325), Vector3(-0.048 + cos(a) * 0.0165, 0.062 + sin(a) * 0.0165, 0.0325), Vector3(-0.048 + cos(e) * 0.0165, 0.062 + sin(e) * 0.0165, 0.0325), w, Blocks.LIT)
+	bit.call(Vector2(0.050, 0.0), Vector2(0.120, 0.0), 0.010); p.tri(Vector3(0.112, -0.040, 0.0325), Vector3(0.166, 0.0, 0.0325), Vector3(0.112, 0.040, 0.0325), w, Blocks.LIT)
+
+
 func _lamps() -> void:
-	for q in SIGNS: b.here = Transform3D(Basis(Vector3.UP, q[1]), q[0]); var g := part(func(p: Blocks): p.put("exit_sign")); g.transform = b.here; b.here = Transform3D.IDENTITY; glow(q[0] + Vector3(sin(q[1]), 0, cos(q[1])) * 0.2, 1.5, GREEN_, 0.16)
+	for q in SIGNS: b.here = Transform3D(Basis(Vector3.UP, q[1]), q[0]); var g := part(func(p: Blocks): p.put("exit_sign"); _face_of(p)); g.transform = b.here; b.here = Transform3D.IDENTITY; glow(q[0] + Vector3(sin(q[1]), 0, cos(q[1])) * 0.2, 1.5, GREEN_, 0.16)
+	for q in BULBS: _halos.append([glow(q[0], q[2], DYES[q[1]], 0.0), q[1]])
+	var f := 3.5; var c := around_(f, 5.9, lerpf(PARK, 0.0, (f - 0.36) / (TAU - 0.72))); for x in [-0.72, 0.72]: for z in [-2.3, 2.3]: _halos.append([glow(c + Basis(Vector3.UP, 0.55 - f) * Vector3(x, 0.72, z), 1.6, DYES[4], 0.0), 4])
 
 
 func _near_lamps() -> void:
 	var p: Vector3 = main.walker.position; var l := SIGNS.map(func(q): return [p.distance_squared_to(q[0]), Vector4(q[0].x + sin(q[1]) * 0.4, q[0].y, q[0].z + cos(q[1]) * 0.4, 1.0)]); l.sort_custom(func(x, y): return x[0] < y[0]); var v := l.map(func(q): return q[1])
 	RenderingServer.global_shader_parameter_set("street_a", Projection(v[0], v[1], v[2], v[3])); RenderingServer.global_shader_parameter_set("street_b", Projection(v[4], v[5], v[6], v[7])); RenderingServer.global_shader_parameter_set("streets", 8.0); RenderingServer.global_shader_parameter_set("street_tint", GREEN_ * 0.05 * (1.0 - _black))
+
+
+## Which part of it somewhere is in. (As in tools/bake/closing_.py, `part_of`: "" is the old hall.)
+static func part_of(p: Vector3) -> String:
+	if p.y < -0.55 and p.x < 30.2: return "park"
+	if p.x > 29.9 and p.z > -10.0: return "ramp"
+	if p.y > SHOP - 0.45 and p.y < SHOP + 4.3 and p.z < WN - 0.45 and p.x > -17.2: return "store"
+	if p.y > UP - 0.45 and p.z < WN - 0.4 and p.x > 7.9: return "top"
+	if p.z < WN - 0.45: return "stair"
+	if p.z < -26.35: return "well"
+	if p.x < -17.35: return "back"
+	return "way" if p.x > 12.45 and p.y < 4.0 and p.z > 4.0 and p.z < 8.0 else ""
+
+
+## What can be seen from where you are; the rest isn't drawn.
+func _look_out(p: Vector3) -> void:
+	var at := part_of(p + Vector3(0, 0.5, 0)); var s := {at: true}; var lookout := func(k: String, yes: bool) -> void: if yes: s[k] = true
+	match at:
+		"park": lookout.call("ramp", p.x > 14.0)
+		"ramp": lookout.call("park", p.y < -1.2); lookout.call("way", p.y > -2.6); lookout.call("", p.y > -1.4)
+		"way": lookout.call("ramp", true); lookout.call("", true)
+		"": lookout.call("way", p.y < 3.0 and p.x > -6.0); lookout.call("back", p.y < 3.0 and p.x < -5.0); lookout.call("well", p.z < -4.0)
+		"back": lookout.call("", p.z > 7.0 or p.z < -8.0)
+		"well": lookout.call("", p.z > -47.0); lookout.call("store", p.y > 6.0); lookout.call("stair", p.y > 3.0)
+		"store": lookout.call("well", p.z > -88.0); lookout.call("stair", p.x < -6.0 and p.z < -88.0)
+		"stair": lookout.call("store", p.y < SHOP + 2.6); lookout.call("well", absf(p.x) < 7.0); lookout.call("top", p.x > -6.0)
+		"top": lookout.call("stair", p.x < 17.0)
+	if s.keys() == _seen.keys(): return
+	_seen = s
+	for k in ["park", "ramp", "way", "well", "back", "store", "stair", "top"]: get_tree().set_group("part_" + k, "visible", s.has(k))
+	_blind.visible = not s.has("")
+	for n in _nodes: if n is Node3D and not n.is_queued_for_deletion() and not n.get_groups().any(func(g): return String(g).begins_with("part_")): n.visible = s.has("")
 
 
 func _exit_tree() -> void: RenderingServer.global_shader_parameter_set("streets", 0.0); RenderingServer.global_shader_parameter_set("street_tint", Vector3(1.0, 0.60, 0.26))
@@ -455,7 +508,8 @@ func tick(delta: float) -> void:
 	var bad := 1.0 if hash(int(_t * 11.0)) % 53 > 1 else 0.3; dark = _black
 	for i in 4: _on[i] = move_toward(_on[i], 1.0 if i >= stage and _black < 0.5 else 0.0, dt * 9.0)
 	_on[4] = (1.0 if fposmod(_t, 1.15) < 0.55 else 0.0) * (1.0 - _black); _on[5] = move_toward(_on[5], 1.0 if finished else 0.0, dt * 0.6)
-	Real.tell(look, "on2", Vector4(_on[0] * bad, _on[1], _on[2] * bad, 0.0)); Real.tell(look, "on3", Vector4(_on[3], _on[4], _on[5], 0.0)); _near_lamps(); _them.near(p)
+	Real.tell(look, "on2", Vector4(_on[0] * bad, _on[1], _on[2] * bad, 0.0)); Real.tell(look, "on3", Vector4(_on[3], _on[4], _on[5], 0.0)); _near_lamps(); for q in _halos: q[0].material_override.set_shader_parameter("strength", 0.42 * _on[q[1]] * (bad if q[1] in [0, 2] else 1.0))
+	_sign.modulate = Color(1.0, 0.93, 0.80) * (0.05 + 0.95 * _on[2] * bad); _sign.modulate.a = 1.0; _look_out(p); _them.near(p, _seen)
 	_pace = move_toward(_pace, 1.0 if stage < 3 else 0.0, dt * 0.8); _run = fposmod(_run + dt * 0.62 * _pace, LONG); 
 	for c in _coats:
 		var seen: bool = p.y > SHOP - 5.0 and p.y < SHOP + 3.0 and absf(p.z - c[0]) < 13.0; if seen: c[1].set_shader_parameter("run", _run); c[1].set_shader_parameter("you", p)

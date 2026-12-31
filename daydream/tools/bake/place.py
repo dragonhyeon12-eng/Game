@@ -239,7 +239,7 @@ def go(name, tape, quick=False, look=False):
 
 def flat(b, how, name, size):
     """All of it in the same even light: for looking at what's been made, before it's worked out. (Dark places hardly look any different.)"""
-    n = 64; [png("%s/%s_%s.png" % (OUT, name, k), np.ones((n, n, 3)) * v) for k, v in (("light", 0.40), ("lean", 0.5))]
+    n = 64; [png("%s/%s_%s.png" % (OUT, name, k), np.ones((n, n, 3)) * v) for k, v in (("light", float(os.environ.get("FLAT", 0.40))), ("lean", 0.5))]
     if "above" in how: c = tone(np.asarray(how["above"][4], float) ** 2.2 * 0.8); png("%s/%s_shade.png" % (OUT, name), np.ones((n, n, 3)) * 0.45); png("%s/%s_lawn.png" % (OUT, name), np.ones((n, n, 3)) * c)
     for i, _ in enumerate(how["eyes"]): png("%s/%s_pano%d.png" % (OUT, name, i), np.ones((n, n * 2, 3)) * 0.06)
     have = stand.shelf(); gone_ = sorted({q[0] for q in b.models if q[0] not in have}); print("not on the shelf yet:", gone_) if gone_ else None; b.models = [q for q in b.models if q[0] in have]; items = stand.pick(b.models, lambda t: True); start = np.cumsum([0] + [len(have[q[0]].P) for q in items]); stand.write(b, items, start, np.concatenate([np.full((start[-1], 3), 0.64), np.zeros((start[-1], 2))], 1), how, name); print("%s: done, flat" % name)
@@ -335,7 +335,7 @@ def photograph(L, how, path):
     png(path, out[0] if len(out) == 1 else np.concatenate([np.concatenate(out[i:i + 2], 1) for i in range(0, len(out), 2)]))
 
 
-import suburb, complex_, wires, mall, last, drowned_, nobody_, lines_          # (the other places)
+import suburb, complex_, wires, mall, last, drowned_, nobody_, lines_, closing_          # (the other places)
 
 
 if __name__ == "__main__":
