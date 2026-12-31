@@ -69,7 +69,6 @@ func build() -> void:
 	sky({"top": Vector3(0.012, 0.015, 0.022), "middle": Vector3(0.022, 0.028, 0.036), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.3, "disc": 0.0, "hills": 0.0, "storm": 0.6})
 	around = [Vector3(0.0, 1.7, 0.0), Vector3(-W, 0, -L), Vector3(W, ROOF, L)]
 	var c := around_(3.5, 5.9, 0.0); light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(-17.3, -15.0, -12.2, -9.1), Vector4(-5.0, -55.0, 5.0, -45.0), Vector4(-16.0, -104.0, 17.0, -70.4), Vector4(-5.2, -76.0, 5.2, -70.3), Vector4(c.x - 2.8, c.z - 2.8, c.x + 2.8, c.z + 2.8), Vector4(17.3, -101.6, 20.7, -95.9)], "age": 0.75, "vary": 0.5, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.02, 0.025, 0.03), "above": Vector3(0.05, 0.06, 0.065), "below": Vector3(0.02, 0.024, 0.025)}); garden.light = Color(0.80, 0.86, 0.84)
-	if OS.has_environment("DAY"): haze = Vector4(0.6, 0.62, 0.64, 0.003); lamp = 0.0; film = {}; motes = {}; light({"to_key": Vector3(0.3, 0.8, 0.45), "key": Vector3(0.6, 0.58, 0.52), "above": Vector3(0.50, 0.51, 0.54), "below": Vector3(0.28, 0.28, 0.28)})          # (to look at how it's built)
 	bounds = Rect2(-31.0, -104.4, 78.0, 130.8); start = [HALT + Vector3(1.0, 0.32, 0.1), Vector3(-15.2, 0.05, -12.0), ISLE + Vector3(-2.6, 0.05, 0.0), Vector3(0.0, SHOP + 0.05, -101.6), Vector3(-0.6, UP + 0.05, -73.0)][stage]; start_yaw = [-PI * 0.5, PI * 0.5, -PI * 0.5, 0.0, PI][stage]
 	_park(); _ramp(); _passage(); _old(); _behind(); _well(); _climbs(); _store(); _upstairs(); _roof(); halt(HALT, "closing_sign", 31.4, 24.4); _nodes = b.done(self, look)
 	_moving(); _switches(); _people(); _hang(); _lamps(); _sounds(); words(); _settle()
@@ -331,7 +330,7 @@ func _moving() -> void:
 	# what it's all been coming from
 	var o: Vector3 = Vector3(AT[3].x, UP + 0.90, AT[3].z); var box := part(func(p: Blocks): p.put("turntable")); box.position = o; box.rotation.y = PI
 	_disc = part(func(p: Blocks): p.put("record")); _disc.position = o + Vector3(0.06, 0.1135, 0.0); _arm = part(func(p: Blocks): p.put("tone_arm")); _arm.position = o + Vector3(-0.165, 0.135, 0.10)
-	_blind = part(func(p: Blocks): for q in [[-11.4, -6.3, 4.9, 9.2], [-3.5, 3.9, -0.1, 4.2]]: p.box(Vector3((q[0] + q[1]) * 0.5, (q[2] + q[3]) * 0.5, -25.9), Vector3(q[1] - q[0], q[3] - q[2], 0.02), Color(0.010, 0.011, 0.012), Blocks.PLAIN, 0.0, false, "z")); _blind.visible = false
+	_blind = part(func(p: Blocks): for q in [[-11.4, -6.3, 4.9, 9.2], [-3.5, 3.9, -0.1, 4.2]]: p.box(Vector3((q[0] + q[1]) * 0.5, (q[2] + q[3]) * 0.5, -25.9), Vector3(q[1] - q[0], q[3] - q[2], 0.02), Color(0.010, 0.011, 0.012), Blocks.PLAIN, 0.0, false, "z")); _blind.visible = false; _blind.set_meta("soft", true)
 	_way = part(func(p: Blocks): p.put("doorway", Vector3.ZERO, 0.0, Color(1.0, 0.82, 0.30)); p.box(Vector3(0, 1.1, 0.01), Vector3(1.3, 2.2, 0.02), Color(1.0, 0.82, 0.42), Blocks.LIT, 0.0, false)); _way.position = Vector3(19.0, UP, -100.88); _glow = glow(Vector3(19.0, UP + 1.2, -100.4), 0.01, Vector3(1.0, 0.80, 0.42), 0.8)
 
 

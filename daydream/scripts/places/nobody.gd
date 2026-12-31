@@ -51,14 +51,15 @@ static func in_c() -> Transform3D: return fr([C.x, C.y, C.z, 0, 0, 180])
 static func in_d() -> Transform3D: return fr([D.x, D.y, D.z, 90, -2, 2.5])
 
 
+const MOON := Vector3(0.088, 0.112, 0.160)          # (as in night_sky(), shaders/common.gdshaderinc: the sixth of the lamps, and never out)
+
 func build() -> void:
 	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "nobody"; air = "nobody"; under = "stone"; bed = 1; lowest = -16.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
-	film = {"key": 0.20, "bloom": 0.62, "vignette": 0.62, "film": 0.85, "sat": 0.92, "low": Vector3(0.90, 0.98, 1.06), "high": Vector3(1.03, 1.0, 0.94), "exposure": 0.95}
-	haze = Vector4(0.082, 0.090, 0.108, 0.024); motes = {"box": 7.0, "amount": 0.45, "colour": Vector3(0.80, 0.86, 0.95), "drift": Vector3(0.12, 0.02, 0.05)}; shaded = Vector4(-20, -92, 1.0 / 156.0, 1.0 / 97.0); shade_out = Vector3(0.012, 0.015, 0.020)
-	sky({"top": Vector3(0.012, 0.016, 0.026), "middle": Vector3(0.044, 0.050, 0.064), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.05, "disc": 0.0, "hills": 0.0})
+	film = {"key": 0.30, "bloom": 0.60, "vignette": 0.54, "film": 0.85, "sat": 0.92, "low": Vector3(0.90, 0.98, 1.06), "high": Vector3(1.03, 1.0, 0.94), "exposure": 1.20}
+	haze = Vector4(0.158, 0.180, 0.220, 0.018); motes = {"box": 7.0, "amount": 0.45, "colour": Vector3(0.80, 0.86, 0.95), "drift": Vector3(0.12, 0.02, 0.05)}; shaded = Vector4(-20, -92, 1.0 / 156.0, 1.0 / 97.0); shade_out = Vector3(0.012, 0.015, 0.020)
+	sky({"top": Vector3(0.060, 0.076, 0.112), "middle": Vector3(0.124, 0.144, 0.184), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.12, "disc": 0.0, "hills": 0.0})
 	light({"age": 0.55, "outside": 0.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 0.80, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(25.5, -16.6, 34.5, -9.4), Vector4(78, -39.5, 85, -31), Vector4(52, -68.4, 60, -61.6), Vector4(94, -56, 109, -47), Vector4.ZERO, Vector4.ZERO],
-		"dyes": PackedVector3Array([Vector3(1.0, 0.72, 0.40), Vector3(1.0, 0.80, 0.52), Vector3(1.0, 0.70, 0.38), Vector3(1.0, 0.66, 0.26), Vector3(0.55, 0.72, 1.0), Vector3.ONE])})
-	if OS.has_environment("DAY"): haze = Vector4(0.6, 0.65, 0.7, 0.004); lamp = 0.0; film = {}; light({"to_key": Vector3(0.3, 0.8, 0.45), "key": Vector3(0.7, 0.68, 0.6), "above": Vector3(0.45, 0.47, 0.52), "below": Vector3(0.2, 0.2, 0.2), "damp": 0.0})          # (to look at how it's built)
+		"dyes": PackedVector3Array([Vector3(1.0, 0.72, 0.40), Vector3(1.0, 0.80, 0.52), Vector3(1.0, 0.70, 0.38), Vector3(1.0, 0.66, 0.26), Vector3(0.55, 0.72, 1.0), MOON])})
 	bounds = Rect2(-14.5, -86.0, 150.0, 90.6); start = [Vector3(-9.0, 0.32, -0.4), in_a() * Vector3(1.2, 0.24, 1.2), in_b() * Vector3(1.6, 0.2, 1.2), Vector3(56.0, 0.06, -76.0)][stage]; start_yaw = [-PI * 0.5, PI, -PI * 0.5, -PI * 0.5][stage]; free = 0
 	_grass(); _land(); _pit(); halt(Vector3(-10, 0, -0.5), "nobody_sign")
 	_crooked(); _heap(); _first(); _second(); _third(); _way_down(); _halves(); _posts(); _maze(); _others(); b.done(self, look)
@@ -266,7 +267,7 @@ func _street(delta: float) -> void:
 		if to < 0.5 and _on[i] > 0.9 and delta > 0.0 and stage == 3: main.sound.play("lamp_out", -17.0, 1.1)
 		_on[i] = move_toward(_on[i], to, delta * (14.0 if to < _on[i] else 5.0)); _halos[i].material_override.set_shader_parameter("strength", _on[i] * (0.30 if i < FALLEN else 0.22)); _halos[i].visible = _on[i] > 0.01; near.append([p.distance_squared_to(_head(i)), i])
 	near.sort_custom(func(x, y): return x[0] < y[0]); var v := []; for k in 8: var h := _head(near[k][1]); v.append(Vector4(h.x, h.y, h.z, _on[near[k][1]] * (0.55 if near[k][1] == FALLEN else 1.0)))
-	RenderingServer.global_shader_parameter_set("street_a", Projection(v[0], v[1], v[2], v[3])); RenderingServer.global_shader_parameter_set("street_b", Projection(v[4], v[5], v[6], v[7])); RenderingServer.global_shader_parameter_set("streets", 0.0 if OS.has_environment("DAY") else 8.0)
+	RenderingServer.global_shader_parameter_set("street_a", Projection(v[0], v[1], v[2], v[3])); RenderingServer.global_shader_parameter_set("street_b", Projection(v[4], v[5], v[6], v[7])); RenderingServer.global_shader_parameter_set("streets", 8.0)
 
 
 func _exit_tree() -> void: RenderingServer.global_shader_parameter_set("streets", 0.0)
@@ -483,7 +484,7 @@ func _indoors(delta: float) -> void:
 		var to: float = _lit_to[i]; if to > 0.4 and i != 1 and hash(Vector2i(int(_t * 10.0), i * 7)) % 53 < 3: to *= 0.4
 		if i == 4: to = _lit_to[0] * (0.35 + 0.5 * absf(sin(_t * 9.0) * sin(_t * 5.3)) + 0.15 * float(hash(int(_t * 14.0)) % 2))
 		_lit[i] = move_toward(_lit[i], to, delta * 8.0)
-	Real.tell(look, "on2", Vector4(_lit[0], _lit[1], _lit[2], 0.0)); Real.tell(look, "on3", Vector4(_lit[3], _lit[4], 0.0, 0.0)); if clean != look: Real.tell(clean, "on2", Vector4(_lit[0], _lit[1], _lit[2], 0.0)); Real.tell(clean, "on3", Vector4(_lit[3], _lit[4], 0.0, 0.0))
+	Real.tell(look, "on2", Vector4(_lit[0], _lit[1], _lit[2], 0.0)); Real.tell(look, "on3", Vector4(_lit[3], _lit[4], 1.0, 0.0)); if clean != look: Real.tell(clean, "on2", Vector4(_lit[0], _lit[1], _lit[2], 0.0)); Real.tell(clean, "on3", Vector4(_lit[3], _lit[4], 1.0, 0.0))
 	_screen.material_override.set_shader_parameter("on", _lit_to[0]); _glow.material_override.set_shader_parameter("strength", 0.10 + 0.22 * (_lit[3] - 0.3))
 
 

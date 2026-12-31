@@ -34,7 +34,8 @@ uniform vec4 lamp_c[8];
 varying vec3 at; varying vec3 n; varying vec4 a2; varying vec4 a3; varying vec3 dye;
 
 void vertex() {
-	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(MODEL_NORMAL_MATRIX * NORMAL); vec4 hi = floor(CUSTOM0 / 256.0), lo = CUSTOM0 - hi * 256.0; a2 = vec4(lo.x, hi.x, lo.y, hi.y) / 255.0; if (trains > 0.5) { a2.b *= sqrt(by_train(at)); } a3 = vec4(lo.z, hi.z, lo.w, hi.w) / 255.0;
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(MODEL_NORMAL_MATRIX * NORMAL); vec4 hi = floor(CUSTOM0 / 256.0), lo = CUSTOM0 - hi * 256.0; a2 = vec4(lo.x, hi.x, lo.y, 0.0) / 255.0; if (trains > 0.5) { a2.b *= sqrt(by_train(at)); } a3 = vec4(hi.y, lo.z, hi.z, 0.0) / 255.0;          // (three and three, as in the pictures)
+
 	vec2 h = floor(UV2 * 0.5); UV2 = UV2 - h * 2.0; dye = lit > 0.5 ? vec3(mod(h.x, 64.0), floor(h.x / 64.0), h.y) / 48.0 : vec3(1.0);
 }
 

@@ -121,6 +121,7 @@ void fragment() {
 			for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float r = length(o), a = clamp(1.0 - r / lamp_at[i].w, 0.0, 1.0); fall += lamp_c[i].rgb * lamp_c[i].a * a * a * (0.45 + 0.55 * max(dot(nn, o / max(r, 0.01)), 0.0)); }
 		}
 		fall = by_street(fall, at, nn, many);
+		if (lit < 0.5 && dyed > 0.5 && on3.z > 0.0) { fall += dyes[5] * on3.z * 0.35 + dyes[5] * on3.z * max(dot(nn, vec3(0.392, 0.588, 0.707)), 0.0) * 0.8; }          // (the moon, on what wasn't worked out)
 		if (lit > 0.5 && (on2 != vec4(0.0) || on3 != vec4(0.0))) { vec4 a = texture(light2, UV2), b = texture(light3, UV2); if (trains > 0.5) { a.b *= sqrt(by_train(at)); } fall += on_c * (1.0 - dyed) * (dot(a * a, on2) + dot(b * b, on3)) * 4.0; if (dyed > 0.5) { a *= a * on2 * 4.0; b *= b * on3 * 4.0; fall += dyes[0] * a.r + dyes[1] * a.g + dyes[2] * a.b + dyes[3] * b.r + dyes[4] * b.g + dyes[5] * b.b; } }
 		if (shaft.r > 0.0 && !out_) { fall += shaft * through(at) * max(dot(nn, the_sun()), 0.0); }
 		fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }

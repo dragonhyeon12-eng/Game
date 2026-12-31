@@ -18,10 +18,10 @@ def edge(): return np.array([PIT[[0, 2]] + np.array([math.cos(a), math.sin(a)]) 
 
 
 def facing(g, way):
-    """Made to face `way` (a function of a point), whichever way it was laid out."""
-    f = g.F[len(g.F) // 2]; q = np.cross(g.P[f[1]] - g.P[f[0]], g.P[f[2]] - g.P[f[0]]); n = np.array(way(g.P[f[0]]))
-    if q @ n < 0: g.F = g.F[:, ::-1].copy()
-    if (g.N[f[0]] @ n) < 0: g.N = -g.N
+    """Made to face `way` (a function of a point), whichever way it was laid out. (Most of it: a lump in the middle may look anywhere.)"""
+    A, B, C = (g.P[g.F[:, i]] for i in range(3)); q = np.cross(B - A, C - A); some = np.linspace(0, len(g.F) - 1, min(len(g.F), 60)).astype(int); w = np.array([np.asarray(way(p), float) for p in A[some]]); w /= np.linalg.norm(w, axis=1, keepdims=True) + 1e-9
+    if (q[some] * w).sum() < 0: g.F = g.F[:, ::-1].copy()
+    if (g.N[g.F[some, 0]] * w).sum() < 0: g.N = -g.N
     return g
 
 
@@ -264,8 +264,10 @@ def nobody(b, tape):
             L.skies(False)
             for o in L.posts: o.hide_render = False
         return undo
+    def moon():                            # (behind the cloud, over the last street: the same way as night_sky() in shaders/common.gdshaderinc. By itself, as a sixth lamp, so it isn't put out with the others)
+        import bpy; from mathutils import Vector; w = bpy.data.worlds.new("moon"); bpy.context.scene.world = w; sky(type("S", (), {"scene": bpy.context.scene}), (1, 1, 1), 0.35, 0.3); d = bpy.data.lights.new("moon", "SUN"); d.energy = math.pi; d.angle = 0.16; o = bpy.data.objects.new("moon", d); bpy.context.collection.objects.link(o); o.rotation_euler = Vector((-0.392, 0.707, -0.588)).to_track_quat("-Z", "Y").to_euler(); return [o]
     foot = [(q[0, 3] - 3.4, q[2, 3] - 2.6, q[0, 3] + 3.4, q[2, 3] + 2.6) for q in homes if abs(abs(q[1, 1]) - 1) < 0.02 and abs(q[0, 2]) < 0.15 and (abs(q[1, 3]) < 0.6 or 2.8 < q[1, 3] < 3.1)] + [(52.6, -67.6, 59.4, -62.4), (26.8, -15.4, 33.4, -10.6)]
     down = lambda p, y=0.10: ((p[0], p[1], p[2]), y, 6.0)
     return dict(size=2048, dens=36, glow=0.0, up=1.0, near=3.0, stand=stand, samples=56, tries=12, lit=lambda p: 0.0, sky=dark, mirror=mirror, above=((-20.0, -92.0, 136.0, 5.0), 2048, 1274, foot, (0.115, 0.12, 0.070)),
-        lamps=[[down(LA)], [down(LB)], [down(LC)], [down(LD), (tuple(to(D_, (0, -0.75, -6.4))), 0.10, 5.0)], [(tuple(to(A, (-2.45, 0.85, 1.35))), 0.16, 2.2)]],
+        lamps=[[down(LA)], [down(LB)], [down(LC)], [down(LD), (tuple(to(D_, (0, -0.75, -6.4))), 0.10, 5.0)], [(tuple(to(A, (-2.45, 0.85, 1.35))), 0.16, 2.2)], moon], late=[5], dim=0.00002,
         eyes=[((40.0, 5.0, -26.0), None, None)], look=((-6.0, 1.7, -0.5), (12.0, 1.4, -6.0)))

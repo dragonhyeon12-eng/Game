@@ -20,17 +20,24 @@ func lit(l: Dictionary) -> Cord:
 
 ## `runs`: [points, sag at the middle of each span, sway], drawn in one go.
 func lay(runs: Array, steps := 10) -> void:
-	_im.clear_surfaces()
+	_im.clear_surfaces(); var on := false; var last := []          # (all of them in one strip, a fold of nothing between each and the next: one thing to draw, however many there are)
 	for r in runs:
 		var pts: PackedVector3Array = r[0]; var sag: float = r[1]; var all := PackedVector3Array(); var how := PackedFloat32Array()
 		if pts.size() < 2: continue
 		for i in pts.size() - 1:
 			for k in steps + (1 if i == pts.size() - 2 else 0): var t := float(k) / steps; all.append(pts[i].lerp(pts[i + 1], t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)); how.append(4.0 * t * (1.0 - t) * r[2])
-		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var along := 0.0
+		if not on: _im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); on = true
+		var along := 0.0
 		for i in all.size():
 			var d := (all[mini(i + 1, all.size() - 1)] - all[maxi(i - 1, 0)]).normalized(); if i > 0: along += all[i].distance_to(all[i - 1])
-			for s in [-1.0, 1.0]: _im.surface_set_normal(d); _im.surface_set_uv(Vector2(s, 0)); _im.surface_set_uv2(Vector2(along, how[i])); _im.surface_add_vertex(all[i])
-		_im.surface_end()
+			for s in [-1.0, 1.0]:
+				var q := [all[i], d, Vector2(s, 0), Vector2(along, how[i])]
+				if i == 0 and s < 0.0 and not last.is_empty(): _put(last); _put(q)
+				_put(q); last = q
+	if on: _im.surface_end()
+
+
+func _put(q: Array) -> void: _im.surface_set_normal(q[1]); _im.surface_set_uv(q[2]); _im.surface_set_uv2(q[3]); _im.surface_add_vertex(q[0])
 
 
 ## The same hang, worked out for one point.

@@ -691,7 +691,7 @@ def closing(b, tape):
     c = around(STUCK, 5.9, PARK + 5.0 * (STUCK - 0.36) / 5.563); t = -STUCK + 0.55; ends = [c + rot(0, t, 0) @ np.array([x, 0.70, z]) for x in (-0.8, 0.8) for z in (-2.3, 2.3)]
     lit = lambda p: 1.0
     hidden = [((s * 12 - 0.12, y - 0.44, -26.1), (s * 12 + 0.12, y - 0.01, 26.1)) for s in (-1, 1) for y in (5.0, 10.0)] + [((-12.1, y - 0.44, s * 26 - 0.12), (12.1, y - 0.01, s * 26 + 0.12)) for s in (-1, 1) for y in (5.0, 10.0)]
-    return dict(shut=hidden, size=2048, dens=20, glow=1.0, up=1.0, near=3.2, stand=stand, samples=56, tries=24, lit=lit, sky=night,
+    return dict(dim=0.0006, shut=hidden, size=2048, dens=20, glow=1.0, up=1.0, near=3.2, stand=stand, samples=56, tries=24, lit=lit, sky=night,
         lamps=[[(tuple(np.array(ONE[0]) - [0, 0.12, 0]), 0.05, 5.5), (tuple(np.array(ONE[1]) - [0, 0.12, 0]), 0.05, 3.5)], [(tuple(ISLE + (q - ISLE) * [1.25, 1, 1.25]), 0.07, 11.0) for q in RING], [((x, SHOP + 3.55, z), 0.10, q) for (x, z), q in zip(ROUND_, (12.0, 7.0, 7.0, 6.0))],
                [(tuple(DESK - [0, 0.05, 0]), 0.05, 4.2), ((-2.6, UP + 3.1, -73.8), 0.10, 1.2)], [(tuple(q), 0.05, 2.6) for q in ends], [((19.0, UP + 2.2, -98.6), 0.35, 26.0)]],
         eyes=[((0.0, 7.4, -2.0), None, None)], look=((8.0, 1.7, 14.0), (-3.0, 6.0, -8.0)))

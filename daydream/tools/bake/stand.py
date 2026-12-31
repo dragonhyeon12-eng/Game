@@ -102,10 +102,30 @@ def worked(L, items, how):
     print("%d models, %d points: %.0f s; about %.2f; %.1f%% inside something" % (len(items), len(E), time.time() - t, np.median(E.mean(1)), 100 * bad.mean()), flush=True); return size, allof
 
 
-def lamps(L, how):
+def more(L, b, how, name, only, tape):
+    """Lamps that were thought of after everything else was worked out: only they are, and put with the rest."""
+    items = [q for l in L.standing for q in l]; size = np.cumsum([0] + [len(shelf()[q[0]].P) for q in items]); allof = np.load("%s/%s_dots.npz" % (tape, name))["light"].astype(np.float32); assert len(allof) == size[-1], (len(allof), size[-1])
+    L.lean(None); bad = L.buried(dots=True) > 0.30; new = lamps(L, how, only); allof = np.concatenate([allof, np.zeros((len(allof), max(0, 5 + max(only) + 1 - allof.shape[1])), np.float32)], 1)
+    for i, q in enumerate(items):
+        s = shelf()[q[0]]; a, z = size[i], size[i + 1]; no = bad[a:z]; W = s.near; w = (~no).astype(float); cur = new[a:z] * w[:, None]
+        for _ in range(60):
+            todo = w == 0
+            if not todo.any() or not w.any(): break
+            den = W @ (w > 0); num = W @ cur; hit = todo & (den > 0)
+            if not hit.any(): break
+            cur[hit] = num[hit] / den[hit][:, None]; w[hit] = 1
+        if w.any() and (w == 0).any(): cur[w == 0] = cur[w > 0].mean(0)
+        for _ in range(2): cur = 0.5 * cur + 0.5 * (W @ cur) / (np.asarray(W.sum(1)).ravel() + 1e-9)[:, None]
+        allof[a:z, [5 + k for k in only]] = cur
+    np.savez_compressed("%s/%s_dots.npz" % (tape, name), light=allof.astype(np.float16)); write(b, items, size, allof, how, name)
+
+
+def lamps(L, how, only=None):
     import bpy; world, L.scene.world = L.scene.world, None; off = [o for o in bpy.data.objects if o.type == "LIGHT"] + L.lamps; out = []
     for o in off: o.hide_render = True
-    for i, q in enumerate(how["lamps"]): made = lamp_on(q); out.append(bake(L, 60, 30 + i).mean(-1)); [bpy.data.objects.remove(o) for o in made]
+    for i, q in enumerate(how["lamps"]):
+        if only is not None and i not in only: continue
+        made = lamp_on(q); out.append(bake(L, 60, 30 + i).mean(-1)); [bpy.data.objects.remove(o) for o in made]; L.scene.world = None
     L.scene.world = world
     for o in off: o.hide_render = False
     return np.stack(out, 1)
@@ -115,6 +135,7 @@ def lamp_on(q):
     """(the same as in place.py: where, how big, how strong, and which way if it isn't down)"""
     import bpy, math
     made = []
+    if callable(q): return q()
     for p, wide, power, *way in q if type(q) is list else [q]:
         d = bpy.data.lights.new("one", "AREA" if type(wide) is tuple else "POINT"); d.energy = power * math.pi
         if type(wide) is tuple: d.shape = "RECTANGLE"; d.size, d.size_y = wide

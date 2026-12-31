@@ -61,13 +61,14 @@ static func _between(a: Vector2i, c: Vector2i) -> Vector4i: return Vector4i(mini
 static func leaning(p: Vector3, lean: float, to: float, turn := 0.0) -> Transform3D: return Transform3D(Basis(Vector3(cos(to), 0, -sin(to)), lean) * Basis(Vector3.UP, turn), p)          # (to: which way it leans, as a turn)
 
 
+const AIR := Vector3(0.186, 0.206, 0.236)          # (a storm's never quite dark: it's what stands in front of it that is)
+
 func build() -> void:
 	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "lines"; air = "lines"; under = "stone"; bed = 0; lowest = -14.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
-	film = {"key": 0.20, "bloom": 0.55, "vignette": 0.64, "film": 0.90, "sat": 0.86, "low": Vector3(0.88, 0.97, 1.08), "high": Vector3(1.0, 1.0, 0.98), "exposure": 0.95}
-	haze = Vector4(0.074, 0.083, 0.098, 0.020); motes = {}; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3.ONE
-	_sky = sky({"top": Vector3(0.018, 0.022, 0.031), "middle": Vector3(0.034, 0.040, 0.052), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0, "hills": 0.0, "storm": 1.0})
+	film = {"key": 0.29, "bloom": 0.55, "vignette": 0.54, "film": 0.90, "sat": 0.86, "low": Vector3(0.88, 0.97, 1.08), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.18}
+	haze = Vector4(AIR.x, AIR.y, AIR.z, 0.020); motes = {}; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3.ONE
+	_sky = sky({"top": Vector3(0.084, 0.098, 0.122), "middle": Vector3(0.150, 0.170, 0.202), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	light({"age": 0.8, "outside": 0.0, "many": 1.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 1.0})
-	if OS.has_environment("DAY"): haze = Vector4(0.6, 0.65, 0.7, 0.004); lamp = 0.0; film = {}; light({"to_key": Vector3(0.3, 0.8, 0.45), "key": Vector3(0.7, 0.68, 0.6), "above": Vector3(0.45, 0.47, 0.52), "below": Vector3(0.2, 0.2, 0.2), "damp": 0.0})          # (to look at how it's built)
 	bounds = Rect2(-66.0, -69.4, 134.0, 141.0); start = [Vector3(-59.0, 0.32, 61.6), Vector3(45.0, 0.05, 30.6), node_(Vector2i(4, 3)) + Vector3(0, 0.1, 0.4), Vector3(4.6, 3.8, -52.0)][stage]; start_yaw = [-PI * 0.5, PI * 0.5, 0.0, -PI * 0.5][stage]
 	var line := [Vector2(-56, 61.5), Vector2(-44, 60), Vector2(-32, 52), Vector2(-22, 45), Vector2(-11, 37), Vector2(-2, 25), Vector2(3, 12), Vector2(4, -2), Vector2(8, -16), Vector2(17, -28), Vector2(26, -38), Vector2(30, -47), Vector2(30, -57), Vector2(31.5, -62), Vector2(34, -69)]          # (the road as it was)
 	for q in line: _road.add_point(Vector3(q.x, 0, q.y))
@@ -331,7 +332,7 @@ func _lamps(dt: float) -> void:
 		var to := 1.0 if on else 0.0; if on and hash(Vector2i(int(_t * 9.0), k)) % 47 < 3: to = 0.35
 		q[3] = move_toward(q[3], to, dt * 6.0); var beat: float = q[3] * (0.72 + 0.28 * sin(_t * 1.9 - k * 0.55)); q[2].visible = q[3] > 0.01; q[2].material_override.set_shader_parameter("strength", 0.34 * beat); near.append([p.distance_squared_to(q[0]), Vector4(q[0].x, q[0].y - 0.1, q[0].z, beat * 0.34)])
 	near.sort_custom(func(x, y): return x[0] < y[0]); var v := near.slice(0, 8).map(func(q): return q[1]); _water.material_override.set_shader_parameter("lamps_", v.slice(0, 4).map(func(q): return Vector4(q.x, q.y, q.z, q.w * 2.4)))
-	RenderingServer.global_shader_parameter_set("street_a", Projection(v[0], v[1], v[2], v[3])); RenderingServer.global_shader_parameter_set("street_b", Projection(v[4], v[5], v[6], v[7])); RenderingServer.global_shader_parameter_set("streets", 0.0 if OS.has_environment("DAY") else 8.0); RenderingServer.global_shader_parameter_set("street_tint", RED)
+	RenderingServer.global_shader_parameter_set("street_a", Projection(v[0], v[1], v[2], v[3])); RenderingServer.global_shader_parameter_set("street_b", Projection(v[4], v[5], v[6], v[7])); RenderingServer.global_shader_parameter_set("streets", 8.0); RenderingServer.global_shader_parameter_set("street_tint", RED)
 
 
 func _exit_tree() -> void: RenderingServer.global_shader_parameter_set("streets", 0.0); RenderingServer.global_shader_parameter_set("street_tint", Vector3(1.0, 0.60, 0.26)); RenderingServer.global_shader_parameter_set("bolt", Vector4.ZERO)
@@ -392,7 +393,7 @@ func _lightning(delta: float) -> void:
 	if had and _flashes.is_empty(): get_tree().create_timer(0.75).timeout.connect(func(): if is_inside_tree(): _shift())
 	if _thunder >= 0.0: _thunder -= delta; if _thunder < 0.0: main.sound.play("thunder%d" % (1 + randi() % 3), -5.0 - randf() * 5.0, randf_range(0.88, 1.06))
 	var under_: bool = main.walker.position.y < -1.2 and main.walker.position.z < 8.6; var k := _flash * (0.0 if under_ else 1.0); RenderingServer.global_shader_parameter_set("bolt", Vector4(0.35, 0.80, -0.48, k)); var sky_: ShaderMaterial = _sky.material_override; sky_.set_shader_parameter("flash", _flash)
-	var h := Vector3(0.074, 0.083, 0.098) + Vector3(0.36, 0.42, 0.54) * k * 0.55; if not OS.has_environment("DAY"): haze = Vector4(h.x, h.y, h.z, 0.030 if under_ else 0.020); RenderingServer.global_shader_parameter_set("haze", haze)
+	var h := AIR * (0.45 if under_ else 1.0) + Vector3(0.36, 0.42, 0.54) * k * 0.55; haze = Vector4(h.x, h.y, h.z, 0.030 if under_ else 0.020); RenderingServer.global_shader_parameter_set("haze", haze)
 	_crowd.material_override.set_shader_parameter("flash", _flash); _crowd.material_override.set_shader_parameter("many", [0.10, 0.35, 0.65, 1.0][stage]); _rain.visible = not under_; _rain.material_override.set_shader_parameter("roof", 1.0 if under_ else 0.0)
 
 

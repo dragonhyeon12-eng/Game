@@ -22,7 +22,7 @@ float by_train(vec3 at) {
 }
 #define SODIUM street_tint
 // The night sky, with whatever it's doing.
-vec3 night_sky(vec3 n) { return vec3(0.010, 0.013, 0.018) + vec3(0.62, 0.74, 1.0) * (bolt.w * (0.10 + 0.55 * max(dot(n, bolt.xyz), 0.0))); }
+vec3 night_sky(vec3 n) { return vec3(0.030, 0.038, 0.054) + vec3(0.088, 0.112, 0.160) * max(dot(n, vec3(0.392, 0.588, 0.707)), 0.0) + vec3(0.62, 0.74, 1.0) * (bolt.w * (0.10 + 0.55 * max(dot(n, bolt.xyz), 0.0))); }
 const float STREET = 27.0;        // how bright one is, a metre under it
 // x: what they put on something facing n; y: how much of what they'd put here if they were all on is there
 vec2 street_from(mat4 m, vec3 at, vec3 n, vec3 s, out vec3 sum) {

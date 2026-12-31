@@ -4,7 +4,7 @@ import numpy as np
 DARK = 0.006
 
 
-def corners(light, m, ids, some, nd):
+def corners(light, m, ids, some, nd, DARK=DARK):
     """A corner of a piece that's got no light, where another piece lies flat on it: it goes on from what's beside it, on the same piece."""
     out = light.copy(); n = 0
     for k, w in enumerate(nd.find_objects(ids), 1):
@@ -47,8 +47,8 @@ def shut(light, ids, things, size, light_uv, boxes):
     print("%d texels nobody can see put out" % n, flush=True); return out
 
 
-def lend(light, ids, things, size, light_uv, skip=(), much=0.6, reach=4.0):
-    """light: the picture (row 0 is v = 0); ids: which patch each texel's of, counted as they come; skip: kinds that see to themselves."""
+def lend(light, ids, things, size, light_uv, skip=(), much=0.6, reach=4.0, DARK=DARK):
+    """light: the picture (row 0 is v = 0); ids: which patch each texel's of, counted as they come; skip: kinds that see to themselves; DARK: less than this is none (at night, a wall in the dark isn't a mistake)."""
     from scipy import ndimage as nd; from scipy.spatial import cKDTree
     l = [(t, p) for t in things for p in t.patches if p.rect]; m = light.mean(-1); no = nd.mean((m < DARK).astype(np.float32), ids, np.arange(1, len(l) + 1)); P, N, C, poor = [], [], [], []
     for k, (t, p) in enumerate(l):
@@ -56,7 +56,7 @@ def lend(light, ids, things, size, light_uv, skip=(), much=0.6, reach=4.0):
         a = t.at[t.show]; f = p.F[np.linspace(0, len(p.F) - 1, min(6, len(p.F))).astype(int)]; c = p.P[f].mean(1) @ a[:3, :3].T + a[:3, 3]; n = p.N[f].mean(1) @ a[:3, :3].T
         if no[k] > 0.5: poor.append((k + 1, c, n)); continue
         q = np.clip((light_uv(p, size)[f].mean(1) * size).astype(int), 0, size - 1); v = light[q[:, 1], q[:, 0]]; ok = v.mean(-1) > DARK; P.append(c[ok]); N.append(n[ok]); C.append(v[ok])
-    light = corners(rims(light, ids), m, ids, {k + 1 for k, (t, p) in enumerate(l) if no[k] <= 0.5 and p.kind not in skip and len(p.F)}, nd)
+    light = corners(rims(light, ids), m, ids, {k + 1 for k, (t, p) in enumerate(l) if no[k] <= 0.5 and p.kind not in skip and len(p.F)}, nd, DARK)
     if not poor: return light
     P, N, C = (np.concatenate(q) for q in (P, N, C)); tree = cKDTree(P); out = light.copy(); m = light.mean(-1); give = np.zeros((len(l) + 1, 3), np.float32)
     for k, c, n in poor:

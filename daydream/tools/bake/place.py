@@ -3,6 +3,7 @@
 Writes places/<place>.real, _light.png, _lean.png, _pano*.png (see tools/bake/real.py)."""
 import math, os, sys, time
 import numpy as np
+from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from real import *
 from bits import *
@@ -214,11 +215,12 @@ def go(name, tape, quick=False, look=False):
             for p in t.patches: p.k = 0.0
     d = pack(every, size, how["dens"]); print("%s: %d patches, %.1f texels to a metre, %.0f s" % (name, len(every), d, time.time() - t0), flush=True); save(b, size); print("%d faces lifted off others" % apart.mend("%s/%s.real" % (OUT, name)), flush=True)
     if "flat" in sys.argv: return flat(b, how, name, size)
-    L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size); lent = lambda a: lend(shut(a, ids, b.things, size, light_uv, how["shut"]) if "shut" in how else a, ids, b.things, size, light_uv, (LIT, GLASS, SPRAY, PROBE))
+    L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size); lent = lambda a: lend(shut(a, ids, b.things, size, light_uv, how["shut"]) if "shut" in how else a, ids, b.things, size, light_uv, (LIT, GLASS, SPRAY, PROBE), DARK=how.get("dim", 0.006))
     if look: return photograph(L, how, look)
     if "calm" in sys.argv: return print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(lent(np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32)), ids) * up, 0, 4) / 4)))          # (only that, again)
     if "models" in sys.argv: how.setdefault("keep", tape); return stand.light(L, b, how, name)          # (only them)
     if ONLY: return ground(L, how, name)
+    if "more" in sys.argv: hs = size // 2; L.size = hs; lamps(L, how, ids[::2, ::2] * (ids[::2, ::2] == ids[1::2, 1::2]), L.buried() > 0.30, name, how["late"]); return stand.more(L, b, how, name, how["late"], tape)          # (only the lamps that were thought of later)
     t = time.time(); hs = size // 2; ids2 = ids[::2, ::2] * (ids[::2, ::2] == ids[1::2, 1::2]); L.size = hs; bad2 = L.buried() > 0.30; bad = bad2.repeat(2, 0).repeat(2, 1); L.size = size; print("buried: %.1f%% of it, %.0f s" % (100 * (bad & (ids > 0)).sum() / max((ids > 0).sum(), 1), time.time() - t), flush=True); t = time.time()
     if "lean" in sys.argv: return which_way(L, np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32), ids, ids2, bad2, name)          # (only that, again)
     A, B = L.bake(seed=1), L.bake(seed=2); print("light: %.0f s, about %.2f" % (time.time() - t, float(np.median(A[(ids > 0) & ~bad]))), flush=True); t = time.time(); light = mend(sift(mend(A, bad, ids), mend(B, bad, ids), ids), bad, ids); print("sift: %.0f s" % (time.time() - t), flush=True)
@@ -233,6 +235,7 @@ def go(name, tape, quick=False, look=False):
     for i, (eye, lo, hi) in enumerate(how["eyes"]): pano(L, "%s/%s_pano%d.png" % (OUT, name, i), eye, up)
     if undo: undo()
     import bpy; [bpy.data.objects.remove(o) for o in made]
+    if "walls" in sys.argv: return          # (the models as they were)
     how.setdefault("keep", tape); stand.light(L, b, how, name)
     print("%s: done in %.0f s" % (name, time.time() - t0), flush=True)
 
@@ -247,6 +250,7 @@ def flat(b, how, name, size):
 
 def lamp_on(q):
     import bpy; made = []
+    if callable(q): return q()              # (something bigger than a lamp)
     for p, wide, power, *way in q if type(q) is list else [q]:
         d = bpy.data.lights.new("one", "AREA" if type(wide) is tuple else "POINT"); d.energy = power * math.pi
         if type(wide) is tuple: d.shape = "RECTANGLE"; d.size, d.size_y = wide
@@ -256,13 +260,18 @@ def lamp_on(q):
     return made
 
 
-def lamps(L, how, ids2, bad2, name):
+def lamps(L, how, ids2, bad2, name, only=None):
     """The lamps you can put on: each by itself, three to a picture (_light2, _light3), one to a colour. (Whoever's drawing says what colour they really are.)"""
     import bpy; t = time.time(); hs = len(ids2); L.size = hs; out = np.zeros((hs, hs, 6)); world, L.scene.world = L.scene.world, None; off = [o for o in bpy.data.objects if o.type == "LIGHT"] + L.lamps
     for o in off: o.hide_render = True
+    if only is not None:                   # (the others as they were)
+        for k in range(2):
+            f = "%s/%s_light%d.png" % (OUT, name, 2 + k)
+            if os.path.exists(f): out[..., k * 3:k * 3 + 3] = (np.asarray(Image.open(f)).astype(np.float32)[..., :3] / 255) ** 2 * 4
     for i, q in enumerate(how["lamps"]):
+        if only is not None and i not in only: continue
         made = lamp_on(q)
-        A, B = (mend(L.bake(10, seed=20 + k), bad2, ids2) for k in (0, 1)); out[..., i] = sift(A, B, ids2).mean(-1); [bpy.data.objects.remove(o) for o in made]
+        A, B = (mend(L.bake(10, seed=20 + k), bad2, ids2) for k in (0, 1)); out[..., i] = sift(A, B, ids2).mean(-1); [bpy.data.objects.remove(o) for o in made]; L.scene.world = None
     L.scene.world = world
     for o in off: o.hide_render = False
     for k in range((len(how["lamps"]) + 2) // 3): png("%s/%s_light%d.png" % (OUT, name, 2 + k), np.sqrt(np.clip(out[..., k * 3:k * 3 + 3], 0, 4) / 4))
