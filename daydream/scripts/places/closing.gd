@@ -270,7 +270,7 @@ func _roof() -> void:
 		b.here = Transform3D(Basis.IDENTITY, Vector3(x, y + 1.7, z0)); b.arch(Vector3.ZERO, 1.5, 1.86, -0.44 if x == 19.0 else 0.0, 0.30, c, Blocks.PLAIN, 0.0, PI, 18)
 		for s in [-1, 1]: b.span(Vector3(s * 1.5 if s > 0 else -1.86, -1.7, 0.0), Vector3(1.86 if s > 0 else -1.5, 0.0, 0.30), c, Blocks.PLAIN)
 		if x != 19.0:
-			for k in 18: var a := PI * k / 18; var e := PI * (k + 1) / 18; b.tri(Vector3(0, 0, 0.02), Vector3(cos(a), sin(a), 0) * 1.5 + Vector3(0, 0, 0.02), Vector3(cos(e), sin(e), 0) * 1.5 + Vector3(0, 0, 0.02), PINK.darkened(0.25))
+			for k in 18: var a := PI * k / 18; var e := PI * (k + 1) / 18; var o := Vector3(0, 0, 0.02); b.quad(Vector3(cos(e) * 1.5, 0, 0) + o, Vector3(cos(a) * 1.5, 0, 0) + o, Vector3(cos(a), sin(a), 0) * 1.5 + o, Vector3(cos(e), sin(e), 0) * 1.5 + o, PINK.darkened(0.25), Blocks.PLAIN)
 			b.box(Vector3(0, -0.85, 0.01), Vector3(3.0, 1.7, 0.02), PINK.darkened(0.25), Blocks.PLAIN, 0.0, false, "Z")
 		else:
 			for s in [-1, 1]:
@@ -320,8 +320,8 @@ func _moving() -> void:
 	# the door at the back of the store. It's held shut for as long as there's anything on
 	_fire = part(func(p: Blocks): p.box(Vector3(0.6, 1.04, 0), Vector3(1.18, 2.06, 0.06), Color(0.40, 0.42, 0.38), Blocks.METAL, 0.0, false)); _fire.position = Vector3(-17.0, SHOP, -97.4); _fire.rotation.y = PI * 0.5; moves(_fire, Vector3(1.2, 2.1, 0.10), Vector3(0.6, 1.05, 0))
 	# what it's all been coming from
-	var o: Vector3 = Vector3(AT[3].x, UP + 0.90, AT[3].z); var box := part(func(p: Blocks): p.put("turntable")); box.position = o
-	_disc = part(func(p: Blocks): p.put("record")); _disc.position = o + Vector3(-0.06, 0.112, 0.0); _arm = part(func(p: Blocks): p.put("tone_arm")); _arm.position = o + Vector3(0.165, 0.135, 0.10)
+	var o: Vector3 = Vector3(AT[3].x, UP + 0.90, AT[3].z); var box := part(func(p: Blocks): p.put("turntable")); box.position = o; box.rotation.y = PI
+	_disc = part(func(p: Blocks): p.put("record")); _disc.position = o + Vector3(0.06, 0.1135, 0.0); _arm = part(func(p: Blocks): p.put("tone_arm")); _arm.position = o + Vector3(-0.165, 0.135, 0.10)
 	_way = part(func(p: Blocks): p.put("doorway", Vector3.ZERO, 0.0, Color(1.0, 0.82, 0.30)); p.box(Vector3(0, 1.1, 0.01), Vector3(1.3, 2.2, 0.02), Color(1.0, 0.82, 0.42), Blocks.LIT, 0.0, false)); _way.position = Vector3(19.0, UP, -100.88); _glow = glow(Vector3(19.0, UP + 1.2, -100.4), 0.01, Vector3(1.0, 0.80, 0.42), 0.8)
 
 
@@ -342,7 +342,7 @@ func _throw(i: int) -> void:
 	if stage != i or _after >= 0.0: return
 	_after = 0.0; note("rung", i + 1)
 	if i < 3: var l: Node3D = _levers[i][0]; var t: Transform3D = _levers[i][1]; main.sound.play("lever", -3.0); create_tween().tween_method(func(v: float): l.transform = t * Transform3D(Basis(Vector3.RIGHT, v), Vector3(0.0, 0.02, 0.10)), -0.75, 0.75, 0.55).set_trans(Tween.TRANS_BACK)
-	else: main.sound.play("scratch", -3.0); create_tween().tween_property(_arm, "rotation:y", 0.0, 0.7).set_trans(Tween.TRANS_SINE)
+	else: main.sound.play("scratch", -3.0); create_tween().tween_property(_arm, "rotation:y", PI, 0.7).set_trans(Tween.TRANS_SINE)
 
 
 ## Once one's been switched off: it goes dark, and when it isn't any more they've all turned round.
@@ -372,7 +372,7 @@ func _settle() -> void:
 	if stage >= 1: _shut.n.position.y = 2.72; _shut.bar.collision_layer = 0
 	if stage >= 3: _open(true)
 	if stage >= 2: _pace = 1.0 if stage < 3 else 0.0
-	_arm.rotation.y = 0.0 if stage >= 4 else 0.52; _face()
+	_arm.rotation.y = PI if stage >= 4 else PI - 0.69; _face()
 	if stage == 4: _on[5] = 1.0; _glow.scale = Vector3(2.8, 3.2, 1.0); finish.call_deferred()
 
 
@@ -413,12 +413,15 @@ func _face() -> void:
 
 func _hang() -> void:
 	var made_ := Real.read("coats") if FileAccess.file_exists("res://places/coats.real") else {}; var rng := RandomNumberGenerator.new(); rng.seed = 40
-	for k in 4:
-		var m: Mesh = made_["coat%d" % k][0] if made_.has("coat%d" % k) else null; if not m: var bx := BoxMesh.new(); bx.size = Vector3(0.16, 1.15, 0.46); m = bx
-		var l := []; for z in LOOPS: for i in int(LONG / 0.52): if (i + k) % 4 == 0 and rng.randf() > 0.10: l.append(Color(i * 0.52 + rng.randf_range(-0.10, 0.10), rng.randf(), z, rng.randf()))
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = l.size()
-		for i in l.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, SHOP + 2.0, 0))); mm.set_instance_custom_data(i, l[i])
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("coat", {"grain": Kit.grain(), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief"), "half_": HALF, "round_": ROUND}); mi.custom_aabb = AABB(Vector3(-17, SHOP, -100), Vector3(34, 4, 26)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_to_group("part_store"); add_child(mi); _coats.append(mi)
+	for z in LOOPS:                      # each rail by itself: the far ones needn't be drawn
+		var stuff_ := Kit.mat("coat", {"grain": Kit.grain(), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief"), "half_": HALF, "round_": ROUND}); var n := int(LONG / 0.44); _coats.append([z, stuff_, []])
+		var kinds := [[], [], [], []]; for i in n: if rng.randf() > 0.10: kinds[[0, 1, 2, 3, 0, 2, 3][rng.randi() % 7]].append(Color(i * LONG / n + rng.randf_range(-0.08, 0.08), rng.randf(), z, rng.randf()))
+		for k in 4:
+			var m: Mesh = made_["coat%d" % k][0] if made_.has("coat%d" % k) else null; var l: Array = kinds[k]
+			if not m: var bx := BoxMesh.new(); bx.size = Vector3(0.16, 1.15, 0.46); m = bx
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = m; mm.instance_count = l.size()
+			for i in l.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, SHOP + 2.0, 0))); mm.set_instance_custom_data(i, l[i])
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = stuff_; mi.custom_aabb = AABB(Vector3(-15, SHOP, z - 2.0), Vector3(30, 3, 4)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.add_to_group("part_store"); add_child(mi); _coats[-1][2].append(mi)
 
 
 # ---------------------------------------------------------------- light and sound
@@ -453,8 +456,11 @@ func tick(delta: float) -> void:
 	for i in 4: _on[i] = move_toward(_on[i], 1.0 if i >= stage and _black < 0.5 else 0.0, dt * 9.0)
 	_on[4] = (1.0 if fposmod(_t, 1.15) < 0.55 else 0.0) * (1.0 - _black); _on[5] = move_toward(_on[5], 1.0 if finished else 0.0, dt * 0.6)
 	Real.tell(look, "on2", Vector4(_on[0] * bad, _on[1], _on[2] * bad, 0.0)); Real.tell(look, "on3", Vector4(_on[3], _on[4], _on[5], 0.0)); _near_lamps(); _them.near(p)
-	_pace = move_toward(_pace, 1.0 if stage < 3 else 0.0, dt * 0.8); _run = fposmod(_run + dt * 0.62 * _pace, LONG); for m in _coats: m.material_override.set_shader_parameter("run", _run); m.material_override.set_shader_parameter("you", p)
-	if stage < 4 and _after < 0.0: _disc.rotation.y -= dt * 2.1; _arm.rotation.y = 0.52 + 0.012 * sin(_t * 2.1)
+	_pace = move_toward(_pace, 1.0 if stage < 3 else 0.0, dt * 0.8); _run = fposmod(_run + dt * 0.62 * _pace, LONG); 
+	for c in _coats:
+		var seen: bool = p.y > SHOP - 5.0 and p.y < SHOP + 3.0 and absf(p.z - c[0]) < 13.0; if seen: c[1].set_shader_parameter("run", _run); c[1].set_shader_parameter("you", p)
+		for q in c[2]: q.visible = seen
+	if stage < 4 and _after < 0.0: _disc.rotation.y -= dt * 2.1; _arm.rotation.y = PI - 0.69 + 0.012 * sin(_t * 2.1)
 	var on_one := false
 	for e in _steps:
 		var to := 0.0 if stage >= e.till else 1.0; if e.go > 0.0 and to == 0.0 and e.hum: e.hum.pitch_scale = maxf(e.go, 0.1)

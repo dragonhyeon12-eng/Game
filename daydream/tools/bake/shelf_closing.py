@@ -22,7 +22,7 @@ def horn():
 def exit_sign():
     """The green box over a way out, 0.40 by 0.21: just the box, and what it hangs from. What it says is lit by itself (scripts/places/closing.gd). It faces +z; its face is at 0.030."""
     P = paint((0.70, 0.70, 0.66), wear=0.5, rust=0.4, dirt=0.9, dust=0.8); D = dull()
-    for s in (-1, 1): box((s * 0.203, 0, 0), (0.014, 0.232, 0.074), P, 0.004); box((0, s * 0.109, 0), (0.420, 0.014, 0.074), P, 0.004)
+    for s in (-1, 1): box((s * 0.203, 0, 0), (0.014, 0.2035, 0.072), P, 0.002); box((0, s * 0.109, 0), (0.422, 0.014, 0.076), P, 0.003)
     box((0, 0, -0.006), (0.396, 0.206, 0.040), P, 0.0); [rod((s * 0.13, 0.112, 0), (s * 0.13, 0.36, 0), 0.0055, D, low=5) for s in (-1, 1)]; [lathe([(0, 0.020), (0.010, 0.018), (0.014, 0.007)], D, (s * 0.13, 0.112, 0), low=8) for s in (-1, 1)]; tube([(0.02, 0.112, -0.01), (0.03, 0.22, -0.012), (0.01, 0.36, -0.01)], 0.004, rubber(), bend=0.04, low=4)
     with fine(): [screw((s * 0.203, y, 0.037), (0, 0, 1), 0.0035, D) for s in (-1, 1) for y in (-0.08, 0.08)]
 
@@ -42,14 +42,14 @@ def turntable():
     tube([(0.10, 0.03, -0.182), (0.12, 0.012, -0.215), (0.20, 0.004, -0.235), (0.34, 0.0045, -0.215), (0.52, 0.0045, -0.225)], 0.0042, R, bend=0.03, low=5)
 
 
-@model("closing", 900, 0.004, "y")
+@model("closing", 1300, 0.004, "y")
 def record():
     """Twelve inches of it, on nothing: its middle's at the origin. A crack comes in from the edge."""
-    V = plastic((0.022, 0.022, 0.024), 0.16, grime=0.5, dust=0.8, grainy=0.0, scuff=0.9); L = paper((0.60, 0.16, 0.13), grime=0.6, age=0.8); ink = paint((0.90, 0.84, 0.70), wear=0.3, dirt=0.3)
+    V = plastic((0.020, 0.020, 0.022), 0.14, grime=0.10, dust=0.10, grainy=0.0, scuff=0.7); L = paper((0.56, 0.13, 0.11), grime=0.25, age=0.4); ink = paint((0.90, 0.84, 0.70), wear=0.3, dirt=0.3)
     lathe([(-0.0014, 0.0), (-0.0014, 0.1490), (0.0, 0.1510), (0.0014, 0.1490), (0.0012, 0.1440), (0.0012, 0.0610), (0.0008, 0.0560), (0.0012, 0.0505)], V, low=44); lathe([(0.0012, 0.0505), (0.0016, 0.0500), (0.0016, 0.0037)], L, low=28); lathe([(0.0016, 0.0037), (-0.0010, 0.0036), (-0.0010, 0.0)], paint((0.02, 0.02, 0.02), wear=0), low=8)
     if now.hi:
-        rng_ = np.random.default_rng(8)
-        for q in np.concatenate([np.linspace(0.0635, 0.1425, 74)]): h = 0.00022 if rng_.random() > 0.08 else 0.0; lathe([(0.0012, q + 0.0005), (0.0012 + h, q), (0.0012, q - 0.0005)], V, n=96)
+        gap = plastic((0.012, 0.012, 0.013), 0.05, grime=0.05, dust=0.05, grainy=0.0, scuff=0.2)
+        for q in (0.0650, 0.0790, 0.0965, 0.1095, 0.1255, 0.1420): lathe([(0.0012, q + 0.0011), (0.00135, q + 0.0006), (0.00135, q - 0.0006), (0.0012, q - 0.0011)], gap, n=96)          # (between one song and the next)
         box((0.120, 0.0015, 0.020), (0.062, 0.0004, 0.0007), paint((0.5, 0.5, 0.5), wear=0), 0, turn=-0.22); now_ = now.here
         for s, h, y in (("ARCHES", 0.0085, 0.028), ("0:37", 0.0120, -0.024), ("SIDE A", 0.0045, 0.0155), ("33", 0.0050, -0.0400)): words(s, h, ink, (0, 0.0017, y), 0.0002, axis="y")
         for q in (0.0475, 0.0465): lathe([(0.0016, q + 0.0003), (0.0018, q), (0.0016, q - 0.0003)], ink)
@@ -67,14 +67,17 @@ def tone_arm():
 @model("closing", 230, 0.030, "y")
 def car_sheet():
     """A car under a dust sheet, tied nowhere: 4.3 long, its nose at -z like the other's. Somebody meant to come back for it."""
-    C = cloth((0.60, 0.58, 0.53), 0.35, grime=1.0, dust=0.9, fold=0.002); rng_ = np.random.default_rng(21); f1 = rng_.uniform(0, TAU, 8)
-    zz = [-2.10, -2.0, -1.86, -1.0, -0.62, -0.05, 0.25, 0.75, 1.05, 1.62, 1.92, 2.04, 2.12]; yy = [0.50, 0.66, 0.78, 0.90, 1.00, 1.36, 1.43, 1.42, 1.34, 0.97, 0.90, 0.70, 0.52]
+    C = cloth((0.60, 0.58, 0.53), 0.5, grime=0.8, dust=0.5, worn=0.6)
+    zz = [-2.10, -2.0, -1.86, -1.0, -0.66, -0.10, 0.22, 0.75, 1.02, 1.56, 1.90, 2.04, 2.12]; yy = [0.52, 0.68, 0.79, 0.88, 0.93, 1.36, 1.44, 1.42, 1.33, 0.93, 0.88, 0.70, 0.54]
     def f(u, v):
-        a = u * TAU; ca, sa = np.cos(a), np.sin(a); n = 3.4; q = (np.abs(ca) ** n + np.abs(sa) ** n) ** (-1 / n); t = np.clip(v / 0.60, 0, 1); w = np.clip((v - 0.60) / 0.40, 0, 1); rho = t ** 0.92; hx, hz = 0.90, 2.06
-        x0, z0 = ca * q * hx * rho, sa * q * hz * rho; top = np.interp(z0, zz, yy); cab = np.clip((top - 0.95) / 0.45, 0, 1); x0 = x0 * (1 - 0.20 * cab * rho); top = top - 0.10 * rho ** 7 - 0.035 * np.abs(np.sin(z0 * 2.6 + 0.8)) * (1 - rho) - 0.030 * cab * (x0 / 0.9) ** 2
-        fold = (0.55 * np.sin(a * 11 + f1[0] + 1.3 * np.sin(a * 2 + f1[1])) + 0.35 * np.sin(a * 19 + f1[2]) + 0.25 * np.sin(a * 31 + f1[3])); out = w ** 1.3 * (0.085 + 0.070 * fold) + 0.045 * np.clip((w - 0.80) / 0.20, 0, 1) * (1 + fold); ex, ez = ca * q, sa * q; k = np.hypot(ex, ez); y = top * (1 - w) + (0.018 + 0.030 * np.clip(fold, 0, 1) * (w > 0.95)) * w; y = np.where(w > 0, top + (0.020 - top) * np.sin(w * np.pi / 2) ** 0.92, top)
-        r_ = 0.006 * np.sin(x0 * 9 + z0 * 7 + f1[4]) * np.sin(z0 * 11 + f1[5]) * (1 - w); wire = 0.030 * np.exp(-(((np.abs(x0) - 0.70) / 0.10) ** 2 + ((z0 + 0.55) / 0.10) ** 2)); return x0 + ex / k * out, y + r_ + wire, z0 + ez / k * out
-    sheet(lambda u, v: f(-u, v), 150, 44, C, solid=0.0, low=(56, 14), size=(6, 3)); [lathe([(-0.10, 0.18), (-0.10, 0.285), (0.09, 0.285), (0.095, 0.0)], rubber(), (s * 0.755, 0.285, w), (s, 0, 0), low=12) for s in (-1, 1) for w in (-1.25, 1.25)] if False else None
+        p, q = 2 * u - 1, 2 * v - 1; R = np.maximum(np.maximum(np.abs(p), np.abs(q)), 1e-6); a = np.arctan2(q, p); cx, cz = p / R, q / R; n = 5.0; k = (np.abs(cx) ** n + np.abs(cz) ** n) ** (-1 / n); cx, cz = cx * k, cz * k
+        t = np.clip(R / 0.62, 0, 1); w = np.clip((R - 0.62) / 0.38, 0, 1); hx, hz = 0.88, 2.05; x0, z0 = cx * hx * t, cz * hz * t; top = np.interp(z0, zz, yy); cab = np.clip((top - 0.92) / 0.46, 0, 1); x0 = x0 * (1 - 0.17 * cab * t ** 2)
+        along = np.where(np.abs(p) > np.abs(q), 2.05 * cz * np.sign(cx), -0.88 * cx * np.sign(cz) + 3.0 * np.sign(cz)); sag = np.abs(np.sin(z0 * 2.2 + 0.5)) * (1 - t) * (1 - t); top = top - 0.09 * t ** 8 - 0.03 * sag - 0.028 * cab * t ** 2
+        pull = np.sin(along * 7.0 + 0.8 * np.sin(along * 2.3)); small = np.sin(along * 15.0 + 1.7 * np.sin(along * 3.1 + 1.0)); fold = 0.62 * np.sign(pull) * np.abs(pull) ** 0.7 + 0.38 * small; ex, ez = cx * 0.9, cz * 0.9; m = np.maximum(np.hypot(ex, ez), 1e-6)
+        out = w ** 1.2 * (0.055 + 0.062 * fold) + 0.075 * np.clip((w - 0.84) / 0.16, 0, 1) ** 2 * (1.2 + fold); y = np.where(w > 0, 0.016 + (top - 0.016) * (1 - np.sin(np.clip(w / 0.90, 0, 1) * np.pi / 2) ** 1.05), top) + 0.035 * np.clip(fold, 0, 1) * np.clip((w - 0.86) / 0.14, 0, 1)
+        y = y - 0.020 * np.clip(-fold, 0, 1) * np.clip((t - 0.72) / 0.28, 0, 1) * (w <= 0) + 0.035 * np.exp(-(((np.abs(x0) - 0.72) / 0.09) ** 2 + ((z0 + 0.50) / 0.08) ** 2)); drag = 0.012 * np.sin((x0 * 0.6 + np.abs(z0 + 0.4)) * 17) * np.exp(-((z0 + 0.35) / 0.45) ** 2) * (1 - t ** 4)          # (a mirror under it; what it's hung up on)
+        return x0 + ex / m * out, y + drag, z0 + ez / m * out
+    sheet(lambda u, v: f(u, 1 - v), 130, 130, C, low=(44, 44), size=(5, 5), smooth=70)
 
 
 @model("closing", 260, 0.014, "")
