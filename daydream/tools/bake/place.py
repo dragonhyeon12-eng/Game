@@ -206,7 +206,7 @@ from lend import lend, shut
 
 
 def go(name, tape, quick=False, look=False):
-    t0 = time.time(); b = Build(name); how = HOW[name](b, "%s/%s.json" % (tape, {"last": "last4", "complex": "complex1", "highwires": "highwires2", "mall": "mall3"}.get(name, name))); b.boxed(); import apart; print("%d faces lifted first" % apart.before(b.things, (SPRAY, GLASS)), flush=True); every = [p for t in b.things for p in t.patches]; size = how["size"] // ((4 if len(every) < 15000 else 2) if quick else 1); g = how["glow"]; up = how["up"]
+    t0 = time.time(); b = Build(name); how = HOW[name](b, "%s/%s.json" % (tape, {"last": "last4", "complex": "complex1", "highwires": "highwires2", "mall": "mall3", "drowned": "drowned5"}.get(name, name))); b.boxed(); import apart; print("%d faces lifted first" % apart.before(b.things, (SPRAY, GLASS)), flush=True); every = [p for t in b.things for p in t.patches]; size = how["size"] // ((4 if len(every) < 15000 else 2) if quick else 1); g = how["glow"]; up = how["up"]
     seen(b, how["stand"], near=how.get("near", 3.5), tries=how.get("tries", 0))
     glow(b, how)
     for t in b.things:                     # (these are lit as they're drawn)

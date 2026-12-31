@@ -18,6 +18,7 @@ var _parts := {}
 var _grass: Array = []                   # the floor's plants' materials
 var night := false                       # the one after the last one: nobody's driving it, and nothing's on
 var _held: Node3D                        # the lamp somebody's left on a seat
+const DIM := 0.68                       # (enough to find the lamp by)
 var _spark := 0.0
 
 
@@ -31,7 +32,7 @@ func build() -> void:
 	room = {"around": Kit.pic("train_pano"), "around2": Kit.pic("train_pano"), "taken_at": Vector3(0, 1.25, 0), "room_min": Vector3(-1.42, 0, -8), "room_max": Vector3(1.42, 2.26, 8)}
 	motes = {"box": 4.5, "amount": 0.9, "colour": Vector3(1.0, 0.92, 0.78), "drift": Vector3(0.01, -0.010, 0.035)}
 	night = Keep.night()
-	if night: dark = 0.90; tune = "drowned"; haze = Vector4(0.012, 0.016, 0.022, 0.010); beams.beam = Vector4(0.5, 0.62, 0.8, 0.0); film = {"key": 0.20, "bloom": 0.5, "vignette": 0.60, "film": 0.85, "sat": 0.80, "low": Vector3(0.94, 1.0, 1.05), "high": Vector3(1.0, 1.0, 0.98)}; lamp = 1.0 if Keep.NIGHT[0] in Keep.done else 0.0
+	if night: dark = DIM; tune = "drowned"; haze = Vector4(0.012, 0.016, 0.022, 0.010); beams.beam = Vector4(0.5, 0.62, 0.8, 0.0); film = {"key": 0.20, "bloom": 0.5, "vignette": 0.60, "film": 0.85, "sat": 0.80, "low": Vector3(0.94, 1.0, 1.05), "high": Vector3(1.0, 1.0, 0.98)}; lamp = 1.0 if Keep.NIGHT[0] in Keep.done else 0.0
 	var parts := model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
 	for k in parts: parts[k].material_override.set_shader_parameter("brushed", 1.0)
 	_parts = parts; parts.fit.material_override.set_shader_parameter("weave", 1.0)
@@ -148,7 +149,7 @@ var _try := 9.0
 func _dead(delta: float) -> void:
 	_try -= delta; _spark = maxf(0.0, _spark - delta)
 	if _try < 0.0: _try = randf_range(11.0, 24.0); _spark = 0.7; main.sound.play("lamp_out", -15.0, randf_range(1.1, 1.4))
-	dark = 0.90 if _spark <= 0.0 else (0.52 if fposmod(_spark * 9.0, 1.0) < 0.35 else 0.90)
+	dark = DIM if _spark <= 0.0 else (0.36 if fposmod(_spark * 9.0, 1.0) < 0.35 else DIM)
 
 
 ## A handle: a loop of webbing over the rail, a buckle, a rounded triangle to hold.

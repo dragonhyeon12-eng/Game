@@ -17,8 +17,8 @@ uniform vec4 on3 = vec4(0.0);
 uniform vec3 on_c = vec3(1.0, 0.84, 0.60);
 uniform vec3 dyes[6];                                  // or each its own
 uniform float dyed = 0.0;
-uniform float glowing = 1.0;                           // lamps: how much this lot are on
-uniform vec3 least = vec3(0.0);                        // it's never blacker than this
+uniform vec4 lots[6];                                  // which lamps' own faces go dark with which of those: x, z to x, z
+uniform float lots_on = 0.0;
 uniform float grout = 0.0;                             // how black the lines between the tiles are, drawn so they stay sharp
 uniform vec4 tide = vec4(0.0);                         // where the water's stood (three heights; w: 1 if it has): it leaves a line
 uniform float wavers = 0.0;                            // what's under water sways, seen from above it
@@ -50,9 +50,16 @@ void vertex() {
 
 float line(float x, float every, float half_, float soft) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return 1.0 - smoothstep(half_, half_ + soft, d); }
 
+vec3 own_light(vec3 c, vec3 p, vec3 nn) {
+	if (lots_on < 0.5) { return c; }
+	float g = 1.0; float on[6] = float[6](on2.x, on2.y, on2.z, on3.x, on3.y, on3.z); for (int i = 0; i < 6; i++) { vec4 q = lots[i]; if (p.x > q.x && p.x < q.z && p.z > q.y && p.z < q.w) { g = on[i]; } }
+	return c * (0.05 + 0.95 * g) + torchlit(p, nn) * c * 0.35 * (1.0 - g);
+}
+
+
 void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); int k = int(tone.a * 32.0 + 0.5); vec3 nn = normalize(n);
-	if (k == 9) { ALBEDO = to_out(min(mix(tone.rgb * (0.10 + 0.90 * glowing) + torchlit(at, nn) * 0.3 * (1.0 - glowing) * step(0.0001, torch.w), haze.rgb, (1.0 - exp(-dist * haze.a)) * 0.75), vec3(1.0))); }
+	if (k == 9) { ALBEDO = to_out(min(mix(own_light(tone.rgb, at, nn), haze.rgb, (1.0 - exp(-dist * haze.a)) * 0.75), vec3(1.0))); }
 	else {
 		vec2 U = UV, tu = vec2(0.0);
 		if (wavers > 0.0 && at.y < pool[0].x && CAMERA_POSITION_WORLD.y > pool[0].x) {          // (long bends, and short ones on them)

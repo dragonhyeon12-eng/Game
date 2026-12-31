@@ -11,9 +11,10 @@ uniform float open = 1.0;
 uniform float sees = 1.0;                              // it follows you
 uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);          // which bit of the picture
 uniform vec3 colour = vec3(0.030, 0.028, 0.030);
-uniform float least = 0.0;
+uniform float round_ = 0.0;                            // how round the wall is it's on: its radius (less than nothing: you're inside it)
 varying vec3 at; varying vec3 n; varying vec2 look;
 void vertex() {
+	if (round_ != 0.0) { float a = VERTEX.x / round_; VERTEX = vec3(sin(a) * round_, VERTEX.y, (cos(a) - 1.0) * round_); NORMAL = vec3(sin(a), 0.0, cos(a)); }
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(MODEL_NORMAL_MATRIX * NORMAL); vec3 to = normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz); vec3 x = normalize(MODEL_MATRIX[0].xyz), y = normalize(MODEL_MATRIX[1].xyz); look = vec2(dot(to, x), -dot(to, y));
 }
 void fragment() {

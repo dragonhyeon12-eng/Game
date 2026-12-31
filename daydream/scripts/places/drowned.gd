@@ -52,7 +52,7 @@ func build() -> void:
 	haze = Vector4(0.085, 0.115, 0.125, 0.0115); motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(0.80, 0.92, 0.95)}; bounds = Rect2(-46.0, -84.0, 163.6, 123.6)
 	chain = clampi(int(noted("chain", 0)), 0, 3); _lv = LEVEL[chain]
 	around = [Vector3(-2.0, 1.3, 15.0), Vector3(-14.0, -1.15, 6.0), Vector3(14.0, 2.5, 26.0)]
-	light({"age": 0.85, "vary": 0.55, "grout": 0.86, "wavers": 0.050, "dyed": 1.0, "dyes": PackedVector3Array(DYES), "gloomy": 1.0, "deep": Vector4(0.30, 0.62, 0.60, 0.0), "lost": 0.10, "to_key": Vector3(0.2, 0.9, 0.3).normalized(), "key": Vector3(0.10, 0.12, 0.12), "above": Vector3(0.20, 0.24, 0.25), "below": Vector3(0.12, 0.15, 0.16), "tide": Vector4(LEVEL[0], LEVEL[1], LEVEL[2], 1.0)})
+	light({"age": 0.85, "vary": 0.55, "grout": 0.86, "wavers": 0.050, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(-14, 15.9, 14, 26.0), Vector4(-14, 6, 14, 15.9), Vector4(-14, 6, -11.3, 26), Vector4(23, 0, 64.3, 30.5), Vector4(64.4, 0, 119, 35), Vector4.ZERO], "dyes": PackedVector3Array(DYES), "gloomy": 1.0, "deep": Vector4(0.30, 0.62, 0.60, 0.0), "lost": 0.10, "to_key": Vector3(0.2, 0.9, 0.3).normalized(), "key": Vector3(0.10, 0.12, 0.12), "above": Vector3(0.20, 0.24, 0.25), "below": Vector3(0.12, 0.15, 0.16), "tide": Vector4(LEVEL[0], LEVEL[1], LEVEL[2], 1.0)})
 	_landing(); _green(); _endless(); _pillars(); _warren(); _round(); b.done(self, look)
 	_statue(); _writing(); _surfaces(); _all_chains()
 	start = [Vector3(0.0, 0.53, 38.4), Vector3(-12.2, 0.38, 13.5), Vector3(42.2, 6.05, 21.5), Vector3(TOWER.x + 2.2, 3.15, TOWER.z)][chain]; start_yaw = [0.0, -PI * 0.25, -PI * 0.5, PI * 0.5][chain]
@@ -149,6 +149,10 @@ func _pillars() -> void:
 	_beam(Vector3(31.6, 1.90, 14.98), Vector3(35.9, 1.90, 14.98), 1.0); _beam(Vector3(31.05, 1.90, 15.6), Vector3(31.05, 1.90, 19.9), 0.9); _beam(Vector3(38.55, 5.90, 15.6), Vector3(38.55, 5.90, 19.9), 0.9); _beam(Vector3(39.1, 5.90, 21.5), Vector3(44.9, 5.86, 21.5), 1.1)
 	_beam(Vector3(47.2, 12.2, 9.0), Vector3(50.8, -6.6, 21.0), 0.8, false); _beam(Vector3(33.0, 11.6, 4.0), Vector3(43.0, 7.0, 11.0), 0.7, false); _beam(Vector3(56.0, 12.0, 17.0), Vector3(61.5, -3.0, 26.0), 0.8, false); _beam(Vector3(24.2, 5.4, 26.2), Vector3(36.0, 9.4, 27.4), 0.7, false); _beam(Vector3(57.0, -8.2, 6.0), Vector3(63.8, 1.0, 9.0), 0.8, false)
 	for k in 7: b.span(Vector3(25.0 + k * 6.1, 11.2, 0.5), Vector3(25.7 + k * 6.1, 12.0, 30.0), Color(0.42, 0.44, 0.45), Blocks.CONCRETE, false)
+	var dull := RandomNumberGenerator.new(); dull.seed = 5          # a glass roof, and what little gets through it
+	for i in 20: for j in 15: var c := Vector3(25.0 + i * 2.0, 12.62, 1.0 + j * 2.0); var l := dull.randf_range(0.30, 0.52) * (0.0 if dull.randf() < 0.08 else 1.0); b.quad(c + Vector3(-1, 0, -1), c + Vector3(1, 0, -1), c + Vector3(1, 0, 1), c + Vector3(-1, 0, 1), Color(0.86, 0.98, 1.06) * l, Blocks.LIT)
+	for i in 21: b.span(Vector3(24.0 + i * 2.0 - 0.04, 12.42, 0.5), Vector3(24.0 + i * 2.0 + 0.04, 12.60, 30.0), Color(0.15, 0.16, 0.16), Blocks.METAL, false, "xXy")
+	for j in 15: b.span(Vector3(24.0, 12.44, 2.0 * j - 0.03), Vector3(64.0, 12.60, 2.0 * j + 0.03), Color(0.15, 0.16, 0.16), Blocks.METAL, false, "zZy")
 	for q in [[24, 0.5, 34, 11], [24, 11, 30, 30], [30, 22, 44, 30], [50, 0.5, 64, 9], [57, 9, 64, 30], [44, 26, 57, 30], [34, 0.5, 50, 4]]: b.span(Vector3(q[0], 12.0, q[1]), Vector3(q[2], 12.3, q[3]), Color(0.36, 0.38, 0.39), Blocks.CONCRETE, false, "yxXzZ")
 
 
@@ -202,7 +206,10 @@ func _round() -> void:
 	var x0 := 84.65; b.span(Vector3(x0, DEEP_ - 0.3, 8.0), Vector3(118, DEEP_, 34), WHITE, Blocks.TILE, true, "Y"); b.span(Vector3(x0, DEEP_ - 0.3, 0.5), Vector3(96, DEEP_, 8.0), WHITE, Blocks.TILE, true, "Y"); b.span(Vector3(99, DEEP_ - 0.3, 0.5), Vector3(118, DEEP_, 8.0), WHITE, Blocks.TILE, true, "Y")
 	b.wall(Vector3(x0 + 0.1, 0, 0.5), Vector3(x0 + 0.1, 0, 34), DEEP_, 14, 0.2, WHITE, Blocks.TILE, [[8.9, 10.1, DEEP_, -3.1]]); _w(Vector3(x0, 0, 34.25), Vector3(118, 0, 34.25), DEEP_, 14, WHITE); _w(Vector3(118.25, 0, 0.5), Vector3(118.25, 0, 34), DEEP_, 14, WHITE)
 	b.span(Vector3(x0, ROOF, 0.0), Vector3(118, 14, 0.5), WHITE, Blocks.TILE, true, "Z"); b.span(Vector3(x0, 14, 0.0), Vector3(118, 14.3, 34), GREY, Blocks.CONCRETE, false, "y")
-	for x in [90.0, 101.0, 112.0]: for z in [6.0, 17.0, 28.0]: if x != 101.0 or z != 17.0: b.box(Vector3(x, 13.96, z), Vector3(1.3, 0.08, 1.3), Color(1.0, 0.95, 0.84), Blocks.LIT, 0.0, false)
+	for x in [90.0, 101.0, 112.0]:
+		for z in [6.0, 17.0, 28.0]:          # (three of them still work)
+			if x == 101.0 and z == 17.0: continue
+			var on := Vector2(x, z) in [Vector2(90, 17), Vector2(101, 28), Vector2(112, 6)]; b.box(Vector3(x, 13.96, z), Vector3(1.3, 0.08, 1.3), Color(1.0, 0.95, 0.84) if on else Color(0.30, 0.31, 0.29), Blocks.LIT if on else Blocks.PLAIN, 0.0, false)
 	# down to where the way out is, once it's dry
 	b.span(Vector3(95.8, LOW - 0.3, 0.0), Vector3(99.2, LOW, 8.4), WHITE, Blocks.TILE, true, "Y"); b.stairs(Vector3(97.5, LOW, 3.6), Vector3(97.5, DEEP_, 8.0), 3.0, WHITE, Blocks.TILE, 0.2)
 	for s in [96.0, 99.0]: b.span(Vector3(s - (0.3 if s < 97 else 0.0), LOW, 0.5), Vector3(s + (0.0 if s < 97 else 0.3), DEEP_, 8.0), WHITE, Blocks.TILE, true, "xX")
@@ -229,8 +236,8 @@ func _round() -> void:
 	b.post(TOWER + Vector3(0, -4.1, 0), TOWER + Vector3(0, TOP - 0.02, 0), 1.6, GREY, Blocks.TILE, 24, -1.0, true, false)
 	b.span(TOWER + Vector3(-INN, -4.4, -INN), TOWER + Vector3(INN, -4.1, INN), WHITE, Blocks.TILE, true, "Y")
 	for i in 36: _tread(i)
-	for i in 14: var a := PI - 0.35 - i * 0.2; _wedge(a, a - 0.2, 0.0, INN, TOP, 0.2)          # the floor up there: not over the last of the stairs
-	for i in 18: var a := PI - 0.35 - (i + 14) * 0.2; _wedge(a, a - 0.2, 0.0, 1.62, TOP, 0.2)
+	for i in 11: var a := PI + 0.31 - i * 0.2; _wedge(a, a - 0.2, 0.0, INN, TOP, 0.2)          # the floor up there: from where the stairs come out, as far as there's room to stand under
+	for i in 21: var a := PI + 0.31 - (i + 11) * 0.2; _wedge(a, a - 0.2, 0.0, 1.62, TOP, 0.2)
 	b.box(TOWER + Vector3(0, 6.36, 0), Vector3(0.9, 0.06, 0.9), Color(1.0, 0.95, 0.84), Blocks.LIT, 0.0, false)
 	# another, that never got finished, or has been falling for a long time
 	b.here = Transform3D(Basis.from_euler(Vector3(0.10, 0.4, -0.16)), Vector3(110.5, DEEP_ - 0.6, 27.0)); b.post(Vector3.ZERO, Vector3(0, 8.4, 0), 2.6, WHITE, Blocks.TILE, 24, -1.0, true); b.here = Transform3D.IDENTITY
@@ -271,7 +278,7 @@ func _surfaces() -> void:
 	_waters.append([_plane(Vector2(40.5, 29.5), Vector3(44.0, _lv, 15.25), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.010, 0.026, 0.040), "body": 0.62, "swell_": 0.42, "lamps_c": Vector3(0.66, 0.84, 1.0)})), 2), -99.0])
 	_waters.append([_plane(Vector2(20.2, 24.0), Vector3(WX + 10.0, _lv, WZ + 12.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.022, 0.066, 0.064), "body": 0.30, "swell_": 0.20, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), DEEP_ + 0.05])
 	_waters.append([_plane(Vector2(33.5, 33.6), Vector3(101.4, _lv, 17.2), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.026, 0.082, 0.080), "body": 0.30, "swell_": 0.30, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), -99.0])
-	var up := [[Vector4(-12.3, 2.4, 13.0, 0.9), Vector4(-12.3, 2.4, 17.0, 0.9), Vector4(-12.3, 2.4, 21.0, 0.9), Vector4(-2.2, 2.4, 20.1, 0.5), Vector4(3.2, 2.4, 16.0, 0.5), Vector4(-2.2, 2.4, 11.9, 0.5)], [], [], [Vector4(47.0, 16.0, 16.0, 2.2), Vector4(40.0, 16.0, 8.0, 1.0)], [], [Vector4(90, 13.9, 6, 1.2), Vector4(90, 13.9, 28, 1.2), Vector4(112, 13.9, 6, 1.2), Vector4(101, 13.9, 28, 1.2), Vector4(90, 13.9, 17, 1.2), Vector4(101, 13.9, 6, 1.2)]]
+	var up := [[Vector4(-12.3, 2.4, 13.0, 0.9), Vector4(-12.3, 2.4, 17.0, 0.9), Vector4(-12.3, 2.4, 21.0, 0.9), Vector4(-2.2, 2.4, 20.1, 0.5), Vector4(3.2, 2.4, 16.0, 0.5), Vector4(-2.2, 2.4, 11.9, 0.5)], [], [], [Vector4(47.0, 16.0, 16.0, 2.2), Vector4(40.0, 16.0, 8.0, 1.0)], [], [Vector4(90, 13.9, 17, 1.2), Vector4(112, 13.9, 6, 1.2), Vector4(101, 13.9, 28, 1.2)]]
 	for i in up.size(): var l: Array = up[i].duplicate(); var n := l.size(); while l.size() < 6: l.append(Vector4.ZERO); _waters[i][0].material_override.set_shader_parameter("lamps_", l); _waters[i][0].material_override.set_shader_parameter("lamps_n", n)
 	for q in [[Vector3(88.0, 0, 13.0), 0.42], [Vector3(92.0, 0, 20.5), 0.30], [Vector3(105.0, 0, 6.0), 0.36], [Vector3(108.0, 0, 30.5), 0.42], [Vector3(66.6, 0, 13.0), 0.30], [Vector3(3.6, 0, 11.0), 0.30]]: _ball(q[0], q[1])
 	var gate := func(n: String, at: Vector3, wide: float, high: float, turn: float) -> void:
@@ -349,17 +356,18 @@ func _pull(i: int) -> void:
 const EYE_ := Vector4(0.0, 0.0, 0.5, 0.25)
 ## Paint, `size` across and high, facing `turn`. `cell`: which bit of the picture.
 func _ink(at: Vector3, turn: float, size: Vector2, cell: Vector4, values := {}) -> MeshInstance3D:
-	var q := QuadMesh.new(); q.size = size; var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = Kit.mat("scrawl", {"ink": Kit.pic("scrawl"), "ink2": Kit.pic("scrawl2"), "part": cell}.merged(values, true)); mi.material_override.render_priority = 1; mi.position = at; mi.rotation = Vector3(0, turn, values.get("tilt", 0.0)); add_child(mi); return mi
+	var q := QuadMesh.new(); q.size = size; if values.has("round_"): q.subdivide_width = 24
+	var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = Kit.mat("scrawl", {"ink": Kit.pic("scrawl"), "ink2": Kit.pic("scrawl2"), "part": cell}.merged(values, true)); mi.material_override.render_priority = 1; mi.position = at; mi.rotation = Vector3(0, turn, values.get("tilt", 0.0)); add_child(mi); return mi
 
 
 func _line(i: int) -> Vector4: return Vector4(0.5 * (i % 2), 0.25 + 0.09375 * (i / 2), 0.5, 0.09375)
 
 
 ## Words. `late`: after which chain they say something else.
-func _say(i: int, at: Vector3, turn: float, wide: float, tilt := 0.0, late := 0) -> void: var m := _ink(at, turn, Vector2(wide, wide * 0.1875), _line(i), {"tilt": tilt, "turned": 1.0 if late > 0 and chain >= late else 0.0}); _inks.append({"n": m, "late": late, "v": 1.0 if late > 0 and chain >= late else 0.0, "go": -1.0})
+func _say(i: int, at: Vector3, turn: float, wide: float, tilt := 0.0, late := 0, bend := 0.0) -> void: var m := _ink(at, turn, Vector2(wide, wide * 0.1875), _line(i), {"tilt": tilt, "round_": bend, "turned": 1.0 if late > 0 and chain >= late else 0.0}); _inks.append({"n": m, "late": late, "v": 1.0 if late > 0 and chain >= late else 0.0, "go": -1.0})
 
 
-func _eye(at: Vector3, turn: float, wide: float, open: float, tilt := 0.0) -> Dictionary: var m := _ink(at, turn, Vector2(wide, wide * 0.5), EYE_, {"eye": 1.0, "open": open, "tilt": tilt}); var d := {"n": m, "v": open, "to": open}; _shuts.append(d); return d
+func _eye(at: Vector3, turn: float, wide: float, open: float, tilt := 0.0, bend := 0.0) -> Dictionary: var m := _ink(at, turn, Vector2(wide, wide * 0.5), EYE_, {"eye": 1.0, "round_": bend, "open": open, "tilt": tilt}); var d := {"n": m, "v": open, "to": open}; _shuts.append(d); return d
 
 
 func _writing() -> void:
@@ -376,11 +384,11 @@ func _writing() -> void:
 	_eye(Vector3(WX + 19.83, -2.76, 10.0), w, 1.15, 1.0); _eye(Vector3(WX + 0.32, -2.66, 14.0), e, 1.15, 0.0)
 	_say(5, _room(0, 2) + Vector3(-0.2, 1.5, 0) + Vector3(2.03, 0, 0), w, 2.4, 0.03); _say(8, _room(1, 0) + Vector3(0, 1.5, -1.83), n, 2.4, -0.05); _say(2, _room(0, 5) + Vector3(0, 1.4, 1.83), s, 1.8, 0.08, 3); _say(13, _room(2, 1) + Vector3(1.83, 1.4, 0), w, 2.6, 0.0); _say(7, _room(4, 4) + Vector3(1.8, 1.4, 0.0), w, 2.2, 0.04)
 	# and all over the round one
-	_eye(Vector3(TOWER.x - 7.03, -1.75, TOWER.z), w, 2.5, 1.0)
+	_eye(Vector3(TOWER.x - 7.03, -1.75, TOWER.z), w, 2.5, 1.0, 0.0, 7.03)
 	for q in [[0, -0.42, 1.7, 2.6, 0.05, 3], [12, -0.62, -0.3, 2.0, 0.0, 0], [2, 0.42, 0.4, 1.8, -0.06, 3], [14, 0.60, -2.2, 2.4, 0.03, 0], [15, 0.85, 1.6, 2.6, 0.1, 0], [8, -0.92, 2.6, 2.6, -0.04, 0], [13, -0.80, -2.6, 2.2, 0.02, 0], [7, 0.24, 2.6, 2.0, 0.04, 3], [1, 1.12, -1.0, 2.2, -0.05, 3]]:
-		var a: float = PI + float(q[1]); _say(q[0], TOWER + Vector3(cos(a) * 7.03, q[2], sin(a) * 7.03), PI * 0.5 - a, q[3], q[4], q[5])
+		var a: float = PI + float(q[1]); _say(q[0], TOWER + Vector3(cos(a) * 7.03, q[2], sin(a) * 7.03), PI * 0.5 - a, q[3], q[4], q[5], 7.03)
 	_say(9, Vector3(84.87, 0.6, 16.0), e, 4.4, 0.02); _say(12, Vector3(84.87, -1.6, 22.5), e, 3.4, -0.05); _say(1, Vector3(92.0, -0.4, 33.98), s, 3.8, 0.03, 3); _say(15, Vector3(104.0, 1.2, 33.98), s, 4.0, 0.06); _say(3, Vector3(117.98, -1.2, 12.0), w, 4.0, 0.0, 3); _say(14, Vector3(90.5, 0.5, 0.52), n, 3.6, -0.04); _say(4, Vector3(106.0, -1.0, 0.52), n, 5.0, 0.02, 3)
-	for k in 7: var a := PI - 0.5 - k * 0.80; _say([0, 5, 2, 11, 12, 6, 7][k], TOWER + Vector3(cos(a) * (INN - 0.05), TOP + 1.5 + 0.4 * sin(k * 2.0), sin(a) * (INN - 0.05)), -PI * 0.5 - a, 1.8, 0.05 * sin(k * 3.0), 3 if k in [0, 2, 5, 6] else 0)
+	for k in 7: var a := PI - 0.5 - k * 0.80; _say([0, 5, 2, 11, 12, 6, 7][k], TOWER + Vector3(cos(a) * (INN - 0.05), TOP + 1.5 + 0.4 * sin(k * 2.0), sin(a) * (INN - 0.05)), -PI * 0.5 - a, 1.8, 0.05 * sin(k * 3.0), 3 if k in [0, 2, 5, 6] else 0, -(INN - 0.05))
 	# hands, on the outside of the glass
 	for k in 9: var m := _ink(Vector3(14.27, 1.05 + 0.5 * fposmod(k * 0.37, 1.0), 23.0 - k * 1.75 + 0.4 * sin(k * 3.0)), w, Vector2(0.46, 0.46), Vector4(0.5, 0.0, 0.25, 0.25), {"colour": Vector3(0.42, 0.47, 0.46), "tilt": 0.5 * sin(k * 2.3)}); m.visible = chain > 0; _hands.append(m)
 
@@ -425,7 +433,7 @@ func _tell_all() -> void:
 	if _marble:
 		for m in [_marble, _plain]: m.set_shader_parameter("now", Vector3(0.90, 1.0, 1.06) * (0.05 + hall)); m.set_shader_parameter("dim", Vector3(0.05, 0.062, 0.07) * (0.20 + hall)); m.set_shader_parameter("water", _lv); m.set_shader_parameter("wet", LEVEL[maxi(chain - 1, 0)] if chain > 0 else 0.1); m.set_shader_parameter("mouth", _out.global_position + _out.global_basis.y.normalized() * 1.2 + _out.global_basis.z.normalized() * 0.6); m.set_shader_parameter("inside", _lit_)
 		_glow_.material_override.set_shader_parameter("strength", _lit_ * 0.5)
-	RenderingServer.global_shader_parameter_set("haze", Vector4(haze.x * (0.18 + 0.9 * hall), haze.y * (0.18 + 0.9 * hall), haze.z * (0.18 + 0.9 * hall), haze.w))
+	var air_ := haze * Vector4(0.18 + 0.9 * hall, 0.18 + 0.9 * hall, 0.18 + 0.9 * hall, 1.0); RenderingServer.global_shader_parameter_set("haze", air_); RenderingServer.set_default_clear_color(Color(air_.x, air_.y, air_.z))
 var _lit_ := 0.0
 
 

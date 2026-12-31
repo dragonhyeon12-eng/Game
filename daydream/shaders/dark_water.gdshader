@@ -40,9 +40,9 @@ void fragment() {
 			if (go > 0.0 && abs(u.x) < 0.5 && u.y < 1.08) { float turn = (atan(-h.x, -h.y) - head.w) / 6.28318 * 8.0; float k = mod(floor(turn + 0.5), 8.0); vec4 m = textureLod(views, vec2((k + clamp(u.x + 0.5, 0.01, 0.99)) / 8.0, 1.0 - (u.y + 0.45) / 1.53), clamp(log2(1.0 + go * 0.12), 0.0, 3.0)); seen = mix(seen, mix(to_out(m.rgb / max(m.a, 0.01)) * head_lit, haze.rgb, 1.0 - exp(-far * haze.a)), m.a); }
 		}
 	}
-	vec3 glint = vec3(0.0);
-	for (int i = 0; i < lamps_n; i++) { vec3 o = lamps_[i].xyz - at; float d = length(o); float g = max(dot(r, o / d), 0.0); glint += lamps_c * lamps_[i].w * (pow(g, 900.0) * 2.4 + pow(g, 90.0) * 0.22) / (1.0 + d * 0.05); }
-	glint += TORCH * (torch_glint(at, n, 420.0, CAMERA_POSITION_WORLD) * 0.30 + torch_glint(at, n, 40.0, CAMERA_POSITION_WORLD) * 0.05);
+	vec3 glint = vec3(0.0), dn = fwidth(n); float blur = min(dot(dn, dn), 0.25) * 0.5, e1 = 900.0 / (1.0 + 900.0 * blur), e2 = 90.0 / (1.0 + 90.0 * blur), e3 = 420.0 / (1.0 + 420.0 * blur);          // (what's smaller than a dot is spread over it: no sparks)
+	for (int i = 0; i < lamps_n; i++) { vec3 o = lamps_[i].xyz - at; float d = length(o); float g = max(dot(r, o / d), 0.0); glint += lamps_c * lamps_[i].w * (pow(g, e1) * 2.4 * e1 / 900.0 + pow(g, e2) * 0.22 * e2 / 90.0) / (1.0 + d * 0.05); }
+	glint += TORCH * (torch_glint(at, n, e3, CAMERA_POSITION_WORLD) * 0.30 * e3 / 420.0 + torch_glint(at, n, 40.0, CAMERA_POSITION_WORLD) * 0.05);
 	float net = min(texture(caustic, at.xz * 0.21 + a * 0.10 + vec2(TIME * 0.012, TIME * 0.009)).r, texture(caustic, at.zx * 0.17 - vec2(TIME * 0.011, -TIME * 0.010)).r);
 	vec3 of_it = tint * (now * (0.9 + net * 1.6) + torchlit(at, vec3(0.0, 1.0, 0.0)) * 0.55); of_it *= 1.0 - 0.75 * down; float some = 1.0 - pow(1.0 - body, 1.0 / max(nv, 0.28));
 	float al = f + some * (1.0 - f); vec3 col = (seen * f + of_it * some * (1.0 - f)) / max(al, 0.001); float g = max(glint.r, max(glint.g, glint.b)); col = mix(col, vec3(1.0), 0.0) + glint / max(al, 0.25); al = clamp(al + g, 0.0, 1.0);

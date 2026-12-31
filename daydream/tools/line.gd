@@ -113,3 +113,23 @@ func _mall(all: Array) -> void:
 func _last(all: Array) -> void:
 	await go("last", all.slice(0, 11)); var p = m.place; await secs(9.0); ok("it goes without you", p._mine.position.x < -20.0); await walk([[-8.2, 3.0]]); await use("points"); ok("nothing, with no power", p.done_ == 0); await walk([[-14, 5.4], [-28.4, 5.6]]); await use("power"); ok("power", p.done_ == 1); await walk([[-14, 5.4], [-8.2, 3.0]]); await use("points"); ok("track", p.done_ == 2); ok("something rolls through", await until(func(): return p._roll > 0.0, 14.0)); await walk([[0, 3.4], [9.6, 3.0]]); await use("signal_on"); ok("signals", p.done_ == 3)
 	ok("the way across", await until(func(): return p._k >= 1.0, 30.0)); await walk([[0, 2.0], [0, -10.0]]); ok("over (y %.1f)" % w.position.y, w.position.y > -0.2); ok("the last train", await until(func(): return p._late == "open", 14.0)); await walk([[0.6, -9.2]]); ok("a minute late", await until(func(): return p._late == "gone", 24.0) and p.clock == 38.0); ok("it's over", await until(func(): return m.busy, 20.0) and "last" in Keep.done); ok("and then there's the train", await until(func(): return m.place.id == "train" and not m.busy, 90.0))
+
+
+## 13: down through the water, up the tiles, through the rooms with the open eyes, round and round, and out by the mouth.
+func _drowned(all: Array) -> void:
+	await go("drowned", all + Keep.DEEP); var p = m.place; var low := func(n: int) -> void: ok("chain %d" % n, p.chain == n); ok("and the water goes down", await until(func(): return p._going < 0.0 and absf(p._lv - p.LEVEL[n]) < 0.02, 30.0))
+	await walk([[0, 30], [0, 24], [-3.6, 18.2], [-7.6, 18.2], [-12.0, 18.2], [-12.2, 12.8]]); ok("up on the shelf (%.2f)" % w.position.y, w.position.y > 0.2); await use("chain"); await low.call(1)
+	await walk([[-12.0, 18.2], [-7.6, 18.2], [6.5, 8.0], [6.5, 1.0], [6.5, -3.0]]); ok("swimming in the big one", w.in_water); await walk([[27.5, -2.5], [27.5, 3.0]]); ok("in under the wall", w.position.z > 2.0)
+	await walk([[26.0, 14.0], [28.6, 14.0]]); ok("out of the water, into the first tower (%.2f)" % w.position.y, w.is_on_floor() and w.position.y > -2.3 and not w.in_water)
+	await _spiral(30, 14); ok("up it (%.2f)" % w.position.y, absf(w.position.y - 2.0) < 0.3); await walk([[31.2, 15.0], [33.7, 14.98], [36.6, 15.0]]); ok("over the beam (%.2f)" % w.position.y, absf(w.position.y - 2.0) < 0.3)
+	await walk([[38.65, 15.15]]); await _spiral(37.5, 14); ok("up the second (%.2f)" % w.position.y, absf(w.position.y - 6.0) < 0.3); await walk([[38.55, 15.2], [38.55, 17.8], [38.55, 20.6], [38.6, 21.5], [41.5, 21.5], [43.6, 21.5]]); ok("out to the end (%.2f)" % w.position.y, absf(w.position.y - 5.9) < 0.4)
+	await use("chain"); await low.call(2); await walk([[43.6, 24.6], [48.6, 24.0], [58.6, 14.0], [62.0, 14.0], [65.6, 14.0]]); ok("into the rooms (%.2f)" % w.position.y, w.position.x > 65.0 and w.position.y < -5.0)
+	var ways := [[0, 2]]; for k in p.RIGHT: ways.append([p.DOORS[k][2], p.DOORS[k][3]])
+	await walk(ways.map(func(r): return [64.5 + 4.0 * r[0] + 2.0, 4.0 + 4.0 * r[1] + 2.0])); ok("each of the doors with an open eye", w.position.x > 81.0); await walk([[86.0, 10.0], [89.0, 17.0], [93.0, 17.0], [97.0, 17.0]]); ok("in the round one (%.2f)" % w.position.y, w.position.y > -4.3)
+	var up := []; for k in 37: var a := PI - 0.30 - (k + 0.5) * 0.332; up.append([101.0 + cos(a) * 2.7, 17.0 + sin(a) * 2.7])
+	await walk(up); ok("up all of it (%.2f)" % w.position.y, absf(w.position.y - 3.1) < 0.3); await walk([[101.0, 17.9]]); await use("chain"); await low.call(3); up.reverse(); await walk(up); await walk([[97.0, 17.0], [92.0, 17.0], [92.0, 10.0], [97.5, 9.4], [97.5, 5.0], [97.5, 1.5], [97.5, -3.0]]); ok("out on the bottom (%.2f)" % w.position.y, w.position.y < -7.7 and w.position.z < -2.0)
+	var d := Vector3(sin(p.FACES), 0, cos(p.FACES)); var h: Vector3 = p.HEAD; await walk([[h.x + d.x * 11.0, h.z + d.z * 11.0], [h.x + d.x * 5.0, h.z + d.z * 5.0], [h.x + d.x * 2.2, h.z + d.z * 2.2]]); ok("up to its mouth (%.2f)" % w.position.y, w.position.y > -4.9); await secs(2.0); await use("yellow"); ok("it's done", "drowned" in Keep.done); ok("and away", await until(func(): return m.place.id == "train" or m.busy, 12.0))
+
+
+## Up the inside of a tower: a turn and a bit, from its south-east corner.
+func _spiral(x: float, z: float) -> void: await walk([[x + 1.15, z + 1.15], [x + 1.15, z - 1.15], [x - 1.15, z - 1.15], [x - 1.15, z + 1.15], [x + 1.15, z + 1.15]], false)

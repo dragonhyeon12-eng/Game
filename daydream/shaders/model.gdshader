@@ -54,7 +54,7 @@ void fragment() {
 		for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float l = length(o), q = clamp(1.0 - l / lamp_at[i].w, 0.0, 1.0); fall += lamp_c[i].rgb * lamp_c[i].a * q * q * (0.45 + 0.55 * max(dot(nn, o / max(l, 0.01)), 0.0)); }
 	}
 	if (shaft.r > 0.0) { fall += shaft * through(at) * max(dot(nn, the_sun()), 0.0); }
-	fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
+	fall *= bright * (1.0 - torch_way.w) * (1.0 - torch_way.w) * (1.0 - torch_way.w); if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
 	vec3 lamp = vec3(0.0), nt = nn;
 	if (torch.w > 0.0) {                                    // the lamp in your hand
 		vec2 uv = vec2(UV.x, -UV.y); vec3 px = dFdx(at), py = dFdy(at); vec2 ux = dFdx(uv), uy = dFdy(uv); vec3 T = px * uy.y - py * ux.y, B = py * ux.x - px * uy.x; float s = max(dot(T, T), dot(B, B)); if (s > 0.0) { s = 1.0 / sqrt(s); nt = normalize(nn + (T * slope.x + B * slope.y) * s * sign(ux.x * uy.y - uy.x * ux.y) * 0.8); }

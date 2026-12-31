@@ -1,6 +1,6 @@
 extends SceneTree
 ## Stands about in every place, not finding what to do, and checks that the nudges come (and don't when they shouldn't):
-## godot --headless --path daydream -s res://tools/nudge.gd [-- stuck | more | line | line2 | line3 | quiet]
+## godot --headless --path daydream -s res://tools/nudge.gd [-- stuck | more | line | line2 | line3 | night | quiet]
 var m; var bad := 0
 func ok(what: String, yes: bool) -> void:
 	print("  ok    " if yes else "  WRONG ", what)
@@ -29,7 +29,7 @@ func _initialize() -> void:
 	await process_frame
 	Engine.time_scale = 12.0; Engine.max_physics_steps_per_frame = 60; m.begin()
 	for k in Words.T: if k.begins_with("n_"): ok("%s has both languages" % k, Words.T[k].size() == 2 and Words.T[k][0] != "" and Words.T[k][1] != "") if Words.T[k].size() != 2 else null
-	var part := OS.get_cmdline_user_args(); if part.is_empty(): part = ["stuck", "more", "line", "line2", "line3", "quiet"]
+	var part := OS.get_cmdline_user_args(); if part.is_empty(): part = ["stuck", "more", "line", "line2", "line3", "night", "quiet"]
 	if "stuck" in part:
 		Keep.rode = true; await go("train"); await stuck("n_off")
 		await go("hill"); await stuck("n_kite"); m.place._take(); await stuck("n_post"); m.place._tie(); await stuck("n_house")
@@ -52,6 +52,9 @@ func _initialize() -> void:
 	if "line3" in part:
 		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + ["suburbia", "complex", "highwires"]; await go("mall"); m.place.shelf = [false, false, false]; m.place.hand = 3; m.walker.put(Vector3(-9, 5.05, 3), 0.0); await stuck("n_shut"); m.place.lit[0] = true; m.place.lit[1] = true; m.walker.put(Vector3(9, 5.05, 0), 0.0); await stuck("n_left"); m.place.lit = [false, false, false, false, false]; await stuck("n_esc"); m.walker.put(Vector3(0, 0.05, 9), 0.0); await stuck("n_lift"); m.place.finish(); await stuck("n_park")
 		await go("last"); m.place._left = 99.0; for i in 4: m.place.done_ = i; await stuck(["n_power", "n_points", "n_lamp", "n_cross"][i])
+	if "night" in part and not Keep.NIGHT.is_empty():
+		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + Keep.DEEP; await go("train"); await stuck("n_lamp_get"); m.place._take(); ok("then where to get off", m.place.next()[0] != "n_lamp_get")
+		await go("drowned"); await stuck("n_chain"); m.place.chain = 1; m.place._going = -1.0; await stuck("n_drowned_in"); m.walker.put(Vector3(33.7, 2.2, 14.98), 0.0); await stuck("n_drowned_over")
 	if "quiet" in part:
 		await go("cloud")
 		# resting is not being stuck
