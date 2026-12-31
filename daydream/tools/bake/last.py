@@ -89,7 +89,7 @@ def last(b, tape):
             x = -HALF + (i + 0.5) * HALF * 2 / 26
             if abs(x) < 2.2: continue
             q = h2(i, 4.0 + (0 if s > 0 else 1)); b.box((x - 1.27, 1.135 + 0.1 * q, z), (0.11, 0.03, 0.16), mix(YELLOW, 0.85), METAL, tilt=((q - 0.5) * 0.12, 0, (q - 0.5) * 0.16)); b.box((x - 1.27, 0.02, z), (0.16, 0.03, 0.22), (0.46, 0.46, 0.48), METAL)
-            if q >= 0.62 and i % 2: [shard(b, (x + r.uniform(-1.0, 1.0), 0.01, z + r.uniform(-0.05, 0.3) * s), r.uniform(0, 6), r.uniform(0.05, 0.13), 0.008, (0.72, 0.82, 0.84), PLAIN, i * 10 + k) for k in range(6)]
+            if q >= 0.62 and i % 2: [sliver(b, (x + r.uniform(-1.0, 1.0), 0.01, z + r.uniform(-0.05, 0.3) * s), r.uniform(0, 6), r.uniform(0.05, 0.13), 0.008, (0.72, 0.82, 0.84), PLAIN, i * 10 + k) for k in range(6)]
     machines(b, r)
     for i in range(26):                        # bushes along the walls, but not on the benches or the stairs
         x = -32.0 + i * 2.55; z = 7.1 if i % 2 else FAR - 7.1; seats = (-19.0, -5.0, 2.0, 12.5) if i % 2 else (-19.0, -12.5, 0.0, 4.5)

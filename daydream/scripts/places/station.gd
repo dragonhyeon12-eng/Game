@@ -19,17 +19,17 @@ func build() -> void:
 	motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(1.0, 0.98, 0.94)}
 	_clock(Vector3(-4.8, 3.35, 3.0), PI * 0.5); _clock(Vector3(13.4, 3.35, 3.0), PI * 0.5); _clock(Vector3(-10.6, 3.35, -15.52), 0.0, false); clock = 36.0 if first else 34.0 + _hash(Keep.done.size(), 1.0)
 	for x in [-19.0, 4.0, 22.0]:         # boards, over the platform: what's coming
-		b.box(Vector3(x, 3.30, 3.0), Vector3(0.14, 0.62, 2.9), Color(0.20, 0.22, 0.26), Blocks.PLAIN, 0.0, false); for e in [-1.0, 1.0]: b.post(Vector3(x, 3.6, 3.0 + e), Vector3(x, TOP, 3.0 + e), 0.025, Color(0.4, 0.41, 0.43), Blocks.METAL, 8)
+		b.put("board", Vector3(x, 3.30, 3.0), PI * 0.5)
 		for f in [-1, 1]: var l := label(Vector3(x + f * 0.075, 3.30, 3.0), f * PI * 0.5, "", 0.26, Color(1.0, 0.76, 0.34), 2.6); _boards.append(l)
 	for x in [-19.5, 1.2, 14.8]:         # the name of it, on the far wall. There isn't one
-		b.box(Vector3(x, 2.55, -15.56), Vector3(3.6, 0.9, 0.06), Color(0.98, 0.98, 0.96), Blocks.PLAIN, 0.0, false); b.box(Vector3(x, 2.24, -15.525), Vector3(3.6, 0.10, 0.02), YELLOW, Blocks.PLAIN, 0.0, false); label(Vector3(x, 2.70, -15.52), 0.0, "·  ·  ·", 0.36)
+		b.put("nameboard", Vector3(x, 2.55, -15.59)); label(Vector3(x, 2.70, -15.52), 0.0, "·  ·  ·", 0.36)
 	var ads := [[-23.2, 0], [-15.0, 2], [-5.6, 5], [6.6, 3], [20.6, 6]]
 	for a in ads: picture(Vector3(a[0], 1.75, -15.56), 0.0, 1.5, a[1])
 	for a in [[-23.2, 4], [7.2, 7], [19.6, 1]]: picture(Vector3(a[0], 1.72, 7.56), PI, 1.3, a[1])
 	for i in 2:                          # drinks
-		var x := 23.4 + i * 1.15; b.box(Vector3(x, 0.95, 7.2), Vector3(1.05, 1.9, 0.76), [Color(0.78, 0.36, 0.32), Color(0.32, 0.50, 0.68)][i], Blocks.PLAIN); b.box(Vector3(x, 1.28, 6.81), Vector3(0.86, 0.90, 0.03), Color(0.98, 0.98, 0.94), Blocks.LIT, 0.0, false); b.box(Vector3(x, 0.42, 6.81), Vector3(0.6, 0.16, 0.03), Color(0.16, 0.16, 0.18), Blocks.PLAIN, 0.0, false)
-		for r in 3: for c in 6: b.post(Vector3(x - 0.33 + c * 0.132, 0.92 + r * 0.29, 6.77), Vector3(x - 0.33 + c * 0.132, 1.09 + r * 0.29, 6.77), 0.035, [Color(0.86, 0.45, 0.35), Color(0.95, 0.80, 0.40), Color(0.45, 0.66, 0.62), Color(0.60, 0.52, 0.70)][(c * 3 + r * 5 + i) % 4], Blocks.PLAIN, 8)
-	for x in [-16.4, 5.2, 16.2]: b.post(Vector3(x, 0, 7.15), Vector3(x, 0.72, 7.15), 0.19, Color(0.62, 0.64, 0.64), Blocks.METAL, 16, -1.0, true)
+		var x := 23.4 + i * 1.15; b.put("vending", Vector3(x, 0, 7.2), PI, [Color(0.86, 0.42, 0.38), Color(0.40, 0.58, 0.76)][i]); b.bar(Vector3(x - 0.52, 0, 6.82), Vector3(x + 0.52, 1.9, 7.58))
+		for e in [-0.418, 0.418]: b.span(Vector3(x + e - 0.012, 0.86, 6.90), Vector3(x + e + 0.012, 1.70, 6.92), Color(1.0, 0.99, 0.95), Blocks.LIT, false)
+	for x in [-16.4, 5.2, 16.2]: b.bar(Vector3(x - 0.2, 0, 6.95), Vector3(x + 0.2, 0.80, 7.35))
 	if not first: _kept(); _layers()
 	b.done(self, look); train = carriages(-1.55, 1.0); train.position.x = 95.0; doors(0.0)
 	for d in DOORS: spot(Vector3(d, 1.1, -0.35), 1.7, "get_on", _on, func(): return open_ > 0.8)
@@ -49,7 +49,7 @@ func _kept() -> void:
 	if "verge" in Keep.done:
 		for q in [[4.0, 3.63, 2.2, 1.2], [4.0, 3.63, 2.55, 1.9], [-19.0, 3.63, 3.8, -1.4], [2.6, 1.175, 0.14, 0.4]]: bird(Vector3(q[0], q[1], q[2]), q[3], 1.25)
 	if "baths" in Keep.done:
-		for i in 4: b.post(Vector3(1.42 + (i % 3) * 0.17 + (0.085 if i == 3 else 0.0), 0.545 + (0.145 if i == 3 else 0.0), 6.86), Vector3(1.42 + (i % 3) * 0.17 + (0.085 if i == 3 else 0.0), 0.545 + (0.145 if i == 3 else 0.0), 7.22), 0.082, Color(0.97, 0.97, 0.96), Blocks.PLAIN, 14)
+		for i in 4: b.put("towel", Vector3(1.42 + (i % 3) * 0.17 + (0.085 if i == 3 else 0.0), 0.545 + (0.145 if i == 3 else 0.0), 7.04), 0.03 * (i - 1), Color.WHITE, Vector2(0.0, i * 1.9))
 	if "terrace" in Keep.done:
 		var p := prop("pot"); p.position = Vector3(11.85, 0.465, 7.05); p.rotation.y = 0.6; for i in 2: var c := prop("cup"); c.position = Vector3(12.10 + i * 0.16, 0.465, 6.98 + i * 0.10)
 		glow(Vector3(12.18, 0.62, 7.0), 0.28, Vector3(1.0, 0.95, 0.88), 0.16)
@@ -57,10 +57,9 @@ func _kept() -> void:
 		pond(8.5, 11.3, 2.9, 5.7, 0.012, {"tint": Vector3(0.50, 0.64, 0.62), "body": 0.12, "shore": Vector4(0, 0, 0, 2.0)})
 		for q in [[9.5, 4.0, 0.4], [9.95, 4.55, 1.9], [9.7, 5.0, 3.0]]: var n := prop("boat", Vector3(1.0, 0.98, 0.95)); n.position = Vector3(q[0], 0.012, q[1]); n.rotation.y = q[2]
 	if "arches" in Keep.done:
-		for i in 3: var x := -23.2 + i * 1.3; var y := 3.0 + 0.25 * (i % 2); b.lump(Vector3(x, y, 5.0), Vector3(0.21, 0.19, 0.21), Color(1.0, 0.86, 0.62), Blocks.LIT, 0.0, 8, 14); b.post(Vector3(x, y + 0.18, 5.0), Vector3(x, TOP, 5.0), 0.006, Color(0.3, 0.26, 0.24), Blocks.PLAIN, 4); glow(Vector3(x, y, 5.0), 1.1, Vector3(1.0, 0.74, 0.40), 0.26)
+		for i in 3: var x := -23.2 + i * 1.3; var y := 3.0 + 0.25 * (i % 2); b.lump(Vector3(x, y, 5.0), Vector3(0.21, 0.19, 0.21), Color(1.0, 0.86, 0.62), Blocks.LIT, 0.0, 8, 14); b.put("lantern", Vector3(x, y, 5.0), i * 0.9); b.post(Vector3(x, y + 0.18, 5.0), Vector3(x, TOP, 5.0), 0.006, Color(0.3, 0.26, 0.24), Blocks.PLAIN, 4); glow(Vector3(x, y, 5.0), 1.1, Vector3(1.0, 0.74, 0.40), 0.26)
 	if "cloud" in Keep.done:
-		var c := Vector3(24.2, 0, 3.6); var w := Color(0.70, 0.80, 0.76); b.box(c + Vector3(0, 0.45, 0), Vector3(0.44, 0.04, 0.42), w); b.box(c + Vector3(0.21, 0.72, 0), Vector3(0.03, 0.40, 0.42), w, Blocks.PLAIN, 0.0, false)
-		for e in [[-0.19, -0.18], [0.19, -0.18], [-0.19, 0.18], [0.19, 0.18]]: b.post(c + Vector3(e[0], 0, e[1]), c + Vector3(e[0], 0.44 if e[0] < 0 else 0.92, e[1]), 0.014, Color(0.6, 0.6, 0.6), Blocks.METAL, 6)
+		var c := Vector3(24.2, 0, 3.6); b.put("chair", c, -PI * 0.5); b.bar(c + Vector3(-0.22, 0, -0.21), c + Vector3(0.22, 0.47, 0.21))
 		cloud(1, Vector3(21.5, 3.55, 4.4), 5.0, Vector3.ONE, Vector3.ONE, 0.75); seat(c + Vector3(0, 1.16, 0), PI * 0.5, c + Vector3(-0.75, 0.02, 0), 1.4, 0.05)
 
 

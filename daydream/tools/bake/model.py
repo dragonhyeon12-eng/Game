@@ -20,7 +20,7 @@ def model(group, px=400, reach=0.012, cut="", name=None, angle=62):
     return f
 
 
-class Now: hi = True; here = np.eye(4); parts = []; fine = 0; rng = np.random.default_rng(1); lit = []; group = 0; copies = []; many = 0
+class Now: hi = True; here = np.eye(4); parts = []; fine = 0; rng = np.random.default_rng(1); lit = []; group = 0; copies = []; many = 0; px = 400
 now = Now
 
 
@@ -64,7 +64,7 @@ def jit(a): return float(now.rng.normal(0, a))
 def emit(V, F, loc, m, bevel=0.0, smooth=35, sub=0, segs=3, solid=0.0, puff=None, low_bevel=True):
     """V: points; F: faces, anticlockwise from outside; loc: where each point is on the thing itself (its grain runs along x)."""
     if now.fine and not now.hi: return None
-    V = np.asarray(V, float); M = now.here; W = V @ M[:3, :3].T + M[:3, 3]; W = np.stack([W[:, 0], -W[:, 2], W[:, 1]], 1); me = bpy.data.meshes.new("p"); flip = np.linalg.det(M[:3, :3]) < 0
+    V = np.asarray(V, float); F = _outward(V, F); M = now.here; W = V @ M[:3, :3].T + M[:3, 3]; W = np.stack([W[:, 0], -W[:, 2], W[:, 1]], 1); me = bpy.data.meshes.new("p"); flip = np.linalg.det(M[:3, :3]) < 0
     me.from_pydata(W.tolist(), [], [list(f)[::-1] if flip else list(f) for f in F]); a = me.attributes.new("loc", "FLOAT_VECTOR", "POINT"); big = abs(np.linalg.det(M[:3, :3])) ** (1 / 3); a.data.foreach_set("vector", (np.asarray(loc, float) * big).astype(np.float32).ravel()); me.validate(); me.update()
     o = bpy.data.objects.new("p", me); bpy.context.scene.collection.objects.link(o); me.materials.append(m); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     if solid: q = o.modifiers.new("s", "SOLIDIFY"); q.thickness = abs(solid) * big; q.offset = -1 if solid > 0 else 1; q.use_even_offset = True
@@ -74,6 +74,21 @@ def emit(V, F, loc, m, bevel=0.0, smooth=35, sub=0, segs=3, solid=0.0, puff=None
     if puff: _puff(new, puff)
     if not (bevel > 0 and (now.hi or low_bevel)): new.shade_smooth() if smooth >= 180 else _angle(new, smooth)
     k = new.attributes.new("group", "INT", "FACE"); k.data.foreach_set("value", np.full(len(new.polygons), now.group, np.int32)); now.parts.append(o); return o
+
+
+def _outward(V, F):
+    """If it's closed all round, its outside is outside."""
+    T = np.array([(f[0], f[i], f[i + 1]) for f in F for i in range(1, len(f) - 1)]); E_ = {}
+    if len(T) == 0: return F
+    for f in F:
+        for a, b in zip(f, tuple(f[1:]) + (f[0],)): k = (a, b) if a < b else (b, a); E_[k] = E_.get(k, 0) + 1
+    if any(q != 2 for q in E_.values()): return F
+    P = V[T] - V.mean(0); return [tuple(f)[::-1] for f in F] if np.einsum("ij,ij->i", P[:, 0], np.cross(P[:, 1], P[:, 2])).sum() < 0 else F
+
+
+def seen_at(size):
+    """How much of something this small (metres) shows in the picture: 0 if there's no room for it."""
+    return float(np.clip((size * now.px - 2.0) / 2.0, 0, 1))
 
 
 def _angle(me, deg):
@@ -223,7 +238,7 @@ def sheet(f, nu, nv, m, solid=0.0, low=(None, None), smooth=180, two=False, size
     """f(u, v) -> points, for arrays u, v in 0..1 (u across, v up; it faces +z if x goes with u and y with v): cloth, anything bent. two: seen from both sides."""
     if not now.hi: nu, nv = low[0] or max(2, nu // 3), low[1] or max(2, nv // 3)
     U, V = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1)); P = np.stack(f(U, V), -1).reshape(-1, 3); w = nu + 1; F = [(j * w + i, j * w + i + 1, j * w + w + i + 1, j * w + w + i) for j in range(nv) for i in range(nu)]
-    loc = np.stack([U * size[0], V * size[1], U * 0], -1).reshape(-1, 3) + [r(0, 9), r(0, 9), 0]; o = emit(P, F, loc, m, smooth=smooth, solid=solid, **k)
+    loc = np.stack([U * size[0], V * size[1], U * 0], -1).reshape(-1, 3) + [r(0, 9), r(0, 9), 0]; solid = 0.002 if two and not solid and now.hi else solid; o = emit(P, F, loc, m, smooth=smooth, solid=solid, **k)          # (two faces in the one place would shade each other)
     if two and not solid: emit(P, [q[::-1] for q in F], loc, m, smooth=smooth, **k)
     return o
 
@@ -256,15 +271,23 @@ def cushion(c, z, m, full=0.35, seam=None, bev=0.02, turn=0.0, tilt=(0, 0, 0), n
         line = np.array(line); line = sag(line) if sag else line; tube(line @ R.T + np.asarray(c, float), 0.0042, seam, closed=True, n=8, low=4)
 
 
-def lump(c, z, m, seed=1, rough=0.25, chips=0, n=4, smooth=30, flat=0.0, turn=0.0):
-    """A stone: rough: how uneven; chips: how many flat faces it's broken to; flat: how much of its bottom's cut off."""
-    b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=n if now.hi else 2, radius=1.0); V = np.array([v.co[:] for v in b.verts]); F = [tuple(v.index for v in f.verts) for f in b.faces]; b.free(); q = np.random.default_rng(seed)
+def lump(c, z, m, seed=1, rough=0.25, chips=0, n=4, smooth=30, flat=0.0, turn=0.0, small=0, faces=0, extra=None):
+    """A stone: rough: how uneven; chips: how many flat faces it's broken to; small: how many little ones after that; flat: how much of its bottom's cut off.
+    faces: the coarser one is the finer one, thinned out to so many (so its outline's as broken). extra: f(points on it, 1 long, way out) -> how far out they go (finer one only)."""
+    b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=n if now.hi or faces else 2, radius=1.0); V = np.array([v.co[:] for v in b.verts]); F = [tuple(v.index for v in f.verts) for f in b.faces]; b.free(); q = np.random.default_rng(seed); O = V.copy()
     for _ in range(chips):
         d = unit(q.normal(0, 1, 3)); k = q.uniform(0.50, 0.86); s = V @ d; V = V - np.outer(np.maximum(s - k, 0) * 0.94, d)
     w = np.zeros(len(V));
-    for o in range(4 if now.hi else 2): k = q.normal(0, 1, (4, 3)) * 1.6 * 2 ** o; w += np.sin(V @ k.T + q.uniform(0, 6, 4)).mean(1) * 0.55 ** o
+    for o in range(4 if now.hi or faces else 2): k = q.normal(0, 1, (4, 3)) * 1.6 * 2 ** o; w += np.sin(V @ k.T + q.uniform(0, 6, 4)).mean(1) * 0.55 ** o
+    q2 = np.random.default_rng(seed + 900)
+    for _ in range(small):
+        d = unit(q2.normal(0, 1, 3)); s = V @ d; k = s.max() - q2.uniform(0.02, 0.09); V = V - np.outer(np.maximum(s - k, 0) * 0.9, d)
     P = V * (1 + rough * w * 0.6)[:, None] * np.asarray(z, float) / 2
+    if extra and now.hi: P = P + O * extra(P, O)[:, None]
     if flat: P[:, 1] = np.maximum(P[:, 1], -(z[1] / 2) * (1 - flat))
+    if faces and not now.hi:
+        import meshoptimizer as mo
+        I = np.asarray(F, np.uint32).ravel(); v = np.ascontiguousarray(P.astype(np.float32)); to = np.zeros(len(I), np.uint32); k = mo.simplify(to, I, v, target_index_count=faces * 3, target_error=0.2); I = to[:k]; used, I = np.unique(I, return_inverse=True); P = P[used]; F = [tuple(int(x) for x in t) for t in I.reshape(-1, 3)]
     P = P @ rot(0, turn, 0).T; return emit(P + np.asarray(c, float), F, P + [r(0, 9), r(0, 9), 0], m, smooth=smooth)
 
 
@@ -384,7 +407,7 @@ def coat(f):
         key = repr((f.__name__, a, sorted(k.items())))
         if key not in COATS or COATS[key].name not in bpy.data.materials: COATS[key] = f(*a, **k)
         return COATS[key]
-    g.__name__ = f.__name__; return g
+    g.__name__ = f.__name__; g.__wrapped__ = f; g.__module__ = f.__module__; return g
 
 
 TONES = dict(steel=((0.70, 0.71, 0.72), 0.34), chrome=((0.84, 0.85, 0.86), 0.10), dull=((0.52, 0.53, 0.54), 0.52), dark=((0.24, 0.24, 0.26), 0.45), brass=((0.84, 0.66, 0.34), 0.32), copper=((0.80, 0.50, 0.36), 0.35), gold=((0.93, 0.76, 0.40), 0.25), alu=((0.80, 0.81, 0.82), 0.40))
@@ -479,7 +502,8 @@ def cloth(col, weave=1.0, rough=0.92, grime=0.35, dust=0.0, second=None, how="pl
     elif how == "check": base = g.mix(g.mix(tuple(c), tuple(c2), g.step(0.45, 0.55, g.wave(x * 95.0) * 0.5 + 0.5) * 0.5), tuple(c2), g.step(0.45, 0.55, g.wave(y * 95.0) * 0.5 + 0.5) * 0.5)
     elif how == "moquette": q = g.cells(46.0, by=(1, 1.7, 1), out=1); q1, q2, _ = g.parts(q); base = g.mix(g.mix(tuple(c), tuple(c2), g.step(0.60, 0.66, q1)), tuple(np.minimum(c * 1.7 + 0.03, 1)), g.step(0.80, 0.86, q2))
     elif how == "rug": q = g.cells(9.0, by=(1, 1, 0), what="DISTANCE_TO_EDGE", rand=0.0); base = g.mix(tuple(c2), tuple(c), g.step(0.05, 0.09, q))
-    cc = g.mix(g.f("MULTIPLY", base, (0.62, 0.62, 0.62)) if isinstance(base, X) else tuple(np.asarray(base) * 0.62), base, g.step(0.0, 0.5, th) * 0.5 + 0.5); cc = g.mix(cc, g.f("MULTIPLY", cc, (1.28, 1.26, 1.22)), g.step(0.4, 0.8, big) * 0.5); cc = g.mix(cc, tuple(np.minimum(c * 0.6 + 0.28, 1)), g.step(0.35, 0.8, g.edges(0.008) * 1.2 + (big - 0.5) * 0.9) * worn * 0.4)
+    show = seen_at(0.0021 / weave); slub = g.noise(min(420.0, now.px * 0.45), 2, 0.6, by=(0.25, 1, 1)) * 0.5 + g.noise(min(420.0, now.px * 0.45), 2, 0.6, by=(1, 0.25, 1)) * 0.5; th = g.step(0.0, 0.5, th) * show + g.step(0.30, 0.62, slub) * (1.0 - show)
+    cc = g.mix(g.f("MULTIPLY", base, (0.62, 0.62, 0.62)) if isinstance(base, X) else tuple(np.asarray(base) * 0.62), base, th * 0.5 + 0.5); cc = g.mix(cc, g.f("MULTIPLY", cc, (1.28, 1.26, 1.22)), g.step(0.4, 0.8, big) * 0.5); cc = g.mix(cc, tuple(np.minimum(c * 0.6 + 0.28, 1)), g.step(0.35, 0.8, g.edges(0.008) * 1.2 + (big - 0.5) * 0.9) * worn * 0.4)
     h = th * 0.00022 / max(weave, 0.2) ** 0.5 + (fuzz - 0.5) * 0.00012 + (g.noise(9.0, 3, v=g.pos) - 0.5) * (0.0016 + fold); return g.done(cc, rough + (fuzz - 0.5) * 0.1, 0.0, h, grime, dust)
 
 
@@ -489,10 +513,21 @@ def ceramic(col=(0.92, 0.92, 0.89), rough=0.12, craze=0.4, grime=0.35, dust=0.1,
 
 
 @coat
-def stone(col=(0.60, 0.58, 0.55), rough=0.86, grime=0.4, dust=0.0, moss=0.0, second=None, veins=0.3, spots=0.5):
-    g = Graph("stone"); c = lin(col); c2 = lin(second) if second else c * 0.55; big = g.noise(4.0, 8, 0.62, v=g.pos); med = g.noise(26.0, 8, 0.66, v=g.pos); sp = g.cells(150.0, v=g.pos); spot = g.step(0.30, 0.18, sp) * g.step(0.5, 0.6, g.parts(g.cells(150.0, v=g.pos, out=1))[0]); cc = g.mix(tuple(c2), tuple(np.minimum(c * 1.22, 1)), g.step(0.25, 0.75, big * 0.55 + med * 0.45)); cc = g.mix(cc, tuple(c * 0.28), spot * spots * 0.7); v = 1.0 - g.step(0.0, 0.03, g.f("ABSOLUTE", g.noise(3.0, 6, 0.6, v=g.pos, bend=1.0) - 0.5)); cc = g.mix(cc, tuple(np.minimum(c * 1.6 + 0.05, 1)), v * veins * 0.6); e = g.edges(0.008); cc = g.mix(cc, tuple(np.minimum(c * 1.5 + 0.04, 1)), g.step(0.25, 0.8, e * 1.3 + (med - 0.5) * 0.7) * 0.55); ro = rough + (med - 0.5) * 0.2; h = (med - 0.5) * 0.0026 + (big - 0.5) * 0.004 + (g.noise(120.0, 4, 0.7, v=g.pos) - 0.5) * 0.0008 - spot * 0.0003
-    if moss > 0: up = g.parts(g.nor)[2]; q = g.step(0.60 - moss * 0.35, 0.74 - moss * 0.30, g.noise(11.0, 7, 0.65, v=g.pos) + up * 0.26 - 0.05); f = g.noise(160.0, 4, 0.7, v=g.pos); cc = g.mix(cc, g.mix(tuple(lin((0.16, 0.22, 0.06))), tuple(lin((0.44, 0.52, 0.18))), f), q); ro = g.mix(ro, 0.98, q); h = h + q * (0.0014 + f * 0.0024)
+def stone(col=(0.60, 0.58, 0.55), rough=0.86, grime=0.4, dust=0.0, moss=0.0, second=None, veins=0.3, spots=0.5, grain=0.6):
+    g = Graph("stone"); c = lin(col); c2 = lin(second) if second else c * 0.55; big = g.noise(4.0, 8, 0.62, v=g.pos); med = g.noise(26.0, 8, 0.66, v=g.pos); tiny = g.noise(170.0, 5, 0.72, v=g.pos); fleck = g.cells(420.0, v=g.pos, out=1); sp = g.cells(150.0, v=g.pos); spot = g.step(0.30, 0.18, sp) * g.step(0.5, 0.6, g.parts(g.cells(150.0, v=g.pos, out=1))[0]); cc = g.mix(tuple(c2), tuple(np.minimum(c * 1.22, 1)), g.step(0.25, 0.75, big * 0.55 + med * 0.45)); cc = g.mix(cc, tuple(c * 0.28), spot * spots * 0.7)
+    f = g.parts(fleck)[0]; cc = g.mix(cc, tuple(c * 0.34), g.step(0.60, 0.92, f * 0.6 + (1.0 - tiny) * 0.55) * grain * 0.75); cc = g.mix(cc, tuple(np.minimum(c * 1.75 + 0.03, 1)), g.step(0.62, 0.90, g.parts(fleck)[1] * 0.6 + tiny * 0.55) * grain * 0.55)
+    v = 1.0 - g.step(0.0, 0.03, g.f("ABSOLUTE", g.noise(3.0, 6, 0.6, v=g.pos, bend=1.0) - 0.5)); cc = g.mix(cc, tuple(np.minimum(c * 1.6 + 0.05, 1)), v * veins * 0.6); e = g.edges(0.008); cc = g.mix(cc, tuple(np.minimum(c * 1.5 + 0.04, 1)), g.step(0.25, 0.8, e * 1.3 + (med - 0.5) * 0.7) * 0.55); crack = (1.0 - g.step(0.0, 0.020, g.f("ABSOLUTE", g.noise(9.0, 7, 0.68, v=g.pos, bend=0.6) - 0.47))) * g.step(0.45, 0.6, big); cc = g.mix(cc, tuple(c * 0.22), crack * 0.7 * grain); ro = rough + (med - 0.5) * 0.2; h = (med - 0.5) * 0.0026 + (big - 0.5) * 0.004 + (tiny - 0.5) * 0.0016 * (0.4 + grain) - spot * 0.0003 - crack * 0.0012 * grain
+    if moss > 0:          # (it starts where the wet stays: on top, in the cracks; and it's not all one green)
+        up = g.parts(g.nor)[2]; clump = g.noise(34.0, 6, 0.7, v=g.pos); q = g.step(0.46, 0.60, g.noise(10.0, 7, 0.68, v=g.pos) * 0.62 + clump * 0.38 + up * 0.20 * moss + (moss - 1.0) * 0.24 + (0.5 - med) * 0.25); f = g.noise(300.0, 5, 0.75, v=g.pos); t = g.step(0.30, 0.72, f * 0.55 + clump * 0.45); green = g.mix(tuple(lin((0.13, 0.17, 0.06))), g.mix(tuple(lin((0.30, 0.38, 0.13))), tuple(lin((0.46, 0.49, 0.20))), g.step(0.45, 0.65, big)), t); cc = g.mix(cc, green, q); ro = g.mix(ro, 0.98, q); h = h + q * (0.0016 + (f - 0.5) * 0.0036 + (clump - 0.5) * 0.004)
+        lichen = g.step(0.62, 0.66, g.noise(13.0, 5, 0.6, v=g.pos * 1.7)) * (1.0 - q); cc = g.mix(cc, tuple(lin((0.70, 0.71, 0.60))), lichen * 0.6)
     return g.done(cc, ro, 0.0, h, grime, dust)
+
+
+@coat
+def brick(col=(0.58, 0.29, 0.21), burnt=(0.26, 0.17, 0.16), grime=0.5, dust=0.35, lime=0.4):
+    """Fired: sand on its faces, darker where it was hottest, creased; lime from the wall it was in."""
+    g = Graph("brick"); c = lin(col); big = g.noise(9.0, 6, 0.62, v=g.pos); med = g.noise(48.0, 7, 0.7, v=g.pos); tiny = g.noise(260.0, 5, 0.75, v=g.pos); fl = g.parts(g.cells(520.0, v=g.pos, out=1)); cc = g.mix(tuple(c * 0.72), tuple(np.minimum(c * 1.35, 1)), g.step(0.25, 0.75, big * 0.45 + med * 0.35 + tiny * 0.20)); cc = g.mix(cc, tuple(lin(burnt)), g.step(0.55, 0.78, big * 0.7 + med * 0.3) * 0.75); cc = g.mix(cc, tuple(np.minimum(c * 2.1 + 0.05, 1)), g.step(0.80, 0.95, fl[0]) * 0.5); cc = g.mix(cc, tuple(c * 0.25), g.step(0.84, 0.96, fl[1]) * 0.7); cr = (1.0 - g.step(0.0, 0.022, g.f("ABSOLUTE", g.noise(16.0, 7, 0.68, v=g.pos, by=(0.5, 1, 1), bend=0.5) - 0.5))); pit = g.step(0.16, 0.08, g.cells(75.0, v=g.pos)); cc = g.mix(cc, tuple(c * 0.22), g.f("MAXIMUM", cr * 0.7, pit * 0.8))
+    e = g.edges(0.007); cc = g.mix(cc, tuple(np.minimum(c * 1.5 + 0.02, 1)), g.step(0.3, 0.8, e * 1.3 + (med - 0.5) * 0.9) * 0.6); l = g.step(0.56, 0.72, g.noise(14.0, 7, 0.72, v=g.pos * 1.3) * 0.7 + tiny * 0.3) * lime; cc = g.mix(cc, tuple(lin((0.78, 0.75, 0.70))), l); return g.done(cc, 0.93 + (tiny - 0.5) * 0.1, 0.0, (med - 0.5) * 0.0022 + (tiny - 0.5) * 0.0016 - cr * 0.0014 - pit * 0.0022 + l * 0.0006, grime, dust)
 
 
 @coat
@@ -512,7 +547,7 @@ def paper(col=(0.93, 0.91, 0.85), rough=0.86, grime=0.25, age=0.3):
 @coat
 def card(col=(0.72, 0.55, 0.37), grime=0.45, dust=0.35):
     """Corrugated: you can just see the ribs."""
-    g = Graph("card"); c = lin(col); x, y, z = g.parts(g.loc); big = g.noise(4.0, 5, v=g.pos); f = g.noise(240.0, 4, 0.7); rib = g.wave(x * 900.0); cc = g.mix(tuple(c * 0.80), tuple(np.minimum(c * 1.10, 1)), big * 0.6 + f * 0.4); cc = g.mix(cc, tuple(c * 0.88), rib * 0.18 + 0.18); e = g.edges(0.006); cc = g.mix(cc, tuple(np.minimum(c * 1.4 + 0.04, 1)), g.step(0.3, 0.8, e + (big - 0.5) * 0.8) * 0.5); return g.done(cc, 0.88, 0.0, rib * 0.00010 + (f - 0.5) * 0.00012 + (g.noise(7.0, 3) - 0.5) * 0.0024, grime, dust)
+    g = Graph("card"); c = lin(col); x, y, z = g.parts(g.loc); big = g.noise(4.0, 5, v=g.pos); f = g.noise(240.0, 4, 0.7); rib = g.wave(x * 900.0) * seen_at(0.007); cc = g.mix(tuple(c * 0.80), tuple(np.minimum(c * 1.10, 1)), big * 0.6 + f * 0.4); cc = g.mix(cc, tuple(c * 0.88), rib * 0.18 + 0.18); e = g.edges(0.006); cc = g.mix(cc, tuple(np.minimum(c * 1.4 + 0.04, 1)), g.step(0.3, 0.8, e + (big - 0.5) * 0.8) * 0.5); return g.done(cc, 0.88, 0.0, rib * 0.00010 + (f - 0.5) * 0.00012 + (g.noise(7.0, 3) - 0.5) * 0.0024, grime, dust)
 
 
 @coat

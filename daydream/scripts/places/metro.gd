@@ -123,16 +123,11 @@ func _bench(p: Vector3, d: float) -> void:
 
 ## A hanging clock, faces to both sides. `turn`: which way it looks.
 func _clock(at: Vector3, turn: float, both := true) -> void:
-	var was := b.here; b.here = Transform3D(Basis(Vector3.UP, turn), at)
-	b.post(Vector3(0, 0, -0.09), Vector3(0, 0, 0.09), 0.46, Color(0.30, 0.32, 0.34), Blocks.METAL, 28)
-	if both: b.post(Vector3(0, 0.4, 0), Vector3(0, TOP - at.y, 0), 0.03, Color(0.30, 0.32, 0.34), Blocks.METAL, 8)
+	b.put("clock" if both else "clock_wall", at, turn)
 	for f in ([-1, 1] if both else [1]):
-		b.post(Vector3(0, 0, f * 0.090), Vector3(0, 0, f * 0.094), 0.42, Color(0.99, 0.98, 0.95), Blocks.LIT, 28)
-		for i in 12: var a := TAU * i / 12; b.box(Vector3(sin(a) * 0.36, cos(a) * 0.36, f * 0.097), Vector3(0.022 if i % 3 else 0.036, 0.075, 0.004), Color(0.16, 0.15, 0.17), Blocks.PLAIN, 0.0, false, "xXyYzZ", Vector3(0, 0, -a))
 		for h in 3:
-			var g := Node3D.new(); g.transform = Transform3D(Basis(Vector3.UP, turn + (0.0 if f > 0 else PI)), at) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.101 + h * 0.003)); add_child(g); var hb := Blocks.new(); hb.cell = 0.0
-			hb.box(Vector3(0, [0.10, 0.15, 0.13][h], 0), Vector3([0.034, 0.024, 0.009][h], [0.25, 0.36, 0.42][h], 0.003), Color(0.12, 0.11, 0.13) if h < 2 else Color(0.90, 0.38, 0.30), Blocks.PLAIN, 0.0, false); hb.done(g, look); _hands.append([g, h])
-	b.here = was
+			var g := Node3D.new(); g.transform = Transform3D(Basis(Vector3.UP, turn + (0.0 if f > 0 else PI)), at) * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.094 + h * 0.004)); add_child(g); var hb := Blocks.new(); hb.cell = 0.0
+			hb.put(["hand_h", "hand_m", "hand_s"][h]); hb.done(g, look); _hands.append([g, h])
 
 
 func _tell(second: float) -> void:
@@ -145,12 +140,13 @@ func screens() -> void:
 	for i in DOORS.size() + 1:
 		var to: float = DOORS[i] - 0.72 if i < DOORS.size() else half
 		b.span(Vector3(x, 0.0, 0.10), Vector3(to, 0.10, 0.18), Color(0.60, 0.62, 0.62), Blocks.METAL, false); b.span(Vector3(x, 0.10, 0.12), Vector3(to, 1.10, 0.16), glass, Blocks.GLASS, false); b.span(Vector3(x, 1.10, 0.09), Vector3(to, 1.17, 0.19), Color(0.70, 0.72, 0.72), Blocks.METAL, false); b.bar(Vector3(x, 0.0, 0.08), Vector3(to, 4.0, 0.20))
-		if i < DOORS.size(): for e in [-0.76, 0.76]: b.box(Vector3(DOORS[i] + e, 0.60, 0.14), Vector3(0.10, 1.24, 0.16), YELLOW, Blocks.METAL, 0.0, false)
+		if i < DOORS.size(): for e in [-0.775, 0.775]: b.put("gate_post", Vector3(DOORS[i] + e, 0.0, 0.14))
+		var many := maxi(1, roundi((to - x - 0.2) / 1.35)); for k in many: b.put("clamp", Vector3(x + 0.1 + (to - x - 0.2) * (k + 0.5) / many, 0.10, 0.14))
 		x = DOORS[i] + 0.72 if i < DOORS.size() else x
 	_gates = StaticBody3D.new(); add_child(_gates)
 	for s in [-1, 1]:
 		var g := Node3D.new(); add_child(g); var gb := Blocks.new(); gb.cell = 0.0
-		for d in DOORS: gb.box(Vector3(d + s * 0.355, 0.60, 0.14), Vector3(0.71, 1.0, 0.035), glass, Blocks.GLASS, 0.0, false); gb.box(Vector3(d + s * 0.355, 1.12, 0.14), Vector3(0.71, 0.05, 0.05), YELLOW, Blocks.METAL, 0.0, false)
+		for d in DOORS: gb.box(Vector3(d + s * 0.355, 0.60, 0.14), Vector3(0.67, 1.0, 0.012), glass, Blocks.GLASS, 0.0, false); gb.put("gate_leaf", Vector3(d + s * 0.355, 0, 0.14), 0.0, Color.WHITE, Vector2.ZERO, Vector3(-s, 1, 1))
 		gb.done(g, look); _gate.append(g)
 	for d in DOORS: var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.6, 4.0, 0.12); c.shape = sh; c.position = Vector3(d, 2.0, 0.14); _gates.add_child(c)
 
@@ -159,38 +155,30 @@ func screens() -> void:
 func carriages(track: float, side: float) -> Node3D:
 	var was := Blocks.swap("cars"); var root := Node3D.new(); root.position = Vector3(400, 0, track); add_child(root); var t := Node3D.new(); root.add_child(t); t.rotation.y = 0.0 if side > 0.0 else PI; side = 1.0; var coat := clean
 	if not Blocks.made.is_empty(): coat = Kit.twin(clean); _lighten(coat, "cars")
-	var c := Blocks.new(); c.cell = 0.0; c.solid = false; var paint := Color(0.95, 0.93, 0.87); var stripe := Color(0.52, 0.72, 0.76)
+	var c := Blocks.new(); c.cell = 0.0; c.solid = false; var l := 7.85
 	for i in 3:
-		var x := (i - 1) * PITCH; var l := 7.85
+		var x := (i - 1) * PITCH
+		c.span(Vector3(x - l, -0.10, -1.36), Vector3(x + l, 0.0, 1.36), Color(0.46, 0.46, 0.45), Blocks.SLAB, false); c.span(Vector3(x - l, 2.28, -1.36), Vector3(x + l, 2.32, 1.36), Color(0.90, 0.89, 0.85), Blocks.METAL, false, "y"); c.span(Vector3(x - l + 0.6, 2.262, -0.16), Vector3(x + l - 0.6, 2.282, 0.16), Color(1.0, 0.98, 0.92), Blocks.LIT, false)
 		for s in [-1, 1]:
-			var z: float = s * 1.40; var holes := []
-			for d in [-5.4, 0.0, 5.4]: holes.append([d - 0.65 + l, d + 0.65 + l, 0.0, 2.02])
-			for w in [[-7.35, -6.35], [-4.45, -0.95], [0.95, 4.45], [6.35, 7.35]]: holes.append([w[0] + l, w[1] + l, 0.92, 1.90])
-			c.wall(Vector3(x - l, 0, z), Vector3(x + l, 0, z), 0.0, 2.35, 0.09, paint, Blocks.PLAIN, holes, false)
-			for w in [[-l, -6.05], [-4.75, -0.65], [0.65, 4.75], [6.05, l]]: c.span(Vector3(x + w[0], 0.42, z + s * 0.045), Vector3(x + w[1], 0.72, z + s * 0.052), stripe, Blocks.PLAIN, false); c.span(Vector3(x + w[0], 0.76, z + s * 0.045), Vector3(x + w[1], 0.80, z + s * 0.052), YELLOW, Blocks.PLAIN, false)
-			for w in [[-7.35, -6.35], [-4.45, -0.95], [0.95, 4.45], [6.35, 7.35]]:
-				for e in [[Vector3(w[0] - 0.04, 0.88, 0), Vector3(w[1] + 0.04, 0.93, 0)], [Vector3(w[0] - 0.04, 1.89, 0), Vector3(w[1] + 0.04, 1.94, 0)], [Vector3(w[0] - 0.04, 0.9, 0), Vector3(w[0] + 0.01, 1.92, 0)], [Vector3(w[1] - 0.01, 0.9, 0), Vector3(w[1] + 0.04, 1.92, 0)]]: c.span(e[0] + Vector3(x, 0, z - 0.06), e[1] + Vector3(x, 0, z + 0.06), Color(0.24, 0.23, 0.25), Blocks.PLAIN, false)
-			for w in [[-7.6, -6.1], [-4.7, -0.7], [0.7, 4.7], [6.1, 7.6]]: c.span(Vector3(x + w[0], 0.36, s * 0.92), Vector3(x + w[1], 0.46, s * 1.34), Color(0.36, 0.60, 0.68), Blocks.PLAIN, false); c.span(Vector3(x + w[0], 0.46, s * 1.24), Vector3(x + w[1], 0.90, s * 1.35), Color(0.36, 0.60, 0.68), Blocks.PLAIN, false); c.span(Vector3(x + w[0], 0.0, s * 1.02), Vector3(x + w[1], 0.36, s * 1.34), Color(0.70, 0.68, 0.64), Blocks.PLAIN, false)
-			c.span(Vector3(x - l, 2.35, s * 1.12), Vector3(x + l, 2.62, s * 1.36), paint.darkened(0.06), Blocks.PLAIN, false)
-			for w in [-5.4, 5.4]: c.span(Vector3(x + w - 1.2, -0.95, s * 0.66), Vector3(x + w + 1.2, -0.45, s * 1.05), Color(0.30, 0.30, 0.33), Blocks.METAL, false); for q in [-0.7, 0.7]: c.post(Vector3(x + w + q, -0.52, s * 0.66), Vector3(x + w + q, -0.52, s * 0.80), 0.40, Color(0.40, 0.40, 0.42), Blocks.METAL, 16)
-		c.span(Vector3(x - l, -0.10, -1.42), Vector3(x + l, 0.0, 1.42), Color(0.62, 0.60, 0.56), Blocks.PLAIN, false); c.span(Vector3(x - l, -0.62, -1.20), Vector3(x + l, -0.10, 1.20), Color(0.34, 0.34, 0.37), Blocks.PLAIN, false); c.span(Vector3(x - l, 2.28, -1.36), Vector3(x + l, 2.36, 1.36), Color(0.90, 0.89, 0.85), Blocks.PLAIN, false)
-		c.span(Vector3(x - l, 2.60, -1.18), Vector3(x + l, 2.76, 1.18), Color(0.74, 0.74, 0.74), Blocks.METAL, false); c.span(Vector3(x - l + 0.6, 2.262, -0.16), Vector3(x + l - 0.6, 2.282, 0.16), Color(1.0, 0.98, 0.92), Blocks.LIT, false)
-		for q in [-3.0, 3.0]: c.span(Vector3(x + q - 1.1, 2.76, -0.70), Vector3(x + q + 1.1, 2.98, 0.70), Color(0.66, 0.67, 0.68), Blocks.METAL, false)
-		for s in [-1, 1]:                 # its ends
-			var at: float = x + s * l; c.wall(Vector3(at, 0, -1.44), Vector3(at, 0, 1.44), -0.10, 2.36, 0.09, paint, Blocks.PLAIN, [[0.95, 1.93, 0.0, 2.0]], false); c.span(Vector3(at - 0.04, 0.0, -0.49), Vector3(at + 0.04, 2.0, 0.49), YELLOW if i + s in [0, 2] else Color(0.86, 0.70, 0.30), Blocks.PLAIN, false)
-			if i + s not in [0, 1, 2] or (i == 0 and s < 0) or (i == 2 and s > 0):
-				for q in [-1.05, 1.05]: c.post(Vector3(at, 0.40, q), Vector3(at + s * 0.10, 0.40, q), 0.13, Color(1.0, 0.95, 0.80), Blocks.LIT, 14)
-				c.span(Vector3(at + s * 0.02, 1.0, -0.36), Vector3(at + s * 0.06, 1.72, 0.36), Color(0.50, 0.60, 0.66), Blocks.GLASS, false); c.span(Vector3(at + s * 0.02, 2.06, -0.62), Vector3(at + s * 0.07, 2.30, 0.62), Color(0.16, 0.15, 0.17), Blocks.PLAIN, false)
-			else: c.span(Vector3(at, 0.05, -0.6), Vector3(at + s * 0.16, 2.1, 0.6), Color(0.26, 0.26, 0.28), Blocks.PLAIN, false)
+			var turn := 0.0 if s > 0 else PI
+			for q in [-2.7, 2.7]: c.put("car_side", Vector3(x + q, 0, 0), turn)
+			for e in [-1, 1]: c.put("car_side_end", Vector3(x + e * 6.05, 0, 0), turn, Color.WHITE, Vector2.ZERO, Vector3(e * s, 1, 1))
+			for d in [-5.4, 0.0, 5.4]: c.put("car_door_frame", Vector3(x + d, 0, 0), turn)
+			for w in [[-7.6, 3], [-4.7, 8], [0.7, 8], [6.1, 3]]:
+				for k in w[1]: c.put("car_seat", Vector3(x + w[0] + (k + 0.5) * 0.5, 0, s * 1.35), PI - turn)
+				for e in [0, w[1]]: if absf(w[0] + e * 0.5) < 7.0: c.put("car_panel", Vector3(x + w[0] + e * 0.5, 0, s * 1.35), PI - turn)
+			for k in 24: if k % 8 != 3: c.put("car_handle", Vector3(x - 6.9 + k * 0.6, 1.96, s * 0.62))
+			c.put("car_roof", Vector3(x + s * 3.925, 0, 0), turn); c.put("car_cooler", Vector3(x + s * 3.0, 2.71, 0), turn); c.put("car_bogie", Vector3(x + s * 5.4, 0, 0), turn)
+			if i == 1 + s: c.put("car_front", Vector3(x + s * l, 0, 0), s * PI * 0.5)          # its ends
+		c.put("car_gear", Vector3(x, 0, 0), 0.0 if i != 1 else PI)
+		if i < 2: c.put("car_join", Vector3(x + PITCH * 0.5, 0, 0))
 	c.done(t, coat); _leaf.clear()
 	for s in [-1, 1]:
 		var g := Node3D.new(); t.add_child(g); var gb := Blocks.new(); gb.cell = 0.0; gb.solid = false
-		for d in DOORS:
-			for z in [side * 1.40]:
-				for e in [[Vector3(0, 0.45, 0), Vector3(0.63, 0.90, 0.05)], [Vector3(0, 1.90, 0), Vector3(0.63, 0.24, 0.05)], [Vector3(-0.235, 1.35, 0), Vector3(0.16, 0.94, 0.05)], [Vector3(0.235, 1.35, 0), Vector3(0.16, 0.94, 0.05)]]: gb.box(Vector3(d + s * 0.325, 0, z) + e[0], e[1], Color(0.95, 0.74, 0.28), Blocks.PLAIN, 0.0, false)
+		for d in DOORS: gb.put("car_leaf", Vector3(d + s * 0.325, 0, 1.40), 0.0, Color.WHITE, Vector2.ZERO, Vector3(-s, 1, 1))
 		gb.done(g, coat); _leaf.append(g)
 	var shut := Blocks.new(); shut.cell = 0.0; shut.solid = false
-	for d in DOORS: shut.box(Vector3(d, 1.0, -side * 1.40), Vector3(1.30, 2.0, 0.05), Color(0.95, 0.74, 0.28), Blocks.PLAIN, 0.0, false)
+	for d in DOORS: for s in [-1, 1]: shut.put("car_leaf", Vector3(d + s * 0.325, 0, -1.40), PI, Color.WHITE, Vector2.ZERO, Vector3(s, 1, 1))
 	shut.done(t, coat); Blocks.back(was, 4); _hard(t); return root
 
 

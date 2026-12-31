@@ -19,12 +19,22 @@ def load(group):
 
 
 def key(m, name):
-    f, how = m.MODELS[name]; mod = inspect.getmodule(f); src = inspect.getsource(m) + inspect.getsource(one) + inspect.getsource(upright) + inspect.getsource(f) + repr(sorted(how.items()))
-    for n in sorted(set(f.__code__.co_names) | {q for c in f.__code__.co_consts if hasattr(c, "co_names") for q in c.co_names}):          # (and whatever of its file it uses)
-        v = getattr(mod, n, None)
-        if callable(v) and getattr(v, "__module__", "") == mod.__name__: src += inspect.getsource(v)
-        elif isinstance(v, (tuple, float, int, str, dict, list)): src += repr(v)
-    return hashlib.md5(src.encode()).hexdigest()[:16]
+    """What it's made by: its own function, and whatever that uses, and whatever that uses."""
+    import prints
+    f, how = m.MODELS[name]; mods = [inspect.getmodule(f), m]; src = [inspect.getsource(one), inspect.getsource(upright), repr(sorted(how.items()))]; done = set(); todo = [f]
+    def names(c): return set(c.co_names) | {n for k in c.co_consts if hasattr(k, "co_names") for n in names(k)}
+    def texts(c): return {k for k in c.co_consts if type(k) is str} | {n for k in c.co_consts if hasattr(k, "co_names") for n in texts(k)}
+    while todo:
+        q = todo.pop(); q = inspect.unwrap(q) if callable(q) else q; tag = getattr(q, "__qualname__", repr(q))
+        if tag in done: continue
+        done.add(tag); src.append(inspect.getsource(q)); codes = [q.__code__] if hasattr(q, "__code__") else [v.__code__ for v in vars(q).values() if hasattr(v, "__code__")]
+        for c in codes:
+            for n in sorted(names(c)):
+                v = next((getattr(k, n) for k in mods if hasattr(k, n)), None)
+                if v is prints.art: src += sorted(inspect.getsource(getattr(prints, t)) for t in texts(c) if callable(getattr(prints, t, None)))
+                elif callable(v) and getattr(v, "__module__", "") in {k.__name__ for k in mods} and n not in ("model",): todo.append(v)
+                elif isinstance(v, (tuple, float, int, str, list)) or (isinstance(v, dict) and n.isupper() and n not in ("MODELS", "COATS")): src.append(n + repr(v))
+    return hashlib.md5("".join(sorted(src)).encode()).hexdigest()[:16]
 
 
 def upright(me):
@@ -42,7 +52,7 @@ def one(m, name, folder, quick=False):
     t0 = time.time(); f, how = m.MODELS[name]; bpy.ops.wm.read_factory_settings(use_empty=True); m.COATS.clear(); s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.use_denoising = False; s.render.threads_mode = "FIXED"; s.render.threads = max(1, 4 // max(1, int(os.environ.get("AT_ONCE", 1))))
     s.world = bpy.data.worlds.new("w"); made = []
     for hi in (True, False):
-        m.now.hi = hi; m.now.here = np.eye(4); m.now.parts = []; m.now.fine = 0; m.now.lit = []; m.now.group = m.now.many = 0; m.now.copies = []; m.now.rng = np.random.default_rng(int(hashlib.md5(name.encode()).hexdigest()[:6], 16)); f(); made.append(m.now.parts)
+        m.now.hi = hi; m.now.px = how["px"]; m.now.here = np.eye(4); m.now.parts = []; m.now.fine = 0; m.now.lit = []; m.now.group = m.now.many = 0; m.now.copies = []; m.now.rng = np.random.default_rng(int(hashlib.md5(name.encode()).hexdigest()[:6], 16)); f(); made.append(m.now.parts)
     high, low = made; lit = m.now.lit
     for q in bpy.data.objects: q.select_set(q in high)
     bpy.context.view_layer.objects.active = high[0]
@@ -107,25 +117,58 @@ def pictures(q):
     return np.concatenate([srgb(c), o[..., 1:2]], -1), np.concatenate([s / 2.4 + 0.5, o[..., :1], o[..., 2:3]], -1)
 
 
+def islands(q):
+    """The pieces a model's picture is made of -> which piece each point's on; [(x0, y0, x1, y1, its texels)]"""
+    import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
+    from scipy import ndimage as nd
+    from PIL import Image, ImageDraw
+    U, F = q["U"].astype(float), q["F"]; k = q["have"].shape[0]; same = np.unique(np.round(U * 65536).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); n = same.max() + 1; t = same[F]
+    c = connected_components(sp.coo_matrix((np.ones(len(t) * 2), (np.concatenate([t[:, 0], t[:, 1]]), np.concatenate([t[:, 1], t[:, 2]]))), (n, n)), directed=False)[1][same]; im = Image.new("I", (k, k), 0); d = ImageDraw.Draw(im); P = U * k - 0.5
+    for f in F: d.polygon([tuple(P[i]) for i in f], fill=int(c[f[0]]) + 1, outline=int(c[f[0]]) + 1)
+    a = np.asarray(im); far, (iy, ix) = nd.distance_transform_edt(a == 0, return_indices=True); a = np.where(far < 2.6, a[iy, ix], 0); out = []
+    for i, w in enumerate(nd.find_objects(a, max_label=int(c.max()) + 1)): out.append(None if w is None else (w[1].start, w[0].start, w[1].stop, w[0].stop, a[w] == i + 1))
+    return c, out
+
+
+def fit(parts, w, h, C=4):
+    """Lays pieces side by side as tight as they'll go -> where each is, or None. (In squares of C texels: the first place each is clear of the rest.)"""
+    from scipy import fft
+    W, H = w // C, h // C; full = np.zeros((H, W), np.float32); where = [None] * len(parts); cells = []
+    for p in parts:
+        m = p[4]; y, x = m.shape; m = np.pad(m, ((0, -y % C), (0, -x % C))); cells.append(m.reshape(m.shape[0] // C, C, m.shape[1] // C, C).any((1, 3)))
+    low = 0
+    for i in sorted(range(len(parts)), key=lambda i: (-max(cells[i].shape) * min(cells[i].shape) ** 0.5, i)):
+        m = cells[i]; b, a = m.shape
+        if a > W or b > H: return None
+        if m.size <= 40:
+            t = np.pad(full.cumsum(0).cumsum(1), ((1, 0), (1, 0))); free = (t[b:, a:] - t[:-b, a:] - t[b:, :-a] + t[:-b, :-a]) < 0.5
+        else: s_ = (fft.next_fast_len(H + b), fft.next_fast_len(W + a)); free = fft.irfft2(fft.rfft2(full, s_, workers=4) * np.conj(fft.rfft2(m.astype(np.float32), s_, workers=4)), s_, workers=4)[:H - b + 1, :W - a + 1] < 0.5
+        k = int(free.argmax())
+        if not free.ravel()[k]: return None
+        y, x = divmod(k, free.shape[1]); full[y:y + b, x:x + a] += m; where[i] = (x * C, y * C)
+    return where
+
+
+SIZES = ((512, 512), (1024, 512), (1024, 1024), (1536, 1024), (2048, 1024), (1536, 1536), (2048, 1536), (2048, 2048), (2560, 2048), (3072, 2048), (4096, 2048))
+
+
 def gather(m, group, folder):
     """All of a group's into one picture, one file of meshes."""
     from PIL import Image
     import zstandard
-    names = [n for n, (_, h) in m.MODELS.items() if h["group"] == group]; Q = {n: np.load("%s/%s.npz" % (folder, n), allow_pickle=False) for n in names}; size = {n: Q[n]["have"].shape[0] for n in names}; todo = sorted(names, key=lambda n: -size[n]); total = sum(v * v for v in size.values())
-    def lay(w, h):
-        sky = [0] * (w // STEP); out = {}
-        for n in todo:
-            k = size[n] // STEP; best = min(((max(sky[i:i + k]), i) for i in range(len(sky) - k + 1)), default=None)
-            if best is None or best[0] * STEP + size[n] > h: return None
-            out[n] = (best[1] * STEP, best[0] * STEP); sky[best[1]:best[1] + k] = [best[0] + k] * k
-        return out
-    for w, h in ((512, 512), (1024, 512), (1024, 1024), (1536, 1024), (2048, 1024), (1536, 1536), (2048, 1536), (2048, 2048), (3072, 2048), (4096, 2048)):
-        where = lay(w, h) if total <= w * h else None
+    names = [n for n, (_, h) in m.MODELS.items() if h["group"] == group]; Q = {n: np.load("%s/%s.npz" % (folder, n), allow_pickle=False) for n in names}; got = {n: islands(Q[n]) for n in names}; parts = [(n, i, *p) for n in names for i, p in enumerate(got[n][1]) if p]; total = sum(p[6].sum() for p in parts); where = None
+    for w, h in SIZES:
+        if total > w * h * 0.94: continue
+        where = fit([p[2:] for p in parts], w, h)
         if where: break
-    A = np.full((h, w, 4), 0.5, np.float32); B = np.full((h, w, 4), 0.5, np.float32); print("%s: %d models, %d x %d, %.0f%% full" % (group, len(names), w, h, 100 * total / (w * h)))
+    A = np.zeros((h, w, 4), np.float32); B = np.zeros((h, w, 4), np.float32); full = np.zeros((h, w), bool); move = {n: np.zeros((len(got[n][1]), 2)) for n in names}; last = None; print("%s: %d models, %d x %d, %.0f%% full" % (group, len(names), w, h, 100 * total / (w * h)))
+    for p, (x, y) in zip(parts, where):
+        if p[0] != last: last = p[0]; a, b = pictures(Q[last])
+        x0, y0, x1, y1, k = p[2:]; s_ = np.s_[y:y + y1 - y0, x:x + x1 - x0]; A[s_][k] = a[y0:y1, x0:x1][k]; B[s_][k] = b[y0:y1, x0:x1][k]; full[s_] |= k; move[p[0]][p[1]] = (x - x0, y - y0)
+    A, B = spread(A, full), spread(B, full)
     list_, body = [], [[] for _ in range(5)]
     for n in names:
-        q = Q[n]; x, y = where[n]; k = size[n]; a, b = pictures(q); A[y:y + k, x:x + k] = a; B[y:y + k, x:x + k] = b; U = (q["U"] * k + [x, y]) / [w, h]; U[:, 1] = 1 - U[:, 1]; F = q["F"][:, ::-1]; have = q["have"]; col = a[..., :3]; uv = np.clip((q["U"] * k).astype(int), 0, k - 1)
+        q = Q[n]; U = (q["U"] * q["have"].shape[0] + move[n][got[n][0]]) / [w, h]; U[:, 1] = 1 - U[:, 1]; F = q["F"][:, ::-1]
         less = [[float(q["less"][j]), int(q["less%d" % j].size)] for j in range(len(q["less"]))]; list_.append(dict(name=n, points=len(q["P"]), corners=int(F.size), less=less)); body[0].append((np.round(q["P"] * 4096) / 4096).astype("<f4").tobytes()); body[1].append((np.round(q["N"] * 64) / 64).astype("<f4").tobytes()); body[2].append((np.round(U * 16384) / 16384).astype("<f4").tobytes()); body[3].append(F.astype("<i4").tobytes()); body[4] += [q["less%d" % j].reshape(-1, 3)[:, ::-1].astype("<i4").tobytes() for j in range(len(less))]
     out = os.path.join(os.path.abspath(os.path.join(HERE, "..", "..")), "places"); head = json.dumps(list_).encode(); import packed
     raw = struct.pack("<I", len(head)) + head; raw += b"\0" * (-len(raw) % 4) + packed.planes(b"".join(body[0])) + packed.planes(b"".join(body[1])) + b"".join(body[2]) + packed.planes(b"".join(body[3])) + packed.planes(b"".join(body[4])); open("%s/m_%s.real" % (out, group), "wb").write(b"RL02" + struct.pack("<I", len(raw)) + zstandard.ZstdCompressor(level=22).compress(raw))
@@ -158,18 +201,23 @@ def look(names, folder, path, turn=0.6, w=400, cols=5, samples=24, eye=None):
 
 if __name__ == "__main__":
     a = sys.argv[1:]; folder, group = a[0], a[1]; opt = dict(q.split("=", 1) for q in a[2:] if "=" in q); want = [q for q in a[2:] if "=" not in q and q != "quick"]; quick = "quick" in a; os.makedirs(folder, exist_ok=True); m = load(group); every = [n for n, (_, h) in m.MODELS.items() if h["group"] == group]
-    if "only" in opt: [one(m, n, folder, quick) for n in opt["only"].split(",")]; sys.exit()
+    if "only" in opt:
+        import traceback; bad = 0
+        for n in opt["only"].split(","):
+            try: one(m, n, folder, quick)
+            except Exception: bad = 1; print("!!", n, traceback.format_exc()[-700:], flush=True)
+        sys.exit(bad)
     if "shots" in opt: look(opt["shots"].split(","), folder, opt["to"], float(opt.get("turn", 0.6)), int(opt.get("w", 400)), 99, eye=tuple(map(float, opt["eye"].split(","))) if "eye" in opt else None); sys.exit()
     def fresh(n):
         f = "%s/%s.npz" % (folder, n)
         try: return os.path.exists(f) and str(np.load(f)["key"]) == key(m, n) + ("q" if quick else "")
         except Exception: return False
     names = [n for n in every if not want or n in want]; todo = [n for n in names if not fresh(n)]; at_once = min(4, max(1, len(todo))); run = lambda *x: subprocess.Popen([sys.executable, "-W", "ignore", __file__, folder, group, *x] + (["quick"] if quick else []), env={**os.environ, "AT_ONCE": str(at_once)}, stderr=subprocess.STDOUT)
-    if todo: bad = [p for p in [run("only=" + ",".join(todo[i::at_once])) for i in range(at_once)] if p.wait()]; assert not bad, "something went wrong"
+    if todo: bad = [p for p in [run("only=" + ",".join(todo[i::at_once])) for i in range(at_once)] if p.wait()]; print("!! something went wrong") if bad else None
     if "look" in opt:
         from PIL import Image
         at_once = min(4, len(names)); cols = int(opt.get("cols", 5)); more = [q for q in a[2:] if q.split("=")[0] in ("turn", "w", "eye")]; ps = [run("shots=" + ",".join(names[i::at_once]), "to=%s/_part%d.png" % (folder, i), *more) for i in range(at_once)]; [p.wait() for p in ps]; got = [None] * len(names)
         for i in range(at_once): im = np.asarray(Image.open("%s/_part%d.png" % (folder, i))); w = im.shape[0]; [got.__setitem__(i + j * at_once, im[:, j * w:(j + 1) * w]) for j in range(im.shape[1] // w)]
         while len(got) % cols and len(got) > cols: got.append(got[0] * 0)
         cols = min(cols, len(got)); Image.fromarray(np.concatenate([np.concatenate(got[i:i + cols], 1) for i in range(0, len(got), cols)])).save(opt["look"])
-    if not want and not quick: gather(m, group, folder)
+    if not want and not quick and not [n for n in every if not fresh(n)]: gather(m, group, folder)

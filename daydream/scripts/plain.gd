@@ -91,7 +91,7 @@ func words() -> void:
 ## A picture on a wall: one of the cards in the train (0..7), from `sheet`.
 func picture(at: Vector3, turn: float, high: float, which: int, sheet := "train_cards", frame := true) -> MeshInstance3D:
 	var q := QuadMesh.new(); q.size = Vector2(high * 336.0 / 256.0, high); var mi := MeshInstance3D.new(); mi.mesh = q; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = Kit.pic(sheet) if Kit.pic(sheet) else Kit.pic("train_cards"); m.uv1_scale = Vector3(0.25, 0.5, 1); m.uv1_offset = Vector3((which % 4) * 0.25, (which / 4) * 0.5, 0); m.albedo_color = Color(0.94, 0.94, 0.94); mi.material_override = m; mi.position = at; mi.rotation.y = turn; add_child(mi)
-	if frame: var was := b.here; b.here = Transform3D(Basis(Vector3.UP, turn), at); b.box(Vector3(0, 0, -0.03), Vector3(q.size.x + 0.10, high + 0.10, 0.05), Color(0.42, 0.43, 0.45), Blocks.METAL, 0.0, false); b.here = was
+	if frame: var was := b.here; b.here = Transform3D(Basis(Vector3.UP, turn), at); b.put("frame", Vector3(0, 0, -0.022), 0.0, Color.WHITE, Vector2.ZERO, Vector3(high / 1.5, high / 1.5, 1.0)); b.here = was
 	return mi
 
 
