@@ -12,7 +12,7 @@ const ABOUT := [[10, -0.14, -13, 2, 0, 2], [50, -0.12, -13, -3, 1, -1.4], [70, 2
 	[10, -0.12, -39, 4, 0, 1.2], [30, -2.8, -39, -6, 3, 9], [50.5, 3.62, -39, 0, 0, 90], [132.4, -0.42, -43, 78, 5, 0], [10, -0.10, -65, -2, 0, -1.6], [27.5, -0.35, -66, 90, 2, 3],
 	[-10, -0.2, -39, 90, 0, -3], [-10, -0.1, -65, 88, 0, 1], [131, -0.3, -66, -84, 4, 0]]
 const HEAP := [[68, -3.5, -34, 0, 0, -12], [77.5, 0, -35, 0, 0, 0], [85.5, 0, -35, 0, 0, 0], [82.2, 10.0, -35.4, 25, 4, 9], [83.2, 15.7, -35.0, -32, 8, 157], [79.6, 16.8, -39.4, 70, -34, 12], [74.0, -1.5, -43.6, 205, 9, -17], [88.6, -1.3, -44.2, -62, 0, 21], [80.8, 2.9, -46.4, 100, -4, 176], [90.2, -1.9, -27.6, 38, 0, 22]]
-const FELL := [[116.4, -8.3, -57.0, 32, 6, 171], [101.6, -1.1, -39.4, 48, 10, 4], [113.0, -11.6, -44.4, 160, 24, 8]]
+const FELL := [[116.4, -8.3, -57.0, 32, 6, 171], [101.6, -1.1, -39.4, 48, 10, 4], [104.2, -11.3, -41.8, 160, 20, 8]]
 # the ones that turn round
 const WATCH := [[30, 0, 13.4], [52, 0, 13.4], [72, 0, 13.6], [92, 0, 13.4], [12, 0, 13.4], [112, 0, 13.4], [20, 0, -92.4], [42, 0, -92.4], [64, 0, -92.4], [86, 0, -92.4], [108, 0, -92.4], [128, 0, -92.4], [147, 0, -20], [147, 0, -48], [147, 0, -74]]
 const TOWERS := [Vector3(80, 0, -65), Vector3(68, 0, -65)]          # two in among the hedges, standing on another that's upside down
@@ -20,6 +20,7 @@ const TOWERS := [Vector3(80, 0, -65), Vector3(68, 0, -65)]          # two in amo
 const LAMPS := [[9.0, -4.7, 0.0], [41.7, 4.7, PI], [22.0, -21.3, PI], [62.0, -30.7, 0.0], [96.5, -21.3, PI], [78.0, 4.7, PI], [36.0, -56.7, 0.0], [94.0, -47.3, PI], [30.0, -73.3, PI], [74.0, -82.7, 0.0], [112.0, -82.7, 0.0], [110.0, 4.7, PI], [130.0, -30.0, -PI * 0.5]]
 const HEAD := Vector3(0, 5.50, 1.56)
 const FALLEN := 13                      # the one in the pit
+const SWING := Vector3(64.9, 0, -7.0)
 const A := Vector3(30, -0.42, -13)
 const C := Vector3(56, 2.93, -65)
 const D := Vector3(106.4, -10.98, -51.6)
@@ -112,7 +113,9 @@ func _pit() -> void:
 		var p := e[i]; var q := e[(i + 1) % n]; var fp: Vector2 = foot.call(p, i); var fq: Vector2 = foot.call(q, (i + 1) % n); var y := -DOWN
 		b.quad(Vector3(fp.x, y, fp.y), Vector3(fq.x, y, fq.y), Vector3(q.x, 0, q.y), Vector3(p.x, 0, p.y), DIRT, Blocks.EARTH); b.tri(Vector3(c.x, y, c.y), Vector3(fq.x, y, fq.y), Vector3(fp.x, y, fp.y), DIRT, Blocks.EARTH, [c, fq, fp])
 		var o := (p - c).normalized() * 0.8; var o2 := (q - c).normalized() * 0.8; _hard([Vector3(fp.x, y, fp.y), Vector3(fq.x, y, fq.y), Vector3(q.x, -0.3, q.y), Vector3(p.x, -0.3, p.y), Vector3(fp.x + o.x * 3.0, y, fp.y + o.y * 3.0), Vector3(fq.x + o2.x * 3.0, y, fq.y + o2.y * 3.0), Vector3(q.x + o2.x, -0.3, q.y + o2.y), Vector3(p.x + o.x, -0.3, p.y + o.y)])
-	b.bar(Vector3(PIT.x - 15, -DOWN - 1.0, PIT.z - 15), Vector3(PIT.x + 15, -DOWN, PIT.z + 15))
+	for q in [[-15.0, -4.0, -15.0, 15.0], [-4.0, 15.0, -15.0, 15.0]]:          # (not where the stairs go down)
+		if q[0] > -15.0: b.bar(Vector3(PIT.x + q[0], -DOWN - 1.0, PIT.z + q[2]), Vector3(PIT.x + q[1], -DOWN, PIT.z + q[3]))
+		else: b.bar(Vector3(PIT.x + q[0], -DOWN - 1.0, PIT.z + q[2]), Vector3(PIT.x + q[1], -DOWN, D.z - 1.2)); b.bar(Vector3(PIT.x + q[0], -DOWN - 1.0, D.z + 1.2), Vector3(PIT.x + q[1], -DOWN, PIT.z + q[3]))
 	# the road's gone down in tongues: round the east side, and back across
 	_tongue(Vector3(113.2, 0.02, -65.4), Vector3(122.2, -4.9, -53.2), 4.0); _tongue(Vector3(122.6, -4.98, -48.6), Vector3(113.6, -10.98, -40.4), 3.6)
 	b.span(Vector3(119.6, -5.4, -53.6), Vector3(124.6, -4.95, -47.4), TARMAC, Blocks.ROAD); b.span(Vector3(120.2, -DOWN, -53.0), Vector3(124.4, -5.4, -48.0), DIRT, Blocks.EARTH)
@@ -211,7 +214,7 @@ func _way_down() -> void:
 
 ## Two that came apart at the edge: half a room, and nothing where the rest was. `side`: which half's left.
 func _halves() -> void:
-	for q in [[fr([123.6, -0.1, -36.4, 142, 3, 0]), 1], [fr([97.4, -0.15, -61.6, -28, 4, 2]), -1]]:
+	for q in [[fr([123.4, -0.1, -36.6, -49, 0, 2]), 1], [fr([125.2, -0.15, -57.8, 210, 2, -2]), -1]]:
 		var was := b.here; b.here = q[0]; var s: int = q[1]; var w := 3.5; var d := 2.7; var x0 := minf(s * 0.3, s * w); var x1 := maxf(s * 0.3, s * w); var paper := Color(0.97, 0.90, 0.84)
 		b.span(Vector3(x0, 0, -d), Vector3(x1, 0.16, d), Color(0.80, 0.62, 0.44), Blocks.BOARD)
 		for z in [-d + 0.06, d - 0.06]: b.wall(Vector3(x0, 0, z), Vector3(x1, 0, z), 0.16, 2.95, 0.12, PINK, Blocks.PLANK)
@@ -329,8 +332,8 @@ func _others() -> void:
 	for k in 3:
 		var t := Blocks.new(); t.cell = 0.0; t.post(Vector3(0, -0.1, 0), Vector3(0, 2.6, 0), 0.16, Color(0.30, 0.26, 0.22), Blocks.BARK, 9, 0.11); for i in 5: var a := i * 2.4 + k; t.post(Vector3(0, 1.7 + i * 0.2, 0), Vector3(cos(a) * 1.5, 3.6 + i * 0.35, sin(a) * 1.5), 0.05, Color(0.30, 0.26, 0.22), Blocks.BARK, 5, 0.015)
 		Blocks.many(self, t.mesh(), ts[k], look)
-	b.put("swing_frame", Vector3(58.6, 0, -4.9), 0.16); for s in [-1, 1]: b.bar(Vector3(58.6 + s * 1.38 - 0.1, 0, -5.8), Vector3(58.6 + s * 1.38 + 0.1, 2.2, -4.0))
-	for s in [-1, 1]: var g := part(func(p: Blocks): p.put("swing_seat")); g.transform = Transform3D(Basis(Vector3.UP, 0.16), Vector3(58.6, 0, -4.9)) * Transform3D(Basis.IDENTITY, Vector3(s * 0.62, 2.150, 0)); _swing.append(g)
+	b.put("swing_frame", SWING, 0.16); for s in [-1, 1]: b.bar(SWING + Vector3(s * 1.38 - 0.1, 0, -0.9), SWING + Vector3(s * 1.38 + 0.1, 2.2, 0.9))
+	for s in [-1, 1]: var g := part(func(p: Blocks): p.put("swing_seat")); g.transform = Transform3D(Basis(Vector3.UP, 0.16), SWING) * Transform3D(Basis.IDENTITY, Vector3(s * 0.62, 2.150, 0)); _swing.append(g)
 
 
 # ---------------------------------------------------------------- the ones that turn, and who's in
@@ -405,16 +408,17 @@ func _things() -> void:
 	for q2 in [[in_a(), Vector3(-0.86, 0.80, -1.33), 0.5], [in_b(), Vector3(-1.9, 0.625, -0.62), 0.9], [in_c(), Vector3(0.42, 0.892, -0.40), 0.3]]:
 		var t: Transform3D = q2[0] * Transform3D(Basis(Vector3.UP, q2[2]), q2[1]); var g := part(func(p: Blocks): p.put("receiver")); g.transform = t * Transform3D(Basis.IDENTITY, Vector3(0, 0.148, -0.030)); _phones.append({"at": t.origin, "n": g, "t": g.transform})
 	var cable := Cord.new(Color(0.05, 0.05, 0.055), 0.004, 0.01, 0.0011, Cord.CABLE); add_child(cable); var c: Transform3D = _phones[2].t; var hang := Vector3(c.origin.x + 0.05, 1.42, c.origin.z + 0.10); _phones[2].n.transform = Transform3D(Basis(Vector3.FORWARD, 1.35), hang); _phones[2].at = hang; cable.lay([[PackedVector3Array([c.origin + Vector3(0.1, 0, 0), hang + Vector3(-0.02, 0.35, 0.02), hang + Vector3(0.0, 0.11, 0)]), 0.0, 0.1]], 8)
-	for i in 3: var me := i; spot(_phones[i].at, 1.9, "answer", func(): _answer(me), func(): return stage == me and _out < 0.0)
+	for i in 3: var me := i; spot(_phones[i].at, 2.4, "answer", func(): _answer(me), func(): return stage == me and _out < 0.0)
 	spot(in_d() * Vector3(0.2, 1.3, 2.75), 2.6, "yellow", _knock, func(): return not finished and _t - _tried > 1.4)
 	_string = Cord.new(RED, 0.012, 0.03, 0.0012); add_child(_string); _string.lit({"above": Vector3(0.9, 0.9, 0.9)}); _thread(); if stage == 3: _leaf_open(true); finish.call_deferred()
 
 
 ## From the third telephone to the yellow door: out through where the hedge was, along the road, over the edge and down.
 func _thread() -> void:
-	var h := in_d(); var way := PackedVector3Array([_phones[2].at, Vector3(55.9, 0.75, -64.2), Vector3(56.0, 0.70, -62.3), Vector3(56.2, 0.02, -60.6), Vector3(51.2, 0.02, -60.4), Vector3(50.6, 0.02, -69.6), Vector3(54.0, 0.02, -71.2), Vector3(54.1, 0.02, -74.4), Vector3(60.0, 0.015, -77.0), Vector3(74.0, 0.015, -78.6), Vector3(90.0, 0.015, -77.2), Vector3(104.0, 0.015, -77.9), Vector3(111.6, 0.02, -72.0), Vector3(113.4, 0.05, -65.6), Vector3(117.6, -2.40, -59.4), Vector3(121.8, -4.70, -53.6), Vector3(122.4, -4.93, -50.4), Vector3(121.6, -5.60, -47.7), Vector3(117.4, -8.40, -43.9), Vector3(113.8, -10.86, -40.7), Vector3(112.2, -10.97, -43.5), Vector3(111.6, -10.97, -49.0), h * Vector3(0.62, 0.16, 3.6), h * Vector3(0.42, 1.10, 2.78)])
+	var h := in_d(); var way := [_phones[2].at, Vector3(55.9, 0.75, -64.2), Vector3(56.0, 0.70, -62.3), Vector3(56.1, 0.02, -61.1)]; for c in route(Vector2i(3, 0), Vector2i(3, 3)): way.append(square(c) + Vector3(0.5 * sin(c.x * 3.0 + c.y), 0.02, 0.5 * cos(c.y * 4.0 + c.x)))
+	way += [Vector3(54.1, 0.02, -74.4), Vector3(60.0, 0.015, -77.0), Vector3(74.0, 0.015, -78.6), Vector3(90.0, 0.015, -77.2), Vector3(104.0, 0.015, -77.9), Vector3(111.6, 0.02, -72.0), Vector3(113.4, 0.05, -65.6), Vector3(117.6, -2.40, -59.4), Vector3(121.8, -4.70, -53.6), Vector3(122.4, -4.93, -50.4), Vector3(121.6, -5.60, -47.7), Vector3(117.4, -8.40, -43.9), Vector3(113.8, -10.86, -40.7), Vector3(112.2, -10.97, -43.5), Vector3(111.6, -10.97, -49.0), h * Vector3(0.62, 0.16, 3.6), h * Vector3(0.42, 1.10, 2.78)]
 	if stage < 3: _string.visible = false
-	_string.lay([[way, 0.0, 0.25]], 8)
+	_string.lay([[PackedVector3Array(way), 0.0, 0.25]], 8)
 
 
 func _knock() -> void: _tried = _t; main.sound.play("locked", -8.0); main.ui.say("nobody_door")
@@ -491,7 +495,7 @@ func tick(delta: float) -> void:
 	# the one that's ringing shakes
 	if stage < 3 and _out < 0.0 and _ring.playing: var u := fposmod(_ring.get_playback_position(), 4.0); var g: Node3D = _phones[stage].n; g.position = _phones[stage].t.origin + Vector3(0, 0.0016 * sin(_t * 140.0), 0) if u < 2.0 and stage < 2 else g.position
 	# one of the swings is going. It stops when you come to see
-	var near := p.distance_to(Vector3(58.6, 0, -4.9)); _sway = move_toward(_sway, 1.0 if near > 8.0 else 0.0, dt * (0.25 if near > 8.0 else 3.0)); _swing[0].basis = Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, sin(_t * 2.35) * 0.55 * _sway); _swing[1].basis = Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, sin(_t * 1.1) * 0.02)
+	var near := p.distance_to(SWING); _sway = move_toward(_sway, 1.0 if near > 8.0 else 0.0, dt * (0.25 if near > 8.0 else 3.0)); _swing[0].basis = Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, sin(_t * 2.35) * 0.55 * _sway); _swing[1].basis = Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, sin(_t * 1.1) * 0.02)
 	if _sway > 0.5 and near < 40.0 and int((_t * 2.35 + 1.0) / PI) != int(((_t - delta) * 2.35 + 1.0) / PI): main.sound.play("creak", clampf(-16.0 - near * 0.45, -40.0, -8.0), 1.0 if fposmod(_t * 2.35 / TAU, 1.0) < 0.5 else 0.93)
 	_follow(delta); under = "stone" if field.bare_at(p) else "grass"; if p.y > 0.12 or p.y < -5.6: under = "grass" if p.y < -10.9 else ("stone" if p.y < -0.5 else "wood")
 	if finished and (in_d().affine_inverse() * p).y < -2.4: _go()

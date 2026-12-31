@@ -133,3 +133,14 @@ func _drowned(all: Array) -> void:
 
 ## Up the inside of a tower: a turn and a bit, from its south-east corner.
 func _spiral(x: float, z: float) -> void: await walk([[x + 1.15, z + 1.15], [x + 1.15, z - 1.15], [x - 1.15, z - 1.15], [x - 1.15, z + 1.15], [x + 1.15, z + 1.15]], false)
+
+
+## 14: three telephones, one after another; and then where the string goes.
+func _nobody(all: Array) -> void:
+	await go("nobody", all + Keep.DEEP + ["drowned"]); var p = m.place; var rang := func(n: int) -> void: ok("and then it goes dead", await until(func(): return p.stage == n and p._out < 0.0, 60.0))
+	await walk([[-4, -0.5], [20, -1], [30, -5], [30.05, -9.2], [30.0, -11.8], [29.9, -13.0]]); ok("in the one that's leaning (%.2f)" % w.position.y, w.is_on_floor() and w.position.y > -0.5); await use("answer"); await rang.call(1)
+	await walk([[30.05, -9.2], [30, -5], [43, -1], [44.6, -4.2], [53.5, -4.2], [60, -1], [60, -26], [62.4, -30], [63.6, -34], [69.0, -34.2]]); ok("up on the sunk one (%.2f)" % w.position.y, w.position.y > 1.6); await walk([[71.5, -34.2], [74.2, -34.2], [77.4, -34.9]]); ok("over the plank, on the ridge (%.2f)" % w.position.y, w.position.y > 5.2); await walk([[79.2, -35.0], [81.3, -35.2], [81.6, -35.6]]); ok("among the clocks (%.2f)" % w.position.y, absf(w.position.y - 4.88) < 0.15); await use("answer"); await rang.call(2)
+	await walk([[81.6, -35.1], [82.4, -35.0], [84.4, -35.0], [85.6, -35.0], [88.7, -34.6], [92.0, -34.4], [96.0, -34.2]]); ok("down the other side (%.2f)" % w.position.y, w.position.y < 0.3); await walk([[95.2, -38.0], [95.0, -47.0], [94.0, -54.0]]); var way: Array = p.route(Vector2i(p.WAY_IN, 0), Vector2i(3, 0)); ok("there's a way through the hedges (%d)" % way.size(), way.size() > 8)
+	await walk(way.map(func(c): var q: Vector3 = p.square(c); return [q.x, q.z])); await walk([[55.2, -61.6], [56.0, -61.7], [56.0, -63.6], [55.9, -64.3]]); ok("in at the door that's upside down (%.2f)" % w.position.y, w.position.y < 0.3 and w.position.z < -63.0); await use("answer"); await rang.call(3); ok("the string", p._string.visible and "nobody" in Keep.done)
+	await walk([[56.0, -63.2], [56.0, -61.7], [54.6, -61.4]]); way = p.route(Vector2i(3, 0), Vector2i(3, 3)); await walk(way.map(func(c): var q: Vector3 = p.square(c); return [q.x, q.z])); await walk([[54.0, -74.6], [60, -77], [104, -78], [111.6, -72], [113.2, -66]]); ok("at the edge (%.2f)" % w.position.y, absf(w.position.y) < 0.3)
+	await walk([[117.6, -59.4], [121.6, -53.6], [122.2, -50.4], [122.0, -48.4], [117.4, -43.9], [114.2, -40.9], [112.4, -43.5], [112.0, -49.0], [111.8, -51.6]]); ok("at the bottom (%.2f)" % w.position.y, absf(w.position.y + 11.0) < 0.3); await walk([[109.4, -51.6], [108.2, -51.6], [106.0, -51.6], [104.0, -51.6]], false); ok("and out", await until(func(): return m.place.id == "train" or m.busy, 10.0))

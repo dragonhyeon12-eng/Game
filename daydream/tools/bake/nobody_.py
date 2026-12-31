@@ -9,7 +9,7 @@ AWAY = np.array([-900.0, 0, 900.0]); NIGHT, OPEN = 0.018, 1.0
 PIT, DOWN = np.array([112.0, 0, -50.0]), 11.0; DIRT, ROAD_, DEEP = np.array((0.30, 0.235, 0.18)), np.array((0.30, 0.30, 0.315)), (0.035, 0.032, 0.036)
 def frame(x, y, z, turn=0, pitch=0, roll=0): return move((x, y, z), rot(*(math.radians(q) for q in (pitch, turn, roll))))
 A, B, C, D_ = frame(30, -0.42, -13, -2, 0, -7), frame(81.5, 4.72, -35.0, -90), frame(56, 2.93, -65, 0, 0, 180), frame(106.4, -10.98, -51.6, 90, -2, 2.5)
-HALVES = [(frame(123.6, -0.1, -36.4, 142, 3, 0), 1), (frame(97.4, -0.15, -61.6, -28, 4, 2), -1)]
+HALVES = [(frame(123.4, -0.1, -36.6, -49, 0, 2), 1), (frame(125.2, -0.15, -57.8, 210, 2, -2), -1)]
 def to(m, p): return m[:3, :3] @ np.asarray(p, float) + m[:3, 3]
 def rough(p, k=1.0, seed=0.0): x, y, z = (np.asarray(q, float) * k for q in p); return (np.sin(x * 1.3 + 1.7 * np.sin(z * 0.9 + seed)) * np.cos(y * 1.9 + z * 0.7 + seed) + 0.5 * np.sin(x * 2.9 + y * 3.7 + seed * 2) * np.cos(z * 3.1 - y * 1.3) + 0.27 * np.sin(x * 6.7 - z * 5.9 + seed) * np.sin(y * 7.3 + x * 2.1)) / 1.5
 
@@ -39,9 +39,13 @@ def pit(b, rng):
         for i in range(0, m, 10):          # (in pieces 5 m wide or so, each laid out by itself)
             s = slice(i, i + 11); q = P[lo:hi, s]; U = np.stack(np.broadcast_arrays(long[s][None], q[..., 1]), -1); g = grid(q, None, U, long[min(i + 10, m)] - long[i], abs(ys[hi - 1] - ys[lo]) * 1.15, C_[lo:hi, s], ROAD if lo == 0 else EARTH); b.add(facing(g, lambda p: PIT - [p[0], 0, p[2]]))
     # its floor: heaped at the sides, trodden in the middle
-    r = np.concatenate([[0.0], np.linspace(0.12, 1.0, 13)]); Q = np.array([np.concatenate([c + (low - c) * k * 1.02, (c + (low - c) * k * 1.02)[:1]]) for k in r]); h = 0.05 * rough((Q[..., 0], Q[..., 0] * 0, Q[..., 1]), 0.9, 2.0) + 0.035 * rough((Q[..., 0], Q[..., 0] * 0, Q[..., 1]), 2.7, 5.0); h = h * np.clip((1 - r) * 8, 0, 1)[:, None] - 0.03; F = np.stack([Q[..., 0], -DOWN + h, Q[..., 1]], -1)
+    lie = lambda x, z: 0.05 * rough((x, 0 * x, z), 0.9, 2.0) + 0.035 * rough((x, 0 * x, z), 2.7, 5.0) - 0.03; soil = lambda x, z: np.clip(np.array((0.27, 0.215, 0.17)) * (1 + 0.25 * rough((x, 0 * x, z), 1.3, 4.0)[..., None]), 0, 1); r = np.concatenate([[0.0], np.linspace(0.12, 1.0, 13)]); Q = np.array([np.concatenate([c + (low - c) * k * 1.02, (c + (low - c) * k * 1.02)[:1]]) for k in r]); F = np.stack([Q[..., 0], -DOWN + lie(Q[..., 0], Q[..., 1]), Q[..., 1]], -1); near_ = (D_[0, 3] - 4.4, D_[2, 3] - 4.4, D_[0, 3] + 4.4, D_[2, 3] + 4.4)
     for i in range(0, m, 26):
-        for j0, j1 in ((0, 6), (6, 10), (10, 13)): q = F[j0:j1 + 1, i:i + 27]; k = rough((q[..., 0], 0 * q[..., 0], q[..., 2]), 1.3, 4.0)[..., None]; b.add(facing(grid(q, None, q[..., [0, 2]], 0.2 * 2 * math.pi * 12.0 * r[j1], 12.0 * (r[j1] - r[j0]), np.clip(np.array((0.27, 0.215, 0.17)) * (1 + 0.25 * k), 0, 1), EARTH), lambda p: (0, 1, 0)))
+        for j0, j1 in ((0, 6), (6, 10), (10, 13)):
+            q = F[j0:j1 + 1, i:i + 27]; g = facing(grid(q, None, q[..., [0, 2]], 0.2 * 2 * math.pi * 12.0 * r[j1], 12.0 * (r[j1] - r[j0]), soil(q[..., 0], q[..., 2]), EARTH), lambda p: (0, 1, 0)); t = g.P[g.F]; g.F = g.F[~((t[..., 0] > near_[0]) & (t[..., 0] < near_[2]) & (t[..., 2] > near_[1]) & (t[..., 2] < near_[3])).all(1)]; b.add(g)
+    X, Z = np.meshgrid(np.linspace(near_[0], near_[2], 37), np.linspace(near_[1], near_[3], 37))          # (finer round the house that's down there: there's no ground in it)
+    for i in range(0, 36, 18):
+        for j in range(0, 36, 18): s = slice(i, i + 19), slice(j, j + 19); x, z = X[s], Z[s]; g = facing(grid(np.stack([x, -DOWN + lie(x, z) - 0.012, z], -1), None, np.stack([x, z], -1), 4.4, 4.4, soil(x, z), EARTH), lambda p: (0, 1, 0)); t = np.abs(g.P[g.F].mean(1) - D_[:3, 3]); g.F = g.F[~((t[:, 0] < 2.62) & (t[:, 2] < 3.42))]; b.add(g)
     side = lambda a, y: next(P[j, i] * (1 - t) + P[j + 1, i] * t for i in (int(a / (2 * math.pi) * m) % m,) for j in (max(0, min(len(ys) - 2, sum(1 for v in ys if v > y) - 1)),) for t in (np.clip((ys[j] - y) / (ys[j] - ys[j + 1]), 0, 1),))
     for k in range(17): a = k * 0.37 + rng.uniform(-0.1, 0.1); y = rng.uniform(-0.75, -0.40) if k % 4 else rng.uniform(-4.5, -2.0); b.put("roots", side(a, y) - np.array([math.cos(a), 0, math.sin(a)]) * 0.02, -a - math.pi / 2, (0, rng.uniform(-0.2, 0.2)), (rng.uniform(0.8, 1.3), rng.uniform(0.9, 1.7), 1.0))
     for a, y, q in ((0.55, -1.5, 1.2), (2.4, -1.9, 1.5), (3.75, -1.3, 1.0), (5.2, -2.4, 1.7), (4.4, -1.6, 0.8)): b.put("broken_main", side(a, y), -a - math.pi / 2, (rng.uniform(0.0, 0.2), 0), q)
