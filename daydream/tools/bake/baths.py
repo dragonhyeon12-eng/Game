@@ -21,6 +21,7 @@ def vault(m, group, density):
     o = mesh("vault", v, f, m, group, density, True); q = o.data.polygons[24]
     r = arc(W + 0.36, HS, 32); k = len(r)          # (and something over it that's never seen: or the sun gets at the edges of the walls, just past where the two meet, and draws a bright line there)
     mesh("over", [(x, y, z) for z in (Z0 + 0.4, ZE - 0.1) for x, y in r], [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], m, "ghost")
+    mesh("collar", [(x, y, Z0 - 0.02) for h in (W + 0.001, W + 0.42) for x, y in [(h, 0.0)] + arc(h, HS, 48) + [(-h, 0.0)]], [(i, i + 1, 51 + i + 1, 51 + i) for i in range(50)], m, "ghost")          # (and round the outside, hard up against the end wall, for the same reason)
     if q.normal.z > 0: o.data.flip_normals()
     return o
 
