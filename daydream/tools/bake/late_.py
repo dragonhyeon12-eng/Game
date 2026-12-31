@@ -102,7 +102,7 @@ def tunnels(b, r):
         x = X0 - 2.0 - i * 4.0; [b.box((x, 1.2, z), (0.34, 4.7, 0.16), T(c), CONCRETE, faces="xXzZ") for z in (-0.08, -3.92)]; b.box((x, 3.42, -2.0), (0.34, 0.16, 4.0), T(c), CONCRETE, faces="xXy")
     # east: along the line you walk, and the one that's still going
     for i in range(11):
-        x = X1 + 2.4 + i * 3.8 + r.normal(0, 0.1); b.box((x, 1.25, -0.10), (0.34, 4.8, 0.20), T(c), CONCRETE, faces="xXzZ"); b.box((x, 3.38, -3.9), (0.34, 0.24, 7.8), T(c), CONCRETE, faces="xXyzZ"); b.box((x + 1.2, 1.25, -12.50), (0.34, 4.8, 0.20), T(c), CONCRETE, faces="xXzZ"); b.box((x + 1.2, 3.38, -10.4), (0.34, 0.24, 4.2), T(c), CONCRETE, faces="xXy")
+        x = X1 + 2.4 + i * 3.8 + r.normal(0, 0.1); b.solid((x - 0.18, BED, -0.22), (x + 0.18, 3.4, 0.0)); b.box((x, 1.25, -0.10), (0.34, 4.8, 0.20), T(c), CONCRETE, faces="xXzZ"); b.box((x, 3.38, -3.9), (0.34, 0.24, 7.8), T(c), CONCRETE, faces="xXyzZ"); b.box((x + 1.2, 1.25, -12.50), (0.34, 4.8, 0.20), T(c), CONCRETE, faces="xXzZ"); b.box((x + 1.2, 3.38, -10.4), (0.34, 0.24, 4.2), T(c), CONCRETE, faces="xXy")
     for k, (y, q, col) in enumerate(((0.75, 0.024, (0.10, 0.10, 0.11)), (0.93, 0.036, (0.13, 0.12, 0.12)), (1.12, 0.020, (0.24, 0.10, 0.08)), (2.75, 0.030, (0.10, 0.10, 0.11)))):
         pts = [(X1 + 0.6 + i * 3.8 + 0.0, y, -0.24) for i in range(12)]; k == 2 and pts.__setitem__(5, (pts[5][0], 0.15, -0.55)); cable(b, pts, q, col, 0.05 + 0.03 * k, 5, 5); cable(b, [(p[0], p[1], -12.36) for p in pts], q, col, 0.05, 4, 3)
     for i in range(11): b.box((X1 + 0.6 + i * 3.8, 0.93, -0.16), (0.05, 0.62, 0.16), T(RUSTY * 1.1), METAL, faces="xXyYz")
@@ -339,6 +339,7 @@ def gallery_(b, r):
     for i in range(20): a = i * math.pi / 10 + 0.05; b.lathe(FACE + [-0.27, math.cos(a) * (R + 0.17), math.sin(a) * (R + 0.17)], (-1, 0, 0), [(0, 0.085), (0.05, 0.075), (0.06, 0.0)], T(np.array((0.30, 0.28, 0.25))), METAL, 8)
     for z in (-7.8, 3.8): b.box((X2 - 0.14, 5.0 - 0.6, z), (0.28, 13.8, 0.7), T(TILE_ * 0.70), CONCRETE)
     b.box((X2 - 0.22, 11.6, -2.0), (0.44, 0.8, 12.6), T(TILE_ * 0.74), CONCRETE); b.box((X2 - 0.16, 12.15, -2.0), (0.32, 0.3, 13.2), T(TILE_ * 0.78), CONCRETE); b.box((X2 - 0.22, -1.9, -2.0), (0.44, 0.6, 12.6), T(TILE_ * 0.74), CONCRETE)
+    b.solid((132.38, GAL, -12.55), (132.62, GAL + 1.1, -12.25))
     for z in (9.1, 10.9): b.box((X2 - 0.03, GAL + 1.3, z), (0.12, 2.6, 0.14), T(GREEN_ * 0.7), METAL)
     b.box((X2 - 0.03, GAL + 2.66, 10.0), (0.12, 0.14, 1.94), T(GREEN_ * 0.7), METAL); b.put("steel_door", (X2 - 0.02, GAL, 11.6), -math.pi / 2 + 0.9, big=(1.7, 1.2, 1.0), tint=(0.42, 0.48, 0.44)) if False else None
     litter(b, (e + 0.6, Z0 + 1, X2 - 0.5, Z1 - 1), GAL, 60, r); [bits_of(b, p, 1.5, 12, r) for p in ((134.0, GAL, -7.0), (137.0, GAL, 19.0), (133.4, GAL, 7.6))]; queue(b, [(138.4, 13.0), (138.6, 24.0)], GAL, r, 1.1)
@@ -359,7 +360,7 @@ def clockroom(b, r):
     b.put("toolbox", (146.9, GAL, -3.2), 1.7, tint=(0.8, 0.75, 0.72)); b.solid((146.7, GAL, -3.45), (147.1, GAL + 0.25, -2.95)); b.put("old_phone" if False else "stool", (146.6, GAL, -4.3), 0.4, tint=(0.75, 0.72, 0.68)); b.solid((146.4, GAL, -4.5), (146.8, GAL + 0.5, -4.1)); b.put("lantern", (146.6, GAL + 0.80, -4.3), 0.4, tint=(0.8, 0.8, 0.8)); b.put("newspaper", (146.0, GAL + 0.006, -4.9), 2.0, tint=(0.70, 0.66, 0.56))
     b.box((x1 - 0.01, GAL + 1.1, 6.0 - 0.80), (0.10, 2.3, 0.14), T(np.array((0.62, 0.48, 0.20))), BOARD); b.box((x1 - 0.01, GAL + 1.1, 6.0 + 0.80), (0.10, 2.3, 0.14), T(np.array((0.62, 0.48, 0.20))), BOARD); b.box((x1 - 0.01, GAL + 2.29, 6.0), (0.10, 0.16, 1.74), T(np.array((0.62, 0.48, 0.20))), BOARD)
     for k in range(4): b.box((x1 - 0.02, 1.0 + k * 2.4, 1.0), (0.05, 0.05, 11.0), I, METAL)
-    b.solid((x1 + 0.6, GAL, 4.95), (x1 + 1.3, GAL + 2.4, 5.35)); b.solid((141.1, GAL, 2.2), (141.7, GAL + 1.5, 3.0))
+    b.solid((x1 - 0.3, GAL + 0.8, -7.1), (x1, GAL + 2.0, -3.9)); b.solid((x1 + 0.6, GAL, 4.95), (x1 + 1.3, GAL + 2.4, 5.35)); b.solid((141.1, GAL, 2.2), (141.7, GAL + 1.5, 3.0))
     litter(b, (x0 + 3.0, -8.6, x1 - 0.3, 11.6), GAL, 20, r)
 
 
@@ -423,9 +424,9 @@ def late(b, tape):
         c = p.P.mean(0)
         if p.kind == TILE and T1 - 0.6 < c[0] < X2 + 0.2 and c[1] < 17: p.U = p.U / 2.6
     b.here = np.eye(4); lines_of(b, r); tunnels(b, r); platform_(b, r); hall_(b, r); stumps(b, r); bridge_(b, r); [inside_(b, M, r) for M in (C1, C2)]; slid(b, C1, r); inside_(b, C3, r); cabin_(b, r); booths(b, r); gallery_(b, r); clockroom(b, r); home_(b, r)
-    b.now = thing[tower]; inside_(b, np.eye(4), r); b.now = main; b.here = np.eye(4); b.boxed()
+    b.now = thing[tower]; inside_(b, move((7.85, 0, 0)), r); b.now = main; b.here = np.eye(4); b.boxed()
     way = lambda pts, y, n=2.0, h=1.6: [(a[0] + (c[0] - a[0]) * t, y + h, a[1] + (c[1] - a[1]) * t) for a, c in zip(pts, pts[1:]) for t in np.linspace(0, 1, max(2, int(math.hypot(c[0] - a[0], c[1] - a[1]) / n)))]
-    stand = [(x, 1.6, z) for x in np.arange(X0 + 1, 19, 2.6) for z in (0.7, 2.6, 4.6, 6.6)] + [(x, BED + 1.6, z) for x in np.arange(21.6, 70, 2.4) for z in (-0.7, -2.0, -3.4)] + [tuple((M @ np.array([x, 1.55, 0, 1.0]))[:3]) for M in (C1, C2, LANDED) for x in np.arange(-7, 7.1, 2.0)]
+    stand = [(x, 1.6, z) for x in np.arange(X0 + 1, 19, 2.6) for z in (0.7, 2.6, 4.6, 6.6)] + [(x, BED + 1.6, z) for x in np.arange(21.6, 70, 2.4) for z in (-0.7, -2.0, -3.4)] + [tuple((M @ np.array([x, 1.55, 0, 1.0]))[:3]) for M in (C1, C2, LANDED @ move((7.85, 0, 0))) for x in np.arange(-7, 7.1, 2.0)]
     stand += [(x, LOW + 1.6, z) for x in np.arange(T1 + 2, X2 - 1, 5.0) for z in np.arange(Z0 + 2, Z1 - 1, 5.0)] + [tuple(CAB + [x, 1.6, z]) for x in (-1.6, 0.4, 2.4) for z in (-0.3, 1.5)] + way([(100.6, 20.0), (93.9, 20.0)], LOW + 2.8) + [(x, GAL + 1.6, z) for x in (133.4, 136.4, 139.0) for z in np.arange(-12.6, 29, 3.4)] + [(x, GAL + 1.6, z) for x in (144.0, 146.4) for z in np.arange(-8, 11.4, 2.4)] + [(149.2 + 11.8 * k, GAL + 1.6 - 8.0 * k, 6.0) for k in np.linspace(0, 1, 7)] + [(x, LOW + h, z) for x in np.arange(162, 209, 2.4) for z in (0.8, 2.6, 4.6, 6.4) for h in (1.0, 1.7)] + [(x, LOW + 1.5, -1.5) for x in np.arange(162, 207, 4.0)]
     cars_ = [[(tuple((M @ np.array([x, 2.05, 0, 1.0]))[:3]), 0.06, 1.35) for x in (-6.0, -3.0, 0.0, 3.0, 6.0)] for M in (C1, C2)]
     south = [((-13.0, 1.3, -1.55 + s * 1.5), (86.0, 0.9), 2.6 * 86.0 * 0.9, (0, 0, s)) for s in (-1, 1)]; north = [((86.0, 1.3, NORTH + s * 1.5), (128.0, 0.9), 2.6 * 128.0 * 0.9, (0, 0, s)) for s in (-1, 1)]

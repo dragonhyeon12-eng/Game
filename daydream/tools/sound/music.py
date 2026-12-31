@@ -520,7 +520,7 @@ def small(name):
     if name == "strike":                      # the big one, once, for the whole hall; and then all the little ones
         s = 7.0; x = t(s); f = hz(ROOT - 12); y = sum(np.sin(2 * np.pi * f * h * x + h) * np.exp(-x / d) * a for h, d, a in ((0.5, 3.6, 0.6), (1, 2.8, 1.0), (1.19, 2.0, 0.55), (1.5, 1.6, 0.4), (2.0, 1.4, 0.5), (2.74, 0.8, 0.3), (4.07, 0.4, 0.2))) + hp(r.normal(size=len(x)), 700, 1) * np.exp(-x / 0.006) * 0.8
         for k in range(14): i = int((1.4 + abs(r.normal(0, 0.9))) * SR); c = bell(ROOT + 12 + [0, 4, 7, 12, 16][k % 5], 1.8) * r.uniform(0.10, 0.30); y[i:i + len(c)] += c[: len(y) - i]
-        return tail(y * np.clip((s - x) / 2.0, 0, 1), 6.0, 0.6, 2600) * 0.34
+        return tail(y * np.clip(x / 0.003, 0, 1) * np.clip((s - x) / 2.0, 0, 1), 6.0, 0.6, 2600) * 0.34
     if name == "ajar":                        # a door that can't shut: its chime, the air, the leaves coming together on something, and again. It goes round
         s = 5.2; x = t(s); y = np.zeros(len(x))
         for a, m, g in ((0.10, 7, 1.0), (0.52, 3, 0.9), (0.94, 7, 0.55)): i = int(a * SR); q = t(0.9); f = hz(ROOT + 12 + m) * (1 - 0.018 * np.sin(2 * np.pi * 3.1 * q)); y[i:i + len(q)] += (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.25 * np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR))) * np.exp(-q / 0.28) * np.clip(q / 0.004, 0, 1) * g * 0.26
