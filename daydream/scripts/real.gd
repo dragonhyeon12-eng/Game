@@ -26,8 +26,8 @@ static func read(place: String) -> Dictionary:
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], less)
 		if m.has("glass"): mesh.set_meta("glass", true)
 		if m.has("leaves"): mesh.set_meta("leaves", true)
-		if m.has("tiny"): mesh.set_meta("near", 32.0)          # (not drawn from further off than this)
-		if m.has("small"): mesh.set_meta("near", 80.0)
+		if m.has("tiny"): mesh.set_meta("near", 22.0)          # (not drawn from further off than this)
+		if m.has("small"): mesh.set_meta("near", 52.0)
 		if m.has("part"): mesh.set_meta("part", m.part)
 		if not out.has(m.name): out[m.name] = []
 		out[m.name].append(mesh)
@@ -78,8 +78,8 @@ static func _stand(place: String, out: Dictionary) -> void:
 		var less := {}; if tris[1].size() < tris[0].size(): less[0.008] = tris[1]
 		if tris[2].size() < tris[1].size(): less[0.036] = tris[2]
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], less, how); mesh.set_meta("model", c.group); at += many
-		if c.has("tiny"): mesh.set_meta("near", 26.0)
-		if c.has("small"): mesh.set_meta("near", 70.0)
+		if c.has("tiny"): mesh.set_meta("near", 20.0)
+		if c.has("small"): mesh.set_meta("near", 48.0)
 		if c.has("part"): mesh.set_meta("part", c.part)
 		if not out.has(c.name): out[c.name] = []
 		out[c.name].append(mesh)
