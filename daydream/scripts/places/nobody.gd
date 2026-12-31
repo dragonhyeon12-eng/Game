@@ -11,7 +11,7 @@ const DIRT := Color(0.30, 0.235, 0.18)
 const ABOUT := [[10, -0.14, -13, 2, 0, 2], [50, -0.12, -13, -3, 1, -1.4], [70, 2.97, -13, 4, 0, 180], [90, 2.95, -13.6, 6, -90, 0], [110, -2.75, -13, 8, 4, -11], [130, -0.12, -13, 0, -2, 1], [49.2, -0.36, 0.6, -90, 0, 4],
 	[10, -0.12, -39, 4, 0, 1.2], [30, -2.8, -39, -6, 3, 9], [50.5, 3.62, -39, 0, 0, 90], [132.4, -0.42, -43, 78, 5, 0], [10, -0.10, -65, -2, 0, -1.6], [27.5, -0.35, -66, 90, 2, 3],
 	[-10, -0.2, -39, 90, 0, -3], [-10, -0.1, -65, 88, 0, 1], [131, -0.3, -66, -84, 4, 0]]
-const HEAP := [[68, -3.5, -34, 0, 0, -12], [77.5, 0, -35, 0, 0, 0], [85.5, 0, -35, 0, 0, 0], [82.2, 10.0, -35.4, 25, 4, 9], [83.0, 16.4, -35.0, -32, 8, 157], [79.6, 16.8, -39.4, 70, -34, 12], [74.0, -1.5, -43.6, 205, 9, -17], [88.6, -1.3, -44.2, -62, 0, 21], [80.8, 2.9, -46.4, 100, -4, 176], [90.2, -1.9, -27.6, 38, 0, 22]]
+const HEAP := [[68, -3.5, -34, 0, 0, -12], [77.5, 0, -35, 0, 0, 0], [85.5, 0, -35, 0, 0, 0], [82.2, 10.0, -35.4, 25, 4, 9], [83.2, 15.7, -35.0, -32, 8, 157], [79.6, 16.8, -39.4, 70, -34, 12], [74.0, -1.5, -43.6, 205, 9, -17], [88.6, -1.3, -44.2, -62, 0, 21], [80.8, 2.9, -46.4, 100, -4, 176], [90.2, -1.9, -27.6, 38, 0, 22]]
 const FELL := [[116.4, -8.3, -57.0, 32, 6, 171], [101.6, -1.1, -39.4, 48, 10, 4], [113.0, -11.6, -44.4, 160, 24, 8]]
 # the ones that turn round
 const WATCH := [[30, 0, 13.4], [52, 0, 13.4], [72, 0, 13.6], [92, 0, 13.4], [12, 0, 13.4], [112, 0, 13.4], [20, 0, -92.4], [42, 0, -92.4], [64, 0, -92.4], [86, 0, -92.4], [108, 0, -92.4], [128, 0, -92.4], [147, 0, -20], [147, 0, -48], [147, 0, -74]]
@@ -57,6 +57,7 @@ func build() -> void:
 	sky({"top": Vector3(0.012, 0.016, 0.026), "middle": Vector3(0.030, 0.038, 0.052), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.05, "disc": 0.0, "hills": 0.0})
 	light({"age": 0.55, "outside": 0.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 0.80, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(25.5, -16.6, 34.5, -9.4), Vector4(78, -39.5, 85, -31), Vector4(52, -68.4, 60, -61.6), Vector4(94, -56, 109, -47), Vector4.ZERO, Vector4.ZERO],
 		"dyes": PackedVector3Array([Vector3(1.0, 0.72, 0.40), Vector3(1.0, 0.80, 0.52), Vector3(1.0, 0.70, 0.38), Vector3(1.0, 0.66, 0.26), Vector3(0.55, 0.72, 1.0), Vector3.ONE])})
+	if OS.has_environment("DAY"): haze = Vector4(0.6, 0.65, 0.7, 0.004); lamp = 0.0; film = {}; light({"to_key": Vector3(0.3, 0.8, 0.45), "key": Vector3(0.7, 0.68, 0.6), "above": Vector3(0.45, 0.47, 0.52), "below": Vector3(0.2, 0.2, 0.2), "damp": 0.0})          # (to look at how it's built)
 	bounds = Rect2(-14.5, -86.0, 150.0, 90.6); start = [Vector3(-9.0, 0.32, -0.4), in_a() * Vector3(1.2, 0.24, 1.2), in_b() * Vector3(1.6, 0.2, 1.2), Vector3(56.0, 0.06, -76.0)][stage]; start_yaw = [-PI * 0.5, PI, -PI * 0.5, -PI * 0.5][stage]; free = 0
 	_grass(); _land(); _pit(); halt(Vector3(-10, 0, -0.5), "nobody_sign")
 	_crooked(); _heap(); _first(); _second(); _third(); _way_down(); _halves(); _posts(); _maze(); _others(); b.done(self, look)
@@ -100,7 +101,7 @@ func _land() -> void:
 	var e := _edge(); var n := e.size(); var far := func(p: Vector2) -> Vector2: var d := p - Vector2(PIT.x, PIT.z); return Vector2(PIT.x, PIT.z) + d * 20.0 / maxf(absf(d.x), absf(d.y))
 	for i in n:
 		var p := e[i]; var q := e[(i + 1) % n]; var fp: Vector2 = far.call(p); var fq: Vector2 = far.call(q); var m := Vector2(fp.x, fq.y) if absf(fp.x - PIT.x) > absf(fp.y - PIT.z) else Vector2(fq.x, fp.y); var v := func(k: Vector2, y := 0.0) -> Vector3: return Vector3(k.x, y, k.y)
-		b.quad(v.call(q), v.call(p), v.call(fp), v.call(fq), g, Blocks.TOWN, 1.0, 1.0, [q, p, fp, fq]); if absf(fp.x - fq.x) > 0.01 and absf(fp.y - fq.y) > 0.01: b.tri(v.call(fq), v.call(fp), v.call(m), g, Blocks.TOWN, [fq, fp, m])
+		b.quad(v.call(p), v.call(q), v.call(fq), v.call(fp), g, Blocks.TOWN, 1.0, 1.0, [p, q, fq, fp]); if absf(fp.x - fq.x) > 0.01 and absf(fp.y - fq.y) > 0.01: b.tri(v.call(fp), v.call(fq), v.call(m), g, Blocks.TOWN, [fp, fq, m])
 		_hard([v.call(q), v.call(p), v.call(fp), v.call(fq), v.call(m), v.call(q, -0.6), v.call(p, -0.6), v.call(fp, -0.6), v.call(fq, -0.6), v.call(m, -0.6)])
 
 
@@ -120,6 +121,9 @@ func _pit() -> void:
 ## A length of road, tipped: you can walk on it. From `a` down to `z`.
 func _tongue(a: Vector3, z: Vector3, wide: float) -> void:
 	var d := z - a; var run := Vector2(d.x, d.z).length(); var was := b.here; b.here = Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)) * Basis(Vector3.RIGHT, -atan2(d.y, run)), (a + z) * 0.5); b.box(Vector3(0, -0.20, 0), Vector3(wide, 0.40, d.length() + 0.5), TARMAC, Blocks.ROAD); b.here = was
+	var o := Vector3(cos(atan2(d.x, d.z)), 0, -sin(atan2(d.x, d.z))) * wide * 0.5; var u := Vector3(0, -0.3, 0)
+	var foot := func(p: Vector3, s: float) -> Vector3: return Vector3(p.x, -DOWN, p.z) + o * s * (1.0 + 0.14 * (p.y + DOWN))
+	_hard([a + o + u, a - o + u, z + o + u, z - o + u, foot.call(a, 1.0), foot.call(a, -1.0), foot.call(z, 1.0), foot.call(z, -1.0)])          # (and the earth under it)
 
 
 # ---------------------------------------------------------------- the houses
@@ -135,8 +139,12 @@ func _roof(to: Blocks) -> void:
 	to.bar(Vector3(1.25, 3.9, -1.25), Vector3(1.95, 6.0, -0.55))
 
 
+## What nobody was ever meant to see of a house.
+func _bottom(p: Blocks) -> void: p.quad(Vector3(-3.55, 0.0, -2.75), Vector3(3.55, 0.0, -2.75), Vector3(3.55, 0.0, 2.75), Vector3(-3.55, 0.0, 2.75), Color(0.34, 0.27, 0.21), Blocks.BOARD)
+
+
 func _crooked() -> void:
-	var one := Blocks.new(); one.cell = 0.0; one.solid = false; _house(one, false, Color(0.96, 0.95, 0.93)); var body := one.mesh(); var at := []; var tints := []; set_meta("body", body)
+	var one := Blocks.new(); one.cell = 0.0; one.solid = false; _house(one, false, Color(0.96, 0.95, 0.93)); _bottom(one); var body := one.mesh(); var at := []; var tints := []; set_meta("body", body)
 	for q in ABOUT + HEAP + FELL: var t := fr(q); at.append(t); tints.append(Color.WHITE); _block(t); _homes.append({"t": t})
 	for p in TOWERS: var t := fr([p.x, 2.95, p.z, 8.0 if p.x > 70 else -11.0, 0, 180]); at.append(t); tints.append(Color.WHITE); b.bar(Vector3(p.x - 3.9, 0, p.z - 3.0), Vector3(p.x + 3.9, 2.95, p.z + 3.0)); _homes.append({"t": t, "dark": true})
 	# and past where anybody could get to
@@ -145,7 +153,7 @@ func _crooked() -> void:
 	var far := Blocks.new(); far.cell = 0.0; far.solid = false; far.box(Vector3(0, 1.48, 0), Vector3(7.0, 2.95, 5.4), PINK, Blocks.PLANK, 0.0, false, "xXzZy"); set_meta("far", far)
 	for s in [-1, 1]:
 		far.quad(Vector3(s * 3.92, 2.66, s * 3.1), Vector3(s * 3.92, 2.66, -s * 3.1), Vector3(0, 5.70, -s * 3.1), Vector3(0, 5.70, s * 3.1), Color(0.56, 0.54, 0.60), Blocks.SHINGLE); far.box(Vector3(s * 2.05, 1.55, 2.72), Vector3(1.0, 1.2, 0.04), Color(0.07, 0.08, 0.10), Blocks.METAL, 0.0, false, "Z"); far.box(Vector3(s * 1.6, 1.55, -2.72), Vector3(1.0, 1.2, 0.04), Color(0.07, 0.08, 0.10), Blocks.METAL, 0.0, false, "z")
-	far.tri(Vector3(-3.5, 2.95, 2.7), Vector3(3.5, 2.95, 2.7), Vector3(0, 5.55, 2.7), PINK, Blocks.PLANK); far.tri(Vector3(3.5, 2.95, -2.7), Vector3(-3.5, 2.95, -2.7), Vector3(0, 5.55, -2.7), PINK, Blocks.PLANK); far.box(Vector3(1.6, 5.0, -0.9), Vector3(0.7, 2.0, 0.7), Color(0.72, 0.42, 0.36), Blocks.BRICK, 0.0, false, "xXzZY"); far.box(Vector3(0, 1.2, 2.72), Vector3(1.0, 2.1, 0.05), Color(0.96, 0.95, 0.93), Blocks.PLAIN, 0.0, false, "Z")
+	far.tri(Vector3(-3.5, 2.95, 2.7), Vector3(3.5, 2.95, 2.7), Vector3(0, 5.55, 2.7), PINK, Blocks.PLANK); far.tri(Vector3(3.5, 2.95, -2.7), Vector3(-3.5, 2.95, -2.7), Vector3(0, 5.55, -2.7), PINK, Blocks.PLANK); far.box(Vector3(1.6, 5.0, -0.9), Vector3(0.7, 2.0, 0.7), Color(0.72, 0.42, 0.36), Blocks.BRICK, 0.0, false, "xXzZY"); _bottom(far); far.box(Vector3(0, 1.2, 2.72), Vector3(1.0, 2.1, 0.05), Color(0.96, 0.95, 0.93), Blocks.PLAIN, 0.0, false, "Z")
 	var m := far.mesh(); set_meta("far", m); if there: Blocks.many(self, m, at, look, tints, 0.0, 30.0)
 
 
@@ -180,7 +188,7 @@ func _second() -> void:
 
 ## The third: upside down among the hedges, with its table set.
 func _third() -> void:
-	var was := b.here; b.here = in_c(); _house(b, true, Color(0.96, 0.95, 0.93)); _inside(); b.put("rug", Vector3(0.0, 0.166, -0.5), 0.02)
+	var was := b.here; b.here = in_c(); _house(b, true, Color(0.96, 0.95, 0.93)); _bottom(b); _inside(); b.put("rug", Vector3(0.0, 0.166, -0.5), 0.02)
 	b.put("table", Vector3(0, 0.165, -0.6)); b.put("teapot", Vector3(0.02, 0.892, -0.72), 0.5); b.put("dresser", Vector3(-2.7, 0.165, -2.1)); b.put("vase", Vector3(-2.7, 0.986, -2.1)); b.put("old_phone", Vector3(0.42, 0.892, -0.40), 0.3)
 	for s in [-1, 1]: b.put("dining_chair", Vector3(s * 1.15, 0.165, -0.6), -s * PI * 0.5 + 0.12); b.put("saucer", Vector3(s * 0.40, 0.891, -0.62)); b.put("teacup", Vector3(s * 0.40, 0.897, -0.62), s * 1.2)
 	for q in [["bookcase", Vector3(3.19, 0.165, -1.05), -PI * 0.5], ["armchair", Vector3(-2.75, 0.165, 1.75), 2.5], ["standard_lamp", Vector3(-2.05, 0.165, 2.25), 0.6]]: b.put(q[0], q[1], q[2])
@@ -255,7 +263,7 @@ func _street(delta: float) -> void:
 		if to < 0.5 and _on[i] > 0.9 and delta > 0.0 and stage == 3: main.sound.play("lamp_out", -17.0, 1.1)
 		_on[i] = move_toward(_on[i], to, delta * (14.0 if to < _on[i] else 5.0)); _halos[i].material_override.set_shader_parameter("strength", _on[i] * (0.30 if i < FALLEN else 0.22)); _halos[i].visible = _on[i] > 0.01; near.append([p.distance_squared_to(_head(i)), i])
 	near.sort_custom(func(x, y): return x[0] < y[0]); var v := []; for k in 8: var h := _head(near[k][1]); v.append(Vector4(h.x, h.y, h.z, _on[near[k][1]] * (0.55 if near[k][1] == FALLEN else 1.0)))
-	RenderingServer.global_shader_parameter_set("street_a", Projection(v[0], v[1], v[2], v[3])); RenderingServer.global_shader_parameter_set("street_b", Projection(v[4], v[5], v[6], v[7])); RenderingServer.global_shader_parameter_set("streets", 8.0)
+	RenderingServer.global_shader_parameter_set("street_a", Projection(v[0], v[1], v[2], v[3])); RenderingServer.global_shader_parameter_set("street_b", Projection(v[4], v[5], v[6], v[7])); RenderingServer.global_shader_parameter_set("streets", 0.0 if OS.has_environment("DAY") else 8.0)
 
 
 func _exit_tree() -> void: RenderingServer.global_shader_parameter_set("streets", 0.0)
@@ -294,7 +302,7 @@ func _maze() -> void:
 	# along some of the lanes, grown up
 	for q in [[17.85, -8.5], [17.85, -17.5], [22.15, -8.0], [22.15, -34.5], [22.15, -44.0], [37.85, -8.4], [37.85, -13.0], [42.15, -8.2], [42.15, -17.2], [37.85, -34.0], [42.15, -44.5], [57.85, -8.0], [62.15, -8.0], [62.15, -17.0], [57.85, -44.2], [17.85, -61.0], [22.15, -61.0], [17.85, -70.0], [37.85, -61.0], [37.85, -70.0], [102.15, -8.2], [97.85, -17.0], [102.15, -17.2]]: put.call(Vector3(q[0], 0, q[1]), false)
 	for q in [[25.0, -21.0], [45.5, -21.0], [46.5, -5.4], [6.0, -5.6], [125.0, -21.0], [120.4, -5.6]]: put.call(Vector3(q[0], 0, q[1]), true)
-	var hedge := Blocks.new(); hedge.cell = 0.0; hedge.box(Vector3(0, 1.35, 0), Vector3(0.84, 2.7, 4.5), Color(0.15, 0.19, 0.09), Blocks.LEAF, 0.0, false, "xXYzZ"); var m := hedge.mesh(); set_meta("hedge", m); Blocks.many(self, m, at, look, [], 0.0)
+	var hedge := Blocks.new(); hedge.cell = 0.0; hedge.box(Vector3(0, 1.35, 0), Vector3(0.84, 2.7, 4.5), Color(0.15, 0.19, 0.09), Blocks.LEAF, 0.0, false, "xXYzZ"); var m := hedge.mesh(); set_meta("hedge", m); Blocks.many(self, m, at, look, [], 36.0 if not Blocks.made.is_empty() else 0.0); var plain := Blocks.new(); plain.cell = 0.0; plain.solid = false; plain.box(Vector3(0, 1.33, 0), Vector3(0.78, 2.66, 4.44), Color(0.12, 0.155, 0.075), Blocks.LEAF, 0.0, false, "xXYzZ"); var pm := plain.mesh(); if not Blocks.made.is_empty(): Blocks.many(self, pm, at, look, [], 0.0, 36.0)
 	_gap = Node3D.new(); add_child(_gap); _gap.position = Vector3(54.0, 0, -73.0); _gap.rotation.y = PI * 0.5; Blocks.many(_gap, m, [Transform3D.IDENTITY], look, [], 0.0); moves(_gap, Vector3(0.8, 2.7, 4.5), Vector3(0, 1.35, 0)); if stage == 3: _part_hedge()
 
 
@@ -453,7 +461,7 @@ func _after(delta: float) -> void:
 	if not go.is_empty() and int(was / 0.8) != int(_out / 0.8): _want[go[0]] = 0.0; main.sound.play("lamp_out", -7.0, randf_range(0.85, 1.1))
 	if go.is_empty() and _out > 17.0:
 		for k in ON[stage]: _want[k] = 1.0
-		_out = -1.0; _look_out(); _place_ring(); main.ui.say("nobody_%d" % (stage + 1), 2.0)
+		_out = -1.0; _look_out(); _place_ring(); main.ui.say(["", "nobody_1b", "nobody_2", "nobody_3"][stage], 2.0)
 		if stage == 2: main.sound.play("windows", -5.0)
 		if stage == 3: _leaf_open()
 
@@ -485,7 +493,7 @@ func tick(delta: float) -> void:
 	# one of the swings is going. It stops when you come to see
 	var near := p.distance_to(Vector3(58.6, 0, -4.9)); _sway = move_toward(_sway, 1.0 if near > 8.0 else 0.0, dt * (0.25 if near > 8.0 else 3.0)); _swing[0].basis = Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, sin(_t * 2.35) * 0.55 * _sway); _swing[1].basis = Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, sin(_t * 1.1) * 0.02)
 	if _sway > 0.5 and near < 40.0 and int((_t * 2.35 + 1.0) / PI) != int(((_t - delta) * 2.35 + 1.0) / PI): main.sound.play("creak", clampf(-16.0 - near * 0.45, -40.0, -8.0), 1.0 if fposmod(_t * 2.35 / TAU, 1.0) < 0.5 else 0.93)
-	_follow(delta); under = "stone" if field.bare_at(p) else "grass"; if p.y > 0.12 or p.y < -5.6: under = "earth" if p.y < -6.0 and p.distance_to(D) > 4.0 else "wood"
+	_follow(delta); under = "stone" if field.bare_at(p) else "grass"; if p.y > 0.12 or p.y < -5.6: under = "grass" if p.y < -10.9 else ("stone" if p.y < -0.5 else "wood")
 	if finished and (in_d().affine_inverse() * p).y < -2.4: _go()
 
 

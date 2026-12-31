@@ -10,28 +10,29 @@ FRONT, BACK, SIDE = [(-2.05, 1.55, 0.92, 1.15), (2.05, 1.55, 0.92, 1.15)], [(-1.
 def same(a, c, e=0.012): return all(abs(p - q) < e for p, q in zip(a, c))
 
 
-def walls(b, hollow, seed=0):
+def walls(b, hollow, seed=0, back=(), curtained=True):
     """The outside walls again, with real holes where the windows are."""
     door = [(2.98, 4.02, 0.16, 2.24)]; ins, kin = PAPER, PLAIN; hole = lambda x, y, w, h: (x - w / 2, x + w / 2, y - h / 2, y + h / 2)
     wall(b, (W, 0, D - 0.06), (-W, 0, D - 0.06), 0.16, EAVE, 0.12, PINK, PLANK, [hole(W - x, y, w, h) for x, y, w, h in FRONT] + door, ins, kin)
-    wall(b, (-W, 0, -D + 0.06), (W, 0, -D + 0.06), 0.16, EAVE, 0.12, PINK, PLANK, [hole(x + W, y, w, h) for x, y, w, h in BACK], ins, kin)
+    wall(b, (-W, 0, -D + 0.06), (W, 0, -D + 0.06), 0.16, EAVE, 0.12, PINK, PLANK, [hole(x + W, y, w, h) for x, y, w, h in BACK] + list(back), ins, kin)
     for s in (-1, 1): z0, z1 = (D - 0.12) * s, (-D + 0.12) * s; wall(b, (s * (W - 0.06), 0, -z0), (s * (W - 0.06), 0, -z1), 0.16, EAVE, 0.12, PINK, PLANK, [hole(0.9 + D - 0.12, *SIDE[:1], SIDE[1], SIDE[2])], ins, kin)
     k = 0
     for l, z, t in ((FRONT, D, 0.0), (BACK, -D, math.pi)):
         for x, y, w, h in l:
             k += 1
-            with at(b, (x, y, z), t): window(b, w, h, seed + k)
+            with at(b, (x, y, z), t): window(b, w, h, seed + k, curtained)
     for s in (-1, 1):
         k += 1
-        with at(b, (s * W, SIDE[0], 0.9 * s), s * math.pi / 2): window(b, SIDE[1], SIDE[2], seed + k)
+        with at(b, (s * W, SIDE[0], 0.9 * s), s * math.pi / 2): window(b, SIDE[1], SIDE[2], seed + k, curtained)
     for z, t in ((D, 0.0), (-D, math.pi)):          # up in the roof: a window with nothing much behind it
         with at(b, (0, 3.95, z), t): b.put("attic"); b.box((0, 0, 0.004), (0.86, 0.90, 0.004), (0.30, 0.30, 0.34), PLAIN, faces="Z"); b.box((0, 0, 0.018), (0.80, 0.84, 0.004), (0.86, 0.93, 0.96), GLASS, faces="Z"); [b.box((e * 0.24, 0.02, 0.0085), (0.26, 0.84, 0.003), (0.94, 0.90, 0.84), CLOTH, faces="Z") for e in (-1, 1)]
 
 
-def window(b, w, h, seed=0):
+def window(b, w, h, seed=0, curtained=True):
     """A real one, with its curtains (its glass is put in here)."""
     big = (w / 0.92, h / 1.15, 1); up_ = 0.11 * big[1] if seed % 5 == 3 else 0.0; b.put("window_up" if up_ else "window", big=big)
     for y, z in ((h / 4 - 0.006, -0.030), (-h / 4 + 0.008 + up_, -0.068)): b.box((0, y, z), (w - 0.09, h / 2 - 0.05, 0.004), (0.86, 0.93, 0.96), GLASS, faces="Z")
+    if not curtained: return
     b.put("curtain_rail", (0, h / 2 + 0.10, -0.232), big=(big[0], 1, 2.4))
     for s in (-1, 1): b.put("curtain_l", (s * (w / 2 + 0.07), h / 2 + 0.10, -0.232), big=((0.94 + 0.22 * hash3((seed, s, 1))) * big[0], (h + 0.20 + 0.03 * hash3((seed, s, 2))) / 1.36, 1), flip="x" if s > 0 else "", tint=(1.0, 0.98, 0.94))
 

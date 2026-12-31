@@ -364,6 +364,7 @@ class Light:
                 for q in [o] + l:
                     if q: q.hide_render = o is not main if o is not s.main or main in s.alone else False
             for q in s.rest: q.hide_render = main in s.alone
+            if hasattr(s, "skies"): s.skies(main in s.alone)          # (what's lit by itself may have a sky of its own)
             img = bpy.data.images.new("b", s.size, s.size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
             for m in s.coats(): n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; n.name = "BAKE"; m.node_tree.nodes.active = n
             for o in bpy.context.selected_objects: o.select_set(False)
@@ -371,7 +372,9 @@ class Light:
             a = np.empty(s.size * s.size * 4, np.float32); img.pixels.foreach_get(a)
             for m in s.coats(): m.node_tree.nodes.remove(m.node_tree.nodes["BAKE"])
             bpy.data.images.remove(img); sum_ += a.reshape(s.size, s.size, 4)[..., :3]          # (row 0 is v = 0)
-        c.cycles.samples = keep; s.plain(); return sum_
+        c.cycles.samples = keep; s.plain()
+        if hasattr(s, "skies"): s.skies(False)
+        return sum_
 
     def plain(s):
         """Everything there but what's on its own."""

@@ -228,7 +228,9 @@ def go(name, tape, quick=False, look=False):
     if "above" in how: ground(L, how, name)
     if "lamps" in how: lamps(L, how, ids2, bad2, name)
     made = [o for i in how.get("shown", ()) for o in lamp_on(how["lamps"][i])]          # (the reflection's of when they were on)
+    undo = how.get("mirror", lambda L: None)(L)
     for i, (eye, lo, hi) in enumerate(how["eyes"]): pano(L, "%s/%s_pano%d.png" % (OUT, name, i), eye, up)
+    if undo: undo()
     import bpy; [bpy.data.objects.remove(o) for o in made]
     how.setdefault("keep", tape); stand.light(L, b, how, name)
     print("%s: done in %.0f s" % (name, time.time() - t0), flush=True)
@@ -324,7 +326,7 @@ def photograph(L, how, path):
     png(path, out[0] if len(out) == 1 else np.concatenate([np.concatenate(out[i:i + 2], 1) for i in range(0, len(out), 2)]))
 
 
-import suburb, complex_, wires, mall, last, drowned_          # (the other places)
+import suburb, complex_, wires, mall, last, drowned_, nobody_          # (the other places)
 
 
 if __name__ == "__main__":
