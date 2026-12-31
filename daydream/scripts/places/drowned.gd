@@ -291,7 +291,7 @@ func _surfaces() -> void:
 
 
 func _ball(at: Vector3, r: float) -> void:
-	var g := part(func(p: Blocks): p.put("beach_ball", Vector3.ZERO, 0.0, Color.WHITE, Vector2.ZERO, Vector3.ONE * r / 0.30)); g.position = Vector3(at.x, _lv + r * 0.45, at.z); _balls.append([g, at, r, randf() * TAU])
+	var g := part(func(p: Blocks): p.put("beach_ball", Vector3.ZERO, 0.0, Color.WHITE, Vector2.ZERO, Vector3.ONE * r / 0.30)); g.position = Vector3(at.x, _lv + r * 0.45, at.z); g.set_meta("soft", true); _balls.append([g, at, r, randf() * TAU])
 
 
 func _open(k: String, now := false) -> void:
