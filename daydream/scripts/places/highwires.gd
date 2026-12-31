@@ -121,18 +121,17 @@ func _tall() -> void:
 
 ## A wire that's come down, and the winch at the foot of its pole.
 func _fallen() -> void:
-	var done := int(noted("wires", 0)); var iron := Color(0.42, 0.44, 0.48)
+	var done := int(noted("wires", 0))
 	for i in 3:
 		var c: Vector3 = CRANKS[i]; var near: Vector3 = _poles[0]
 		for q in _poles: if absf(q.distance_to(c) - 21.0) < absf(near.distance_to(c) - 21.0): near = q
 		var f: float = FACES[i]; var was := b.here; b.here = Transform3D(Basis(Vector3.UP, f), c)
-		b.box(Vector3(0, 0.05, 0.75), Vector3(1.1, 0.10, 0.9), Color(0.74, 0.72, 0.72), Blocks.SLAB); for x in [-0.34, 0.34]: b.box(Vector3(x, 0.62, 0.75), Vector3(0.08, 1.1, 0.42), YELLOW, Blocks.METAL, 0.0, false)
-		b.post(Vector3(-0.32, 0.86, 0.75), Vector3(0.32, 0.86, 0.75), 0.17, iron, Blocks.METAL, 14); b.bar(Vector3(-0.45, 0, 0.5), Vector3(0.45, 1.2, 1.0)); b.box(Vector3(0, 1.62, 0.33), Vector3(0.24, 0.24, 0.08), Color(0.30, 0.31, 0.35), Blocks.METAL, 0.0, false); b.here = was
+		b.put("winch"); b.put("toolbox", Vector3(-0.75, 0, 0.4), 0.4); b.bar(Vector3(-0.55, 0, 0.28), Vector3(0.55, 1.2, 1.22)); b.here = was
 		var turn := Transform3D(Basis(Vector3.UP, f), c)
-		var h := part(func(p: Blocks): p.post(Vector3.ZERO, Vector3(0.14, 0, 0), 0.03, iron, Blocks.METAL, 8); p.box(Vector3(0.14, 0.17, 0), Vector3(0.04, 0.40, 0.05), iron, Blocks.METAL, 0.0, false); p.post(Vector3(0.14, 0.34, 0), Vector3(0.32, 0.34, 0), 0.03, Color(0.86, 0.34, 0.28), Blocks.PLAIN, 8)); h.transform = turn * Transform3D(Basis.IDENTITY, Vector3(0.38, 0.86, 0.75))
+		var h := part(func(p: Blocks): p.put("crank")); h.transform = turn * Transform3D(Basis.IDENTITY, Vector3(0.38, 0.86, 0.75))
 		var up := 1.0 if done & (1 << i) else 0.0; var w := {"i": i, "a": c + Vector3(0, 12.2, 0), "b": near + Vector3(0, 12.2, 0), "up": up, "handle": h, "cord": Cord.new(Color(0.24, 0.23, 0.30), 0.030, 0.05, 0.0012), "lamp": _lamp_at(turn * Vector3(0, 1.62, 0.39), 0.085)}; add_child(w.cord); _down.append(w); _hang(w); _lit(w.lamp, up >= 1.0)
 		spot(turn * Vector3(0, 1.0, 0.8), 2.4, "crank", func(): _winding = i; _creak = 0.0; main.sound.play("crank", -8.0), func(): return w.up < 1.0 and _winding != i)
-		b.here = Transform3D(Basis(Vector3.UP, f + 0.5), c + Vector3(sin(f + 1.1), 0, cos(f + 1.1)) * 2.9); b.box(Vector3(0, 0.44, 0), Vector3(1.7, 0.06, 0.40), Color(0.78, 0.62, 0.46), Blocks.BOARD); for x in [-0.7, 0.7]: b.box(Vector3(x, 0.21, 0), Vector3(0.07, 0.42, 0.34), iron, Blocks.METAL, 0.0, false)
+		b.here = Transform3D(Basis(Vector3.UP, f + 0.5), c + Vector3(sin(f + 1.1), 0, cos(f + 1.1)) * 2.9); b.put("plank_bench"); b.bar(Vector3(-0.85, 0, -0.2), Vector3(0.85, 0.47, 0.2))
 		seat(b.here * Vector3(0, 1.14, 0), f + 0.5 + PI, b.here * Vector3(0, 0.03, 0.75), 1.6, 0.12); b.here = was
 
 
@@ -154,36 +153,30 @@ func _railway() -> void:
 	for s in [-0.72, 0.72]: b.span(Vector3(-140, 0.05, RAIL + s - 0.035), Vector3(140, 0.18, RAIL + s + 0.035), Color(0.62, 0.60, 0.62), Blocks.METAL, false)
 	for i in 160: var x := -80.0 + i; if absf(x - CROSS) > 3.4: b.box(Vector3(x, 0.05, RAIL), Vector3(0.26, 0.12, 2.4), Color(0.50, 0.42, 0.38), Blocks.BOARD, 0.0, false, "xXYzZ")
 	b.stairs(Vector3(CROSS, 0, RAIL + 2.6), Vector3(CROSS, 0.16, RAIL + 1.3), 6.8, Color(0.56, 0.50, 0.47), Blocks.BOARD, 0.16); b.stairs(Vector3(CROSS, 0, RAIL - 2.6), Vector3(CROSS, 0.16, RAIL - 1.3), 6.8, Color(0.56, 0.50, 0.47), Blocks.BOARD, 0.16); b.span(Vector3(CROSS - 3.4, 0, RAIL - 1.3), Vector3(CROSS + 3.4, 0.16, RAIL + 1.3), Color(0.56, 0.50, 0.47), Blocks.BOARD)
-	var z := RAIL + 5.4; var post := Color(0.80, 0.78, 0.80)
+	var z := RAIL + 5.4
 	for side in [[-80.0, CROSS - 3.6], [CROSS + 3.6, 80.0]]:
 		var n := int((side[1] - side[0]) / 2.4)
-		for i in n + 1: var x := lerpf(side[0], side[1], float(i) / n); b.post(Vector3(x, 0, z), Vector3(x, 1.35, z), 0.05, post, Blocks.PLAIN, 6)
-		for y in [0.45, 0.85, 1.25]: b.span(Vector3(side[0], y - 0.03, z - 0.02), Vector3(side[1], y + 0.03, z + 0.02), post, Blocks.PLAIN, false)
+		for i in n: b.put("fence_bay", Vector3(lerpf(side[0], side[1], float(i) / n), 0, z), 0.0, Color.WHITE, Vector2.ZERO, Vector3((side[1] - side[0]) / n / 2.4, 1, 1))
+		b.put("fence_post", Vector3(side[1], 0, z))
 		b.bar(Vector3(side[0], 0, z - 0.1), Vector3(side[1], 2.4, z + 0.1))
 	for q in [[z, 1.0], [RAIL - 5.4, -1.0]]:
-		b.box(Vector3(CROSS - 3.9, 0.55, q[0]), Vector3(0.5, 1.1, 0.5), Color(0.92, 0.90, 0.90), Blocks.METAL)
-		var n := part(func(p: Blocks): for i in 8: p.box(Vector3(0.45 + i * 0.90, 0, 0), Vector3(0.90, 0.13, 0.08), Color(0.88, 0.36, 0.32) if i % 2 == 0 else Color(0.97, 0.96, 0.95), Blocks.PLAIN, 0.0, false); p.box(Vector3(-0.55, 0, 0), Vector3(0.7, 0.32, 0.20), Color(0.42, 0.44, 0.48), Blocks.METAL, 0.0, false)); n.position = Vector3(CROSS - 3.7, 1.02, q[0] + 0.32 * q[1])
+		b.put("barrier_box", Vector3(CROSS - 3.9, 0, q[0]), 0.0, Color.WHITE, Vector2.ZERO, Vector3(1, 1, q[1])); b.bar(Vector3(CROSS - 4.18, 0, q[0] - 0.28), Vector3(CROSS - 3.62, 1.13, q[0] + 0.28))
+		var n := part(func(p: Blocks): p.put("barrier", Vector3.ZERO, 0.0, Color.WHITE, Vector2.ZERO, Vector3(1, 1, q[1]))); n.position = Vector3(CROSS - 3.7, 1.02, q[0] + 0.32 * q[1])
 		var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(7.4, 2.4, 0.2); c.shape = sh; bar.add_child(c); bar.position = Vector3(CROSS, 1.2, q[0]); add_child(bar); _arm.append({"n": n, "k": 0.0 if q[1] > 0 else 1.0, "to": 0.0 if q[1] > 0 else 1.0, "bar": bar})
 	# the signal: a lamp for each wire, and the button
-	var p := Vector3(CROSS + 4.3, 0, z + 1.0); b.post(p, p + Vector3(0, 3.6, 0), 0.07, Color(0.42, 0.44, 0.48), Blocks.METAL, 10, -1.0, true); b.box(p + Vector3(0, 3.0, 0.06), Vector3(0.50, 1.30, 0.16), Color(0.22, 0.22, 0.27), Blocks.PLAIN, 0.0, false)
+	var p := Vector3(CROSS + 4.3, 0, z + 1.0); b.put("signal_post", p); b.bar(p - Vector3(0.2, 0, 0.3), p + Vector3(0.2, 3.6, 0.2))
 	for i in 3: _lamps.append(_lamp_at(p + Vector3(0, 3.42 - i * 0.42, 0.18), 0.13)); _lit(_lamps[i], _down[i].up >= 1.0)
-	b.box(p + Vector3(0, 1.18, 0.12), Vector3(0.34, 0.44, 0.16), YELLOW, Blocks.METAL, 0.0, false); _button = part(func(q: Blocks): q.post(Vector3.ZERO, Vector3(0, 0, 0.05), 0.075, Color(0.88, 0.34, 0.30), Blocks.PLAIN, 14)); _button.position = p + Vector3(0, 1.20, 0.20)
+	_button = part(func(q: Blocks): q.put("big_button")); _button.position = p + Vector3(0, 1.20, 0.20)
 	spot(p + Vector3(0, 1.2, 0.2), 2.3, "signal", _press, func(): return _all() and not finished)
-	var saltire := Vector3(CROSS + 4.3, 2.0, z + 1.0); for s in [-1, 1]: b.box(saltire + Vector3(0, 0, 0.10), Vector3(1.3, 0.16, 0.03), Color(0.98, 0.97, 0.96), Blocks.PLAIN, 0.0, false, "xXyYzZ", Vector3(0, 0, s * 0.62))
 	# what comes through: old wagons, on their own
-	_wagon = part(func(w: Blocks):
-		for i in 4:
-			var x := i * -9.6; w.box(Vector3(x, 1.02, 0), Vector3(8.8, 0.22, 2.3), Color(0.30, 0.30, 0.35), Blocks.METAL, 0.0, false); w.box(Vector3(x, 2.30, 0), Vector3(8.4, 2.34, 2.3), [Color(0.72, 0.46, 0.42), Color(0.52, 0.62, 0.70), Color(0.76, 0.66, 0.46), Color(0.56, 0.66, 0.56)][i], Blocks.PLANK, 0.0, false); w.box(Vector3(x, 3.52, 0), Vector3(8.6, 0.12, 2.4), Color(0.40, 0.40, 0.46), Blocks.METAL, 0.0, false)
-			for s in [-1, 1]: w.box(Vector3(x, 2.25, s * 1.17), Vector3(1.9, 2.1, 0.05), Color(0.38, 0.34, 0.36), Blocks.PLANK, 0.0, false)
-			for q in [-3.2, -2.1, 2.1, 3.2]: for s in [-0.72, 0.72]: w.post(Vector3(x + q, 0.60, s - 0.06), Vector3(x + q, 0.60, s + 0.06), 0.42, Color(0.44, 0.44, 0.48), Blocks.METAL, 14)
-			w.box(Vector3(x - 4.8, 0.95, 0), Vector3(1.0, 0.14, 0.2), Color(0.30, 0.30, 0.35), Blocks.METAL, 0.0, false)); _wagon.position = Vector3(-400, 0, RAIL)
+	_wagon = part(func(w: Blocks): for i in 4: w.put("boxcar", Vector3(i * -9.6, 0, 0), PI * (i % 2), [Color(0.74, 0.48, 0.42), Color(0.54, 0.64, 0.72), Color(0.80, 0.68, 0.46), Color(0.58, 0.68, 0.58)][i])); _wagon.position = Vector3(-400, 0, RAIL)
 
 
 ## The bank on the far side, and a drain through it. It's like last time.
 func _way_out() -> void:
 	var c := DRAIN + Vector3(0, 0.62, 0); var con := Color(0.80, 0.78, 0.80); var z := DRAIN.z - 1.0; var bank := Color(0.50, 0.60, 0.33)
 	b.wall(Vector3(c.x - 3.0, 0, z), Vector3(c.x + 3.0, 0, z), 0.0, 2.5, 0.4, con, Blocks.SLAB, [[2.3, 3.7, 0.0, 1.32]]); b.span(Vector3(c.x - 3.2, 2.5, z - 0.3), Vector3(c.x + 3.2, 2.68, z + 0.36), con.lightened(0.1), Blocks.SLAB, false)
-	b.here = Transform3D(Basis.IDENTITY, Vector3(c.x, 0.64, z)); b.arch(Vector3.ZERO, 0.60, 1.02, -4.0, 0.32, con.darkened(0.06), Blocks.SLAB, 0.0, TAU, 24); b.arch(Vector3.ZERO, 0.60, 0.74, 0.30, 0.36, YELLOW, Blocks.PLAIN, 0.0, TAU, 24); b.here = Transform3D.IDENTITY
+	b.here = Transform3D(Basis.IDENTITY, Vector3(c.x, 0.64, z)); b.arch(Vector3.ZERO, 0.60, 1.02, -4.0, 0.32, con.darkened(0.06), Blocks.SLAB, 0.0, TAU, 24); b.put("drain_ring"); b.here = Transform3D.IDENTITY
 	for s in [-1, 1]:                    # the bank, sloping away to either side
 		var x0: float = c.x + s * 3.0; var x1: float = c.x + s * 60.0; var pts := [Vector3(x0, 0, z + 2.4), Vector3(x1, 0, z + 2.4), Vector3(x1, 2.5, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s < 0: pts = [pts[1], pts[0], pts[3], pts[2]]
 		b.quad(pts[0], pts[1], pts[2], pts[3], bank, Blocks.GRASS); var side := [Vector3(x0, 0, z + 2.4), Vector3(x0, 0, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s > 0: b.tri(side[1], side[0], side[2], con, Blocks.SLAB)
@@ -206,10 +199,8 @@ func _go(now := false) -> void:
 # ---------------------------------------------------------------- the birds
 
 func _gull(p: Blocks, wing: float) -> void:
-	var c := Color(0.96, 0.95, 0.97)
-	if wing == 0.0: p.lump(Vector3.ZERO, Vector3(0.075, 0.065, 0.20), c, Blocks.PLAIN, 0.0, 6, 8); p.lump(Vector3(0, 0.05, -0.19), Vector3(0.05, 0.05, 0.06), c, Blocks.PLAIN, 0.0, 5, 7); p.tri(Vector3(-0.05, 0.0, 0.18), Vector3(0.05, 0.0, 0.18), Vector3(0, 0.02, 0.34), c.darkened(0.2)); p.tri(Vector3(0.05, 0.0, 0.18), Vector3(-0.05, 0.0, 0.18), Vector3(0, 0.02, 0.34), c.darkened(0.2)); p.box(Vector3(0, 0.045, -0.27), Vector3(0.02, 0.02, 0.07), YELLOW, Blocks.PLAIN, 0.0, false); return
-	var a := Vector3(0, 0, -0.09); var d := Vector3(0, 0, 0.09); var e := Vector3(wing * 0.30, 0.03, -0.12); var f := Vector3(wing * 0.30, 0.03, 0.05); var g := Vector3(wing * 0.60, 0.0, 0.04); if wing < 0.0: var h := a; a = d; d = h; h = e; e = f; f = h
-	p.quad(d, f, e, a, c.darkened(0.08)); p.quad(a, e, f, d, c.darkened(0.16)); p.tri(f, g, e, Color(0.50, 0.50, 0.58)); p.tri(e, g, f, Color(0.50, 0.50, 0.58))
+	if wing == 0.0: p.put("gull")
+	else: p.put("gull_wing", Vector3.ZERO, 0.0, Color.WHITE, Vector2.ZERO, Vector3(wing, 1, 1))
 
 
 func _birds() -> void:

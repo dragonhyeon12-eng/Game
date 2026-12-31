@@ -231,3 +231,18 @@ def curtain_rail():
 def spout():
     """A pipe out of a roof, with lead round its foot. The roof's slope isn't in it."""
     L_ = metal("dull", rough=0.62, dust=0.6, grime=0.8); rod((0, -0.10, 0), (0, 0.42, 0), 0.052, L_, low=12); lathe([(-0.10, 0.17), (0.03, 0.10), (0.10, 0.060), (0.12, 0.054)], L_, low=14); lathe([(0.47, 0.085), (0.475, 0.088), (0.50, 0.060), (0.525, 0.02), (0.53, 0)], L_, low=12); [rod((math.cos(a) * 0.046, 0.40, math.sin(a) * 0.046), (math.cos(a) * 0.056, 0.485, math.sin(a) * 0.056), 0.005, L_, low=4) for a in (0.5, 2.6, 4.7)]
+
+
+@model("home", 150, 0.012, "")
+def corner_board():
+    """Two boards that cover a corner of the walls, 2.79 up from y 0; the corner's at the origin, the walls go off toward -x and -z."""
+    T = painted_wood(TRIM, wear=0.45, grime=0.8, crack=0.7); box((-0.052, 1.395, 0.012), (0.150, 2.79, 0.024), T, 0.005, cuts=9); box((0.012, 1.395, -0.064), (0.024, 2.79, 0.126), T, 0.005, cuts=9); box((-0.050, 0.075, 0.020), (0.168, 0.15, 0.040), T, 0.006); box((0.020, 0.075, -0.066), (0.040, 0.15, 0.140), T, 0.006)
+    with fine(): [screw((x, y, 0.0245), (0, 0, 1), 0.004, metal("dull", rust=0.6)) for x in (-0.09, -0.02) for y in np.arange(0.25, 2.7, 0.48)]
+
+
+@model("home", 170, 0.012, "x")
+def flashing():
+    """Lead round the chimney where the roof meets it: 1.0 square, flat (the roof's slope is put in where it stands)."""
+    L = metal("dull", rough=0.6, dust=0.6, grime=0.6)
+    for t in range(4):
+        with at((0, 0, 0), t * math.pi / 2): box((0, 0.004, 0.425), (0.98, 0.006, 0.17), L, 0.002, cuts=8, puff=wob(3 + t, 0.12, 0.004))

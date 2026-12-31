@@ -164,6 +164,12 @@ def crossing_plank(): W = old((0.48, 0.41, 0.36)); box((0, 0, 0), (7.0, 0.09, 0.
 
 
 @model("wires", 85, 0.012, "")
+def fence_post():
+    """The last one: a post on its own."""
+    W = painted_wood((0.80, 0.78, 0.77), wear=1.0, crack=1.0, grime=1.0); box((0, 0.66, 0), (0.095, 1.46, 0.095), W, 0.010, cuts=2, segs=3, puff=wob(7, 0.4, 0.008)); rings([[(sx * w, y, sz * w) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))][::-1] for y, w in ((1.39, 0.047), (1.43, 0.004))], W, smooth=20)
+
+
+@model("wires", 85, 0.012, "")
 def fence_bay():
     """2.4 along x from a post at x = 0: old white rails (1.38 high)."""
     W = painted_wood((0.80, 0.78, 0.77), wear=1.0, crack=1.0, grime=1.0); q = np.random.default_rng(3); box((0, 0.66, 0), (0.095, 1.46, 0.095), W, 0.010, cuts=2, segs=3, puff=wob(9, 0.4, 0.008)); rings([[(sx * w, y, sz * w) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))][::-1] for y, w in ((1.39, 0.047), (1.43, 0.004))], W, smooth=20); [(box((1.2, y + jit(0.008), 0.055), (2.44, 0.085, 0.026), W, 0.005, cuts=6, segs=3, puff=wob(12 + i, 0.6, 0.010)), [bolt((x, y, 0.069), (0, 0, 1), 0.012, dull(0.9)) for x in (0.0,)]) for i, y in enumerate((0.45, 0.85, 1.25))]

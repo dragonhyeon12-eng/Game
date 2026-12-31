@@ -71,7 +71,7 @@ func _kerbs() -> void:
 
 
 ## One of them, facing +z, on the ground at the origin. `hollow`: you can go in.
-func _house(p: Blocks, hollow: bool, door: Color, open := false) -> void:
+func _house(p: Blocks, hollow: bool, door: Color) -> void:
 	var w := 3.5; var d := 2.7; var eave := 2.95; var peak := 5.55; var trim := Color(0.97, 0.96, 0.94); var base := Color(0.72, 0.70, 0.68); var holes := [[2.98, 4.02, 0.16, 2.24]] if hollow else []
 	p.span(Vector3(-w - 0.05, 0, -d - 0.05), Vector3(w + 0.05, 0.16, d + 0.05), base, Blocks.BRICK, not hollow, "xXzZ" if hollow else "xXzZY")
 	p.wall(Vector3(-w, 0, d - 0.06), Vector3(w, 0, d - 0.06), 0.16, eave, 0.12, PINK, Blocks.PLANK, holes); p.wall(Vector3(-w, 0, -d + 0.06), Vector3(w, 0, -d + 0.06), 0.16, eave, 0.12, PINK, Blocks.PLANK)
@@ -85,30 +85,14 @@ func _house(p: Blocks, hollow: bool, door: Color, open := false) -> void:
 		for e in [1, -1]: var a: Vector3 = lo + Vector3(0, 0, e * z); var c: Vector3 = hi + Vector3(0, 0, e * z); p.quad(a if s * e < 0 else c, c if s * e < 0 else a, (c if s * e < 0 else a) + u * 1.3, (a if s * e < 0 else c) + u * 1.3, trim)
 		p.quad(q[1], q[0], q[0] + u, q[1] + u, trim) if false else p.quad(q[0], q[1], q[1] + u, q[0] + u, trim)
 	p.span(Vector3(-0.10, peak + 0.05, -d - 0.42), Vector3(0.10, peak + 0.19, d + 0.42), roof.darkened(0.12), Blocks.PLAIN, false)
-	p.span(Vector3(1.25, 3.7, -1.25), Vector3(1.95, 6.25, -0.55), Color(0.72, 0.42, 0.36), Blocks.BRICK, false, "xXzZY"); p.span(Vector3(1.17, 6.25, -1.33), Vector3(2.03, 6.38, -0.47), Color(0.80, 0.76, 0.72), Blocks.PLAIN, false); p.post(Vector3(1.6, 6.38, -0.9), Vector3(1.6, 6.66, -0.9), 0.15, Color(0.60, 0.36, 0.30), Blocks.PLAIN, 10)
-	for s in [-1, 1]: for z in [-d, d]: p.span(Vector3(s * w - 0.07, 0.16, z - 0.07), Vector3(s * w + 0.07, eave, z + 0.07), trim, Blocks.PLAIN, false, "xXzZ")
-	var pane := Color(0.52, 0.66, 0.78); var shut := YELLOW if door == YELLOW else Color(0.52, 0.62, 0.72)
-	var window := func(c: Vector3, turn: float, ww: float, hh: float, shutters: bool):
-		var was := p.here; p.here = p.here * Transform3D(Basis(Vector3.UP, turn), c); p.box(Vector3(0, 0, 0.02), Vector3(ww, hh, 0.04), pane, Blocks.GLASS, 0.0, false, "Z")
-		for e in [[Vector3(0, hh * 0.5, 0.04), Vector3(ww + 0.16, 0.09, 0.09)], [Vector3(0, -hh * 0.5, 0.05), Vector3(ww + 0.22, 0.09, 0.14)], [Vector3(-ww * 0.5, 0, 0.04), Vector3(0.09, hh, 0.08)], [Vector3(ww * 0.5, 0, 0.04), Vector3(0.09, hh, 0.08)], [Vector3(0, 0, 0.05), Vector3(0.05, hh, 0.05)], [Vector3(0, 0, 0.05), Vector3(ww, 0.05, 0.05)]]: p.box(e[0], e[1], trim, Blocks.PLAIN, 0.0, false, "xXyYZ")
-		if shutters: for s in [-1, 1]: p.box(Vector3(s * (ww * 0.5 + 0.25), 0, 0.03), Vector3(0.36, hh + 0.06, 0.05), shut, Blocks.PLANK, 0.0, false, "xXyYZ")
-		p.here = was
-	for s in [-1, 1]: window.call(Vector3(s * 2.05, 1.55, d), 0.0, 0.92, 1.15, true); window.call(Vector3(s * 1.6, 1.55, -d), PI, 0.92, 1.15, false); window.call(Vector3(w * s, 1.6, 0.9 * s), s * PI * 0.5, 0.9, 1.1, false)
-	window.call(Vector3(0, 3.95, d), 0.0, 0.86, 0.90, false); window.call(Vector3(0, 3.95, -d), PI, 0.86, 0.90, false)
-	# the front door, a little roof over it, a step
-	for e in [[Vector3(-0.58, 1.2, d + 0.03), Vector3(0.12, 2.16, 0.12)], [Vector3(0.58, 1.2, d + 0.03), Vector3(0.12, 2.16, 0.12)], [Vector3(0, 2.32, d + 0.03), Vector3(1.30, 0.13, 0.14)]]: p.box(e[0], e[1], trim, Blocks.PLAIN, 0.0, false)
-	if not hollow or not open:
-		if not hollow: _door(p, Vector3(0, 0, d + 0.02), door)
-	for s in [-1, 1]: p.quad(Vector3(s * 0.95, 2.42, d + (0.75 if s > 0 else 0.0)), Vector3(s * 0.95, 2.42, d + (0.0 if s > 0 else 0.75)), Vector3(0, 2.92, d + (0.0 if s > 0 else 0.75)), Vector3(0, 2.92, d + (0.75 if s > 0 else 0.0)), roof, Blocks.SHINGLE); p.quad(Vector3(s * 0.95, 2.40, d + (0.0 if s > 0 else 0.75)), Vector3(s * 0.95, 2.40, d + (0.75 if s > 0 else 0.0)), Vector3(0, 2.90, d + (0.75 if s > 0 else 0.0)), Vector3(0, 2.90, d + (0.0 if s > 0 else 0.75)), trim)
-	p.tri(Vector3(-0.92, 2.42, d + 0.72), Vector3(0.92, 2.42, d + 0.72), Vector3(0, 2.89, d + 0.72), trim)
-	for s in [-1, 1]: p.span(Vector3(s * 0.80 - 0.04, 0.10, d + 0.64), Vector3(s * 0.80 + 0.04, 2.44, d + 0.72), trim, Blocks.PLAIN, false, "xXzZ")
-	p.span(Vector3(-0.95, 0, d), Vector3(0.95, 0.12, d + 0.80), Color(0.80, 0.77, 0.73), Blocks.SLAB, true, "xXYZ")
+	p.put("chimney", Vector3(1.6, 3.7, -0.9))
+	for e in [[1, 1, 0.0], [1, -1, PI * 0.5], [-1, -1, PI], [-1, 1, -PI * 0.5]]: p.put("corner_board", Vector3(e[0] * w, 0.16, e[1] * d), e[2])
+	p.put("doorcase", Vector3(0, 0, d)); p.put("porch", Vector3(0, 0, d)); p.bar(Vector3(-0.98, 0, d), Vector3(0.98, 0.12, d + 0.82))
+	if not hollow: _door(p, Vector3(0, 0, d - 0.036), door)
 
 
 func _door(p: Blocks, at: Vector3, c: Color) -> void:
-	p.box(at + Vector3(0, 1.20, 0), Vector3(1.04, 2.08, 0.06), c, Blocks.PLAIN, 0.0, false)
-	for x in [-0.25, 0.25]: for y in [0.72, 1.62]: p.box(at + Vector3(x, y, 0.032), Vector3(0.34, 0.62, 0.02), c.darkened(0.12), Blocks.PLAIN, 0.0, false, "Z")
-	p.lump(at + Vector3(0.40, 1.12, 0.07), Vector3(0.035, 0.035, 0.035), Color(0.86, 0.78, 0.52), Blocks.METAL, 0.0, 5, 8)
+	p.put("front_door", at, 0.0, c)
 
 
 func _houses() -> void:
@@ -154,6 +138,7 @@ func _exit() -> void:
 	var wall := Color(0.94, 0.90, 0.84)
 	for s in [-1, 1]: b.span(Vector3(s * 1.0, -3.2, -8.6), Vector3(s * 1.2, 0.0, 1.4), wall, Blocks.TILE); b.span(Vector3(s * 1.0, 0.16, -2.6), Vector3(s * 1.06, 1.05, 1.0), Color(0.97, 0.96, 0.94), Blocks.PLAIN)
 	b.span(Vector3(-1.0, -3.2, -8.6), Vector3(1.0, -3.0, -2.6), Color(0.84, 0.81, 0.76), Blocks.SLAB); b.span(Vector3(-1.0, -0.5, -8.6), Vector3(1.0, -0.3, -2.6), wall, Blocks.PLAIN, false); b.span(Vector3(-1.0, -0.3, -2.75), Vector3(1.0, 0.16, -2.6), wall, Blocks.PLAIN); b.span(Vector3(-1.0, -3.0, -8.7), Vector3(1.0, -0.5, -8.6), Color(1.0, 0.98, 0.92), Blocks.LIT)
+	for q in [["sofa", Vector3(2.92, 0.165, 0.2), -PI * 0.5, Vector3(0.42, 0.7, 0.78)], ["planter", Vector3(2.95, 0.165, -2.15), 0.0, Vector3(0.18, 0.9, 0.18)], ["bookcase", Vector3(-3.19, 0.165, 1.78), PI * 0.5, Vector3(0.18, 1.85, 0.55)], ["armchair", Vector3(-2.7, 0.165, -2.0), 0.55, Vector3(0.40, 0.85, 0.40)], ["standard_lamp", Vector3(-1.75, 0.165, -2.25), 1.0, Vector3(0.12, 1.4, 0.12)]]: b.put(q[0], q[1], q[2]); b.bar(q[1] - Vector3(q[3].x, 0, q[3].z), q[1] + q[3])
 	b.here = was
 	_leaf = part(func(q: Blocks): _door(q, Vector3(0.52, 0, 0), YELLOW)); _leaf.position = p + Vector3(-0.52, 0, 2.66); moves(_leaf, Vector3(1.0, 2.1, 0.07), Vector3(0.52, 1.05, 0))
 	var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.2, 2.2, 0.2); c.shape = sh; bar.add_child(c); bar.position = p + Vector3(0, 1.2, 2.64); add_child(bar); _leaf.set_meta("bar", bar)
@@ -171,28 +156,25 @@ func _inside(hole := false) -> void:
 	b.quad(Vector3(-3.38, y0, -2.57), Vector3(3.38, y0, -2.57), Vector3(3.38, 2.9, -2.57), Vector3(-3.38, 2.9, -2.57), paper); b.quad(Vector3(-3.37, y0, 2.57), Vector3(-3.37, y0, -2.57), Vector3(-3.37, 2.9, -2.57), Vector3(-3.37, 2.9, 2.57), paper); b.quad(Vector3(3.37, y0, -2.57), Vector3(3.37, y0, 2.57), Vector3(3.37, 2.9, 2.57), Vector3(3.37, 2.9, -2.57), paper)
 	for q in [[3.38, 0.52, y0, 2.9], [-0.52, -3.38, y0, 2.9], [0.52, -0.52, 2.24, 2.9]]: b.quad(Vector3(q[0], q[2], 2.57), Vector3(q[1], q[2], 2.57), Vector3(q[1], q[3], 2.57), Vector3(q[0], q[3], 2.57), paper)
 	b.quad(Vector3(-3.38, 2.9, -2.58), Vector3(3.38, 2.9, -2.58), Vector3(3.38, 2.9, 2.58), Vector3(-3.38, 2.9, 2.58), Color(0.98, 0.97, 0.95))
-	for s in [-1, 1]:                    # the windows, from in here
-		b.box(Vector3(s * 2.05, 1.55, 2.55), Vector3(0.92, 1.15, 0.02), Color(0.86, 0.94, 1.0), Blocks.LIT, 0.0, false, "z"); b.box(Vector3(s * 2.05, 1.55, 2.53), Vector3(0.05, 1.15, 0.03), Color(0.97, 0.96, 0.94), Blocks.PLAIN, 0.0, false); b.box(Vector3(s * 2.05, 1.55, 2.53), Vector3(0.92, 0.05, 0.03), Color(0.97, 0.96, 0.94), Blocks.PLAIN, 0.0, false); b.box(Vector3(s * 3.355, 1.6, 0.9 * s), Vector3(0.02, 1.1, 0.9), Color(0.86, 0.94, 1.0), Blocks.LIT, 0.0, false)
 
 
 ## The secret: the table's set for two, and the tea's still hot.
 func _tea() -> void:
-	var p := home_of(TEA); var was := b.here; b.here = Transform3D(Basis.IDENTITY, p); _house(b, true, Color(0.96, 0.95, 0.93), true); _inside()
-	b.box(Vector3(0, 0.86, -0.6), Vector3(1.5, 0.05, 0.95), Color(0.98, 0.97, 0.95), Blocks.PLAIN); for x in [-0.62, 0.62]: for z in [-0.95, -0.25]: b.box(Vector3(x, 0.50, z), Vector3(0.06, 0.70, 0.06), Color(0.80, 0.62, 0.44), Blocks.BOARD, 0.0, false)
+	var p := home_of(TEA); var was := b.here; b.here = Transform3D(Basis.IDENTITY, p); _house(b, true, Color(0.96, 0.95, 0.93)); _inside()
+	b.put("table", Vector3(0, 0.165, -0.6)); b.bar(Vector3(-0.8, 0.16, -1.12), Vector3(0.8, 0.89, -0.08)); b.put("dresser", Vector3(-2.7, 0.165, -2.1)); b.bar(Vector3(-3.33, 0.16, -2.46), Vector3(-2.07, 0.99, -1.74)); b.put("vase", Vector3(-2.7, 0.986, -2.1))
 	for s in [-1, 1]:
-		b.box(Vector3(s * 1.15, 0.60, -0.6), Vector3(0.44, 0.05, 0.44), Color(0.80, 0.62, 0.44), Blocks.BOARD); b.box(Vector3(s * 1.36, 0.92, -0.6), Vector3(0.05, 0.64, 0.44), Color(0.80, 0.62, 0.44), Blocks.BOARD, 0.0, false); for x in [-0.18, 0.18]: for z in [-0.18, 0.18]: b.box(Vector3(s * 1.15 + x, 0.37, -0.6 + z), Vector3(0.045, 0.42, 0.045), Color(0.80, 0.62, 0.44), Blocks.BOARD, 0.0, false)
-		b.post(Vector3(s * 0.46, 0.886, -0.6), Vector3(s * 0.46, 0.896, -0.6), 0.13, Color(0.86, 0.92, 0.94), Blocks.TILE, 18); var c := prop("cup"); c.position = p + Vector3(s * 0.40, 0.897, -0.42); glow(p + Vector3(s * 0.40, 1.05, -0.42), 0.26, Vector3(1.0, 0.97, 0.92), 0.16)
-	b.box(Vector3(-2.7, 0.62, -2.1), Vector3(1.2, 0.92, 0.7), Color(0.60, 0.72, 0.72), Blocks.BOARD); b.post(Vector3(-2.7, 1.08, -2.1), Vector3(-2.7, 1.30, -2.1), 0.09, Color(0.98, 0.97, 0.95), Blocks.PLAIN, 12, 0.12)
+		b.put("dining_chair", Vector3(s * 1.15, 0.165, -0.6), -s * PI * 0.5 + 0.12); b.bar(Vector3(s * 1.15 - 0.23, 0.16, -0.83), Vector3(s * 1.15 + 0.23, 0.63, -0.37)); b.put("saucer", Vector3(s * 0.40, 0.891, -0.42)); var c := prop("cup"); c.position = p + Vector3(s * 0.40, 0.896, -0.42); glow(p + Vector3(s * 0.40, 1.05, -0.42), 0.26, Vector3(1.0, 0.97, 0.92), 0.16)
+	for q in [["bookcase", Vector3(3.19, 0.165, -1.05), -PI * 0.5, Vector3(0.18, 1.85, 0.55)], ["armchair", Vector3(-2.75, 0.165, 1.75), 2.5, Vector3(0.40, 0.85, 0.40)], ["standard_lamp", Vector3(-2.05, 0.165, 2.25), 0.6, Vector3(0.12, 1.4, 0.12)], ["planter", Vector3(3.05, 0.165, -2.2), 0.0, Vector3(0.18, 0.9, 0.18)]]: b.put(q[0], q[1], q[2]); b.bar(q[1] - Vector3(q[3].x, 0, q[3].z), q[1] + q[3])
 	b.here = was
-	var t := prop("pot"); t.position = p + Vector3(0.02, 0.886, -0.72); t.rotation.y = 0.5
+	var t := prop("pot"); t.position = p + Vector3(0.02, 0.892, -0.72); t.rotation.y = 0.5
 	var g := part(func(q: Blocks): _door(q, Vector3(0.52, 0, 0), Color(0.96, 0.95, 0.93))); g.position = p + Vector3(-0.52, 0, 2.66); g.rotation.y = 1.9; moves(g, Vector3(1.0, 2.1, 0.07), Vector3(0.52, 1.05, 0))
-	seat(p + Vector3(-1.13, 1.32, -0.6), -PI * 0.5, p + Vector3(-1.0, 0.18, 0.3), 1.4, -0.12); sow([[p + Vector3(-2.7, 1.20, -2.1), Vector2(0.05, 0.05)]], 900.0, 1.0, 4, 0.9)
+	seat(p + Vector3(-1.13, 1.32, -0.6), -PI * 0.5, p + Vector3(-1.0, 0.18, 0.3), 1.4, -0.12); sow([[p + Vector3(-2.7, 1.13, -2.1), Vector2(0.03, 0.03)]], 900.0, 1.0, 4, 0.9)
 
 
 func _signs() -> void:
 	# [where, which way it faces, which]
 	for q in [[Vector3(1.9, 0, -5.9), 0.35, 0], [Vector3(38.0, 0, 5.9), PI - 0.3, 5], [Vector3(58.1, 0, -5.9), 0.3, 1], [Vector3(61.9, 0, -5.9), 0.2, 3], [Vector3(81.9, 0, -20.1), PI + 0.3, 2], [Vector3(98.1, 0, -31.9), 0.2, 4], [Vector3(118.1, 0, -46.1), PI - 0.5, 6], [Vector3(141.9, 0, -57.9), 0.2, 1], [Vector3(41.9, 0, -31.9), 0.3, 7], [Vector3(178.0, 0, -5.9), 0.0, 9], [Vector3(121.9, 0, -83.9), 0.4, 4], [Vector3(161.9, 0, -57.9), 0.2, 8]]:
-		var p: Vector3 = q[0]; var t: float = q[1]; b.post(p, p + Vector3(0, 2.72, 0), 0.04, Color(0.62, 0.64, 0.64), Blocks.METAL, 8, -1.0, true); b.box(p + Vector3(0, 2.36, 0) + Vector3(sin(t), 0, cos(t)) * 0.05, Vector3(1.55, 0.58, 0.04), Color(0.24, 0.46, 0.38), Blocks.PLAIN, t, false); b.box(p + Vector3(0, 2.36, 0) + Vector3(sin(t), 0, cos(t)) * 0.048, Vector3(1.62, 0.65, 0.03), Color(0.98, 0.98, 0.96), Blocks.PLAIN, t, false)
+		var p: Vector3 = q[0]; var t: float = q[1]; b.put("street_sign", p, t); b.bar(p - Vector3(0.05, 0, 0.05), p + Vector3(0.05, 2.7, 0.05))
 		label(p + Vector3(0, 2.36, 0) + Vector3(sin(t), 0, cos(t)) * 0.076, t, "", 0.20, Color(0.99, 0.99, 0.97), 1.42, "sign_%d" % q[2])
 
 
@@ -200,13 +182,8 @@ func _signs() -> void:
 
 ## A weather vane on a post. Its arrow's where the wind's going.
 func _vane(k: int, at: Vector3, d: int) -> void:
-	b = Blocks.new(); b.post(at, at + Vector3(0, 1.62, 0), 0.045, Color(0.30, 0.30, 0.34), Blocks.METAL, 10, -1.0, true); b.post(at, at + Vector3(0, 0.10, 0), 0.20, Color(0.78, 0.76, 0.72), Blocks.SLAB, 14); b.done(self, look)
-	var n := part(func(q: Blocks):
-		q.box(Vector3(0.02, 0, 0), Vector3(1.05, 0.05, 0.03), Color(0.24, 0.24, 0.28), Blocks.METAL, 0.0, false); q.post(Vector3(0, -0.14, 0), Vector3(0, 0.24, 0), 0.035, Color(0.24, 0.24, 0.28), Blocks.METAL, 8); q.lump(Vector3(0, 0.28, 0), Vector3(0.05, 0.05, 0.05), YELLOW, Blocks.METAL, 0.0, 5, 8)
-		for z in [-1, 1]:                # an arrow's head and tail, both sides
-			var e: float = z * 0.022; var pts := [Vector3(0.86, 0, e), Vector3(0.50, 0.21, e), Vector3(0.50, -0.21, e)]; q.tri(pts[0], pts[1 if z > 0 else 2], pts[2 if z > 0 else 1], RED)
-			var tl := [Vector3(-0.78, 0.20, e), Vector3(-0.78, -0.20, e), Vector3(-0.38, -0.05, e), Vector3(-0.38, 0.05, e)]; if z < 0: tl.reverse()
-			q.quad(tl[0], tl[1], tl[2], tl[3], Color(0.98, 0.96, 0.92)))
+	b = Blocks.new(); b.put("vane_post", at); b.bar(at - Vector3(0.06, 0, 0.06), at + Vector3(0.06, 1.62, 0.06)); b.done(self, look)
+	var n := part(func(q: Blocks): q.put("vane"))
 	n.position = at + Vector3(0, 1.72, 0); n.scale = Vector3.ONE * 0.95; var mine: int = _vanes.filter(func(v): return v.k == k).size(); d = int(noted("v%d" % _vanes.size(), WANT[k] if k < free else d)); var v := {"n": n, "k": k, "i": mine, "all": _vanes.size(), "d": d, "spin": d * PI * 0.5}; _vanes.append(v); n.rotation.y = v.spin
 	spot(at + Vector3(0, 1.6, 0), 2.0, "vane", func(): _spin(v), func(): return free <= k and _slip < 0.0 and _t - _swung > 0.9)
 

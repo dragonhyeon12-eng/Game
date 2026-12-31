@@ -79,37 +79,36 @@ func _edges() -> void:
 		var z := 0.14 if s == 0 else FAR - 0.14; var n := 26
 		for i in n:
 			var x := -half + (i + 0.5) * half * 2.0 / n; if absf(x) < 2.2: continue
-			var h := _hash(i, 4.0 + s); b.box(Vector3(x - 1.27, 0.56, z), Vector3(0.09, 1.12 + 0.1 * h, 0.14), YELLOW, Blocks.METAL, 0.0, false, "xXyYzZ", Vector3((h - 0.5) * 0.12, 0, (h - 0.5) * 0.16))
+			var h := _hash(i, 4.0 + s); b.put("old_gatepost", Vector3(x - 1.27, 0, z), PI * (i % 2), Color.WHITE, Vector2((h - 0.5) * 0.12, (h - 0.5) * 0.16), Vector3(1, 0.95 + 0.09 * h, 1))
 			if h < 0.62: b.box(Vector3(x, 0.52, z), Vector3(2.3, 0.86, 0.035), Color(0.80, 0.88, 0.90), Blocks.GLASS, 0.0, false, "xXyYzZ", Vector3((h - 0.3) * 0.2, 0, 0))
 		for e in [[-half, -1.6], [1.6, half]]: b.bar(Vector3(e[0], -1.2, z - 0.08), Vector3(e[1], 4.0, z + 0.08))
-		for x in [-1.6, 1.6]: b.box(Vector3(x, 0.62, z), Vector3(0.12, 1.24, 0.18), YELLOW, Blocks.METAL, 0.0, false)
+		for x in [-1.62, 1.62]: b.put("old_gatepost", Vector3(x, 0, z), 0.0, Color.WHITE, Vector2.ZERO, Vector3(1.15, 1.08, 1.15))
 		var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(3.2, 4.0, 0.14); c.shape = sh; bar.add_child(c); bar.position = Vector3(0, 1.6, z); add_child(bar)
-		var two := []; for q in [-1, 1]: var g := part(func(p: Blocks): p.box(Vector3(q * 0.78, 0.60, 0), Vector3(1.54, 1.0, 0.035), Color(0.80, 0.88, 0.90), Blocks.GLASS, 0.0, false); p.box(Vector3(q * 0.78, 1.12, 0), Vector3(1.54, 0.05, 0.05), YELLOW, Blocks.METAL, 0.0, false)); g.position.z = z; two.append(g)
+		var two := []; for q in [-1, 1]: var g := part(func(p: Blocks): p.box(Vector3(q * 0.78, 0.60, 0), Vector3(1.46, 0.98, 0.010), Color(0.80, 0.88, 0.90), Blocks.GLASS, 0.0, false, "zZ"); p.put("old_gate", Vector3.ZERO, 0.0, Color.WHITE, Vector2.ZERO, Vector3(q, 1, 1))); g.position.z = z; two.append(g)
 		_middle.append([bar, two])
 	# a bridge, folded away under the edge until the signals say
-	_bridge = part(func(p: Blocks): for i in 26: p.box(Vector3(0, -0.06, -0.15 - i * 0.306), Vector3(2.9, 0.12, 0.28), Color(0.80, 0.64, 0.46).darkened(0.08 * (i % 3)), Blocks.BOARD, 0.0, false); for x in [-1.42, 1.42]: p.box(Vector3(x, 0.02, -4.0), Vector3(0.08, 0.10, 7.96), YELLOW, Blocks.PLAIN, 0.0, false)); _bridge.scale.z = 0.01
+	_bridge = part(func(p: Blocks): for i in 26: p.put("bridge_plank", Vector3(0.02 * sin(i * 3.7), -0.022, -0.15 - i * 0.306), PI * (i % 2) + 0.005 * sin(i * 2.3), Color.WHITE.darkened(0.08 * (i % 3) + 0.04 * (i % 2))); for x in [-1.42, 1.42]: p.box(Vector3(x, 0.02, -4.0), Vector3(0.08, 0.10, 7.96), YELLOW, Blocks.PLAIN, 0.0, false)); _bridge.scale.z = 0.01
 	_span = StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(3.2, 0.3, 8.4); c.shape = sh; _span.add_child(c); for x in [-1.62, 1.62]: var e := CollisionShape3D.new(); var eh := BoxShape3D.new(); eh.size = Vector3(0.1, 3.0, 8.0); e.shape = eh; e.position = Vector3(x, 1.5, 0); _span.add_child(e)
 	_span.position = Vector3(0, -0.15, -4.0); add_child(_span)
 
 
 func _switches() -> void:
-	var was := b; b = Blocks.new(); var grey := Color(0.60, 0.66, 0.64); var steel := Color(0.44, 0.46, 0.48)
-	b.box(POWER + Vector3(0, 0.95, 0.2), Vector3(1.3, 1.9, 0.5), grey, Blocks.METAL); b.box(POWER + Vector3(0, 1.25, -0.07), Vector3(1.0, 1.1, 0.04), Color(0.26, 0.28, 0.30), Blocks.PLAIN, 0.0, false); b.box(POWER + Vector3(0, 2.02, 0.15), Vector3(1.36, 0.16, 0.6), YELLOW, Blocks.PLAIN, 0.0, false); for i in 3: b.post(POWER + Vector3(-0.4 + i * 0.4, 1.9, 0.3), POWER + Vector3(-0.4 + i * 0.4, TOP, 0.3), 0.045, steel, Blocks.METAL, 8)
-	_arms.append(part(func(p: Blocks): p.box(Vector3(0, 0.16, 0), Vector3(0.07, 0.36, 0.05), Color(0.88, 0.36, 0.30), Blocks.PLAIN, 0.0, false); p.post(Vector3(-0.14, 0, 0), Vector3(0.14, 0, 0), 0.05, steel, Blocks.METAL, 10))); _arms[0].position = POWER + Vector3(0, 1.22, -0.12)
-	b.box(POINTS + Vector3(0, 0.14, 0), Vector3(0.6, 0.28, 0.9), steel, Blocks.METAL); _arms.append(part(func(p: Blocks): p.post(Vector3.ZERO, Vector3(0, 1.15, 0), 0.03, steel, Blocks.METAL, 8); p.lump(Vector3(0, 1.2, 0), Vector3(0.07, 0.09, 0.07), Color(0.88, 0.36, 0.30), Blocks.PLAIN, 0.0, 6, 10))); _arms[1].position = POINTS + Vector3(0, 0.26, 0); _arms[1].rotation.z = 0.5
-	b.box(SIGNAL + Vector3(0, 0.62, 0), Vector3(0.7, 1.24, 0.42), grey, Blocks.METAL); b.box(SIGNAL + Vector3(0, 1.30, 0), Vector3(0.78, 0.12, 0.5), YELLOW, Blocks.PLAIN, 0.0, false); _arms.append(part(func(p: Blocks): p.box(Vector3(0, 0, -0.02), Vector3(0.22, 0.22, 0.05), Color(0.88, 0.36, 0.30), Blocks.PLAIN, 0.0, false))); _arms[2].position = SIGNAL + Vector3(0, 0.98, 0.24); _arms[2].rotation.y = PI
+	var was := b; b = Blocks.new(); var steel := Color(0.44, 0.46, 0.48)
+	b.put("power_box", POWER + Vector3(0, 0, -0.05), PI); b.bar(POWER + Vector3(-0.65, 0, -0.05), POWER + Vector3(0.65, 1.9, 0.5)); for i in 3: b.post(POWER + Vector3(-0.4 + i * 0.4, 1.9, 0.3), POWER + Vector3(-0.4 + i * 0.4, TOP, 0.3), 0.045, steel, Blocks.METAL, 8)
+	_arms.append(part(func(p: Blocks): p.put("knife_lever", Vector3.ZERO, PI))); _arms[0].position = POWER + Vector3(0, 1.22, -0.10)
+	b.put("points_frame", POINTS); b.bar(POINTS - Vector3(0.31, 0, 0.46), POINTS + Vector3(0.31, 0.32, 0.46)); _arms.append(part(func(p: Blocks): p.put("long_lever"))); _arms[1].position = POINTS + Vector3(0, 0.26, 0); _arms[1].rotation.z = 0.5
+	b.put("signal_desk", SIGNAL); b.bar(SIGNAL - Vector3(0.35, 0, 0.21), SIGNAL + Vector3(0.35, 1.36, 0.21)); _arms.append(part(func(p: Blocks): p.put("square_button", Vector3.ZERO, PI))); _arms[2].position = SIGNAL + Vector3(0, 0.98, 0.225); _arms[2].rotation.y = PI
 	for i in 3:
 		var at: Vector3 = [POWER + Vector3(0, 1.3, -0.1), POINTS + Vector3(0, 1.0, 0), SIGNAL + Vector3(0, 1.1, 0.2)][i]
 		spot(at, 2.0, ["power", "points", "signal_on"][i], func(): _pull(i), func(): return done_ <= i)
 	for q in [Vector3(-3.0, 0, 0.75), Vector3(3.0, 0, 0.75), Vector3(3.0, 0, FAR - 0.75)]:          # signals by the crossing
-		b.post(q, q + Vector3(0, 2.7, 0), 0.05, steel, Blocks.METAL, 8, -1.0, true); b.box(q + Vector3(0, 2.6, 0), Vector3(0.30, 0.66, 0.20), Color(0.20, 0.20, 0.24), Blocks.PLAIN, 0.0, false)
+		b.put("two_lamps", q, 0.0 if q.z > 0.0 else PI); b.bar(q - Vector3(0.06, 0, 0.06), q + Vector3(0.06, 2.7, 0.06))
 		var f := 1.0 if q.z > 0.0 else -1.0; var l := part(func(p: Blocks): p.post(Vector3(0, 0, 0), Vector3(0, 0, 0.03 * f), 0.10, Color(1.0, 0.42, 0.36), Blocks.LIT, 14)); l.position = q + Vector3(0, 2.76, 0.10 * f); var g := part(func(p: Blocks): p.post(Vector3(0, 0, 0), Vector3(0, 0, 0.03 * f), 0.10, Color(0.50, 0.96, 0.62), Blocks.LIT, 14)); g.position = q + Vector3(0, 2.44, 0.10 * f); l.visible = false; g.visible = false; _lit.append([l, g, glow(q + Vector3(0, 2.76, 0.16 * f), 0.01, Vector3(1.0, 0.40, 0.34), 0.6), glow(q + Vector3(0, 2.44, 0.16 * f), 0.01, Vector3(0.45, 1.0, 0.60), 0.6)])
 	b.done(self, clean); b = was
 	_tubes = part(func(p: Blocks): for z in [1.7, 5.7, FAR - 1.7, FAR - 5.7]: for i in int(half * 2.0 / 4.5): if _hash(i, z) > 0.35: p.box(Vector3(-half + 2.25 + i * 4.5, TOP - 0.205, z), Vector3(3.0, 0.02, 0.34), Color(1.0, 0.96, 0.84), Blocks.LIT, 0.0, false, "yxXzZ")); _tubes.visible = false
 	_wagon = part(func(p: Blocks):
 		for i in 3:
-			var x := i * -8.4; p.box(Vector3(x, -0.20, 0), Vector3(7.6, 0.24, 2.3), Color(0.30, 0.30, 0.35), Blocks.METAL, 0.0, false); p.box(Vector3(x, 0.62, 0), Vector3(7.4, 1.4, 2.3), [Color(0.72, 0.46, 0.42), Color(0.52, 0.62, 0.70), Color(0.76, 0.66, 0.46)][i], Blocks.PLANK, 0.0, false); p.box(Vector3(x, 1.28, 0), Vector3(7.0, 0.1, 2.0), Color(0.36, 0.44, 0.20), Blocks.GRASS, 0.0, false)
-			for q in [-2.8, -1.8, 1.8, 2.8]: for s in [-0.72, 0.72]: p.post(Vector3(x + q, -0.52, s - 0.06), Vector3(x + q, -0.52, s + 0.06), 0.38, Color(0.44, 0.44, 0.48), Blocks.METAL, 14)); _wagon.position = Vector3(-400, 0, -1.55)
+			var x := i * -8.4; p.put("wagon", Vector3(x, 0, 0), PI * (i % 2), [Color(0.74, 0.46, 0.40), Color(0.54, 0.64, 0.70), Color(0.80, 0.68, 0.46)][i]); p.box(Vector3(x, 1.20, 0), Vector3(7.2, 0.08, 2.1), Color(0.36, 0.28, 0.21), Blocks.GRASS, 0.0, false, "Y")); _wagon.position = Vector3(-400, 0, -1.55)
 	for i in 3: sow([[Vector3(i * -8.4, 1.33, 0), Vector2(3.3, 0.9)]], 14.0, 0.5, 90 + i, 1.2, _wagon)
 	var cup := prop("cup"); cup.position = CUP; glow(CUP + Vector3(0, 0.16, 0), 0.30, Vector3(1.0, 0.97, 0.92), 0.22); spot(CUP, 1.9, "warm", func(): set_meta("cup", true); main.sound.note(4, "bell", -12.0); main.ui.say("last_cup"), func(): return not has_meta("cup"))
 

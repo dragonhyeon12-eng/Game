@@ -12,31 +12,16 @@ def over(x, z): return not open_(int((x + HALF) // 3.0), int((z - (FAR - WIDE)) 
 mix = lambda c, k: tuple(np.clip(np.array(c, float) * k, 0, 1))
 
 
-def wagon(b, x, col, i):
-    r = np.random.default_rng(i); dark = (0.27, 0.26, 0.28)
+def wagon(b, x, i):
+    r = np.random.default_rng(i)
     with at(b, (x, 0, 0)):
-        for s in (-1, 1): b.box((0, -0.20, s * 1.02), (7.5, 0.22, 0.10), dark, METAL); b.box((0, -0.09, s * 1.06), (7.5, 0.03, 0.16), dark, METAL)
-        for q in (-3.70, 3.70): b.box((q, -0.17, 0), (0.12, 0.28, 2.2), dark, METAL); [(b.lathe((q, -0.14, s * 0.78), (np.sign(q), 0, 0), [(0, 0.06), (0.20, 0.06), (0.20, 0.17), (0.235, 0.17), (0.25, 0.14)], (0.36, 0.34, 0.35), METAL, 16)) for s in (-1, 1)]; b.tube([(q + np.sign(q) * t, -0.20 - 0.06 * math.sin(t * 9), 0) for t in np.linspace(0, 0.30, 7)], 0.022, RUST, METAL, 6)
-        for k in range(5): b.box((-3.0 + k * 1.5, -0.24, 0), (0.09, 0.14, 2.0), dark, METAL)
-        for s in (-1, 1):
-            for k in range(7): y = 0.03 + k * 0.187; b.box((0, y, s * 1.105), (7.3, 0.18, 0.045), mix(col, r.uniform(0.80, 1.06)), BOARD, r=0.004) if not (i == 1 and k == 5 and s > 0) else [b.box((q, y, s * 1.105), (l, 0.18, 0.045), mix(col, 0.9), BOARD, r=0.004) for q, l in ((-2.2, 2.9), (2.7, 1.9))]
-            for q in (-3.5, -2.3, -0.75, 0.75, 2.3, 3.5): b.box((q, 0.60, s * 1.142), (0.075, 1.36, 0.035), dark, METAL); [b.lathe((q, 0.04 + 0.187 * k, s * 1.16), (0, 0, s), [(0, 0.014), (0.007, 0.010)], (0.40, 0.36, 0.34), METAL, 6) for k in range(7)]
-            b.box((0, 1.31, s * 1.105), (7.4, 0.035, 0.09), dark, METAL); b.tube([(-0.72, 0.20, s * 1.17), (0.72, 1.12, s * 1.17)], 0.016, dark, METAL, 6); b.box((2.9, 0.62, s * 1.135), (0.72, 0.34, 0.006), (0.90, 0.88, 0.82), PLAIN); [b.box((2.9 + (k - 1.5) * 0.14, 0.62, s * 1.14), (0.085, 0.15, 0.004), (0.24, 0.22, 0.24), PLAIN, r=0.0) for k in range(4)]; b.tube([(-3.3, -0.12, s * 1.13), (-3.3, -0.42, s * 1.13), (-3.05, -0.42, s * 1.13), (-3.05, -0.12, s * 1.13)], 0.012, dark, METAL, 6, 0.03)
-        for q in (-3.665, 3.665): [b.box((q, 0.03 + k * 0.187, 0), (0.045, 0.18, 2.16), mix(col, r.uniform(0.82, 1.04)), BOARD, r=0.004) for k in range(7)]; [b.box((q + np.sign(q) * 0.035, 0.60, s * 0.6), (0.035, 1.36, 0.075), dark, METAL) for s in (-1, 1)]; b.box((q, 1.31, 0), (0.09, 0.035, 2.2), dark, METAL)
         b.box((0, 1.20, 0), (7.2, 0.10, 2.1), (0.36, 0.28, 0.21), EARTH, faces="Y")
-        for q in (-2.3, 2.3):
-            for s in (-1, 1): b.box((q, -0.42, s * 0.93), (1.5, 0.14, 0.09), dark, METAL); [b.box((q + e * 0.5, -0.36, s * 0.95), (0.22, 0.24, 0.13), mix(dark, 1.15), METAL, r=0.02) for e in (-1, 1)]; [b.box((q, -0.36 + k * 0.022, s * 0.95), (0.70 - k * 0.13, 0.018, 0.07), RUST, METAL, r=0.0) for k in range(4)]
-            for e in (-0.5, 0.5):
-                b.post((q + e, -0.52, -0.9), (q + e, -0.52, 0.9), 0.05, dark, METAL)
-                for s in (-1, 1): b.lathe((q + e, -0.52, s * 0.66), (0, 0, s), [(0, 0.40), (0.025, 0.40), (0.03, 0.375), (0.10, 0.365), (0.105, 0.31), (0.06, 0.29), (0.06, 0.12), (0.12, 0.10), (0.12, 0.0)], (0.42, 0.38, 0.36), METAL, 26, caps=False); b.lathe((q + e, -0.52, s * 0.66), (0, 0, -s), [(0, 0.40), (0.0, 0.0)], (0.36, 0.33, 0.32), METAL, 26, caps=False)
         for k in range(46): blades(b, (r.uniform(-3.4, 3.4), 1.24, r.uniform(-0.95, 0.95)), i * 100 + k, r.uniform(0.3, 0.6), 3, r.uniform(0.35, 0.6))
         for k in range(6): hang(b, (r.uniform(-3.3, 3.3), 1.33, (1 if k % 2 else -1) * 1.15), r.uniform(0.4, 0.9), i * 20 + k, 0.5, 3)
         bush(b, (-1.8 + i, 1.2, 0.2), 40 + i, (0.6, 0.8, 0.5), ["broad", "slim", "broad"][i], 0.20, 110, 0.3)
 
 
 def bridge(b):
-    r = np.random.default_rng(6)
-    for k in range(26): b.box((r.normal(0, 0.02), -0.06, -0.15 - k * 0.306), (2.92, 0.075, 0.285), mix((0.74, 0.57, 0.41), r.uniform(0.78, 1.08)), BOARD, r.normal(0, 0.006), r=0.010); [b.lathe((x, -0.024, -0.15 - k * 0.306 + z), (0, 1, 0), [(0, 0.012), (0.004, 0.009)], (0.34, 0.30, 0.29), METAL, 6) for x in (-1.25, 1.25) for z in (-0.07, 0.07)]
     for x in (-1.25, 0.0, 1.25): b.box((x, -0.15, -4.0), (0.10, 0.12, 7.96), (0.42, 0.42, 0.45), METAL)
     for x in (-1.42, 1.42): b.box((x, 0.015, -4.0), (0.09, 0.09, 7.96), YELLOW, METAL, r=0.012)
 
@@ -44,12 +29,12 @@ def bridge(b):
 @place("last")
 def last(b, tape):
     lit_ = lambda q: abs(q[2][1] - (T - 0.19)) < 0.002 and q[3][0] > 2.9
-    b.also = lambda name, q: (q[0] == "box" and name == "d38" and ((abs(q[3][1] - 0.24) < 1e-3 and abs(q[3][2] - 2.9) < 1e-3) or lit_(q) or (abs(q[2][1] - (T - 0.13)) < 0.002 and q[3][0] > 3) or (abs(q[3][1] - 0.14) < 1e-3 and abs(q[3][2] - 0.4) < 1e-3 and q[5] == PLAIN))) or (q[0] == "lump" and name == "d38" and q[5] == LEAF) or (name[0] == "m") or name in ("d25", "d37") or (q[0] == "quad" and name == "d38" and all(abs(abs(v[0]) - HALF) < 0.01 and -0.06 < v[1] < 0.01 for v in q[2:6]))
+    b.also = lambda name, q: (q[0] == "box" and name == "d38" and ((abs(q[3][1] - 0.24) < 1e-3 and abs(q[3][2] - 2.9) < 1e-3) or lit_(q) or (abs(q[2][1] - (T - 0.13)) < 0.002 and q[3][0] > 3) or (abs(q[3][1] - 0.14) < 1e-3 and abs(q[3][2] - 0.4) < 1e-3 and q[5] == PLAIN))) or (q[0] == "lump" and name == "d38" and q[5] == LEAF) or (name[0] == "m" and q[0] != "model") or (name in ("d25", "d37") and q[0] != "model") or (q[0] == "quad" and name == "d38" and all(abs(abs(v[0]) - HALF) < 0.01 and -0.06 < v[1] < 0.01 for v in q[2:6]))
     base = H_.HOW["station0"](b, tape); thing = {t.name: t for t in b.things}; main = b.now = max((t for t in b.things if not t.own), key=lambda t: len(t.patches)); r = np.random.default_rng(37); b.tiny = 0.12; b.cell = 16.0
     # what's many of, or moves
     for i, n in enumerate(("m0", "m1")): b.now = thing[n]; tree(b, (0, 0, 0), [5, 14][i], [4.7, 4.5][i], [2.4, 2.1][i], [0.15, 0.13][i], ["broad", "slim"][i], 0.34, hue=0.5, many=1.9, tidy=0.3, clear=0.38)
     b.now = thing["d25"]; bridge(b); b.now = thing["d37"]
-    for i in range(3): wagon(b, -8.4 * i, [(0.66, 0.40, 0.35), (0.47, 0.56, 0.62), (0.70, 0.59, 0.40)][i], i)
+    for i in range(3): wagon(b, -8.4 * i, i)
     b.now = main
     # the ceiling: panels of concrete, a rib of steel here and there, and where it's down, what it was holding up
     for i in range(22):
@@ -88,7 +73,7 @@ def last(b, tape):
         for i in range(26):
             x = -HALF + (i + 0.5) * HALF * 2 / 26
             if abs(x) < 2.2: continue
-            q = h2(i, 4.0 + (0 if s > 0 else 1)); b.box((x - 1.27, 1.135 + 0.1 * q, z), (0.11, 0.03, 0.16), mix(YELLOW, 0.85), METAL, tilt=((q - 0.5) * 0.12, 0, (q - 0.5) * 0.16)); b.box((x - 1.27, 0.02, z), (0.16, 0.03, 0.22), (0.46, 0.46, 0.48), METAL)
+            q = h2(i, 4.0 + (0 if s > 0 else 1))
             if q >= 0.62 and i % 2: [sliver(b, (x + r.uniform(-1.0, 1.0), 0.01, z + r.uniform(-0.05, 0.3) * s), r.uniform(0, 6), r.uniform(0.05, 0.13), 0.008, (0.72, 0.82, 0.84), PLAIN, i * 10 + k) for k in range(6)]
     machines(b, r)
     for i in range(26):                        # bushes along the walls, but not on the benches or the stairs
@@ -126,14 +111,7 @@ def last(b, tape):
 
 
 def machines(b, r):
-    grey, ink = (0.58, 0.64, 0.62), (0.20, 0.20, 0.23); p = np.array(POWER)
-    with at(b, p, math.pi):                    # the power: dials, a slot for the lever, warning, pipes
-        for x in (-0.33, 0.0, 0.33): b.lathe((x, 1.62, 0.09), (0, 0, 1), [(0, 0.10), (0.02, 0.10), (0.025, 0.09), (0.015, 0.082), (0.012, 0.0)], (0.92, 0.91, 0.86), PLAIN, 20, caps=False); b.lathe((x, 1.62, 0.09), (0, 0, 1), [(0, 0.115), (0.03, 0.115), (0.034, 0.10), (0.02, 0.098)], (0.40, 0.40, 0.42), METAL, 20, caps=False); [b.box((x + math.sin(a) * 0.066, 1.62 + math.cos(a) * 0.066, 0.106), (0.005, 0.018, 0.002), ink, PLAIN, tilt=(0, 0, -a), faces="Z", r=0.0) for a in np.linspace(-1.9, 1.9, 9)]; b.box((x - 0.018, 1.605, 0.109), (0.006, 0.075, 0.003), (0.80, 0.26, 0.22), PLAIN, tilt=(0, 0, 0.9), r=0.0)
-        b.box((0, 1.25, 0.097), (0.12, 0.62, 0.012), ink, METAL); [b.box((s * 0.10, 1.25, 0.10), (0.03, 0.66, 0.03), STEEL, METAL) for s in (-1, 1)]; [b.box((0.33, 1.42 - 0.13 * k, 0.095), (0.24, 0.07, 0.006), (0.93, 0.91, 0.84), PLAIN) for k in range(4)]; [b.lathe((-0.33, 1.40 - k * 0.15, 0.09), (0, 0, 1), [(0, 0.035), (0.02, 0.032), (0.026, 0.02)], [(0.50, 0.20, 0.18), (0.42, 0.40, 0.24), (0.22, 0.38, 0.28)][k], PLAIN, 14) for k in range(3)]
-        b.box((0, 0.40, 0.058), (1.16, 0.62, 0.012), mix(grey, 0.92), METAL); b.box((0.50, 0.42, 0.075), (0.03, 0.14, 0.03), STEEL, METAL); [b.box((-0.25 + k * 0.0, 0.26 + k * 0.045, 0.068), (0.40, 0.014, 0.008), ink, PLAIN, r=0.0) for k in range(5)]
-        for i in range(3): a = math.pi / 2 + i * 2 * math.pi / 3; c = a + 2 * math.pi / 3; u, v = np.array([math.cos(a), math.sin(a)]) * 0.10, np.array([math.cos(c), math.sin(c)]) * 0.10; m, d = (u + v) / 2, v - u; b.box((0.20 + m[0], 0.52 + m[1], 0.067), (np.linalg.norm(d) + 0.012, 0.016, 0.004), YELLOW, PLAIN, tilt=(0, 0, math.atan2(d[1], d[0])), r=0.0)
-        b.box((0.20, 0.52, 0.067), (0.016, 0.06, 0.004), YELLOW, PLAIN, tilt=(0, 0, -0.3), r=0.0); cable(b, [(0.72, 0.06, -0.1), (1.4, 0.03, 0.1), (2.4, 0.03, -0.15), (3.6, 0.03, 0.0)], 0.028, (0.20, 0.20, 0.23), 0.0)
-    b.solid((POWER[0] - 0.7, 0, 6.75), (POWER[0] + 0.7, 2.0, 7.5)); q = np.array(POINTS)
-    b.box(q + [0, 0.30, 0], (0.46, 0.05, 0.74), (0.36, 0.37, 0.39), METAL, r=0.012); b.box(q + [0, 0.34, 0], (0.09, 0.05, 0.62), ink, METAL); [b.lathe(q + [x, 0.285, z], (0, 1, 0), [(0, 0.028), (0.03, 0.026), (0.034, 0.012)], RUST, METAL, 6) for x in (-0.24, 0.24) for z in (-0.38, 0.38)]; [b.tube([q + [e, 0.12, -0.4], q + [e, 0.10, -1.3], q + [e, -0.9, -1.75], q + [e, -0.98, -2.4]], 0.022, RUST, METAL, 7, 0.10) for e in (-0.10, 0.10)]; b.box(q + [0, 0.17, 0.46], (0.34, 0.12, 0.01), (0.93, 0.91, 0.84), METAL)
-    s = np.array(SIGNAL)
-    with at(b, s): b.box((0, 0.98, 0.215), (0.40, 0.34, 0.012), ink, METAL); [b.lathe((x, 1.19, 0.21), (0, 0, 1), [(0, 0.03), (0.012, 0.028), (0.016, 0.015)], c, PLAIN, 14) for x, c in ((-0.2, (0.62, 0.24, 0.20)), (0.2, (0.24, 0.52, 0.34)))]; b.box((0, 0.42, 0.214), (0.56, 0.56, 0.010), mix(grey, 0.94), METAL); b.box((0.22, 0.44, 0.228), (0.025, 0.12, 0.025), STEEL, METAL); [b.box((-0.05, 0.24 + k * 0.04, 0.222), (0.28, 0.012, 0.006), ink, PLAIN, r=0.0) for k in range(4)]; b.tube([(0.36, 0.7, 0), (0.52, 0.7, 0), (0.52, -0.02, 0)], 0.022, STEEL, METAL, 7, 0.06)
+    """Cables and rods that go off from what you have to pull (the machines are models: scripts/places/last.gd)."""
+    with at(b, POWER, math.pi): cable(b, [(0.72, 0.06, -0.1), (1.4, 0.03, 0.1), (2.4, 0.03, -0.15), (3.6, 0.03, 0.0)], 0.028, (0.20, 0.20, 0.23), 0.0)
+    b.solid((POWER[0] - 0.7, 0, 6.75), (POWER[0] + 0.7, 2.0, 7.5)); q = np.array(POINTS); [b.tube([q + [e, 0.12, -0.4], q + [e, 0.10, -1.3], q + [e, -0.9, -1.75], q + [e, -0.98, -2.4]], 0.022, RUST, METAL, 7, 0.10) for e in (-0.10, 0.10)]
+    with at(b, SIGNAL): b.tube([(0.36, 0.7, 0), (0.52, 0.7, 0), (0.52, -0.02, 0)], 0.022, STEEL, METAL, 7, 0.06)

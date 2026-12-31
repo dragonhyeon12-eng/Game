@@ -75,7 +75,7 @@ func _changing() -> void:
 	b.box(Vector3(-4.5, 0.44, 4.0), Vector3(3.0, 0.06, 0.46), Color(0.82, 0.66, 0.48), Blocks.BOARD); for x in [-5.7, -3.3]: b.box(Vector3(x, 0.22, 4.0), Vector3(0.08, 0.44, 0.4), WHITE, Blocks.PLAIN, 0.0, false)
 	for i in 5: var x := -6.4 + i * 0.95; b.box(Vector3(x, 1.75, 4.96), Vector3(0.05, 0.05, 0.12), Color(0.7, 0.72, 0.72), Blocks.METAL, 0.0, false); if i % 2 == 0: b.box(Vector3(x, 1.36, 4.93), Vector3(0.34, 0.72, 0.07), [Color(0.98, 0.98, 0.97), Color(0.80, 0.90, 0.92), Color(0.98, 0.88, 0.84)][i / 2], Blocks.PLAIN, 0.0, false)
 	# the bit of wall that isn't stuck down
-	_panel = part(func(p: Blocks): p.box(Vector3(0, 1.05, 0), Vector3(1.18, 2.08, 0.14), Color(0.90, 0.93, 0.92), Blocks.TILE, 0.0, false); p.box(Vector3(0, 1.2, 0.075), Vector3(1.18, 0.2, 0.02), TEAL, Blocks.TILE, 0.0, false)); _panel.position = Vector3(-4.6, 0, -5.06); _panel.rotation = Vector3(0, 0.05, 0.015)
+	_panel = part(func(p: Blocks): p.put("panel")); _panel.position = Vector3(-4.6, 0, -5.06); _panel.rotation = Vector3(0, 0.05, 0.015)
 	_stop = moves(_panel, Vector3(1.20, 2.2, 0.16), Vector3(0, 1.1, 0))
 	if noted("panel", false): _shove(true)
 	spot(Vector3(-4.6, 1.2, -5.0), 2.0, "panel", _shove, func(): return not _shoved)
@@ -151,14 +151,10 @@ func _service() -> void:
 
 ## A wheel on the wall, with as many drops over it as the hall it sends the water to.
 func _wheel(i: int, at: Vector3) -> void:
-	var was := b; b = Blocks.new(); b.post(at + Vector3(0, 0, -0.1), at + Vector3(0, 0, 0.16), 0.05, Color(0.55, 0.57, 0.58), Blocks.METAL, 10); b.box(at + Vector3(0, 0.62, -0.02), Vector3(0.78, 0.42, 0.04), Color(0.97, 0.98, 0.98), Blocks.TILE, 0.0, false)
-	b.post(at + Vector3(0, -1.0, -0.02), at + Vector3(0, 0, -0.02), 0.09, Color(0.52, 0.70, 0.74), Blocks.METAL, 10)
+	var was := b; b = Blocks.new(); b.put("valve", at)
 	for k in i: var x := (k - (i - 1) * 0.5) * 0.20; b.lump(at + Vector3(x, 0.59, 0.02), Vector3(0.062, 0.070, 0.022), Color(0.22, 0.56, 0.74), Blocks.PLAIN, 0.0, 6, 10); b.post(at + Vector3(x, 0.63, 0.02), at + Vector3(x, 0.74, 0.02), 0.048, Color(0.22, 0.56, 0.74), Blocks.PLAIN, 8, 0.002)
 	b.done(self, look); b = was
-	var n := part(func(p: Blocks):
-		for k in 16: var a := TAU * k / 16; var c := TAU * (k + 1) / 16; p.post(Vector3(cos(a), sin(a), 0) * 0.27, Vector3(cos(c), sin(c), 0) * 0.27, 0.028, Color(0.86, 0.34, 0.28), Blocks.METAL, 7, -1.0, false, false)
-		for k in 5: var a := TAU * k / 5; p.post(Vector3.ZERO, Vector3(cos(a), sin(a), 0) * 0.27, 0.018, Color(0.86, 0.34, 0.28), Blocks.METAL, 6)
-		p.lump(Vector3(0, 0, 0.02), Vector3(0.06, 0.06, 0.04), Color(0.92, 0.80, 0.44), Blocks.METAL, 0.0, 6, 10))
+	var n := part(func(p: Blocks): p.put("wheel"))
 	n.position = at + Vector3(0, 0, 0.17); var w := {"n": n, "i": i, "turn": 0.0}; _wheels.append(w); spot(at + Vector3(0, 0, 0.1), 1.9, "valve", func(): _turn(w), func(): return _moving <= 0.0 and water != i)
 
 

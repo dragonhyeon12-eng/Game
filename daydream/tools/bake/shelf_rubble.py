@@ -60,7 +60,7 @@ def brick_(seed, bite, m):
         P = P + wob(seed, 0.07, 0.003)(P) * 0 + (wob(seed, 0.07, 0.003)(P) - P)
         P[:, 1] -= 0.010 * np.clip(1 - (P[:, 0] / 0.075) ** 4, 0, 1) * np.clip(1 - (P[:, 2] / 0.034) ** 4, 0, 1) * (P[:, 1] > 0.055)
         for d, k in cuts: d = unit(d); s = (P - [0, 0.033, 0]) @ d; P = P - np.outer(np.maximum(s - k * 0.94, 0) * 0.95, d)
-        if bite: d = unit([1, 0.22, 0.12]); s = P @ d + 0.010 * np.sin(P[:, 2] * 85 + 1) + 0.008 * np.sin(P[:, 1] * 120); P = P - np.outer(np.maximum(s - 0.035, 0) * 0.97, d)
+        if bite: e = 0.128 - 0.22 * (P[:, 1] - 0.033) - 0.12 * P[:, 2] - 0.010 * np.sin(P[:, 2] * 85 + 1) - 0.008 * np.sin(P[:, 1] * 120); P[:, 0] = -0.1075 + (P[:, 0] + 0.1075) * e / 0.215          # (broken off, about the middle)
         if now.hi: P = P + 0.0010 * np.stack([sum(np.sin(P @ d * (90 + 90 * i) + p + a) * 0.75 ** i for i, (d, p) in enumerate(K)) for a in (0, 2, 4)], 1)
         return P
     n = (30, 10, 15) if now.hi else (9, 3, 5); V, F = [], []          # a block of squares, all six sides
@@ -80,7 +80,7 @@ def brick_(seed, bite, m):
 
 
 @model("rubble", 900, 0.012, "y")
-def brick1(): brick_(4, 0, brick()); lump((0.02, 0.058, 0.004), (0.095, 0.020, 0.052), concrete((0.70, 0.68, 0.63)), 3, 0.5, 4, 5, 50, small=20, faces=70)
+def brick1(): brick_(4, 0, brick()); lump((0.02, 0.058, 0.004), (0.095, 0.020, 0.052), concrete((0.70, 0.68, 0.63), grime=0.9), 3, 0.8, 5, 5, 50, small=20, faces=90)
 
 
 @model("rubble", 900, 0.012, "y")

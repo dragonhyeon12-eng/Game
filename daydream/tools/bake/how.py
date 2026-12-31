@@ -96,7 +96,7 @@ def halt_skip(q, o):
     """What of the little platform (scripts/plain.gd, halt) is made again here."""
     if q[0] == "box":
         c, z, k = q[2], q[3], q[5]; w = np.array([q[1][3] + c[0], q[1][7] + c[1], q[1][11] + c[2]]) - np.asarray(o, float)
-        return abs(w[0] + 6.4) < 1.6 and (abs(z[2] - 120.0) < 0.01 or (k == BOARD and abs(z[0] - 2.3) < 0.01)) or np.abs(np.array(z) - [1.9, 0.06, 0.42]).max() < 1e-3 or np.abs(np.array(z) - [4.4, 0.10, 2.2]).max() < 1e-3
+        return abs(w[0] + 6.4) < 1.6 and (abs(z[2] - 120.0) < 0.01 or (k == BOARD and abs(z[0] - 2.3) < 0.01)) or np.abs(np.array(z) - [4.4, 0.10, 2.2]).max() < 1e-3
     return False
 
 
@@ -104,7 +104,7 @@ def halt(b, o, seed=1):
     """The small platform: what makes it one. o: as in scripts/plain.gd."""
     r = np.random.default_rng(seed); green, white, steel, wood = (0.52, 0.72, 0.70), (0.96, 0.95, 0.93), (0.45, 0.46, 0.47), (0.80, 0.62, 0.42)
     with at(b, np.asarray(o, float) + [10, 0, 0.5]):
-        for i in range(8): z = -3.92 + i * 0.975; b.box((-13.86 + r.normal(0, 0.006), 0.275 + r.normal(0, 0.003), z), (0.42, 0.075, 0.965), tuple(np.array((0.90, 0.88, 0.84)) * r.uniform(0.94, 1.03)), SLAB, r.normal(0, 0.004), r=0.02)          # coping
+        for i in range(8): b.put("halt_coping", (-13.86 + r.normal(0, 0.006), 0.306 + r.normal(0, 0.002), -3.92 + i * 0.975), r.normal(0, 0.004), big=(1, 1, 0.975))          # coping
         with at(b, (-16.36, 0, 0), math.pi / 2):
             for s in (-0.72, 0.72): rail(b, -60, 60, s, 0.10)
             bed(b, -60, 60, [(-1.75, 0.01), (-1.35, 0.075), (-0.4, 0.085), (0.4, 0.085), (1.35, 0.075), (1.75, 0.01)], (0.56, 0.52, 0.50), 0.5, 0.022, seed)
@@ -116,14 +116,11 @@ def halt(b, o, seed=1):
         b.box((-10.05, 2.80, 0.83), (4.5, 0.14, 0.03), white, BOARD); b.tube([(-12.28, 2.70, 3.10), (-7.82, 2.69, 3.10)], 0.045, steel, METAL, 9); b.tube([(-7.86, 2.69, 3.10), (-7.86, 2.50, 3.08), (-7.86, 2.30, 2.52), (-7.86, 0.36, 2.50), (-7.86, 0.30, 2.62)], 0.028, steel, METAL, 8, 0.06)
         for x in (-11.5, -8.6): b.box((x, 0.31, 2.4), (0.22, 0.05, 0.22), steel, METAL); [b.box((x + s * 0.20, 2.42, 2.4), (0.045, 0.50, 0.045), green, BOARD, tilt=(0, 0, -s * 0.785)) for s in (-1, 1)]; b.box((x, 2.44, 2.20), (0.045, 0.46, 0.045), green, BOARD, tilt=(-0.785, 0, 0))
         for i in range(7): b.box((-11.36 + i * 0.44, 1.55, 2.47), (0.425, 1.85 + r.normal(0, 0.01), 0.022), tuple(np.array(white) * r.uniform(0.93, 1.0)), BOARD, faces="xXyYzZ")
-        b.box((-9.2, 1.72, 2.448), (0.72, 0.92, 0.03), tuple(q * 0.7 for q in green), BOARD); b.box((-9.2, 1.72, 2.430), (0.62, 0.82, 0.004), (0.93, 0.91, 0.85), PLAIN, faces="z", r=0.0); [b.box((-9.2 + (0.13 if j % 2 else -0.13), 2.02 - (j // 2) * 0.062, 2.427), (0.17 + 0.05 * ((j * 7) % 3), 0.012, 0.002), (0.42, 0.42, 0.46), PLAIN, faces="z", r=0.0) for j in range(18)]
-        for k in range(3): b.box((-10.05, 0.735 + 0.004 * k * (k - 2), 2.44 + k * 0.155), (1.90 + r.normal(0, 0.006), 0.040, 0.135), tuple(np.array(wood) * r.uniform(0.86, 1.05)), BOARD, r=0.01)
-        for k in range(2): b.box((-10.05, 1.00 + k * 0.17, 2.84), (1.90, 0.13, 0.03), tuple(np.array(wood) * r.uniform(0.86, 1.05)), BOARD, tilt=(0.12, 0, 0), r=0.01) if False else None
-        b.tube([(-10.05, 2.66, 1.7), (-10.05, 2.50, 1.7)], 0.008, steel, METAL, 6); b.lathe((-10.05, 2.36, 1.7), (0, 1, 0), [(0, 0.17), (0.05, 0.13), (0.12, 0.045), (0.16, 0.035)], (0.30, 0.42, 0.40), METAL, 18, caps=False); b.lathe((-10.05, 2.355, 1.7), (0, 1, 0), [(0.10, 0.045), (0.05, 0.125), (0, 0.168)], (0.95, 0.95, 0.92), METAL, 18, caps=False); b.lump((-10.05, 2.39, 1.7), (0.045, 0.055, 0.045), (0.98, 0.96, 0.88), PLAIN, 0, 1, (8, 12))
+        b.put("notices", (-9.2, 1.72, 2.458), math.pi); b.tube([(-10.05, 2.70, 1.7), (-10.05, 2.56, 1.7)], 0.008, steel, METAL, 6); b.put("lamp_shade", (-10.05, 2.36, 1.7)); b.lump((-10.05, 2.39, 1.7), (0.045, 0.055, 0.045), (0.98, 0.96, 0.88), PLAIN, 0, 1, (8, 12))
         with at(b, (-12.55, 0.28, 1.9), 0.3): bin_(b)
         # flowers in a trough, weeds in the joints, and round the foot of it
-        b.box((-8.1, 0.44, -3.75), (1.2, 0.30, 0.36), tuple(np.array(wood) * 0.86), BOARD, r=0.01); b.box((-8.1, 0.585, -3.75), (1.12, 0.02, 0.28), (0.30, 0.22, 0.16), EARTH, faces="Y")
+        b.put("trough", (-8.1, 0.28, -3.75))
         for i in range(4): bush(b, (-8.55 + i * 0.30, 0.57, -3.75), seed * 9 + i, (0.17, 0.32, 0.16), ["broad", "slim"][i % 2], 0.17, 26, 0.5, 0.6)
         for i in range(16):
             x, z = [(r.uniform(-13.8, -6.1), -4.52), (r.uniform(-13.8, -6.1), 3.52), (-5.9, r.uniform(1.6, 3.3)), (-14.2, r.uniform(-4.2, 3.2))][i % 4]; blades(b, (x, 0.0, z), seed * 50 + i, r.uniform(0.25, 0.5), 3)
-        b.tube([(-12.95, 0.28, -3.7), (-12.95, 3.35, -3.7), (-12.95, 3.62, -3.55), (-12.95, 3.66, -3.2)], 0.032, green, METAL, 9, 0.12); b.lathe((-12.95, 0.28, -3.7), (0, 1, 0), [(0, 0.09), (0.12, 0.085), (0.30, 0.05), (0.34, 0.032)], green, METAL, 12, caps=False); b.lathe((-12.95, 3.42, -3.18), (0, 1, 0), [(0, 0.20), (0.05, 0.15), (0.16, 0.06), (0.24, 0.03)], green, METAL, 18, caps=False); b.lathe((-12.95, 3.415, -3.18), (0, 1, 0), [(0.14, 0.06), (0.05, 0.145), (0, 0.198)], (0.95, 0.95, 0.92), METAL, 18, caps=False); b.lump((-12.95, 3.46, -3.18), (0.06, 0.075, 0.06), (0.98, 0.96, 0.88), PLAIN, 0, 1, (8, 12))
+        b.put("halt_lamp", (-12.95, 0.28, -3.7)); b.put("lamp_shade", (-12.95, 3.66, -3.18)); b.lump((-12.95, 3.69, -3.18), (0.055, 0.065, 0.055), (0.98, 0.96, 0.88), PLAIN, 0, 1, (8, 12))

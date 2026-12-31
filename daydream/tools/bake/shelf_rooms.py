@@ -174,3 +174,10 @@ def planter():
 def rail_():
     """A banister, a metre of it, for beside stairs: rises 0.79 over 1.0 (x)."""
     W = wood((0.52, 0.34, 0.20), wear=0.8); [rod((x, 0, 0), (x, 0.80 + x * 0.79, 0), 0.012, painted_wood((0.95, 0.94, 0.91)), low=7) for x in (0.12, 0.37, 0.62, 0.87)]; box((0.5, 0.80 + 0.5 * 0.79, 0), (1.275, 0.05, 0.062), W, 0.018, tilt=(0, 0, math.atan(0.79)), segs=5)
+
+
+@model("rooms", 380, 0.008, "z")
+def vase():
+    """For what's been picked: 0.22 high, open at the top."""
+    C = ceramic((0.94, 0.92, 0.86), craze=0.7, grime=0.3); B = ceramic((0.34, 0.50, 0.62)); K = [(0.0, 0.0), (0.0, 0.040), (0.004, 0.043), (0.05, 0.066), (0.09, 0.072), (0.13, 0.060), (0.165, 0.036), (0.185, 0.032), (0.205, 0.038), (0.216, 0.047), (0.218, 0.045), (0.205, 0.034), (0.185, 0.028), (0.12, 0.030), (0.12, 0.0)]; lathe(K, C, low=18, smooth=60)
+    if now.hi: [lathe([(y, q + 0.0008), (y + h, q2 + 0.0008)], B, low=18) for y, h, q, q2 in ((0.172, 0.004, 0.0342, 0.0338), (0.012, 0.004, 0.0470, 0.0486))]; [lump((math.sin(a) * 0.0705, 0.09 + 0.012 * math.sin(a * 3), math.cos(a) * 0.0705), (0.012, 0.007, 0.003), B, 0, 1, 1, 6) if False else tube([(math.sin(a + d) * 0.0722, 0.085 + 0.022 * math.sin(d * 9), math.cos(a + d) * 0.0722) for d in np.linspace(-0.25, 0.25, 9)], 0.0014, B, low=4) for a in np.arange(7) * TAU / 7]
