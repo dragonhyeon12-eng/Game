@@ -112,13 +112,15 @@ def lamps(L, how):
 
 
 def lamp_on(q):
+    """(the same as in place.py: where, how big, how strong, and which way if it isn't down)"""
     import bpy, math
     made = []
-    for p, wide, power in q if type(q) is list else [q]:
+    for p, wide, power, *way in q if type(q) is list else [q]:
         d = bpy.data.lights.new("one", "AREA" if type(wide) is tuple else "POINT"); d.energy = power * math.pi
         if type(wide) is tuple: d.shape = "RECTANGLE"; d.size, d.size_y = wide
         else: d.shadow_soft_size = wide
         o = bpy.data.objects.new("one", d); bpy.context.collection.objects.link(o); o.location = (p[0], -p[2], p[1]); made.append(o)
+        if way: from mathutils import Vector; w = way[0]; o.rotation_euler = Vector((w[0], -w[2], w[1])).to_track_quat("-Z", "Y").to_euler()
     return made
 
 
