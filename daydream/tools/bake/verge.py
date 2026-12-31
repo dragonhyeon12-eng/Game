@@ -59,7 +59,7 @@ def build(state=0):
     tar = mat("tar", (0.36, 0.38, 0.41), 0.9, noise=0.22, noise_scale=1.3); seal = mat("seal", (0.20, 0.21, 0.24), 0.6)
     conc = mat("conc", (0.86, 0.87, 0.88), 0.85, noise=0.10, noise_scale=0.8); kerb = mat("kerb", (0.80, 0.72, 0.60), 0.9, noise=0.16, noise_scale=1.2)
     dark = mat("dark", (0.03, 0.03, 0.03), 0.9); rust = mat("rust", (0.45, 0.30, 0.20), 0.9, noise=0.3, noise_scale=5.0)
-    timber = mat("timber", (0.20, 0.16, 0.14), 0.95, noise=0.25, noise_scale=4.0); metal = mat("metal", (0.35, 0.36, 0.38), 0.5); glassy = mat("ins", (0.55, 0.62, 0.62), 0.3)
+    timber = mat("timber", (0.585, 0.52, 0.455), 0.9, noise=0.25, noise_scale=4.0); metal = mat("metal", (0.35, 0.36, 0.38), 0.5); glassy = mat("ins", (0.55, 0.62, 0.62), 0.3)
     o = terrain(slope, *R, 0.625, grass, "ground", "verge"); m1 = A0 + 0.12; m2 = PIPE_Z + 1.87                # (everything it's cut along is inside a wall or a kerb)
     cut(o, [(-0.48, R[1] - 1), (RW + 0.2, R[1] - 1), (RW + 0.2, m1), (-0.48, m1)]); cut(o, [(-0.2, m1), (RW + 0.2, m1), (RW + 0.2, R[3] + 1), (-0.2, R[3] + 1)]); cut(o, [(-2.10, m1), (-0.1, m1), (-0.1, m2 + 0.05), (-2.10, m2 - 0.35)])
     z0, z1 = R[1], R[3]

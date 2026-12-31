@@ -379,6 +379,10 @@ def pixels(img):
 def look(path, eye, at, fov=75, size=(600, 400), exposure=1.0, samples=48, contrast=1.0, pano=False):
     """A photograph of the place, straight from Cycles (to compare with the reference pictures; or a panorama for reflections)."""
     if SURF and os.path.exists(path): return
+    if os.environ.get("EYES"):             # (from somewhere else: EYES="x,y,z>x,y,z x,y,z>x,y,z")
+        q = os.environ.pop("EYES").split()
+        for i, e in enumerate(q): a, b = [tuple(map(float, k.split(","))) for k in e.split(">")]; look(path.replace(".png", "_%d.png" % i), a, b, 70, (560, 460), exposure, samples, contrast)
+        sys.exit()
     s = bpy.context.scene; _in_the_way()
     c = bpy.data.cameras.new("eye"); o = bpy.data.objects.new("eye", c); bpy.context.collection.objects.link(o)
     o.location = g(*eye); d = g(*at) - g(*eye)

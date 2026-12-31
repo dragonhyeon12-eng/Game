@@ -12,7 +12,7 @@ def same(a, c, e=0.012): return all(abs(p - q) < e for p, q in zip(a, c))
 
 def walls(b, hollow, seed=0):
     """The outside walls again, with real holes where the windows are."""
-    door = [(2.98, 4.02, 0.16, 2.24)] if hollow else []; ins, kin = PAPER, PLAIN; hole = lambda x, y, w, h: (x - w / 2, x + w / 2, y - h / 2, y + h / 2)
+    door = [(2.98, 4.02, 0.16, 2.24)]; ins, kin = PAPER, PLAIN; hole = lambda x, y, w, h: (x - w / 2, x + w / 2, y - h / 2, y + h / 2)
     wall(b, (W, 0, D - 0.06), (-W, 0, D - 0.06), 0.16, EAVE, 0.12, PINK, PLANK, [hole(W - x, y, w, h) for x, y, w, h in FRONT] + door, ins, kin)
     wall(b, (-W, 0, -D + 0.06), (W, 0, -D + 0.06), 0.16, EAVE, 0.12, PINK, PLANK, [hole(x + W, y, w, h) for x, y, w, h in BACK], ins, kin)
     for s in (-1, 1): z0, z1 = (D - 0.12) * s, (-D + 0.12) * s; wall(b, (s * (W - 0.06), 0, -z0), (s * (W - 0.06), 0, -z1), 0.16, EAVE, 0.12, PINK, PLANK, [hole(0.9 + D - 0.12, *SIDE[:1], SIDE[1], SIDE[2])], ins, kin)

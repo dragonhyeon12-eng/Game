@@ -171,7 +171,7 @@ def build():
         sheet([(z + u, y + v) for u, v in q], [], 0.0012, (x, 0, 0), "x", m, "fit", 1.8)
     # the bay without a bench: a padded rail, and a trunk somebody means to come back for
     box((W - 0.05, 0.80, 7.05), (0.05, 0.13, 1.35), blues[2], "fit", 0.018, 1.2, segs=3); tube([(W, 0.98, 6.45), (W - 0.09, 0.98, 6.45), (W - 0.09, 0.98, 7.68), (W, 0.98, 7.68)], 0.015, steel, "fit", 10, 0.9, round_corners=0.05)
-    stand("trunk", (W - 0.33, 0.0, 7.10), -q + 0.13); stand("case_green", (W - 0.60, 0.452 + 0.115, 7.05), -q - 0.10, tilt=(-q, 0)); col((W - 0.33, 0.3, 7.10), (0.52, 0.62, 0.92))
+    stand("trunk", (W - 0.33, 0.0, 7.10), -math.pi / 2 + 0.13); stand("case_green", (W - 0.60, 0.452 + 0.115, 7.05), -math.pi / 2 - 0.10, tilt=(-math.pi / 2, 0)); col((W - 0.33, 0.3, 7.10), (0.52, 0.62, 0.92))
     col((0, -0.1, 0), (W * 2 + 0.4, 0.2, L * 2 + 0.4))
     # ---- a low sun through the right-hand windows
     sky((0.46, 0.60, 0.86), (0.90, 0.80, 0.72), (0.36, 0.46, 0.24), 0.75)

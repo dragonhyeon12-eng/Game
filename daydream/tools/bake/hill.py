@@ -30,11 +30,13 @@ def house(m, y):
     # clapboards: each one hangs a little out over the one below, so each has a shadow under it
     def board(x0, x1, x2, z0, z1, y0, y1, d):        # (half widths at the bottom and the top; how far it stands out at the bottom)
         v = [(-x0 - d, y0, z0 - d), (x0 + d, y0, z0 - d), (x0 + d, y0, z1 + d), (-x0 - d, y0, z1 + d), (-x1 - 0.004, y1, z0 - 0.004), (x1 + 0.004, y1, z0 - 0.004), (x1 + 0.004, y1, z1 + 0.004), (-x1 - 0.004, y1, z1 + 0.004)] + [(-x0 + 0.02, y0, z0 + 0.02), (x0 - 0.02, y0, z0 + 0.02), (x0 - 0.02, y0, z1 - 0.02), (-x0 + 0.02, y0, z1 - 0.02)]
-        fix_normals(mesh("board", v, [(0, 1, 9, 8), (1, 2, 10, 9), (2, 3, 11, 10), (3, 0, 8, 11), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], pink, "house", 0.9))
+        fix_normals(mesh("board", v, [(0, 1, 9, 8), (1, 2, 10, 9), (2, 3, 11, 10), (3, 0, 8, 11), (4, 7, 6, 5), (8, 9, 10, 11), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], pink, "house", 0.9))
     for i in range(20): board(3.0, 3.0, 0, z - 2.3, z + 2.3, y + 0.25 + i * 0.14, y + 0.39 + i * 0.14, 0.022)
     for i in range(15): a = 3.05 + i * 0.14; b = a + 0.14; board(3.0 * (5.3 - a) / 2.25, 3.0 * (5.3 - b) / 2.25, 0, z - 2.3, z + 2.3, y + a, y + b, 0.022)
     mesh("gable", [(-3, y + 3.05, z + 2.3), (3, y + 3.05, z + 2.3), (0, y + 5.3, z + 2.3), (-3, y + 3.05, z - 2.3), (3, y + 3.05, z - 2.3), (0, y + 5.3, z - 2.3)], [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1)], pink, "house")
     f = z + 2.3; carve("house", [((cx, y + 1.75, f - 0.15), (0.94, 1.16, 0.62)) for cx in (-1.85, 1.85)] + [((s * 2.85, y + 1.75, z), (0.62, 1.16, 0.94)) for s in (-1, 1)] + [((0, y + 1.17 + 0.06, f - 0.05), (1.05, 2.26, 0.42))]); dark = mat("indoors", (0.40, 0.36, 0.35), 0.95)
+    for o in [q for q in bpy.data.objects if q.name.split(".")[0] == "board"]:          # (whole for the cutting; but what's between one and the next is never seen)
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[q for q in bm.faces if abs(q.normal.z) > 0.95 and q.calc_area() > 1.0], context="FACES"); bm.to_mesh(o.data); bm.free()
     for cx in (-1.85, 1.85): box((cx, y + 1.75, f - 0.445), (0.94, 1.16, 0.01), dark, "house", density=0.5)          # (a room, as far as you can make out)
     for s in (-1, 1): box((s * 2.555, y + 1.75, z), (0.01, 1.16, 0.94), dark, "house", density=0.5)
     for s in (-1, 1):
@@ -76,7 +78,7 @@ def house(m, y):
     stand("attic", (0, y + 4.0, f + 0.026), big=(0.93, 0.90, 1)); box((0, y + 4.0, f + 0.020), (0.78, 0.80, 0.012), mat("indoors", (0.40, 0.36, 0.35), 0.95), "house", density=0.7)
     for s in (-1, 1): stand("curtain_l", (s * 0.41, y + 4.40, f + 0.031), big=(0.80, 0.58, 0.05), flip="x" if s > 0 else "", tint=(1.0, 0.95, 0.93))
     stand("doorcase", (0, y + 0.10, f + 0.022)); stand("front_door", (0, y + 0.10, f - 0.045), tint=(0.98, 0.80, 0.30)); box((0, y + 1.25, f - 0.255), (1.05, 2.26, 0.01), wood, "house", density=0.4)
-    stand("stone_steps", (0, y, f + 0.06)); stand("porch_hood", (0, y + 2.42, f + 0.020)); stand("wall_lamp", (0.95, y + 2.02, f + 0.020)); lathe([(0.0, 0.0), (0.030, 0.0), (0.034, 0.05), (0.030, 0.10), (0.0, 0.10)], (0.95, y + 1.94, f + 0.16), mat("candle", (0.96, 0.92, 0.80), 0.4), "house", 10); stand("mat", (0, y + 0.202, f + 0.36), 0.04, big=0.82)
+    stand("stone_steps", (0, y, f + 0.06)); stand("porch_hood", (0, y + 2.42, f + 0.020)); stand("wall_lamp", (1.00, y + 2.66, f + 0.020)); lathe([(0.0, 0.0), (0.030, 0.0), (0.034, 0.05), (0.030, 0.10), (0.0, 0.10)], (1.00, y + 2.58, f + 0.16), mat("candle", (0.96, 0.92, 0.80), 0.4), "house", 10); stand("mat", (0, y + 0.202, f + 0.36), 0.04, big=0.82)
     for cx in (-1.85, 1.85):
         for s in (-1, 1): stand("shutter", (cx + s * 0.765, y + 1.75, f + 0.022), flip="x" if s > 0 else "", tint=(0.80, 0.82, 0.90))
         stand("window_box", (cx, y + 1.075, f + 0.020)); stand("geraniums", (cx, y + 1.045, f + 0.020), flip="x" if cx > 0 else "")

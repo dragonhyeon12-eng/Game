@@ -100,7 +100,7 @@ def highwires(b, tape):
     for x, z, t, l in ((-33, 41.5, 0.7, 3.4), (9.5, 24, -0.5, 2.8), (23, -13, 1.9, 3.8)): d = np.array([math.cos(t), 0, math.sin(t)]); b.put("log", (x, 0, z), -t, big=(l / 3.4, 1, 1)); [b.solid((x + d[0] * q - 0.2, 0, z + d[2] * q - 0.2), (x + d[0] * q + 0.2, 0.35, z + d[2] * q + 0.2)) for q in np.arange(0.2, l - 0.1, 0.4)]; [blades(b, np.array([x, 0, z]) + d * rng.uniform(0, l) + [rng.normal(0, 0.25), 0, rng.normal(0, 0.25)], 1700 + int(x * 10) + k, 0.45, 3) for k in range(6)]
     for i in range(22): x, z = rng.uniform(-60, 60), rng.uniform(-40, 66); q = rng.uniform(0.12, 0.42); near = np.min(np.hypot(C[:, 0] - x, C[:, 2] - z)); b.put(("rock_mossy", "rock3", "rock1", "rock_mossy", "rock2")[i % 5], (x, -q * 0.12, z), i * 1.9, big=np.array((1.15, 1.0, 1.0)) * q * 4.6, tint=tuple(np.array((1.0, 0.97, 0.98)) * rng.uniform(0.85, 1.1))) if near > 4.6 else None
     for x, z, t in ((-23.4, 34.2, 0.5), (42.6, -24.2, 1.2)):          # a cable reel
-        b.put("cable_reel", (x, 0, z), t)
+        b.put("cable_reel", (x, 0.612, z), t)
         b.solid((x - 0.5, 0, z - 0.5), (x + 0.5, 1.2, z + 0.5))
     # props under the wires that stay up: guys with yellow sleeves
     pl = thing[tall].at

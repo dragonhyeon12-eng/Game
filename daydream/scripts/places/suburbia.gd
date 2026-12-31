@@ -72,7 +72,7 @@ func _kerbs() -> void:
 
 ## One of them, facing +z, on the ground at the origin. `hollow`: you can go in.
 func _house(p: Blocks, hollow: bool, door: Color) -> void:
-	var w := 3.5; var d := 2.7; var eave := 2.95; var peak := 5.55; var trim := Color(0.97, 0.96, 0.94); var base := Color(0.72, 0.70, 0.68); var holes := [[2.98, 4.02, 0.16, 2.24]] if hollow else []
+	var w := 3.5; var d := 2.7; var eave := 2.95; var peak := 5.55; var trim := Color(0.97, 0.96, 0.94); var base := Color(0.72, 0.70, 0.68); var holes := [[2.98, 4.02, 0.16, 2.24]]
 	p.span(Vector3(-w - 0.05, 0, -d - 0.05), Vector3(w + 0.05, 0.16, d + 0.05), base, Blocks.BRICK, not hollow, "xXzZ" if hollow else "xXzZY")
 	p.wall(Vector3(-w, 0, d - 0.06), Vector3(w, 0, d - 0.06), 0.16, eave, 0.12, PINK, Blocks.PLANK, holes); p.wall(Vector3(-w, 0, -d + 0.06), Vector3(w, 0, -d + 0.06), 0.16, eave, 0.12, PINK, Blocks.PLANK)
 	for s in [-1, 1]: p.wall(Vector3(s * (w - 0.06), 0, -d + 0.12), Vector3(s * (w - 0.06), 0, d - 0.12), 0.16, eave, 0.12, PINK, Blocks.PLANK)

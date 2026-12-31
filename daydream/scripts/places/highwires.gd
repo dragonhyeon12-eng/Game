@@ -178,6 +178,7 @@ func _way_out() -> void:
 	b.wall(Vector3(c.x - 3.0, 0, z), Vector3(c.x + 3.0, 0, z), 0.0, 2.5, 0.4, con, Blocks.SLAB, [[2.3, 3.7, 0.0, 1.32]]); b.span(Vector3(c.x - 3.2, 2.5, z - 0.3), Vector3(c.x + 3.2, 2.68, z + 0.36), con.lightened(0.1), Blocks.SLAB, false)
 	b.here = Transform3D(Basis.IDENTITY, Vector3(c.x, 0.64, z)); b.arch(Vector3.ZERO, 0.60, 1.02, -4.0, 0.32, con.darkened(0.06), Blocks.SLAB, 0.0, TAU, 24); b.put("drain_ring"); b.here = Transform3D.IDENTITY
 	for s in [-1, 1]:                    # the bank, sloping away to either side
+		b.span(Vector3(c.x + minf(s * 3.0, s * 3.2), 0, z - 1.2), Vector3(c.x + maxf(s * 3.0, s * 3.2), 2.5, z + 0.2), con, Blocks.SLAB, false)          # (the wall turns back into it)
 		var x0: float = c.x + s * 3.0; var x1: float = c.x + s * 60.0; var pts := [Vector3(x0, 0, z + 2.4), Vector3(x1, 0, z + 2.4), Vector3(x1, 2.5, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s < 0: pts = [pts[1], pts[0], pts[3], pts[2]]
 		b.quad(pts[0], pts[1], pts[2], pts[3], bank, Blocks.GRASS); var side := [Vector3(x0, 0, z + 2.4), Vector3(x0, 0, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s > 0: b.tri(side[1], side[0], side[2], con, Blocks.SLAB)
 		else: b.tri(side[0], side[1], side[2], con, Blocks.SLAB)

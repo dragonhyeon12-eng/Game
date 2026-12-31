@@ -47,6 +47,7 @@ def build(state):
     box((-W + 0.012, 0.07, zm), (0.024, 0.14, zl), pale, "room", 0.006)
     for z in (-2.2, -5.4, -8.6, -11.8): sheet(arch(z, 0.014, 2.22, 3.26), [arch(z, 0.014, 2.05, 3.175)], 0.05, (W - 0.02, 0, 0), "x", pale, "room"); sheet(arch(z, 0.016, 2.06, 3.18), [arch(z, 0.016, 1.88, 3.09)], 0.05, (W - 0.048, 0, 0), "x", pale, "room"); box((W - 0.05, 3.19, z), (0.11, 0.26, 0.20), pale, "room", 0.015)
     for z in (-0.6, -3.8, -7.0, -10.2, -13.4): box((0, H - 0.09, z), (2 * W, 0.18, 0.46), plaster, "room", 0.015, 0.7); box((W - 0.09, 3.70, z), (0.18, 1.50, 0.40), plaster, "room", 0.015, 0.7); box((W - 0.07, 2.92, z), (0.14, 0.08, 0.34), plaster, "room", 0.012, 0.7)
+    for z in (-2.2, -5.4, -8.6, -11.8): box((W + 0.235, -0.021, z), (0.66, 0.088, 2.28), pale, "room", 0.012, 1.1)          # a stone to step over, under each arch
     # the drain that runs round behind the kerb, in three slots
     gap = mat("gap", (0.20, 0.16, 0.17), 0.9)
     for s in (-1, 1):
