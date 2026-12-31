@@ -274,7 +274,7 @@ def duck():
 
 
 @model("pool", 330, 0.008, "")
-def dive_ring(): lathe([(math.sin(a) * 0.012 + 0.012, 0.170 + math.cos(a) * 0.015) for a in np.linspace(math.pi, -math.pi, 15)], rubber((0.90, 0.46, 0.36), 0.6, dust=0.1, grime=0.6), low=20, smooth=80)
+def dive_ring(): lathe([(math.sin(a) * 0.012 + 0.012, 0.170 + math.cos(a) * 0.015) for a in np.linspace(-math.pi, math.pi, 15)], rubber((0.90, 0.46, 0.36), 0.6, dust=0.1, grime=0.6), low=20, smooth=80)
 
 
 @model("pool", 230, 0.010, "z")

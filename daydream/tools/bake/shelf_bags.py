@@ -68,7 +68,7 @@ def holdall():
     """Canvas, with leather ends to it; it's got a jumper in it."""
     C = cloth((0.36, 0.38, 0.30), 0.6, grime=0.8, dust=0.4, worn=0.7); T = leather((0.38, 0.22, 0.13), wear=0.7); B = metal("brass", grime=0.7); L = 0.54
     def f(u, v): a = u * TAU; x = (v - 0.5) * L; e = 1 - 0.16 * np.abs(v * 2 - 1) ** 3; sag = 0.022 * np.sin(v * 9.0 + 0.7) + 0.010 * np.sin(v * 23 + a * 2); y = np.sin(a) * 0.135 * e + 0.135; z = np.cos(a) * (0.125 + 0.02 * np.clip(-np.sin(a), 0, 1)) * e; y = np.maximum(y + np.clip(np.sin(a), 0, 1) ** 3 * (sag - 0.012), 0.002 + 0.0 * a); return x, y, -z
-    sheet(lambda u, v: f(v, u), 40, 36, C, low=(8, 14), smooth=70, size=(L, 0.82))
+    sheet(lambda u, v: f(1 - v, u), 40, 36, C, low=(8, 14), smooth=70, size=(L, 0.82))
     for s in (-1, 1): rings([[(s * (L / 2 + k), 0.135 + math.sin(a) * 0.113 * q, -math.cos(a) * 0.107 * q) for a in np.linspace(0, TAU, 25 if now.hi else 15)[:-1]] for k, q in ((-0.03, 1.09), (0.002, 1.02), (0.010, 0.94), (0.012, 0.5), (0.013, 0.05))], T, smooth=50); tube([(s * (L / 2 + 0.004), 0.135 + math.sin(a) * 0.113, -math.cos(a) * 0.107) for a in np.linspace(0, TAU, 25)[:-1]], 0.005, T, closed=True, low=4)
     for x in (-0.12, 0.12):
         P = [(x, 0.135 + math.sin(a) * 0.142, math.cos(a) * 0.140) for a in np.linspace(-0.5, math.pi + 0.5, 22)]; sweep([(-0.002, -0.017), (0.003, -0.017), (0.003, 0.017), (-0.002, 0.017)], P, T, up=(1, 0, 0), smooth=50); [stitches([(x + e * 0.013, 0.135 + math.sin(a) * 0.1452, math.cos(a) * 0.1432) for a in np.linspace(0.1, 1.2, 6)], cloth((0.8, 0.7, 0.5), dust=0), up=(0, 0.5, 1)) for e in (-1, 1)]

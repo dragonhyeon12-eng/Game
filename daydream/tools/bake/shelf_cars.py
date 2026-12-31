@@ -181,4 +181,4 @@ def car_join():
     """Between two carriages: folds of black rubber, 0.30 deep along x."""
     K = rubber((0.11, 0.11, 0.12), dust=0.9); n = 8; O = rrect(0, 1.09, 1.28, 2.16, 0.10, 4)
     def ring_(x, g): return [(x, y + (g if y > 1.09 else -g * 0.4), z * (1 + g * 1.5)) for z, y in O]
-    rings([ring_(-0.15 + i * 0.30 / (n * 2), 0.035 if i % 2 else 0.0) for i in range(n * 2 + 1)], K, smooth=30, ends=False)
+    rings([ring_(-0.15 + i * 0.30 / (n * 2), 0.035 if i % 2 else 0.0)[::-1] for i in range(n * 2 + 1)], K, smooth=30, ends=False)

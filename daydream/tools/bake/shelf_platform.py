@@ -140,7 +140,7 @@ def hatch():
 def towel():
     """Rolled up: 0.36 along z, 0.082 round its middle."""
     C = cloth((0.93, 0.92, 0.88), 0.35, grime=0.3, worn=0.1, fold=0.002); a = np.linspace(0, TAU * 3.4, 110 if now.hi else 44); q = 0.018 + (a / a[-1]) * 0.062; X, Y = np.cos(a) * q, np.sin(a) * q * 0.96; n = 7 if now.hi else 3; Z_ = np.linspace(-0.18, 0.18, n)
-    for w_ in (0.0046,): rings([[(x * (1 + 0.012 * math.sin(z * 40)), y, z + 0.003 * math.sin(k)) for x, y, k in zip(np.concatenate([X, (X - np.cos(a) * w_)[::-1]]), np.concatenate([Y, (Y - np.sin(a) * w_)[::-1]]), np.concatenate([a, a[::-1]]))] for z in Z_], C, smooth=50, ends=False); sheet(lambda u, v: ((0.024 + v * 0.054) * np.cos(u * TAU), (0.024 + v * 0.052) * np.sin(u * TAU), 0.176 + 0 * u), 32, 4, C, low=(16, 1)); sheet(lambda u, v: ((0.024 + v * 0.054) * np.cos(-u * TAU), (0.024 + v * 0.052) * np.sin(-u * TAU), -0.176 + 0 * u), 32, 4, C, low=(16, 1))
+    for w_ in (0.0046,): rings([[(x * (1 + 0.012 * math.sin(z * 40)), y, z + 0.003 * math.sin(k)) for x, y, k in zip(np.concatenate([X, (X - np.cos(a) * w_)[::-1]]), np.concatenate([Y, (Y - np.sin(a) * w_)[::-1]]), np.concatenate([a, a[::-1]]))] for z in Z_], C, smooth=50, ends=False); sheet(lambda u, v: ((0.024 + v * 0.054) * np.cos(-u * TAU), (0.024 + v * 0.052) * np.sin(-u * TAU), 0.176 + 0 * u), 32, 4, C, low=(16, 1)); sheet(lambda u, v: ((0.024 + v * 0.054) * np.cos(u * TAU), (0.024 + v * 0.052) * np.sin(u * TAU), -0.176 + 0 * u), 32, 4, C, low=(16, 1))
     with fine(): [tube([(math.cos(t) * 0.0806, math.sin(t) * 0.0776, z) for t in np.linspace(0, TAU, 40)[:-1]], 0.0016, cloth((0.45, 0.62, 0.66)), closed=True) for z in (-0.13, -0.122, 0.13, 0.122)]
 
 
