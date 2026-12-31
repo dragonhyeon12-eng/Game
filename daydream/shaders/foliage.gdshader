@@ -15,6 +15,8 @@ uniform vec3 key = vec3(0.42, 0.40, 0.34);
 uniform vec3 above = vec3(0.66, 0.69, 0.74);
 uniform vec3 green = vec3(0.30, 0.43, 0.15);
 uniform vec3 green2 = vec3(0.47, 0.56, 0.21);
+uniform vec3 late = vec3(1.0);                         // what the evening does to it
+uniform float pale = 0.0;                              // how far its petals go toward white
 uniform float outside = 0.0;
 uniform float wind = 1.0;
 uniform vec4 you = vec4(0.0, -100.0, 0.0, 0.0);        // where you are, and how far round you it's pushed aside
@@ -29,11 +31,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = texture(leaves, UV); vec2 px = fwidth(UV) * vec2(2048.0, 1024.0); float mip = max(log2(max(max(px.x, px.y), 1.0)), 0.0);
+	vec4 t = texture(leaves, UV); vec2 px = fwidth(UV) * vec2(textureSize(leaves, 0)); float mip = max(log2(max(max(px.x, px.y), 1.0)), 0.0);
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); vec3 nn = normalize(n); float flat_on = abs(dot(v, normalize(cross(dFdx(at), dFdy(at)))));          // (a spray seen along its edge would be a streak)
 	if (t.a * (1.0 + mip * 0.12) * smoothstep(0.03, 0.26, flat_on) < 0.46) { discard; }
 	vec3 leaf = to_light(mix(green, green2, tint.g)); float hue = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b)); float petal = smoothstep(0.10, 0.16, t.r - t.g) * smoothstep(0.55, 0.65, t.r);
-	vec3 shade = pow(to_light(t.rgb) / 0.2176, vec3(1.25)); vec3 base = mix(leaf * shade, to_light(t.rgb), petal);
+	vec3 shade = pow(to_light(t.rgb) / 0.2176, vec3(1.25)); vec3 base = mix(leaf * shade, mix(to_light(t.rgb), vec3(1.0, 0.95, 0.94), pale * smoothstep(0.35, 0.8, t.g)), petal);
 	vec3 s = normalize(to_key); float lit_up = pow(max(dot(v, s), 0.0), 4.0); vec3 fall;
 	if (lit > 0.5 && UV2.x > 0.0) { fall = texture(light, UV2).rgb; fall = fall * fall * 4.0; float l = dot(fall, vec3(0.33)); fall *= 0.80 + 0.40 * open; fall += fall * vec3(1.0, 1.05, 0.55) * lit_up * 0.9 * smoothstep(0.3, 1.2, l); }
 	else {
@@ -43,5 +45,5 @@ void fragment() {
 	fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
 	float sun_ = dot(fall, vec3(0.33)); fall /= 1.0 + max(sun_ - 1.2, 0.0) * 0.34;          // (a leaf in the sun stays a leaf, not a light)
 	vec3 c = base * fall; { float g = dot(c, vec3(0.30, 0.59, 0.11)); c *= 1.0 / (1.0 + max(g - 0.20, 0.0) * mix(2.4, 0.6, petal)); c = mix(c, vec3(g / (1.0 + max(g - 0.20, 0.0) * 2.4)) * vec3(1.04, 1.0, 0.80), smoothstep(0.25, 1.2, g) * 0.20 * (1.0 - petal)); } c += vec3(0.05) * fall * pow(1.0 - abs(dot(v, nn)), 3.0) * (1.0 - petal);
-	ALBEDO = to_out(min(with_beams(airy_to(to_screen(c), to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
+	ALBEDO = to_out(min(with_beams(airy_to(to_screen(c) * mix(vec3(1.0), late, dusk), to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
 }

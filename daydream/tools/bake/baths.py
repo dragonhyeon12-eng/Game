@@ -19,6 +19,8 @@ def vault(m, group, density):
     n = len(p)
     for j in range(len(zs) - 1): f += [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for i in range(n - 1)]
     o = mesh("vault", v, f, m, group, density, True); q = o.data.polygons[24]
+    r = arc(W + 0.36, HS, 32); k = len(r)          # (and something over it that's never seen: or the sun gets at the edges of the walls, just past where the two meet, and draws a bright line there)
+    mesh("over", [(x, y, z) for z in (Z0 + 0.4, ZE - 0.1) for x, y in r], [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], m, "ghost")
     if q.normal.z > 0: o.data.flip_normals()
     return o
 
@@ -51,8 +53,8 @@ def build(state):
     box((0, -DEEP - 0.05, (PZ0 + ZB) * 0.5), (2 * PW, 0.1, PZ0 - ZB), basin, "room", density=0.9); box((0, -DEEP * 0.5 - 0.2, PZ0 + 0.05), (2 * PW, DEEP, 0.1), basin, "room", density=0.8)
     vault(white, "room", 0.62)
     # the wall behind you, and the yellow door in it
-    sheet([(-W - 0.05, -0.05), (W + 0.05, -0.05)] + arc(W + 0.05, HS, 40), [rrect(0.0, 1.0, 1.0, 1.97, 0.03, 2)], 0.3, (0, 0, Z0 + 0.15), "z", white, "room", 0.7)
-    stand("yellow_door", (0, 0, Z0 + 0.10), math.pi)
+    sheet([(-W - 0.012, -0.05), (W + 0.012, -0.05)] + arc(W + 0.012, HS, 48), [rrect(0.0, 1.035, 1.17, 2.09, 0.004, 1)], 0.3, (0, 0, Z0 + 0.15), "z", white, "room", 0.7)
+    stand("door_frame", (0, 0, Z0 + 0.075), math.pi, tint=(0.92, 1.0, 1.0)); stand("yellow_door", (0, 0, Z0 + 0.09), math.pi); box((0, 1.05, Z0 + 0.32), (1.5, 2.3, 0.03), white, "ghost")
     # arches inside arches, down to the water
     X = W + 0.3
     for i, (r, y) in enumerate(((2.95, 2.7), (2.42, 2.35), (PW, 2.05))):

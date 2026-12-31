@@ -190,6 +190,10 @@ func _hard(t: Node3D) -> void:
 	for i in DOORS.size() + 1: var to: float = DOORS[i] - 0.66 if i < DOORS.size() else l; add.call(body, Vector3(x, 0.0, 1.30), Vector3(to, 2.3, 1.48)); x = DOORS[i] + 0.66 if i < DOORS.size() else l
 	for s in [-1, 1]: add.call(body, Vector3(s * l - 0.1, -1.0, -1.44), Vector3(s * l + 0.1, 2.6, 1.44))
 	for d in DOORS: add.call(_ways, Vector3(d - 0.66, 0.0, 1.32), Vector3(d + 0.66, 2.3, 1.46))
+	for i in 3:                                                                                  # (and its seats)
+		for w in [[-7.6, 3], [-4.7, 8], [0.7, 8], [6.1, 3]]:
+			var from: float = (i - 1) * PITCH + w[0]
+			for s in [-1.0, 1.0]: add.call(body, Vector3(from - 0.015, 0.0, 0.88 if s > 0 else -1.32), Vector3(from + w[1] * 0.5 + 0.015, 1.0, 1.32 if s > 0 else -0.88))
 
 
 ## 0: shut, 1: open. The train's doors, and the gates in front of them.

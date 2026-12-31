@@ -81,23 +81,11 @@ func _groove() -> void:
 
 ## The hedge behind the arches, and what grows in the two pots.
 func _planting() -> void:
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rng := RandomNumberGenerator.new(); rng.seed = 12
-	for i in 6:
-		var a := TAU * i / 6.0 + rng.randf_range(-0.4, 0.4); var out := Vector3(cos(a), rng.randf_range(0.25, 0.9), sin(a)).normalized(); var side := out.cross(Vector3.UP).normalized() * rng.randf_range(0.028, 0.044); var l := rng.randf_range(0.16, 0.26); var g := rng.randf_range(0.8, 1.1)
-		var mid := out * l * 0.55; var tip := out * l + Vector3(0, -0.05, 0)
-		for v in [[Vector3.ZERO, 0.6], [mid + side, 0.95], [tip, 1.12], [Vector3.ZERO, 0.6], [tip, 1.12], [mid - side, 0.86]]: st.set_color(Color(g * v[1], g * v[1], g * v[1])); st.add_vertex(v[0])
-	var one := st.commit(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = one; mm.instance_count = 2300
-	var tones := [Color(0.42, 0.50, 0.26), Color(0.50, 0.55, 0.28), Color(0.36, 0.46, 0.28), Color(0.60, 0.58, 0.32)]
-	for i in 2300:
-		var p := Vector3(rng.randf_range(-12.4, 10.2), 0, -8.35 + rng.randfn() * 0.20); var tall := 0.42 + 0.22 * sin(p.x * 1.7) + 0.16 * sin(p.x * 4.1 + 1.0); var up := pow(rng.randf(), 0.7); p.y = 0.60 + tall * up; var k := 0.55 + 0.55 * up
-		if i < 520: var s := -1.0 if i % 2 else 1.0; var d := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(); p = Vector3(s * 1.95, 0.66, -6.1) + d * Vector3(0.42, 0.44, 0.42) * sqrt(rng.randf_range(0.4, 1.0)); k = 0.62 + 0.30 * d.y
-		var c: Color = tones[rng.randi() % 4]; mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.25) * (0.62 if i < 520 else 1.0)), p)); mm.set_instance_color(i, Color.WHITE); mm.set_instance_custom_data(i, Color(c.r * k * 1.05, c.g * k, c.b * k * 0.9, rng.randf()))
-	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("leaves", {"evening_tint": Vector3(0.46, 0.46, 0.62)}); mi.custom_aabb = AABB(Vector3(-14, 0, -10), Vector3(26, 3, 6)); add_child(mi)
+	add_child(Kit.sprays("arches_green", "leaves", {"to_key": Vector3(-0.46, 0.20, -0.86), "key": Vector3(0.50, 0.38, 0.24), "above": Vector3(0.72, 0.68, 0.72), "late": Vector3(0.46, 0.46, 0.62), "wind": 0.7, "bright": 1.25, "green": Vector3(0.27, 0.36, 0.17), "green2": Vector3(0.42, 0.47, 0.22)}))
 
 
 func _cord(k: int) -> void:
-	var n := Node3D.new(); n.position = Vector3(AT[k] + 0.0, 4.05, -4.78); add_child(n); var c := CylinderMesh.new(); c.top_radius = 0.0035; c.bottom_radius = 0.0035; c.height = 2.42; c.radial_segments = 5; c.rings = 0; var b := SphereMesh.new(); b.radius = 0.028; b.height = 0.062; b.radial_segments = 12; b.rings = 6
-	for q in [[c, Vector3(0, -1.21, 0), Color(0.72, 0.60, 0.48)], [b, Vector3(0, -2.45, 0), Color(0.93, 0.70, 0.24)]]: var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.position = q[1]; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = q[2]; mi.material_override = m; n.add_child(mi)
+	var n := Node3D.new(); n.position = Vector3(AT[k] + 0.0, 4.05, -4.78); add_child(n); var c := thing("dream", "pull_cord", {"to_key": Vector3(-0.46, 0.35, 0.60), "key": Vector3(0.40, 0.28, 0.20), "above": Vector3(0.66, 0.54, 0.52), "below": Vector3(0.50, 0.40, 0.38)}); c.reparent(n, false)
 	_cords.append(n); spot(n.position + Vector3(0, -2.45, 0), 1.8, "cord", func(): _pull(k), func(): return not lit[k])
 
 

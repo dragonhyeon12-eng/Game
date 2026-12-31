@@ -36,19 +36,6 @@ def leaves(at, rad, n, size, m):
     return mesh("leaves", v, f, m, "ghost")
 
 
-def trunk(at, bark, group):
-    a = np.array(at); base = [a + (0, -0.1, 0), a + (0.02, 0.8, 0.02), a + (-0.06, 1.7, 0.0), a + (0.04, 2.5, 0.05)]
-    v = []; f = []; n = 12; rad = (0.34, 0.20, 0.17, 0.15)
-    for c, r in zip(base, rad):
-        for i in range(n): t = math.tau * i / n; k = r * (1.0 + 0.12 * math.sin(3 * t + c[1])); v.append((c[0] + math.cos(t) * k, c[1], c[2] + math.sin(t) * k))
-    for j in range(3):
-        for i in range(n): f.append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))
-    mesh("trunk", v, f, bark, group, 1.2, True)
-    for i in range(9):
-        t = math.tau * i / 9 + 0.3; l = 1.1 + 0.5 * ((i * 7) % 5) / 5; y = 1.9 + 0.09 * i
-        s = a + (0, y, 0); tube([tuple(s), tuple(s + (math.cos(t) * l * 0.45, l * 0.45, math.sin(t) * l * 0.45)), tuple(s + (math.cos(t) * l, l * 1.15, math.sin(t) * l))], 0.055 - 0.003 * i, bark, group, 7, 0.8, round_corners=0.4)
-
-
 def palm(at, bark, leaf, group):
     a = np.array(at); lathe([(0.0, 0.0), (0.26, 0.0), (0.17, 0.4), (0.14, 1.5), (0.13, 2.9), (0.17, 3.3), (0.0, 3.42)], at, bark, group, 12)
     v = []; f = []
@@ -85,8 +72,8 @@ def build(state):
     # the table, a pot, two cups
     stand("tea_table", (-0.45, 0, -2.2), 0.5); [stand("teacup", (x, 0.4425, z), t) for x, z, t in ((-0.58, -2.30, 0.6), (-0.36, -2.08, 2.4))]
     # the round lawn and its tree; a yellow door standing by it
-    lathe([(0.0, 0.05), (2.3, 0.05), (2.42, 0.02), (2.45, 0.0)], TREE, lawn, "rest", 48, 0.7); trunk(TREE, bark, "rest")
-    leaves((TREE[0], 3.75, TREE[2]), (1.75, 1.35, 1.75), 1500, 0.10, frond)
+    lathe([(0.0, 0.05), (2.3, 0.05), (2.42, 0.02), (2.45, 0.0)], TREE, lawn, "rest", 48, 0.7); stand("cherry", TREE)
+    leaves((TREE[0], 3.40, TREE[2]), (1.95, 1.35, 1.95), 1500, 0.10, frond)
     dx, dz = -4.6, -15.0
     stand("door_frame", (dx, 0, dz), tint=(0.97, 0.86, 0.78)); stand("yellow_door", (dx, 0, dz))
     # the palm, on a round of its own in the water; a ladder; the low wall far off

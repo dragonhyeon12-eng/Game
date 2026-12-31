@@ -137,6 +137,6 @@ def write(b, items, size, light_, how, name):
         for i in l:
             v = light_[size[i]:size[i + 1]]; c = np.sqrt(np.clip(v[:, :3] * up, 0, 4) / 4); C.append(np.concatenate([np.round(c * 255) / 255, np.ones((len(c), 1))], 1)); h = np.clip(np.round(np.array(items[i][2]) * 48), 0, 63); lean = np.round((np.clip(v[:, 3:5], -1.2, 1.2) / 2.4 + 0.5) * 60 + 2) / 64; U.append(np.stack([lean[:, 0] + 2 * (h[0] + 64 * h[1]), lean[:, 1] + 2 * h[2]], 1))
             if more: X.append((np.sqrt(np.clip(v[:, 5:13], 0, 4) / 4) * 255 + 0.5).astype(np.uint8))
-    h = json.dumps(dict(cells=head, lamps=int(more))).encode(); raw = struct.pack("<I", len(h)) + h; raw += b"\0" * (-len(raw) % 4) + np.concatenate(C).astype("<f4").tobytes() + np.concatenate(U).astype("<f4").tobytes()
-    if more: x = np.concatenate(X); x = np.concatenate([x, np.zeros((len(x), 8 - x.shape[1]), np.uint8)], 1); raw += x[:, :4].tobytes() + x[:, 4:].tobytes()
+    h = json.dumps(dict(cells=head, lamps=2 * int(more))).encode(); raw = struct.pack("<I", len(h)) + h; raw += b"\0" * (-len(raw) % 4) + np.concatenate(C).astype("<f4").tobytes() + np.concatenate(U).astype("<f4").tobytes()
+    if more: x = np.concatenate(X); x = np.concatenate([x, np.zeros((len(x), 8 - x.shape[1]), np.uint8)], 1); x = x.astype(np.float32); raw += (x[:, ::2] + 256 * x[:, 1::2]).astype("<f4").tobytes()          # (two to a number)
     f = "%s/%s_models.real" % (OUT, name); open(f, "wb").write(b"RL02" + struct.pack("<I", len(raw)) + zstandard.ZstdCompressor(level=22).compress(raw)); print("%s: %d meshes, %d triangles, %d KB" % (os.path.basename(f), len(head), sum(len(shelf()[q[0]].F) for q in items), os.path.getsize(f) // 1024), flush=True)

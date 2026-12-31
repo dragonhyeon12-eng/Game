@@ -121,4 +121,4 @@ def main():
     Image.fromarray((np.clip(sheet, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(OUT, "leaves.png"), optimize=True)
 
 
-main()
+if __name__ == "__main__": main()

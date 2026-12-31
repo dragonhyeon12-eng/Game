@@ -165,3 +165,10 @@ static func plain_sky(top: Color, low: Color, ground: Color) -> Texture2D:
 	var img := Image.create(4, 64, false, Image.FORMAT_RGB8)
 	for y in 64: for x in 4: img.set_pixel(x, y, low.lerp(top, smoothstep(0.0, 1.0, 1.0 - y / 31.0)) if y < 32 else ground)
 	img.generate_mipmaps(); return ImageTexture.create_from_image(img)
+
+
+## Sprays of leaves or blossom, gathered on what they grow on (tools/bake/planting.py, tools/bake/cherry.py). how: what shaders/foliage.gdshader wants to know.
+static func sprays(file: String, picture: String, how: Dictionary) -> MeshInstance3D:
+	var f := FileAccess.open("res://places/%s.bin" % file, FileAccess.READ); var n := f.get_32(); var m := f.get_32(); var all := []; all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = f.get_buffer(n * 12).to_vector3_array(); all[Mesh.ARRAY_NORMAL] = f.get_buffer(n * 12).to_vector3_array(); all[Mesh.ARRAY_TEX_UV] = f.get_buffer(n * 8).to_vector2_array(); all[Mesh.ARRAY_COLOR] = f.get_buffer(n * 16).to_color_array(); all[Mesh.ARRAY_INDEX] = f.get_buffer(m * 4).to_int32_array()
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all); var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = mat("foliage", {"leaves": pic(picture)}.merged(how)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return mi

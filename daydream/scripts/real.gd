@@ -59,7 +59,7 @@ static func _stand(place: String, out: Dictionary) -> void:
 	var path := "res://places/%s_models.real" % place
 	if not FileAccess.file_exists(path): return
 	var q := _opened(path); var all: PackedByteArray = q[0]; var n := 0; for c in q[1].cells: n += int(c.points)
-	var c0: int = q[2]; var u0 := c0 + n * 16; var x0 := u0 + n * 8; var y0 := x0 + n * 4; var more: bool = q[1].lamps > 0; var at := 0
+	var c0: int = q[2]; var u0 := c0 + n * 16; var x0 := u0 + n * 8; var more: bool = q[1].lamps > 0; var at := 0
 	for c in q[1].cells:
 		var many := int(c.points); var from := shelf(c.group); var p := PackedVector3Array(); var m := PackedVector3Array(); var u := PackedVector2Array(); var tris: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 		for i in c["items"]:
@@ -68,8 +68,8 @@ static func _stand(place: String, out: Dictionary) -> void:
 				var x: PackedInt32Array = s[3][k]; var y := PackedInt32Array(); y.resize(x.size()); if turned: for j in range(0, x.size(), 3): y[j] = x[j] + off; y[j + 1] = x[j + 2] + off; y[j + 2] = x[j + 1] + off
 				else: for j in x.size(): y[j] = x[j] + off
 				tris[k].append_array(y)
-		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = m; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_INDEX] = tris[0]; a[Mesh.ARRAY_COLOR] = all.slice(c0 + at * 16, c0 + (at + many) * 16).to_color_array(); a[Mesh.ARRAY_TEX_UV2] = all.slice(u0 + at * 8, u0 + (at + many) * 8).to_vector2_array(); var how := 0
-		if more: a[Mesh.ARRAY_CUSTOM0] = all.slice(x0 + at * 4, x0 + (at + many) * 4); a[Mesh.ARRAY_CUSTOM1] = all.slice(y0 + at * 4, y0 + (at + many) * 4)
+		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = m; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_INDEX] = tris[0]; a[Mesh.ARRAY_COLOR] = all.slice(c0 + at * 16, c0 + (at + many) * 16).to_color_array(); a[Mesh.ARRAY_TEX_UV2] = all.slice(u0 + at * 8, u0 + (at + many) * 8).to_vector2_array(); var how: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if more else 0
+		if more: a[Mesh.ARRAY_CUSTOM0] = all.slice(x0 + at * 16, x0 + (at + many) * 16).to_float32_array()          # (two to a number: this renderer only gets one of every four bytes)
 		var less := {}; if tris[1].size() < tris[0].size(): less[0.008] = tris[1]
 		if tris[2].size() < tris[1].size(): less[0.036] = tris[2]
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], less, how); mesh.set_meta("model", c.group); at += many

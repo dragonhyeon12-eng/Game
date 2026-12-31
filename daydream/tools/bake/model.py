@@ -142,9 +142,14 @@ def rings(P, m, closed=False, ends=True, loc=None, smooth=40, **k):
     return emit(P.reshape(-1, 3), F, loc, m, smooth=smooth, **k)
 
 
+def sides(q, low=None, n=99):
+    """Enough of them that what's round looks round from an arm's length. low: the fewest that's been asked for; n: how many the fine one has (six is a nut, and stays one)."""
+    k = 4 + 55 * math.sqrt(max(q, 0)); return min(n, int(np.clip(k, 8, 40)) if low is None else max(low, int(min(k * 0.75, 30)) if q > 0.02 else 0))
+
+
 def lathe(prof, m, p=(0, 0, 0), d=(0, 1, 0), n=48, low=None, smooth=40, part=TAU, puff=None, **k):
     """Turned: prof = [(how far along d, how wide), ...], from its start, outside, and round to where it ends. It's closed where it's nothing wide."""
-    prof = [(float(a), float(b)) for a, b in prof]; d = unit(d); x = unit(np.cross(d, [1, 0, 0] if abs(d[0]) < 0.8 else [0, 1, 0])); y = np.cross(d, x); big = max(q[1] for q in prof); n = n if now.hi else (low or int(np.clip(6 + big * 60, 8, 28))); full = part > TAU - 0.01; m_ = n if full else n + 1; an = np.arange(m_) / n * part
+    prof = [(float(a), float(b)) for a, b in prof]; d = unit(d); x = unit(np.cross(d, [1, 0, 0] if abs(d[0]) < 0.8 else [0, 1, 0])); y = np.cross(d, x); big = max(q[1] for q in prof); n = n if now.hi else sides(big, low, n); full = part > TAU - 0.01; m_ = n if full else n + 1; an = np.arange(m_) / n * part
     p = np.asarray(p, float); V, F, L, first = [], [], [], []; w = 0.0; o = [r(0, 9), r(0, 9)]
     for i, (h, q) in enumerate(prof):
         w += 0 if i == 0 else math.hypot(h - prof[i - 1][0], q - prof[i - 1][1]); first.append(len(V))
@@ -163,7 +168,7 @@ def lathe(prof, m, p=(0, 0, 0), d=(0, 1, 0), n=48, low=None, smooth=40, part=TAU
 def rod(a, b, q, m, q2=None, edge=0.0015, n=32, low=None, **k):
     """A round bar from a to b, its ends a little rounded."""
     a, b = np.asarray(a, float), np.asarray(b, float); l = np.linalg.norm(b - a); q2 = q if q2 is None else q2; e = min(edge, q * 0.4, q2 * 0.4, l * 0.3)
-    return lathe([(0, 0), (0, q - e), (e, q), (l - e, q2), (l, q2 - e), (l, 0)] if now.hi or q > 0.03 else [(0, 0), (0, q), (l, q2), (l, 0)], m, a, b - a, n, low or int(np.clip(5 + q * 220, 6, 20)), **k)
+    return lathe([(0, 0), (0, q - e), (e, q), (l - e, q2), (l, q2 - e), (l, 0)] if now.hi or q > 0.03 else [(0, 0), (0, q), (l, q2), (l, 0)], m, a, b - a, n, low or (None if q > 0.02 else int(np.clip(5 + q * 220, 6, 20))), **k)
 
 
 def curve(pts, bend=0.0, steps=6):
@@ -192,7 +197,7 @@ def frames(P, up=None, closed=False):
 
 def tube(pts, q, m, bend=0.0, n=16, low=None, closed=False, steps=6, flat=1.0, up=None, **k):
     """A pipe, a wire. q: how thick, or one for each point; flat: how much thinner one way."""
-    P = curve(pts, bend, steps); R = np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(np.atleast_1d(q))), np.atleast_1d(q)); X, Y = frames(P, up, closed); n = n if now.hi else (low or int(np.clip(4 + R.max() * 160, 5, 14))); a = np.arange(n) / n * TAU; Q = P[:, None] + (X[:, None] * np.cos(a)[:, None] * flat + Y[:, None] * np.sin(a)[:, None]) * R[:, None, None]
+    P = curve(pts, bend, steps); R = np.interp(np.linspace(0, 1, len(P)), np.linspace(0, 1, len(np.atleast_1d(q))), np.atleast_1d(q)); X, Y = frames(P, up, closed); n = n if now.hi else (sides(R.max(), low, n) if R.max() > 0.03 else min(n, low or int(np.clip(4.5 + R.max() * 200, 6, 11)))); a = np.arange(n) / n * TAU; Q = P[:, None] + (X[:, None] * np.cos(a)[:, None] * flat + Y[:, None] * np.sin(a)[:, None]) * R[:, None, None]
     return rings(Q, m, closed, True, **{"smooth": 70, **k})
 
 
@@ -231,7 +236,7 @@ def rrect(x, y, w, h, q, n=5):
     return out
 
 
-def ring(x, y, q, n=40): n = n if now.hi else max(10, n // 3); return [(x + math.cos(i / n * TAU) * q, y + math.sin(i / n * TAU) * q) for i in range(n)]
+def ring(x, y, q, n=40): n = n if now.hi else sides(q); return [(x + math.cos(i / n * TAU) * q, y + math.sin(i / n * TAU) * q) for i in range(n)]
 
 
 def sheet(f, nu, nv, m, solid=0.0, low=(None, None), smooth=180, two=False, size=(1, 1), **k):

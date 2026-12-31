@@ -292,27 +292,28 @@ func _park() -> void:
 
 # ---------------------------------------------------------------- bulbs
 
-func _globe(r: float) -> MeshInstance3D: var s := SphereMesh.new(); s.radius = r; s.height = r * 2.2; s.radial_segments = 14; s.rings = 8; var n := MeshInstance3D.new(); n.mesh = s; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(1.0, 0.90, 0.60); n.material_override = m; return n
+func _globe(r: float) -> MeshInstance3D: var n := shining("bulb", r / 0.105); shine_on(n, 1.0); return n
 
 
 func _sockets() -> void:
 	for i in 5:
-		var p: Vector3 = AT[i]; b.post(p, p + Vector3(0, 0.06, 0), 0.20, Color(0.44, 0.40, 0.44), Blocks.METAL, 14); b.post(p, p + Vector3(0, 1.36, 0), 0.035, Color(0.44, 0.40, 0.44), Blocks.METAL, 8); b.post(p + Vector3(0, 1.34, 0), p + Vector3(0, 1.42, 0), 0.06, YELLOW, Blocks.METAL, 10, 0.10); b.bar(p - Vector3(0.12, 0, 0.12), p + Vector3(0.12, 1.4, 0.12))
+		var p: Vector3 = AT[i]; b.put("bulb_stand", p, 0.7 + i * 1.9); b.bar(p - Vector3(0.12, 0, 0.12), p + Vector3(0.12, 1.4, 0.12))
 		_lamps.append(_place_for(p + Vector3(0, 1.55, 0))); var at := p + Vector3(0, 1.45, 0)
 		spot(at, 2.2, "bulb_in", func(): _put(i), func(): return not lit[i] and hand > 0); spot(at, 2.2, "bulb_out", func(): _take(i), func(): return lit[i])
-	for i in 3: var p := Vector3(-W + 0.14, 1.02 + i * 0.46, -2.25); _lamps.append(_place_for(p + Vector3(0.10, 0, 0)))
+	b.put("bulb_board", Vector3(-W + 0.002, 1.48, -2.25), PI * 0.5)
+	for i in 3: _lamps.append(_place_for(Vector3(-W + 0.262, 1.02 + i * 0.46, -2.25))); _lamps[5 + i].n.rotation.z = -PI * 0.5
 	var q := Vector3(-W + 0.2, 1.4, -2.25); spot(q, 2.1, "bulb_in", func(): inside += 1; hand -= 1; _changed(4 + inside), func(): return hand > 0 and inside < 3); spot(q, 2.1, "bulb_out", func(): inside -= 1; hand += 1; _changed(5 + inside), func(): return hand == 0 and inside > 0 and inside < 3)
 
 
 ## A place for a bulb: the glass is always there; the light isn't.
-func _place_for(at: Vector3) -> Dictionary: var n := _globe(0.105); n.position = at; add_child(n); return {"n": n, "at": at, "g": glow(at, 0.01, Vector3(1.0, 0.80, 0.46), 0.75), "k": 0.0}
+func _place_for(at: Vector3) -> Dictionary: var n := _globe(0.105); n.position = at; return {"n": n, "at": at, "g": glow(at, 0.01, Vector3(1.0, 0.80, 0.46), 0.75), "k": 0.0}
 
 
 func _bulbs() -> void:
 	for i in 3:
-		var p: Vector3 = [_in_shop(F[2], 1, -6.0) * Vector3(0.4, 1.06, -4.55), _in_shop(F[2], -1, -12.0) * Vector3(1.9, 1.05, -2.2), _in_shop(F[2], 1, 12.0) * Vector3(0.6, 0.95, -4.55)][i]; var n := _globe(0.10); n.position = p; add_child(n); var g := glow(p, 1.5, Vector3(1.0, 0.80, 0.46), 0.7); _found.append([n, g]); n.visible = shelf[i]; g.visible = shelf[i]
+		var p: Vector3 = [_in_shop(F[2], 1, -6.0) * Vector3(0.4, 1.06, -4.55), _in_shop(F[2], -1, -12.0) * Vector3(1.9, 1.05, -2.2), _in_shop(F[2], 1, 12.0) * Vector3(0.6, 0.95, -4.55)][i]; var n := _globe(0.10); n.position = p; n.rotation.z = 1.75; var g := glow(p, 1.5, Vector3(1.0, 0.80, 0.46), 0.7); _found.append([n, g]); n.visible = shelf[i]; g.visible = shelf[i]
 		spot(p, 2.4, "bulb_get", func(): shelf[i] = false; hand += 1; n.visible = false; g.visible = false; main.sound.play("click", -12.0); main.sound.note(shelf.count(false) * 2, "bell", -13.0); _got(); _store(), func(): return shelf[i])
-	for i in 3: var n := _globe(0.022); main.walker.cam.add_child(n); n.position = Vector3(0.17 + i * 0.055, -0.20 - 0.010 * (i % 2), -0.42); n.visible = false; _held.append(n)
+	for i in 3: var n := _globe(0.022); n.reparent(main.walker.cam, false); n.position = Vector3(0.17 + i * 0.055, -0.20 - 0.010 * (i % 2), -0.42); n.visible = false; _held.append(n)
 	tree_exiting.connect(func(): for n in _held: n.queue_free())
 
 
@@ -357,7 +358,7 @@ func tick(delta: float) -> void:
 	for k in _shut: var u: Dictionary = _shut[k]; u.k = move_toward(u.k, u.to, delta * 0.55); var e := smoothstep(0.0, 1.0, u.k); u.n.scale.y = maxf(1.0 - e, 0.035); u.n.position.y = u.y + u.high * e * 0.965; u.bar.collision_layer = 0 if u.k > 0.8 else 1
 	var at := []; var col := []
 	for i in 8:
-		var l: Dictionary = _lamps[i]; var on: bool = lit[i] if i < 5 else i - 5 < inside; l.k = move_toward(l.k, 1.0 if on else 0.0, delta * 1.6); l.n.material_override.albedo_color = Color(0.66, 0.60, 0.62).lerp(Color(1.0, 0.92, 0.66), l.k); l.g.scale = Vector3.ONE * (0.01 + 1.9 * l.k * (1.0 if i < 5 else 0.6)); at.append(Vector4(l.at.x, l.at.y, l.at.z, 5.5)); col.append(Vector4(0.42, 0.28, 0.12, l.k * (1.0 if i < 5 else 0.5)))
+		var l: Dictionary = _lamps[i]; var on: bool = lit[i] if i < 5 else i - 5 < inside; l.k = move_toward(l.k, 1.0 if on else 0.0, delta * 1.6); shine_on(l.n, l.k); l.g.scale = Vector3.ONE * (0.01 + 1.9 * l.k * (1.0 if i < 5 else 0.6)); at.append(Vector4(l.at.x, l.at.y, l.at.z, 5.5)); col.append(Vector4(0.42, 0.28, 0.12, l.k * (1.0 if i < 5 else 0.5)))
 	Real.tell(look, "on2", Vector4(_lamps[0].k, _lamps[1].k, _lamps[2].k, 0.0)); Real.tell(look, "on3", Vector4(_lamps[3].k, _lamps[4].k, (_lamps[5].k + _lamps[6].k + _lamps[7].k) / 3.0, 0.0)); Real.tell(look, "lamps", 8); Real.tell(look, "lamp_at", at); Real.tell(look, "lamp_c", col)
 	for i in 3: _held[i].visible = i < hand; _held[i].position.y = -0.20 - 0.010 * (i % 2) + sin(_t * 1.6 + i) * 0.002
 	for i in 2:

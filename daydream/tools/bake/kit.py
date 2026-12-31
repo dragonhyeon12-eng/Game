@@ -335,7 +335,10 @@ def light_models(place, exposure=1.0, samples=160, more=False):
     import stand as st
     _in_the_way(); L = _specks[0]; c = L.scene.cycles; was = c.use_denoising; c.use_denoising = False; L.buried = lambda dots=True: _buried(L); size, a = st.worked(L, STOOD, {"dots": samples}); c.use_denoising = was
     tint = np.concatenate([st.shelf()[n].col * t for n, _, t, _ in STOOD]); lin = np.where(tint <= 0.04045, tint / 12.92, ((np.maximum(tint, 0) + 0.055) / 1.055) ** 2.4); grey = np.maximum(lin @ [0.2126, 0.7152, 0.0722], 0.06)[:, None]          # (the game's own shoulder, undone: it does it again)
-    y = np.clip(tone(a[:, :3] * grey, exposure), 0, 0.995) ** 2.2; b = 1 - 0.55 * y; x = (-b + np.sqrt(b * b + 4 * y / 9)) * 4.5; e = np.concatenate([x / grey, a[:, 3:5]], 1); _lit.setdefault(place, []).append(e)
+    y = np.clip(tone(a[:, :3] * grey, exposure), 0, 0.995) ** 2.2; b = 1 - 0.55 * y; x = (-b + np.sqrt(b * b + 4 * y / 9)) * 4.5; e = np.concatenate([x / grey, a[:, 3:5]], 1)
+    for i, (n, *_) in enumerate(STOOD):
+        if n == "yellow_door" and place in _lit: v = e[size[i]:size[i + 1], :3]; v += (v @ [0.2126, 0.7152, 0.0722])[:, None] * 0.55 - v * 0.55          # (the way out stays yellow, whatever colour the evening is)
+    _lit.setdefault(place, []).append(e)
     if more: return
     l = _lit.pop(place); e = l[0]
     if len(l) > 1: e = np.concatenate([l[0], l[1][:, :3], np.zeros((len(e), 1))], 1)
@@ -378,7 +381,7 @@ def pixels(img):
 
 def look(path, eye, at, fov=75, size=(600, 400), exposure=1.0, samples=48, contrast=1.0, pano=False):
     """A photograph of the place, straight from Cycles (to compare with the reference pictures; or a panorama for reflections)."""
-    if SURF and os.path.exists(path): return
+    if (SURF or MODELS) and os.path.exists(path): return
     if os.environ.get("EYES"):             # (from somewhere else: EYES="x,y,z>x,y,z x,y,z>x,y,z")
         q = os.environ.pop("EYES").split()
         for i, e in enumerate(q): a, b = [tuple(map(float, k.split(","))) for k in e.split(">")]; look(path.replace(".png", "_%d.png" % i), a, b, 70, (560, 460), exposure, samples, contrast)
@@ -500,6 +503,7 @@ def unwrap(o, margin=0.0025, planar=None):
 
 
 SURF = bool(os.environ.get("SURF"))           # only what things are made of; the light and the meshes are done
+MODELS = bool(os.environ.get("MODELS"))       # only the light on the models that stand there; the rest is done
 METAL = {"steel": (0.30, 1.0), "brass": (0.22, 1.0), "metal": (0.45, 1.0), "plate": (0.40, 0.95), "enamel": (0.36, 0.62), "red": (0.25, 0.0), "leather": (0.45, 0.0), "lamp": (0.30, 0.0), "glass": (0.06, 0.0), "glassy": (0.06, 0.0)}
 
 
@@ -564,6 +568,7 @@ def bake(o, size, path, exposure=1.0, samples=None, contrast=1.0, margin=6):
     if SURF:
         if not any(q in path for q in ("_dusk", "_late", "ground")): surf(o, size // 2, path.replace(".png", "_surf.png"))
         return
+    if MODELS: return
     t = time.time(); s = bpy.context.scene; _in_the_way()
     img = bpy.data.images.new("bake", size, size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
     for m in o.data.materials:

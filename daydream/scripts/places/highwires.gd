@@ -129,17 +129,15 @@ func _fallen() -> void:
 		b.put("winch"); b.put("toolbox", Vector3(-0.75, 0, 0.4), 0.4); b.bar(Vector3(-0.55, 0, 0.28), Vector3(0.55, 1.2, 1.22)); b.here = was
 		var turn := Transform3D(Basis(Vector3.UP, f), c)
 		var h := part(func(p: Blocks): p.put("crank")); h.transform = turn * Transform3D(Basis.IDENTITY, Vector3(0.38, 0.86, 0.75))
-		var up := 1.0 if done & (1 << i) else 0.0; var w := {"i": i, "a": c + Vector3(0, 12.2, 0), "b": near + Vector3(0, 12.2, 0), "up": up, "handle": h, "cord": Cord.new(Color(0.44, 0.43, 0.49), 0.030, 0.05, 0.0012, Cord.WIRE), "lamp": _lamp_at(turn * Vector3(0, 1.62, 0.39), 0.085)}; add_child(w.cord); _down.append(w); _hang(w); _lit(w.lamp, up >= 1.0)
+		var up := 1.0 if done & (1 << i) else 0.0; var w := {"i": i, "a": c + Vector3(0, 12.2, 0), "b": near + Vector3(0, 12.2, 0), "up": up, "handle": h, "cord": Cord.new(Color(0.44, 0.43, 0.49), 0.030, 0.05, 0.0012, Cord.WIRE), "lamp": _lamp_at(turn * Vector3(0, 1.62, 0.39), 0.085)}; w.lamp.n.basis = (turn.basis * Basis(Vector3.RIGHT, PI * 0.5)).scaled(Vector3.ONE * w.lamp.n.scale.x); add_child(w.cord); _down.append(w); _hang(w); _lit(w.lamp, up >= 1.0)
 		spot(turn * Vector3(0, 1.0, 0.8), 2.4, "crank", func(): _winding = i; _creak = 0.0; main.sound.play("crank", -8.0), func(): return w.up < 1.0 and _winding != i)
 		b.here = Transform3D(Basis(Vector3.UP, f + 0.5), c + Vector3(sin(f + 1.1), 0, cos(f + 1.1)) * 2.9); b.put("plank_bench"); b.bar(Vector3(-0.85, 0, -0.2), Vector3(0.85, 0.47, 0.2))
 		seat(b.here * Vector3(0, 1.14, 0), f + 0.5 + PI, b.here * Vector3(0, 0.03, 0.75), 1.6, 0.12); b.here = was
 
 
-func _lamp_at(at: Vector3, r: float) -> Dictionary:
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.42, 0.42, 0.46); var s := SphereMesh.new(); s.radius = r; s.height = r * 2; s.radial_segments = 12; s.rings = 6; var n := MeshInstance3D.new(); n.mesh = s; n.material_override = m; n.position = at; add_child(n); return {"m": m, "g": glow(at, r * 0.1, Vector3(1.0, 0.82, 0.48), 0.8), "r": r}
-
-
-func _lit(l: Dictionary, on: bool, c := Color(1.0, 0.86, 0.50)) -> void: l.m.albedo_color = c if on else Color(0.42, 0.42, 0.46); l.g.scale = Vector3.ONE * l.r * (16.0 if on else 0.1); l.g.material_override.set_shader_parameter("colour", Vector3(c.r, c.g, c.b))
+func _lamp_at(at: Vector3, r: float, lens := false) -> Dictionary:
+	var n := shining("lens" if lens else "bulb", r / (0.13 if lens else 0.105)); n.position = at; return {"n": n, "g": glow(at + (Vector3(0, 0, 0.05) if lens else Vector3.ZERO), r * 0.1, Vector3(1.0, 0.82, 0.48), 0.8), "r": r}
+func _lit(l: Dictionary, on: bool, c := Color(1.0, 0.86, 0.50)) -> void: shine_on(l.n, 1.0 if on else 0.0, Vector3(c.r, c.g, c.b)); l.g.scale = Vector3.ONE * l.r * (16.0 if on else 0.1); l.g.material_override.set_shader_parameter("colour", Vector3(c.r, c.g, c.b))
 func _hang(w: Dictionary) -> void: var k := smoothstep(0.0, 1.0, w.up); w.cord.lay([[PackedVector3Array([w.a, w.b]), lerpf(12.18, 1.0, k), 0.10 + 0.25 * k], [PackedVector3Array([w.a, Vector3(w.a.x, 0.9, w.a.z) + Basis(Vector3.UP, FACES[w.i]) * Vector3(0, 0, 0.62)]), 0.0, 0.0]], 26)
 func _all() -> bool: return _down.all(func(w): return w.up >= 1.0)
 func _target() -> Vector3:
@@ -165,7 +163,7 @@ func _railway() -> void:
 		var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(7.4, 2.4, 0.2); c.shape = sh; bar.add_child(c); bar.position = Vector3(CROSS, 1.2, q[0]); add_child(bar); _arm.append({"n": n, "k": 0.0 if q[1] > 0 else 1.0, "to": 0.0 if q[1] > 0 else 1.0, "bar": bar})
 	# the signal: a lamp for each wire, and the button
 	var p := Vector3(CROSS + 4.3, 0, z + 1.0); b.put("signal_post", p); b.bar(p - Vector3(0.2, 0, 0.3), p + Vector3(0.2, 3.6, 0.2))
-	for i in 3: _lamps.append(_lamp_at(p + Vector3(0, 3.42 - i * 0.42, 0.18), 0.13)); _lit(_lamps[i], _down[i].up >= 1.0)
+	for i in 3: _lamps.append(_lamp_at(p + Vector3(0, 3.42 - i * 0.42, 0.142), 0.13, true)); _lit(_lamps[i], _down[i].up >= 1.0)
 	_button = part(func(q: Blocks): q.put("big_button")); _button.position = p + Vector3(0, 1.20, 0.20)
 	spot(p + Vector3(0, 1.2, 0.2), 2.3, "signal", _press, func(): return _all() and not finished)
 	# what comes through: old wagons, on their own

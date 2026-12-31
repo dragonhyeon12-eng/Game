@@ -165,6 +165,15 @@ func thing(g: String, n: String, light := {}) -> MeshInstance3D:
 	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = Kit.mat("model", {"coat": Kit.pic("m_" + g), "relief": Kit.pic("m_%s_relief" % g), "grain": Kit.grain()}.merged(light)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); return mi
 
 
+## A bulb, a lens: a model that shines as much as it's told to (k: 0..1, in what colour).
+func shining(n: String, big := 1.0) -> MeshInstance3D: var mi := thing("common", n, {"shine": 0.25}); mi.scale = Vector3.ONE * big; shine_on(mi, 0.0); return mi
+
+
+func shine_on(mi: MeshInstance3D, k: float, c := Vector3(1.0, 0.86, 0.56), off := Vector3(0.42, 0.40, 0.42)) -> void:
+	if mi.has_meta("k") and mi.get_meta("k") == [k, c]: return
+	mi.set_meta("k", [k, c]); var m: ShaderMaterial = mi.material_override; m.set_shader_parameter("above", off.lerp(c * 2.6, k)); m.set_shader_parameter("below", (off * 0.75).lerp(c * 2.3, k)); m.set_shader_parameter("key", (off * 0.7).lerp(c * 0.7, k))
+
+
 func _surface(m: ShaderMaterial, n: String) -> void:
 	var s = Kit.pic(n + "_surf")
 	if s: m.set_shader_parameter("surf", s); m.set_shader_parameter("relief", Kit.relief()); m.set_shader_parameter("shiny", 1.0)
