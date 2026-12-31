@@ -2,6 +2,7 @@
 uniform vec4 pool[3];                                  // water: its surface, then x0, x1, and how strong the light under it is (0: none)
 uniform vec4 deep = vec4(0.36, 0.66, 0.66, 0.0);       // what the water does to things under it
 uniform sampler2D caustic : filter_linear_mipmap, repeat_enable, hint_default_black;      // real light through real waves (tools/bake/seabed.py)
+uniform float gloomy = 0.0;                            // 1: hardly any light gets down there
 uniform float sea_from = 1e6;                          // past this z there's sea outside the glass (stop 9): its light's on everything
 
 // Under water: where the sun gets in at a window, the waves it comes down through cut it into strands. How much of them there is between you and here.
@@ -24,9 +25,9 @@ vec3 watery(vec3 c, vec3 at, vec3 nn, vec3 v, float dist, vec3 eye) {
 		if (pool[i].w > 0.0 && at.z < sea_from + 1.0 && at.y < pool[i].x && at.x > pool[i].y && at.x < pool[i].z) {
 			float under = pool[i].x - at.y; vec3 s = the_sun(); vec2 q = at.xz + s.xz / s.y * under; vec2 u = q * 0.31 + vec2(TIME * 0.017, TIME * 0.012) + vec2(sin(TIME * 0.31), cos(TIME * 0.27)) * 0.03, w = vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8) * 0.255 - vec2(TIME * 0.014, -TIME * 0.015) + 0.31;
 			float net = min(texture(caustic, u).r, texture(caustic, w).r) * 1.8 + texture(caustic, u).r * 0.25; float soft = smoothstep(0.0, 0.30, under) * exp(-under * 0.10);          // (just under the surface it hasn't come together yet)
-			c *= mix(vec3(1.0), deep.rgb, clamp(0.30 + under * 0.24, 0.0, 0.85)); c += (c * 0.95 + vec3(0.05, 0.07, 0.065)) * (net - 0.16) * soft * min(pool[i].w, 1.0) * (0.45 + 0.55 * max(nn.y, 0.0));
+			c *= mix(vec3(1.0), deep.rgb, clamp(0.30 + under * 0.24, 0.0, 0.85)); c += (c * 0.95 + vec3(0.05, 0.07, 0.065) * (1.0 - gloomy)) * (net - 0.16) * soft * min(pool[i].w, 1.0) * (0.45 + 0.55 * max(nn.y, 0.0));
 		}
-		if (pool[i].w > 0.0 && fine > 0.5 && eye.y < pool[i].x && eye.x > pool[i].y && eye.x < pool[i].z) {
+		if (gloomy < 0.5 && pool[i].w > 0.0 && fine > 0.5 && eye.y < pool[i].x && eye.x > pool[i].y && eye.x < pool[i].z) {
 			c += (vec3(0.86, 1.0, 0.96) - c * 0.6) * (1.0 - exp(-strands(eye, v, dist, pool[i].x) * 0.13));
 		}
 	}

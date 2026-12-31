@@ -6,6 +6,7 @@ const PATH := "user://daydream.json"
 static var STOPS := ["hill", "verge", "baths", "terrace", "pool", "arches", "cloud"].filter(func(s): return ResourceLoader.exists("res://places/%s.glb" % s))
 
 const DEEP := ["suburbia", "complex", "highwires", "mall", "last"]          # the ones that aren't on the map
+static var NIGHT := ["drowned"].filter(func(s): return FileAccess.file_exists("res://places/%s.real" % s) or OS.has_environment("PLAIN"))          # and the same ones again, after the last train: dark, and broken
 static var rode := false                # you've been on the train (until you have, there are people)
 static var past := false                # you've got off where there isn't a stop
 static var at := ""                     # the last place you finished
@@ -40,7 +41,7 @@ static func open() -> void:
 	for s in d.get("done", []):
 		if s in line() and not s in done: done.append(s)
 	rode = bool(d.get("rode", false)); past = bool(d.get("past", false))
-	if ended and not DEEP[-1] in done: ended = false          # (they'd finished it when it had seven stops: there's more of it now)
+	if ended and not line()[-1] in done: ended = false          # (they'd finished it when it had fewer stops: there's more of it now)
 	if d.get("beds") is Dictionary: beds = d.beds
 
 
@@ -61,7 +62,7 @@ static func again() -> void:
 	done = []; beds = {}; breaths = 0; ended = false; rode = false; past = false; at = ""; part = {}; save()
 
 
-static func line() -> Array: return STOPS + DEEP
+static func line() -> Array: return STOPS + DEEP + NIGHT
 
 
 ## The next one along from wherever you were last that you haven't finished. "": you've seen them all.
@@ -73,6 +74,10 @@ static func next_stop() -> String:
 
 ## You've been to every stop on the map, and the train's still going.
 static func unlisted() -> bool: return rode and not past and STOPS.all(func(s): return s in done)
+
+
+## The last train's gone, and this is the one after it.
+static func night() -> bool: return not ended and next_stop() in NIGHT
 
 
 ## How far the later maps have got into the station: 0..5

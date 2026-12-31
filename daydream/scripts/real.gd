@@ -54,6 +54,11 @@ static func shelf(g: String) -> Dictionary:
 	_shelves[g] = out; return out
 
 
+## One of them by itself, for something you can pick up.
+static func shelf_mesh(g: String, n: String) -> ArrayMesh:
+	var s: Array = shelf(g)[n]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = s[0]; a[Mesh.ARRAY_NORMAL] = s[1]; a[Mesh.ARRAY_TEX_UV] = s[2]; a[Mesh.ARRAY_INDEX] = s[3][0]; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return m
+
+
 ## The models that stand in a place, with the light each of their points gets there (tools/bake/stand.py): a mesh to each square.
 static func _stand(place: String, out: Dictionary) -> void:
 	var path := "res://places/%s_models.real" % place

@@ -16,6 +16,9 @@ var _joint := 0.0
 var _time := 0.0
 var _parts := {}
 var _grass: Array = []                   # the floor's plants' materials
+var night := false                       # the one after the last one: nobody's driving it, and nothing's on
+var _held: Node3D                        # the lamp somebody's left on a seat
+var _spark := 0.0
 
 
 func build() -> void:
@@ -27,6 +30,8 @@ func build() -> void:
 	beams = {"open_at": w, "opens": w.size(), "holes_there": 1.0, "holes": Kit.pic("train_holes"), "gobo": Kit.pic("gobo"), "pane": Vector4(1, 0, 0, 1.42), "pane_at": Vector4(-8.0, 0.0, 1.0 / 16.0, 1.0 / 2.26), "air_lo": Vector3(-1.42, 0, -8), "air_hi": Vector3(1.42, 2.26, 8), "beam": Vector4(1.0, 0.86, 0.66, 0.29), "sun_day": sun, "sun_late": sun, "trees": 0.8}
 	room = {"around": Kit.pic("train_pano"), "around2": Kit.pic("train_pano"), "taken_at": Vector3(0, 1.25, 0), "room_min": Vector3(-1.42, 0, -8), "room_max": Vector3(1.42, 2.26, 8)}
 	motes = {"box": 4.5, "amount": 0.9, "colour": Vector3(1.0, 0.92, 0.78), "drift": Vector3(0.01, -0.010, 0.035)}
+	night = Keep.night()
+	if night: dark = 0.90; tune = "drowned"; haze = Vector4(0.012, 0.016, 0.022, 0.010); beams.beam = Vector4(0.5, 0.62, 0.8, 0.0); film = {"key": 0.20, "bloom": 0.5, "vignette": 0.60, "film": 0.85, "sat": 0.80, "low": Vector3(0.94, 1.0, 1.05), "high": Vector3(1.0, 1.0, 0.98)}; lamp = 1.0 if Keep.NIGHT[0] in Keep.done else 0.0
 	var parts := model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
 	for k in parts: parts[k].material_override.set_shader_parameter("brushed", 1.0)
 	_parts = parts; parts.fit.material_override.set_shader_parameter("weave", 1.0)
@@ -53,6 +58,9 @@ func build() -> void:
 			if _taken.any(func(p): return p.distance_to(Vector2(s, z)) < 0.5): continue
 			seat(Vector3(s * 1.02, 1.12, z), s * PI * 0.5, Vector3(s * 0.45, 0.02, z), 1.35, -0.02)
 	spot(Vector3(0, 1.2, -7.9), 2.0, _next_words, _off)["pull"] = 0.6
+	if night:
+		for v in _views: v.set_shader_parameter("night", 1.0)
+		if lamp <= 0.0: _held = part_lamp(); _held.position = Vector3(-1.10, 0.505, 4.0); _held.rotation = Vector3(0, 1.25, 0); spot(Vector3(-1.05, 0.56, 4.0), 2.2, "lamp_get", _take, func(): return lamp <= 0.0)["pull"] = 0.4
 	for v in _views: v.render_priority = 100               # last of all: most of it is behind the walls, and what can't be seen needn't be worked out
 	_map(); words()
 
@@ -62,6 +70,7 @@ func begin() -> void:
 	if not Keep.rode: main.ui.say("train_0", 3.0)
 	elif Keep.unlisted(): main.ui.say("train_7", 3.0)
 	elif n == "": main.ui.say("end_5", 3.0)
+	elif n in Keep.NIGHT: main.ui.say("night_%d" % mini(Keep.NIGHT.find(n), 1), 2.0)
 	elif n in Keep.DEEP: main.ui.say("to_" + n, 3.0)
 	else: main.ui.say("train_%d" % maxi(Keep.STOPS.find(n), 1), 3.0)
 
@@ -96,6 +105,8 @@ func _off() -> void:
 
 
 ## After the seventh stop you sit down; and the train pulls in somewhere that isn't on the map.
+func next() -> Array:
+	return ["n_lamp_get", Vector3(-1.05, 0.7, 4.0)] if night and lamp <= 0.0 else _next()
 func breathed(n: int) -> void:
 	if Keep.unlisted() and n == 1 and not _asked:
 		_asked = true; main.ui.say("end_0"); await get_tree().create_timer(7.0).timeout
@@ -105,13 +116,39 @@ func breathed(n: int) -> void:
 func _unlisted() -> void: main.ride("station")
 
 
+## A torch, left on in a seat: the only light there is.
+func part_lamp() -> Node3D:
+	var g := Node3D.new(); add_child(g); var m := MeshInstance3D.new(); m.mesh = Real.shelf_mesh("night", "torch") if ResourceLoader.exists("res://places/m_night.png") else null; g.add_child(m)
+	if m.mesh: m.material_override = Kit.mat("model", {"coat": Kit.pic("m_night"), "relief": Kit.pic("m_night_relief"), "grain": Kit.grain(), "lit": 0.0, "shine": 0.0, "key": Vector3(0.10, 0.09, 0.08), "above": Vector3(0.16, 0.15, 0.14), "below": Vector3(0.10, 0.09, 0.08)})
+	var h := glow(Vector3.ZERO, 0.30, Vector3(1.0, 0.86, 0.60), 0.55); h.reparent(g); h.position = Vector3(0, 0.02, 0.13); return g
+
+
+func _take() -> void: lamp = 1.0; _spark = 1.2; _held.visible = false; main.sound.play("click", -4.0); main.ui.say("night_lamp", 0.6)
+
+
+## While it lies there it lights what's in front of it.
+func _hold(delta: float) -> void:
+	if _held and _held.visible:
+		var f := _held.global_basis.z; RenderingServer.global_shader_parameter_set("torch", Vector4(_held.position.x + f.x * 0.10, _held.position.y + 0.05, _held.position.z + f.z * 0.10, 0.75 + 0.25 * signf(sin(_time * 7.0) + sin(_time * 11.3) + 1.55))); RenderingServer.global_shader_parameter_set("torch_way", Vector4(f.x, f.y + 0.12, f.z, dark).normalized() * Vector4(1, 1, 1, 0) + Vector4(0, 0, 0, dark)); return
+	super(delta)
+
+
 func tick(delta: float) -> void:
+	if night: _dead(delta)
 	speed = lerpf(speed, 0.0 if main.busy else 15.0, 1.0 - exp(-delta * 1.1)); gone += speed * delta; RenderingServer.global_shader_parameter_set("gone", gone)
 	for m in _views: m.set_shader_parameter("speed_", speed)
 	_swing(delta)
 	var w: Vector3 = main.walker.position
 	if crowd: crowd.step(minf(delta, 0.05), w)
 	for m in _grass: m.set_shader_parameter("you", Vector4(w.x, w.y, w.z, 0.36))
+
+
+## Now and then the lamps along the roof try to come on; and what goes past outside isn't a meadow.
+var _try := 9.0
+func _dead(delta: float) -> void:
+	_try -= delta; _spark = maxf(0.0, _spark - delta)
+	if _try < 0.0: _try = randf_range(11.0, 24.0); _spark = 0.7; main.sound.play("lamp_out", -15.0, randf_range(1.1, 1.4))
+	dark = 0.90 if _spark <= 0.0 else (0.52 if fposmod(_spark * 9.0, 1.0) < 0.35 else 0.90)
 
 
 ## A handle: a loop of webbing over the rail, a buckle, a rounded triangle to hold.
@@ -282,7 +319,7 @@ func allowed(p: Vector3) -> bool: return absf(p.z) < 7.8 and absf(p.x) < 1.36
 func foot_of(p: Vector3) -> Vector3: return Vector3(p.x * 0.6, 0.0, p.z)
 
 
-func next() -> Array:
+func _next() -> Array:
 	if Keep.unlisted(): return ["n_end", null]
 	return ["n_off", Vector3(0, 1.3, -7.85)] if Keep.next_stop() != "" else []
 

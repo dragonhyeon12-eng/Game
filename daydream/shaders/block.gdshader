@@ -17,7 +17,10 @@ uniform vec4 on3 = vec4(0.0);
 uniform vec3 on_c = vec3(1.0, 0.84, 0.60);
 uniform vec3 dyes[6];                                  // or each its own
 uniform float dyed = 0.0;
+uniform float glowing = 1.0;                           // lamps: how much this lot are on
+uniform vec3 least = vec3(0.0);                        // it's never blacker than this
 uniform float grout = 0.0;                             // how black the lines between the tiles are, drawn so they stay sharp
+uniform vec4 tide = vec4(0.0);                         // where the water's stood (three heights; w: 1 if it has): it leaves a line
 uniform float wavers = 0.0;                            // what's under water sways, seen from above it
 uniform sampler2D from_above : filter_linear, repeat_disable;   // out of doors: the light on the ground, from above
 uniform vec4 shade_at = vec4(0.0);
@@ -49,7 +52,7 @@ float line(float x, float every, float half_, float soft) { float d = abs(fract(
 
 void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); int k = int(tone.a * 32.0 + 0.5); vec3 nn = normalize(n);
-	if (k == 9) { ALBEDO = to_out(min(mix(tone.rgb, haze.rgb, (1.0 - exp(-dist * haze.a)) * 0.75), vec3(1.0))); }
+	if (k == 9) { ALBEDO = to_out(min(mix(tone.rgb * (0.10 + 0.90 * glowing) + torchlit(at, nn) * 0.3 * (1.0 - glowing) * step(0.0001, torch.w), haze.rgb, (1.0 - exp(-dist * haze.a)) * 0.75), vec3(1.0))); }
 	else {
 		vec2 U = UV, tu = vec2(0.0);
 		if (wavers > 0.0 && at.y < pool[0].x && CAMERA_POSITION_WORLD.y > pool[0].x) {          // (long bends, and short ones on them)
@@ -69,6 +72,7 @@ void fragment() {
 		} else if (k == 6 || k == 15 || k == 16 || k == 17 || k == 7) { m = loose(k, k == 6 ? at.xz : UV, mid.b * 0.6 + far.r * 0.4); }
 		else if (k == 10) { m = Made(vec3(1.0), vec2(0.0), 0.04, 1.0, 1.0); }
 		else { m = layer(k, U); }
+		if (tide.w > 0.0 && at.y < tide.x + 0.5 && k != 9) { vec3 e = abs(vec3(at.y) - tide.xyz - (texture(grain, vec2(at.x + at.z, at.y * 0.2) * 0.11).g - 0.5) * vec3(0.10)); float t = min(e.x, min(e.y, e.z)); float g = texture(grain, vec2(at.x + at.z, at.y) * 0.4).b; m.c *= 1.0 - 0.42 * smoothstep(0.07, 0.0, t) * (0.5 + 0.7 * g); m.c *= mix(vec3(1.0), vec3(0.80, 0.90, 0.80) * (0.80 + 0.35 * g), smoothstep(tide.x + 0.02, tide.x - 0.4, at.y) * 0.8); }
 		if (grout > 0.0 && k == 1) { vec2 w = max(fwidth(U), vec2(1e-5)), d = abs(fract(U / 0.2 + 0.5) - 0.5) * 0.2, h = max(vec2(0.0042), w * 0.75), l = (1.0 - smoothstep(h - w * 0.5, h + w * 0.8, d)) * 0.0042 / h; l = mix(l, vec2(0.042), clamp(w * 12.0 - 0.6, 0.0, 1.0)); m.c *= 1.0 - grout * max(l.x, l.y); }
 		if (vary < 1.0 && (k == 1 || k == 2)) { m.c = mix(vec3(1.0), m.c, vary); }
 		if (k == 6) { paint *= 0.72 + far.g * 0.34 + far.b * 0.26; paint = mix(paint, paint * vec3(1.18, 1.04, 0.62), smoothstep(0.45, 0.8, far.r) * 0.45); }          // (drier here, greener there)

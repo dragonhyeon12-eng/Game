@@ -6,7 +6,8 @@ const PLACES := {"train": preload("res://scripts/places/train.gd"), "hill": prel
 	"pool": preload("res://scripts/places/pool.gd"), "terrace": preload("res://scripts/places/terrace.gd"), "cloud": preload("res://scripts/places/cloud.gd"),
 	"baths": preload("res://scripts/places/baths.gd"), "arches": preload("res://scripts/places/arches.gd"),
 	"station": preload("res://scripts/places/station.gd"), "suburbia": preload("res://scripts/places/suburbia.gd"), "complex": preload("res://scripts/places/complex.gd"),
-	"highwires": preload("res://scripts/places/highwires.gd"), "mall": preload("res://scripts/places/mall.gd"), "last": preload("res://scripts/places/last.gd")}
+	"highwires": preload("res://scripts/places/highwires.gd"), "mall": preload("res://scripts/places/mall.gd"), "last": preload("res://scripts/places/last.gd"),
+	"drowned": preload("res://scripts/places/drowned.gd")}
 const IN := 4.0                         # seconds breathing in, and out
 const OUT := 6.0
 var walker: Walker
@@ -74,7 +75,7 @@ func ride(to: String) -> void:
 	busy = true; walker.held = true; sound.play("chime"); sound.hush()
 	await ui.veil(1.0, 1.6)
 	if to in Keep.line() and not Keep.rode: Keep.rode = true; Keep.save()
-	if to in Keep.DEEP: Keep.past = true
+	if to in Keep.DEEP or to in Keep.NIGHT: Keep.past = true
 	_arrive(to)
 	for i in 3: await get_tree().process_frame
 	walker.held = false; busy = false
@@ -91,7 +92,11 @@ func visited(id: String) -> void:
 
 
 ## Out by the way that's opened. To the platform; but after the last stop on the map it's straight on to the train.
-func home() -> void: ride("train" if Keep.unlisted() else "station")
+func home() -> void:
+	if place.id in Keep.NIGHT or place.id == "last":          # (there's nobody left to stop at a platform for)
+		if Keep.next_stop() == "": finale()
+		else: ride("train")
+	else: ride("train" if Keep.unlisted() else "station")
 
 
 func begin() -> void:

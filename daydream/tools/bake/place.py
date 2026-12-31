@@ -227,9 +227,21 @@ def go(name, tape, quick=False, look=False):
     which_way(L, light, ids, ids2, bad2, name)
     if "above" in how: ground(L, how, name)
     if "lamps" in how: lamps(L, how, ids2, bad2, name)
+    made = [o for i in how.get("shown", ()) for o in lamp_on(how["lamps"][i])]          # (the reflection's of when they were on)
     for i, (eye, lo, hi) in enumerate(how["eyes"]): pano(L, "%s/%s_pano%d.png" % (OUT, name, i), eye, up)
+    import bpy; [bpy.data.objects.remove(o) for o in made]
     how.setdefault("keep", tape); stand.light(L, b, how, name)
     print("%s: done in %.0f s" % (name, time.time() - t0), flush=True)
+
+
+def lamp_on(q):
+    import bpy; made = []
+    for p, wide, power in q if type(q) is list else [q]:
+        d = bpy.data.lights.new("one", "AREA" if type(wide) is tuple else "POINT"); d.energy = power * math.pi
+        if type(wide) is tuple: d.shape = "RECTANGLE"; d.size, d.size_y = wide
+        else: d.shadow_soft_size = wide
+        o = bpy.data.objects.new("one", d); bpy.context.collection.objects.link(o); o.location = (p[0], -p[2], p[1]); made.append(o)
+    return made
 
 
 def lamps(L, how, ids2, bad2, name):
@@ -312,7 +324,7 @@ def photograph(L, how, path):
     png(path, out[0] if len(out) == 1 else np.concatenate([np.concatenate(out[i:i + 2], 1) for i in range(0, len(out), 2)]))
 
 
-import suburb, complex_, wires, mall, last          # (the other places)
+import suburb, complex_, wires, mall, last, drowned_          # (the other places)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,9 @@ var sunny := Vector4(0, 1, 0, 0)        # out of doors: toward the sun, and how 
 var sunny_late := Vector4(0, 1, 0, 0)
 var cloudy := 0.0                       # the shadows of clouds
 var motes := {}                         # dust, or pollen: the values for shaders/motes.gdshader
+var lamp := 0.0                         # the one in your hand (the third stage): how bright
+var dark := 0.0                         # how much of a place's own light has gone
+var _aim := Vector3.FORWARD
 var _dust: MultiMesh
 var _glow: MeshInstance3D
 
@@ -65,6 +68,7 @@ func setup() -> void:
 	build()
 	RenderingServer.global_shader_parameter_set("haze", haze); RenderingServer.global_shader_parameter_set("dusk", dusk); RenderingServer.global_shader_parameter_set("cloudy", cloudy); RenderingServer.global_shader_parameter_set("sunny", sunny)
 	if not motes.is_empty(): _motes()
+	_aim = -main.walker.cam.global_basis.z; RenderingServer.global_shader_parameter_set("torch", Vector4.ZERO); RenderingServer.global_shader_parameter_set("torch_way", Vector4(0, 0, -1, dark))
 	share(self); like(); _harden(call("made_as") if has_method("made_as") else id)
 	for b in Keep.beds.get(id, []): garden.ring(Vector3(b[0], b[1], b[2]), 0.25, 0.7 + 0.42 * float(b[3]), int(26 * float(b[3])), true, bed)
 
@@ -113,7 +117,14 @@ func _show(at: Vector3) -> void:
 	var w := create_tween(); w.tween_method(func(t: float): g.material_override.set_shader_parameter("strength", sin(t * PI) * (0.55 + 0.12 * sin(t * 25.0))), 0.0, 1.0, 9.0); w.tween_callback(g.queue_free)
 
 
+## Your lamp: held low on the right, and a little behind where you look.
+func _hold(delta: float) -> void:
+	var c: Camera3D = main.walker.cam; var g := c.global_transform; var f := -g.basis.z; _aim = _aim.slerp(f, 1.0 - exp(-delta * 9.0)).normalized() if _aim.dot(f) > -0.5 else f; var from := g * Vector3(0.24, -0.26, -0.05); var at := g.origin + _aim * 14.0; var d := (at - from).normalized()
+	RenderingServer.global_shader_parameter_set("torch", Vector4(from.x, from.y, from.z, lamp)); RenderingServer.global_shader_parameter_set("torch_way", Vector4(d.x, d.y, d.z, dark))
+
+
 func _process(delta: float) -> void:
+	if lamp > 0.0 or dark > 0.0: _hold(delta)
 	_nudge(delta)
 	if not is_equal_approx(dusk, dusk_to):
 		dusk = move_toward(dusk, dusk_to, delta / dusk_time); RenderingServer.global_shader_parameter_set("dusk", smoothstep(0.0, 1.0, dusk))

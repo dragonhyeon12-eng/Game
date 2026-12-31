@@ -45,7 +45,7 @@ func setup() -> void:
 	super()
 	# (where you last sat and grew flowers is where you start again)
 	var beds: Array = Keep.beds.get(id, [])
-	if id in Keep.DEEP and not id in Keep.done and not beds.is_empty() and Keep.part.has(id): var l: Array = beds[-1]; start = Vector3(l[0], l[1] + 0.03, l[2])
+	if (id in Keep.DEEP or id in Keep.NIGHT) and not id in Keep.done and not beds.is_empty() and Keep.part.has(id): var l: Array = beds[-1]; start = Vector3(l[0], l[1] + 0.03, l[2])
 
 
 ## Told again about the sunbeams and the reflections, when they've changed: you're in another hall.

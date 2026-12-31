@@ -238,3 +238,11 @@ if __name__ == "__main__":
             cam = bpy.data.cameras.new("c"); cam.lens = 70; co = bpy.data.objects.new("c", cam); s.collection.objects.link(co); e = mathutils.Vector((math.sin(yaw) * math.cos(pit) * 3.3, -math.cos(yaw) * math.cos(pit) * 3.3, 0.38 + math.sin(pit) * 3.3)); co.location = e; co.rotation_euler = (mathutils.Vector((0, 0, 0.36)) - e).to_track_quat("-Z", "Y").to_euler(); s.camera = co; cam.lens = 70 if k < 3 else 210; co.location.z += 0 if k < 3 else 0.12; s.render.filepath = "%s/v%d.png" % (work, k); bpy.ops.render.render(write_still=True); out.append(s.render.filepath)          # (the last: the eyes, close)
         from PIL import Image
         im = [Image.open(f).convert("RGB") for f in out]; sh = Image.new("RGB", (1240, 1520)); [sh.paste(m, ((k % 2) * 620, (k // 2) * 760)) for k, m in enumerate(im)]; sh.save(sys.argv[3], quality=90); print("%.0f s" % (time.time() - t0))
+    if what == "views":                       # what it looks like from eight sides, for its reflection
+        from PIL import Image
+        z = dict(np.load(work + "/head.npz")); light = np.load(work + "/fall.npy"); P = z["P"]; N = normals(P, z["F"]); N = N if (N * (P - P.mean(0))).sum() > 0 else -N; c = np.maximum(paint(z, light) - 0.03, 0) * 1.05 * (light[0] * 4.5 * np.array([0.9, 1.0, 1.06])[:, None] + 0.05 * light[1]).T; c = np.where(c < 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055); W, H = 256, 392; out = np.zeros((H, W * 8, 4), np.float32)
+        for k in range(8):
+            a = k * np.pi / 4; right = np.array([np.cos(a), 0, -np.sin(a)]); to = np.array([np.sin(a), 0, np.cos(a)]); front = N @ to > 0; p = P[front]; q = c[front]; u, d = p @ right, p @ to; x = ((u + 0.5) * W).astype(int); y = ((1 - (p[:, 1] + 0.45) / 1.53) * H).astype(int); ok = (x >= 0) & (x < W) & (y >= 0) & (y < H); order = np.argsort(d[ok]); x, y, q = x[ok][order], y[ok][order], q[ok][order]; im = np.zeros((H, W, 4), np.float32)
+            for dx in (0, 1): im[np.minimum(y, H - 1), np.minimum(x + dx, W - 1)] = np.c_[q, np.ones(len(q))]
+            out[:, k * W:(k + 1) * W] = im
+        Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(OUT + "/colossus_views.png", optimize=True)

@@ -191,7 +191,7 @@ func _ending(delta: float, w: Walker) -> void:
 			if _s > 3.2: _late = "gone"; _s = 0.0; main.sound.play("train_out", -4.0); main.ui.say("last_6", 2.0)
 		"gone":
 			train.position.x = 0.5 * _s * _s
-			if _s > 10.0 and not finished: finish(); main.finale()
+			if _s > 10.0 and not finished: finish(); main.home()
 
 
 func breathed(n: int) -> void: if n == 2: main.ui.say("last_sit")

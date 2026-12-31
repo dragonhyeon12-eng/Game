@@ -22,6 +22,7 @@ var sink := 0.0                         # how fast you're going up or down in it
 var run := false                        # asked to (the button; on a keyboard it's Shift)
 var running := 0.0                      # 0..1, how much you are
 var stamina := 1.0
+var drag := 1.0                         # how much the place slows you (wading), or how well you swim
 var tired := false                      # out of breath: not again until some of it is back
 signal stepped
 signal landed
@@ -43,7 +44,7 @@ func _init() -> void:
 
 
 func put(t: Vector3, face: float, up := 0.0) -> void:
-	position = t; yaw = face; pitch = up; velocity = Vector3.ZERO; seat = null; eye = EYE; in_water = false; _drift = 0.0; run = false; sink = 0.0; _ask = 0.0; _fell = 0.0; _apply(0.0)
+	position = t; yaw = face; pitch = up; velocity = Vector3.ZERO; seat = null; eye = EYE; in_water = false; _drift = 0.0; run = false; sink = 0.0; drag = 1.0; _ask = 0.0; _fell = 0.0; _apply(0.0)
 
 
 func turn(d: Vector2) -> void:
@@ -109,7 +110,7 @@ func _physics_process(delta: float) -> void:
 	elif _rest <= 0.0: stamina = minf(1.0, stamina + delta / 6.0)
 	if tired and stamina > 0.35: tired = false
 	running = move_toward(running, 1.0 if go else 0.0, delta * 3.0)
-	var pace := lerpf(PACE, RUN, running) * (0.55 if in_water else 1.0)
+	var pace := lerpf(PACE, RUN, running) * (0.55 if in_water else 1.0) * drag
 	var v := Basis(Vector3.UP, yaw) * Vector3(want.x, 0, want.y) * pace; var k2 := 1.0 - exp(-delta * (3.0 if in_water else (9.0 if is_on_floor() else 2.5)))
 	velocity.x = lerpf(velocity.x, v.x, k2); velocity.z = lerpf(velocity.z, v.z, k2)
 	var free: bool = place != null and place.carry(self, delta)       # (a place can take over how you move: floating in the pool)

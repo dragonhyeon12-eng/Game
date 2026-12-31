@@ -15,6 +15,7 @@ uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D meadow : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cloud_a : filter_linear_mipmap, repeat_disable, hint_default_transparent;
 uniform sampler2D cloud_b : filter_linear_mipmap, repeat_disable, hint_default_transparent;
+uniform float night = 0.0;                             // 1: there's no moon, and somebody's standing out there
 uniform float flowers = 0.0;                           // 1: on the way to the eighth stop they're taller than the train
 const float LOW = 1.15;                                // the ground's this far under the carriage's floor
 varying vec3 at;
@@ -35,6 +36,16 @@ vec4 row(float a, float b, float go, float eye, float D, float every, float seed
 	int k = kind >= 0 ? kind : int(fract(r * 91.7) * 7.0); k = k >= 6 ? 7 : k == 4 ? 0 : k == 2 ? (r2 > 0.5 ? 2 : 1) : k; if (fract(r * 33.3) > 0.5) { x = -x; }
 	vec4 t = grown(k, vec2(x + 0.5, y / size + 0.008), log2(max(px * D / size * 512.0, 1.0)) - 0.35);
 	t.a = smoothstep(0.30, 0.70, t.a); t.rgb *= mix(0.86, 1.10, r3) * mix(0.72, 1.0, smoothstep(0.0, 0.25, y / size)); return t;
+}
+
+// People in the field, facing the line. One to every forty metres or so; you only see them against the sky, or when your lamp gets that far.
+float standing(float a, float b, float go, float eye) {
+	float all = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float D = 11.0 + 13.0 * float(i), z = b * D + go, y = eye + 1.05 + a * D, every = 31.0 + 17.0 * float(i), cell = floor(z / every), r = hash1(vec2(cell, 40.0 + float(i))); if (r < 0.35) { continue; }
+		float x = z - (cell + 0.3 + r * 0.4) * every, h = 1.62 + r * 0.35, w = 0.02 + D * 0.0016; float body = smoothstep(w, -w, abs(x) - mix(0.15, 0.24, smoothstep(0.3, 1.32, y)) * smoothstep(h * 0.90, h * 0.80, y) - 0.02) * step(y, h * 0.87); float head = smoothstep(w, -w, length(vec2(x * 1.15 - 0.03 * sin(r * 40.0), y - h * 0.94)) - 0.115); all = max(all, max(body, head) * (1.0 - 0.22 * float(i)));
+	}
+	return all;
 }
 
 void fragment() {
@@ -115,17 +126,21 @@ void fragment() {
 		for (int i = 0; i < 3; i++) { float D = 230.0 - float(i) * 70.0; vec4 t = row(a, b, 40.0 * float(i) + 6.0, e.y, D, 13.0, 20.0 + float(i) + ahead, 0.18, px, -1); c = mix(c, far_off(t.rgb, D * 1.4), t.a * smoothstep(6.0, 9.0, abs(b * D))); }
 	}
 	c = mix(c, sky_low, 0.07);
-	if (fine > 0.5) {                                      // the glass: the carriage in it, faintly, and where it's been wiped
+	if (night > 0.0) {                                     // (the same field; none of the light)
+		float lum = dot(c, vec3(0.3, 0.6, 0.1)); c = mix(vec3(lum), c, 0.35) * vec3(0.030, 0.038, 0.050) + vec3(0.020, 0.027, 0.036) * exp(-max(a, 0.0) * 5.0) * smoothstep(-0.05, 0.02, a); float who = on ? standing(a, b, go + side * 90.0, e.y) : 0.0; c = mix(c, vec3(0.004), who * 0.92);
+		vec3 lamp = torchlit(e + v * 9.0, -v) * 0.10; c += lamp * lum * (0.35 + 0.65 * who);
+	}
+	if (fine > 0.5 || night > 0.0) {                                      // the glass: the carriage in it, faintly, and where it's been wiped
 		vec3 n = on ? vec3(sign(d.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(d.z)); float nv = abs(dot(v, n)); vec3 g = e + v * ((on ? 1.42 - e.x * n.x : 7.97 - e.z * n.z) / nv);
 		vec2 q = on ? g.zy : g.xy; float each = hash1(vec2(floor((q.x + 0.05) * 0.54), n.x + n.z * 3.0));           // (no two panes are set quite alike, or as clean)
 		vec4 wipe = texture(grain, vec2(q.x * 0.9 + q.y * 0.35, q.y * 0.55 - q.x * 0.12) + each), spots = texture(grain, q * 3.1);
 		vec3 lean = vec3(0.0, (each - 0.5) * 0.030, (fract(each * 7.3) - 0.5) * 0.030); lean += vec3(0.0, wipe.g - 0.5, wipe.b - 0.5) * 0.030;          // old glass isn't flat
-		float f = 0.075 + 0.925 * pow(1.0 - nv, 5.0); vec3 r = seen_from(g, reflect(v, normalize(n + (on ? lean : lean.zyx))), 1.0); r *= r * (1.9 - 0.8 * r);
+		float f = 0.075 + 0.925 * pow(1.0 - nv, 5.0); vec3 r = seen_from(g, reflect(v, normalize(n + (on ? lean : lean.zyx))), 1.0); r *= r * (1.9 - 0.8 * r); if (torch_way.w > 0.0 || torch.w > 0.0) { r = r * (1.0 - torch_way.w) * 0.3 + r * TORCH * torch.w * 0.10 + TORCH * torch_glint(g, -n, 500.0, e) * 0.9; }
 		c = c * (1.0 - min(f * 0.9, 0.8)) + r * min(f * 1.35, 0.95);
 		float low_ = smoothstep(1.30, 0.98, q.y), smear = smoothstep(0.22, 0.62, wipe.b * spots.r), run = smoothstep(0.62, 0.80, textureLod(grain, vec2(q.x * 1.9, q.y * 0.07 + each), 0.0).g) * smoothstep(0.35, 0.6, wipe.r + 0.15);
 		vec2 h = vec2(fract(q.x * 0.54 + each) - 0.5, q.y - 1.36 - each * 0.12) * vec2(1.85, 1.0); float hand = step(0.62, each) * smoothstep(0.085, 0.03, length(h * vec2(1.0, 0.8)) + (spots.g - 0.5) * 0.05);          // somebody leant on it
 		float dirt = smear * (0.55 + each * 0.7) + low_ * (0.35 + spots.b * 0.5) + run * 0.35 + hand * 0.8; float hit = 0.035 + 0.16 * pow(sun, 3.0);
-		c = mix(c, c * vec3(0.90, 0.88, 0.84), clamp(dirt * 0.5, 0.0, 0.6)) + vec3(1.0, 0.90, 0.74) * dirt * hit * passing_trees(way_in(g, sun_day).xy);
+		c = mix(c, c * vec3(0.90, 0.88, 0.84), clamp(dirt * 0.5, 0.0, 0.6)) + (torch_way.w > 0.0 ? torchlit(g, -n) * dirt * 0.10 : vec3(1.0, 0.90, 0.74) * dirt * hit * passing_trees(way_in(g, sun_day).xy));
 	}
 	ALBEDO = to_out(min(with_beams(c, e, at), vec3(1.0)));
 }
