@@ -86,3 +86,11 @@ streets={
 "type": "float",
 "value": 0.0
 }
+street_tint={
+"type": "vec3",
+"value": Vector3(1, 0.6, 0.26)
+}
+bolt={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}

@@ -54,8 +54,8 @@ static func in_d() -> Transform3D: return fr([D.x, D.y, D.z, 90, -2, 2.5])
 func build() -> void:
 	tune = "nobody"; air = "nobody"; under = "stone"; bed = 1; lowest = -16.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
 	film = {"key": 0.20, "bloom": 0.62, "vignette": 0.62, "film": 0.85, "sat": 0.92, "low": Vector3(0.90, 0.98, 1.06), "high": Vector3(1.03, 1.0, 0.94), "exposure": 0.95}
-	haze = Vector4(0.052, 0.062, 0.080, 0.026); motes = {"box": 7.0, "amount": 0.45, "colour": Vector3(0.80, 0.86, 0.95), "drift": Vector3(0.12, 0.02, 0.05)}; shaded = Vector4(-20, -92, 1.0 / 156.0, 1.0 / 97.0); shade_out = Vector3(0.012, 0.015, 0.020)
-	sky({"top": Vector3(0.012, 0.016, 0.026), "middle": Vector3(0.030, 0.038, 0.052), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.05, "disc": 0.0, "hills": 0.0})
+	haze = Vector4(0.082, 0.090, 0.108, 0.024); motes = {"box": 7.0, "amount": 0.45, "colour": Vector3(0.80, 0.86, 0.95), "drift": Vector3(0.12, 0.02, 0.05)}; shaded = Vector4(-20, -92, 1.0 / 156.0, 1.0 / 97.0); shade_out = Vector3(0.012, 0.015, 0.020)
+	sky({"top": Vector3(0.012, 0.016, 0.026), "middle": Vector3(0.044, 0.050, 0.064), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.05, "disc": 0.0, "hills": 0.0})
 	light({"age": 0.55, "outside": 0.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 0.80, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(25.5, -16.6, 34.5, -9.4), Vector4(78, -39.5, 85, -31), Vector4(52, -68.4, 60, -61.6), Vector4(94, -56, 109, -47), Vector4.ZERO, Vector4.ZERO],
 		"dyes": PackedVector3Array([Vector3(1.0, 0.72, 0.40), Vector3(1.0, 0.80, 0.52), Vector3(1.0, 0.70, 0.38), Vector3(1.0, 0.66, 0.26), Vector3(0.55, 0.72, 1.0), Vector3.ONE])})
 	if OS.has_environment("DAY"): haze = Vector4(0.6, 0.65, 0.7, 0.004); lamp = 0.0; film = {}; light({"to_key": Vector3(0.3, 0.8, 0.45), "key": Vector3(0.7, 0.68, 0.6), "above": Vector3(0.45, 0.47, 0.52), "below": Vector3(0.2, 0.2, 0.2), "damp": 0.0})          # (to look at how it's built)
@@ -244,7 +244,7 @@ func _head(i: int) -> Vector3:
 func _posts() -> void:
 	for q in LAMPS: var p := Vector3(q[0], 0, q[1]); b.put("street_post", p, q[2]); b.bar(p - Vector3(0.10, 0, 0.10), p + Vector3(0.10, 5.2, 0.10)); var h: Vector3 = p + Basis(Vector3.UP, q[2]) * HEAD; b.box(h + Vector3(0, 0.055, 0), Vector3(0.20, 0.012, 0.42), Color(1.0, 0.78, 0.46), Blocks.LIT, q[2], false, "y")
 	b.box(_head(FALLEN) + Vector3(0, 0.08, 0), Vector3(0.20, 0.012, 0.42), Color(1.0, 0.78, 0.46), Blocks.LIT, 0.9, false, "y")
-	for i in LAMPS.size() + 1: _on.append(0.0); _want.append(0.0); var g := glow(_head(i), 5.0 if i < FALLEN else 3.6, SODIUM_, 0.0); _halos.append(g)
+	for i in LAMPS.size() + 1: _on.append(0.0); _want.append(0.0); var g := glow(_head(i), 9.0 if i < FALLEN else 5.0, SODIUM_, 0.0); _halos.append(g)
 
 
 const SODIUM_ := Vector3(1.0, 0.62, 0.28)

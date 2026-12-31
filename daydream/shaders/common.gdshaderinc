@@ -12,7 +12,11 @@ global uniform vec4 torch_way;    // where it points; w: how much of a place's o
 global uniform mat4 street_a;
 global uniform mat4 street_b;
 global uniform float streets;
-const vec3 SODIUM = vec3(1.0, 0.60, 0.26);
+global uniform vec3 street_tint;  // what colour they are
+global uniform vec4 bolt;         // lightning (the third dark map): where from; w: how bright, just now
+#define SODIUM street_tint
+// The night sky, with whatever it's doing.
+vec3 night_sky(vec3 n) { return vec3(0.010, 0.013, 0.018) + vec3(0.62, 0.74, 1.0) * (bolt.w * (0.10 + 0.55 * max(dot(n, bolt.xyz), 0.0))); }
 const float STREET = 27.0;        // how bright one is, a metre under it
 // x: what they put on something facing n; y: how much of what they'd put here if they were all on is there
 vec2 street_from(mat4 m, vec3 at, vec3 n, vec3 s, out vec3 sum) {
@@ -24,7 +28,7 @@ vec2 street_near(vec3 at, vec3 n) { vec3 s; return street_from(street_a, at, n, 
 // The light that was worked out here with all of them on, as it is now. many: there are a lot of this one, so all that was worked out is how much of the night sky it sees.
 vec3 by_street(vec3 fall, vec3 at, vec3 n, float many) {
 	if (streets < 0.5) { return fall; }
-	vec2 s = street(at, n); return many > 0.5 ? fall * vec3(0.010, 0.013, 0.018) + SODIUM * s.x * smoothstep(0.0, 0.55, fall.g) : fall * mix(0.05, 1.0, s.y);
+	vec2 s = street(at, n); return many > 0.5 ? fall * night_sky(n) + SODIUM * s.x * smoothstep(0.0, 0.55, fall.g) : fall * mix(0.05, 1.0, s.y);
 }
 // Theirs, in something wet or smooth.
 float street_glint(vec3 at, vec3 n, float e, vec3 eye) {
@@ -51,7 +55,7 @@ float torch_glint(vec3 at, vec3 n, float e, vec3 eye) {
 // Something whose light's already in its colour, when most of that light's gone.
 vec3 in_dark(vec3 c, vec3 at, vec3 n) {
 	if (torch_way.w <= 0.0 && torch.w <= 0.0) { return c; }
-	float k = 1.0 - torch_way.w; vec3 all = streets > 0.5 ? vec3(0.010, 0.013, 0.018) + SODIUM * street_near(at, n).x : vec3(k * k * k); return c * pow(all + torchlit(at, n) * 0.62, vec3(0.4545));
+	float k = 1.0 - torch_way.w; vec3 all = streets > 0.5 ? night_sky(n) + SODIUM * street_near(at, n).x : vec3(k * k * k); return c * pow(all + torchlit(at, n) * 0.62, vec3(0.4545));
 }
 
 // The lamp seen in the air itself.

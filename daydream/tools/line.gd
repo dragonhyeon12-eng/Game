@@ -144,3 +144,17 @@ func _nobody(all: Array) -> void:
 	await walk(way.map(func(c): var q: Vector3 = p.square(c); return [q.x, q.z])); await walk([[55.2, -61.6], [56.0, -61.7], [56.0, -63.6], [55.9, -64.3]]); ok("in at the door that's upside down (%.2f)" % w.position.y, w.position.y < 0.3 and w.position.z < -63.0); await use("answer"); await rang.call(3); ok("the string", p._string.visible and "nobody" in Keep.done)
 	await walk([[56.0, -63.2], [56.0, -61.7], [54.6, -61.4]]); way = p.route(Vector2i(3, 0), Vector2i(3, 3)); await walk(way.map(func(c): var q: Vector3 = p.square(c); return [q.x, q.z])); await walk([[54.0, -74.6], [60, -77], [104, -78], [111.6, -72], [113.2, -66]]); ok("at the edge (%.2f)" % w.position.y, absf(w.position.y) < 0.3)
 	await walk([[117.6, -59.4], [121.6, -53.6], [122.2, -50.4], [122.0, -48.4], [117.4, -43.9], [114.2, -40.9], [112.4, -43.5], [112.0, -49.0], [111.8, -51.6]]); ok("at the bottom (%.2f)" % w.position.y, absf(w.position.y + 11.0) < 0.3); await walk([[109.4, -51.6], [108.2, -51.6], [106.0, -51.6], [104.0, -51.6]], false); ok("and out", await until(func(): return m.place.id == "train" or m.busy, 10.0))
+
+
+## 15: along the wire that hums, to one switch and another and another.
+func _lines(all: Array) -> void:
+	await go("lines", all + Keep.DEEP + ["drowned", "nobody"]); var p = m.place; var flat_ := func(l: Array) -> Array: return l.map(func(q): return [q.x, q.z])
+	var thrown := func(n: int) -> void: ok("and it's on", await until(func(): return p.stage == n and p._after < 0.0, 9.0))
+	await walk([[-53.5, 61.0]]); await walk(flat_.call(Array(p._ways[0]).slice(1, -2))); await walk([[46.0, 29.8]]); ok("at the end of the first (%.2f)" % w.position.y, w.is_on_floor()); await use("throw"); await thrown.call(1)
+	await walk([[42.0, 29.0]]); await walk(flat_.call(Array(p._ways[1]).slice(2, 11))); await walk([[-20.0, 19.6], [-20.0, 13.0]]); ok("down in the canal (%.2f)" % w.position.y, w.position.y < -3.9); await walk([[-20.0, 9.6], [-20.0, 6.0]]); var in_: Array = p.WAY.map(func(c): var q: Vector3 = p.node_(c); return [q.x, q.z])
+	await walk(in_)
+	ok("there's a second one in there (%.2f)" % w.position.y, w.position.x > 11.0); ok("shut, further on", p._gate.position.y < p.LOW + 1.2); await use("throw"); await thrown.call(2); await secs(2.0)
+	var out: Array = p.OUT.map(func(c): var q: Vector3 = p.node_(c); return [q.x, q.z])
+	await walk(out); await walk([[-12, -30.0], [-12, -34.0], [-12, -38.6]]); ok("up and out (%.2f)" % w.position.y, absf(w.position.y) < 0.2)
+	await walk([[-14.0, -42.6], [-15.2, -46.8], [-12.6, -49.6], [-9.4, -51.5], [-6.0, -51.5], [-2.0, -51.6], [0.8, -52.0]]); ok("up on the roof of it (%.2f)" % w.position.y, w.position.y > 3.4); await walk([[7.4, -52.5]]); await use("throw"); await thrown.call(3); ok("done", "lines" in Keep.done); ok("nothing comes by", await until(func(): return p._passing > 22.0, 30.0))
+	await walk([[8.0, -50.4], [12.0, -51.0], [24.0, -50.5], [30.0, -48.6], [30.0, -56.0], [31.5, -62.0], [34.0, -68.0]]); ok("over the rails (%.2f)" % w.position.y, w.position.z < -67.0); await use("crawl"); ok("and out", await until(func(): return m.place.id == "train" or m.busy, 10.0))

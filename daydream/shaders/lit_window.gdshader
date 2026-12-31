@@ -4,7 +4,8 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_back;
 #include "res://shaders/common.gdshaderinc"
 varying vec4 me; varying vec3 at;
-void vertex() { me = INSTANCE_CUSTOM; at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+// (from further off it's in front of the wall, not behind the glass: the house there is a plainer one)
+void vertex() { me = INSTANCE_CUSTOM; at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; VERTEX += NORMAL * 0.375 * smoothstep(14.0, 18.0, length(at - CAMERA_POSITION_WORLD)); }
 
 float hill(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
 // how far outside of them this is: a head, a neck that's a little long, shoulders, arms down

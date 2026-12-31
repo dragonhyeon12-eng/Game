@@ -24,6 +24,8 @@ uniform float wisps = 0.0;                              // thin high cloud, comb
 uniform float hills = 0.0;                               // country, all the way round, a long way off: how high
 uniform vec3 hill_near = vec3(0.34, 0.47, 0.30);
 uniform vec3 hill_haze = vec3(0.62, 0.78, 0.93);
+uniform float storm = 0.0;                               // heavy cloud, low, going over fast; and what lights it from inside
+uniform float flash = 0.0;
 varying vec3 dir;
 
 void vertex() { dir = VERTEX - NODE_POSITION_WORLD; }
@@ -45,6 +47,10 @@ void fragment() {
 		vec2 q = d.xz / (d.y + 0.22); q = vec2(q.x * 0.9 + q.y * 0.35, q.y - q.x * 0.35); vec2 t = vec2(TIME * 0.0007, 0.0);
 		float w = textureLod(wisp, q * vec2(0.10, 0.34) + t, 0.0).b * 0.62 + textureLod(wisp, q * vec2(0.27, 1.1) + t * 1.4 + 0.3, 1.0).b * 0.38; w += (textureLod(wisp, q * vec2(0.30, 2.6) + t * 2.0, 1.0).g - 0.5) * 0.22;
 		c = mix(c, mix(mix(vec3(1.0), low, 0.35), low2, dusk) + sun_colour * pow(a, 8.0) * 0.10, smoothstep(0.46, 0.92, w) * wisps * smoothstep(0.02, 0.22, d.y));
+	}
+	if (storm > 0.0) {
+		vec2 q = d.xz / (max(d.y, 0.0) + 0.16); vec2 t = vec2(TIME * 0.010, TIME * 0.004); float w = textureLod(wisp, q * 0.075 + t, 2.0).b * 0.6 + textureLod(wisp, q * 0.21 + t * 1.7 + 0.4, 1.0).b * 0.4; float up = smoothstep(0.0, 0.22, d.y); c *= mix(1.0, 0.45 + 1.25 * w, up);
+		float in_ = 0.30 + 0.70 * exp(-length(d - normalize(vec3(0.35, 0.42, -0.62))) * 1.9); c += vec3(0.62, 0.74, 1.0) * flash * in_ * mix(0.42, (0.10 + 1.05 * smoothstep(0.25, 0.85, w)), up);
 	}
 	if (stars > 0.0) {
 		vec2 q = vec2(atan(d.x, d.z) * 60.0, d.y * 70.0); vec2 i = floor(q); float r = hash1(i);

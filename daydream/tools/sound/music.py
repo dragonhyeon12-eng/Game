@@ -263,7 +263,21 @@ def nobody():
     y = x + far * 0.45 + echo(far, 1.3, 0.45, 4, 1700) * 0.45 + reverb(x * 0.30 + far, 7.5, 1900, 13) * 1.4; return master(tape(y, 0.0085, 0.0016), -21.0, 4200)
 
 
-SONGS = {"music_nobody": nobody, "music_drowned": drowned, "music_baths": baths, "music_arches": arches, "music_theme": theme, "music_hill": hill, "music_verge": verge, "music_pool": pool, "music_terrace": terrace, "music_cloud": cloud}
+def lines():
+    """The verge's tune on something bowed, a wire as long as a street: each note starts before it's in tune, and the wind takes the end of it. Under it, mains hum, and a drum a very long way off that's keeping no time at all."""
+    s = 96.0; n = int(s * SR); x = np.zeros((n, 2)); far = np.zeros((n, 2)); q = np.arange(n) / SR
+    for i, c in enumerate(([0, 7, 14, 15], [-2, 5, 13, 14], [-5, 2, 8, 14], [-4, 3, 10, 11], [-7, 0, 6, 13])): put(x, pad([ROOT - 26 + v for v in c], 17.0, 300, 7.0, 8.0), i * 19.2, 0.78)
+    def bowed(m, d, g):
+        k = int((d + 3.0) * SR); t = np.arange(k) / SR; f = hz(m) * (1 - 0.030 * np.exp(-t / 0.5) + 0.0045 * np.sin(2 * np.pi * 4.6 * t) * np.clip(t / 1.4, 0, 1) - 0.018 * np.clip((t - d) / 3.0, 0, 1)); p = 2 * np.pi * np.cumsum(f) / SR
+        e = np.clip(t / 0.8, 0, 1) ** 1.6 * np.clip((d + 3.0 - t) / 3.0, 0, 1) ** 1.8; air_ = hp(lp(rng.normal(size=k), 2600, 1), 700, 1) * 0.05; return (sum(np.sin(h * p + h) / h ** 1.35 * (0.6 + 0.4 * np.sin(2 * np.pi * (0.11 * h) * t + h)) for h in range(1, 9)) * 0.55 + air_) * e * g
+    at = 6.0
+    for k, (i, d) in enumerate(zip(TUNE + [4, 3, 1, 0], (3.4, 3.4, 5.0, 2.0, 3.6, 3.8, 4.0, 9.0, 4.0, 4.4, 5.0, 9.5))): m = ROOT - 12 + PENTA[i] - (1 if k in (2, 6, 9) else 0); put(far, pan(bowed(m, d, 1.0), 0.5 * np.sin(k * 2.1)), at, 0.060); put(far, pan(bowed(m + 6 + (k % 3), d * 0.8, 1.0), -0.6 * np.sin(k * 1.4)), at + 0.9, 0.016); at += d * 1.25 + 0.9
+    for k in range(9): t = np.arange(int(3.0 * SR)) / SR; put(far, pan(np.sin(2 * np.pi * (38 * t + 3 * (1 - np.exp(-t / 0.05)))) * np.exp(-t / 0.55) * np.clip(t / 0.012, 0, 1), 0.3 * np.sin(k)), 9.0 + k * 9.6 + 2.1 * np.sin(k * 2.7), 0.22)
+    hum = sum(np.sin(2 * np.pi * 50 * h * q + h) * (0.5 + 0.5 * np.sin(2 * np.pi * h * 3 / s * q)) / h ** 1.2 for h in (1, 2, 3, 5, 7)) * 0.012; x += np.stack([hum, hum], 1)
+    y = x + far * 0.5 + echo(far, 1.7, 0.5, 4, 1300) * 0.5 + reverb(x * 0.3 + far, 9.0, 1500, 17) * 1.4; return master(tape(y, 0.0060, 0.0013), -21.0, 3600)
+
+
+SONGS = {"music_lines": lines, "music_nobody": nobody, "music_drowned": drowned, "music_baths": baths, "music_arches": arches, "music_theme": theme, "music_hill": hill, "music_verge": verge, "music_pool": pool, "music_terrace": terrace, "music_cloud": cloud}
 
 
 # ---------------------------------------------------------------- air: ten or so seconds of each place, that join up
@@ -293,6 +307,12 @@ def air(name):
         s = 24; x = loopnoise(s, 160, 620, 0.7, 21) * swell(s, (5, 7, 11), 0.2, 21) * 0.030 + loopnoise(s, 60, 180, 0.6, 22) * 0.014; r = np.random.default_rng(23); w = np.zeros_like(x)
         for i in range(11): q = np.arange(int(0.2 * SR)) / SR; f = r.uniform(520, 1050) * (1 + 0.9 * np.clip(q / 0.09, 0, 1)); put(w, pan(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-q / 0.03) * np.clip(q / 0.003, 0, 1), r.uniform(-0.8, 0.8)), (i + r.uniform(0.1, 0.8)) * s / 11, r.uniform(0.03, 0.09))
         return x + w * 0.35 + reverb(w + x * 0.4, 4.0, 2400) * 0.8
+    if name == "lines":                       # rain on grass and on iron, wind in a lot of wires
+        s = 32; r = np.random.default_rng(61); x = loopnoise(s, 900, 7000, 0.25, 61) * swell(s, (3, 5, 8), 0.55, 61) * 0.030 + loopnoise(s, 90, 420, 0.8, 62) * swell(s, (2, 3, 5), 0.25, 62) * 0.075; t = np.arange(int(s * SR)) / SR
+        for k, f in enumerate((233, 311, 415, 522)): f = round(f * s) / s; x += pan(np.sin(2 * np.pi * f * t + 1.6 * np.sin(2 * np.pi * round(0.2 * s + k) / s * t)), (-1) ** k * 0.7) * swell(s, (2 + k, 5 + k), 0.0, 63 + k) ** 3 * 0.010
+        w = np.zeros_like(x)
+        for i in range(900): a = r.uniform(0, s - 0.06); q = np.arange(int(0.03 * SR)) / SR; put(w, pan(np.sin(2 * np.pi * r.uniform(1200, 4200) * q) * np.exp(-q / 0.004) + r.normal(size=len(q)) * np.exp(-q / 0.0015) * 0.5, r.uniform(-0.9, 0.9)), a, r.uniform(0.004, 0.020))
+        return x + w
     if name == "eve":                         # a warm evening: hardly any wind, crickets a long way down
         s = 24; x = loopnoise(s, 120, 620, 0.7, 31) * swell(s, (2, 3), 0.35, 31) * 0.045; r = np.random.default_rng(32); q = np.arange(int(0.030 * SR)) / SR; chirp = np.sin(np.pi * q / q[-1]) ** 2
         for v, (f, every, p, g) in enumerate(((3150, 0.80, -0.6, 0.010), (3480, 1.0, 0.5, 0.008), (2890, 1.2, 0.1, 0.006))):
@@ -466,6 +486,20 @@ def small(name):
         y += sum(np.sin(2 * np.pi * 60 * k * x) / k for k in (1, 2, 3, 5)) * np.clip((x - 0.6) / 2.6, 0, 1) ** 2 * np.clip((4.6 - x) / 0.9, 0, 1) * 0.16; return tail(lp(y, 5000, 1), 3.6, 0.55, 1900) * 0.40
     if name == "creak":                       # a chain on a hook, and the hook on its bar
         x = t(0.85); u = x / 0.85; f = 640 + 210 * np.sin(np.pi * u) + 14 * np.sin(2 * np.pi * 23 * x); c = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.03) / SR); y = np.sign(c) * np.abs(c) ** 0.6 * (0.3 + 0.7 * (np.sin(2 * np.pi * 47 * x) > -0.2)) * np.sin(np.pi * u) ** 1.6; return tail(lp(y, 3000, 1) * 0.24, 2.6, 0.55, 1700) * 0.40
+    if name == "wire":                        # mains, in a wire that's not well: fifty and all its odd multiples, and a flutter. It goes round
+        s = 6.0; x = t(s); y = sum(np.sin(2 * np.pi * 50 * h * x + h * 0.7) / h ** 0.62 * (0.7 + 0.3 * np.sin(2 * np.pi * (1 + h % 4) / s * x * 2 + h)) for h in (1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 17, 21)); g = 0.75 + 0.25 * np.sin(2 * np.pi * 7 / s * x) * np.sin(2 * np.pi * 25 * x)
+        return lp(np.tanh(y * 0.35 * g), 3200, 1) * 0.5
+    if name == "zap":
+        x = t(0.34); y = np.sign(np.sin(2 * np.pi * 100 * x)) * hp(r.normal(size=len(x)), 1800, 1) * np.exp(-x / 0.10) * (r.random(len(x) // 240 + 1).repeat(240)[:len(x)] > 0.35) + r.normal(size=len(x)) * np.exp(-x / 0.004) * 1.5; return tail(lp(np.tanh(y), 8000, 1), 0.7, 0.2, 4200) * 0.42
+    if name == "lever":                       # copper into copper; then everything on that wire at once
+        x = t(1.6); y = np.zeros(len(x))
+        for a, g, f in ((0.02, 0.5, 420), (0.40, 1.0, 260), (0.43, 0.8, 610)): q = t(0.4); h = (np.sin(2 * np.pi * f * q) * np.exp(-q / 0.030) + 0.6 * np.sin(2 * np.pi * f * 2.76 * q) * np.exp(-q / 0.018) + np.sin(2 * np.pi * 74 * q) * np.exp(-q / 0.09) + r.normal(size=len(q)) * np.exp(-q / 0.003)) * g; i = int(a * SR); y[i:i + len(h)] += h
+        z = np.clip((x - 0.42) / 0.01, 0, 1) * np.exp(-np.clip(x - 0.42, 0, None) / 0.35); y += np.tanh(sum(np.sin(2 * np.pi * 50 * k * x) / k ** 0.6 for k in (1, 2, 3, 5, 7, 9)) * 0.8) * z * 0.8; return tail(lp(y, 6000, 1), 3.0, 0.4, 2000) * 0.36
+    if name in ("thunder1", "thunder2", "thunder3"):
+        k = int(name[-1]); s = (6.0, 7.5, 5.0)[k - 1]; x = t(s); y = np.zeros(len(x)); m = r.normal(size=len(x)); low = lp(m, 130, 2) * 6.0; mid = hp(lp(r.normal(size=len(x)), 1100, 1), 90, 1)
+        for j in range((7, 11, 4)[k - 1]): a = (0.0 if j == 0 else r.uniform(0.05, s * 0.55)); g = 1.0 if j == 0 else r.uniform(0.25, 0.8); e = np.clip((x - a) / (0.015 if k == 3 and j == 0 else 0.12), 0, 1) * np.exp(-np.clip(x - a, 0, None) / r.uniform(0.25, 0.9)); y += (low + mid * (0.9 if k == 3 else 0.28)) * e * g
+        if k == 3: y += hp(r.normal(size=len(x)), 700, 1) * np.exp(-x / 0.09) * 1.6
+        return tail(np.tanh(y * 0.8) * np.clip((s - x) / 1.6, 0, 1), 5.0, 0.6, 900) * 0.55
     if name == "drip_far": x = t(0.4); y = np.zeros(int(1.6 * SR)); [y.__setitem__(slice(int(a * SR), int(a * SR) + len(x)), y[int(a * SR):int(a * SR) + len(x)] + np.sin(2 * np.pi * np.cumsum(f * (1 + 0.9 * np.clip(x / 0.12, 0, 1))) / SR) * np.exp(-x / 0.045) * np.clip(x / 0.004, 0, 1) * g) for a, f, g in ((0.0, 520, 1.0), (0.62, 610, 0.5), (0.90, 480, 0.3))]; return tail(y, 6.0, 1.3, 1500) * 0.32
     if name == "locked": x = t(0.7); y = np.zeros(len(x)); [y.__setitem__(slice(int(a * SR), int(a * SR) + int(0.2 * SR)), y[int(a * SR):int(a * SR) + int(0.2 * SR)] + (np.sin(2 * np.pi * 190 * t(0.2)) * np.exp(-t(0.2) / 0.030) + np.sin(2 * np.pi * 84 * t(0.2)) * np.exp(-t(0.2) / 0.05) + r.normal(size=len(t(0.2))) * np.exp(-t(0.2) / 0.004) * 0.5) * g) for a, g in ((0.0, 0.8), (0.16, 1.0), (0.30, 0.6))]; return tail(lp(y, 3400, 1), 2.6, 0.45, 1700) * 0.42
     if name == "tea":
@@ -478,9 +512,9 @@ def small(name):
 
 
 STEPS = ["step_%s%d" % (u, k) for u in ("grass", "stone", "tile", "water", "wood") for k in range(1, 5)]
-SMALL = STEPS + ["hum", "bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea",
+SMALL = STEPS + ["wire", "zap", "lever", "thunder1", "thunder2", "thunder3", "hum", "bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea",
     "chirp_l", "chirp_r", "click", "vane", "crank", "valve", "rush", "shutter", "tiles", "doors", "train_in", "train_out", "wagon", "chain", "drain", "gate", "lamp_out", "thump", "groan", "drip_far", "locked", "phone_ring", "receiver", "line", "pips", "clocks", "windows", "creak"]
-AIR = ["baths", "eve", "wind", "summer", "sea", "shore", "high", "train", "station", "crowd", "fog", "mall", "drowned", "nobody"]
+AIR = ["baths", "eve", "wind", "summer", "sea", "shore", "high", "train", "station", "crowd", "fog", "mall", "drowned", "nobody", "lines"]
 
 if __name__ == "__main__":
     want = sys.argv[1:] or list(SONGS) + ["air_" + a for a in AIR] + SMALL
