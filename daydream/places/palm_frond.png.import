@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ckxpx1wo6ursp"
-path="res://.godot/imported/terrace_palm_surf.png-96533ee001e5416a1fe0b463a478eb94.ctex"
+uid="uid://rketvb5hoyx3"
+path="res://.godot/imported/palm_frond.png-6fa69b23baa6c1e84dc0e43813f9b7bb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://places/terrace_palm_surf.png"
-dest_files=["res://.godot/imported/terrace_palm_surf.png-96533ee001e5416a1fe0b463a478eb94.ctex"]
+source_file="res://places/palm_frond.png"
+dest_files=["res://.godot/imported/palm_frond.png-6fa69b23baa6c1e84dc0e43813f9b7bb.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.86
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

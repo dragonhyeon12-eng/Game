@@ -36,20 +36,9 @@ def leaves(at, rad, n, size, m):
     return mesh("leaves", v, f, m, "ghost")
 
 
-def palm(at, bark, leaf, group):
-    a = np.array(at); lathe([(0.0, 0.0), (0.26, 0.0), (0.17, 0.4), (0.14, 1.5), (0.13, 2.9), (0.17, 3.3), (0.0, 3.42)], at, bark, group, 12)
-    v = []; f = []
-    for k in range(15):
-        t = math.tau * k / 15 + 0.2 * (k % 3); L = 2.3 + 0.35 * ((k * 5) % 4) / 4; up = 0.75 - 0.55 * ((k * 7) % 5) / 5
-        d = np.array((math.cos(t), 0, math.sin(t))); side = np.array((-d[2], 0, d[0]))
-        P = lambda s: a + (0, 3.3, 0) + d * L * s + np.array((0, 1, 0)) * (up * 1.7 * s - 2.1 * s * s)
-        for i in range(26):
-            s0 = 0.12 + 0.88 * i / 26; p, q = P(s0), P(s0 + 0.022); ll = 0.62 * math.sin(math.pi * min(s0 * 0.9 + 0.12, 1.0)) + 0.06
-            for sg in (-1, 1):
-                tip = p + side * sg * ll * 0.86 + d * ll * 0.45 + np.array((0, -0.30 * ll, 0)); n = len(v); v += [tuple(p), tuple(q), tuple(tip)]; f.append((n, n + 1, n + 2))
-        for i in range(8):
-            p, q = P(i / 8), P((i + 1) / 8); n = len(v); w = side * 0.018 * (1.2 - i / 8); v += [tuple(p - w), tuple(p + w), tuple(q + w * 0.8), tuple(q - w * 0.8)]; f.append((n, n + 1, n + 2, n + 3))
-    mesh("fronds", v, f, leaf, group, 0.35)
+def fronds(at, m):
+    """What throws the palm's shadow (the game draws its fronds: they move. tools/bake/palm.py)."""
+    import palm; v, f = palm.leaflets(); return mesh("fronds", [(x + at[0], y + at[1], z + at[2]) for x, y, z in v], f, m, "ghost")
 
 
 def build(state):
@@ -58,7 +47,6 @@ def build(state):
     tile = mat("tile", (0.90, 0.72, 0.68), 0.55, noise=0.07, noise_scale=0.7, tiles=(1.0, 1.0, 0.012, (0.97, 0.86, 0.82), "floor"))
     cane = mat("cane", (0.86, 0.62, 0.36), 0.6, noise=0.12, noise_scale=20.0)
     lawn = mat("lawn", (0.40, 0.46, 0.20), 0.95, noise=0.2, noise_scale=3.0)
-    bark = mat("bark", (0.42, 0.32, 0.26), 0.9, noise=0.3, noise_scale=6.0)
     frond = mat("frond", (0.42, 0.48, 0.26), 0.7)
     box((-2.0, -0.4, -6.0), (12.0, 0.8, 22.0), tile, "floor")                                   # x -8..4, z 5..-17
     box((3.86, 0.03, -6.0), (0.28, 0.10, 22.0), beam, "rest", 0.03, 0.8)
@@ -73,11 +61,11 @@ def build(state):
     stand("tea_table", (-0.45, 0, -2.2), 0.5); [stand("teacup", (x, 0.4425, z), t) for x, z, t in ((-0.58, -2.30, 0.6), (-0.36, -2.08, 2.4))]
     # the round lawn and its tree; a yellow door standing by it
     lathe([(0.0, 0.05), (2.3, 0.05), (2.42, 0.02), (2.45, 0.0)], TREE, lawn, "rest", 48, 0.7); stand("cherry", TREE)
-    leaves((TREE[0], 3.40, TREE[2]), (1.95, 1.35, 1.95), 1500, 0.10, frond)
+    leaves((TREE[0], 3.40, TREE[2]), (1.95, 1.35, 1.95), 1500, 0.10, mat("petals", (0.97, 0.76, 0.79), 0.8))          # (pale, as they are: green ones kept the light off its limbs)
     dx, dz = -4.6, -15.0
     stand("door_frame", (dx, 0, dz), tint=(0.97, 0.86, 0.78)); stand("yellow_door", (dx, 0, dz))
     # the palm, on a round of its own in the water; a ladder; the low wall far off
-    lathe([(0.0, 0.12), (1.0, 0.12), (1.05, 0.06), (1.05, -0.6)], PALM, beam, "rest", 36, 0.6); palm((PALM[0], 0.1, PALM[2]), bark, frond, "palm")
+    stand("palm_round", PALM, 0.3); stand("palm", (PALM[0], 0.1, PALM[2])); fronds((PALM[0], 0.1, PALM[2]), frond)
     stand("ladder", (4.0, 0.0, -9.0), math.pi)
     box((10.0, 0.05, -34.0), (120.0, 0.9, 0.8), peach, "rest", density=0.12)
     # ---- not walked through
@@ -99,8 +87,8 @@ if __name__ == "__main__":
         for st, tag in ((0, ""), (1, "_late")):
             reset("terrace", 40); build(st)
             eyes = [(x, y, z) for z in np.linspace(-16, 4.2, 9) for x in (-6.5, -2.2, 0.5, 3.0) for y in (0.8, 1.7)]
-            a = ready("rest", eyes); b = ready("floor", eyes); c = join("palm"); unwrap(c)
-            bake(a, 2048, OUT + "/terrace_rest%s.png" % tag); bake(b, 2048, OUT + "/terrace_floor%s.png" % tag); bake(c, 512, OUT + "/terrace_palm%s.png" % tag)
+            a = ready("rest", eyes); b = ready("floor", eyes)
+            bake(a, 2048, OUT + "/terrace_rest%s.png" % tag); bake(b, 2048, OUT + "/terrace_floor%s.png" % tag)
             look(OUT + "/terrace_pano%s.png" % tag, (0.4, 1.4, -1.0), (0.4, 1.4, -5), size=(1024, 512), samples=64, pano=True)
             light_models("terrace", more=st == 0)
-            if st == 0: export("terrace", ["rest", "floor", "palm"])
+            if st == 0: export("terrace", ["rest", "floor"])

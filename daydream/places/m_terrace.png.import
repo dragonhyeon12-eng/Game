@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2nfnw3sqvxm3"
-path="res://.godot/imported/terrace_palm_late.png-dad4dfad23f06d065b83f72fe56bc892.ctex"
+uid="uid://c1dk2wpybue7i"
+path="res://.godot/imported/m_terrace.png-6f182d2d98cd6c225ebd3d739128e981.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://places/terrace_palm_late.png"
-dest_files=["res://.godot/imported/terrace_palm_late.png-dad4dfad23f06d065b83f72fe56bc892.ctex"]
+source_file="res://places/m_terrace.png"
+dest_files=["res://.godot/imported/m_terrace.png-6f182d2d98cd6c225ebd3d739128e981.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.86
+compress/lossy_quality=0.82
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
@@ -31,7 +31,7 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false

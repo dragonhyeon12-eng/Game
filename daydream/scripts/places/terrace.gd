@@ -2,6 +2,7 @@ extends Place
 ## THE TERRACE: two chairs, hot tea, one tree on its own round lawn, and an evening in no hurry.
 
 const TREE := Vector3(-1.0, 3.75, -13.0)
+const PALM := Vector3(7.4, 0, 3.4)
 var poured := false
 var pot: MeshInstance3D
 var _steam: Array = []
@@ -9,13 +10,12 @@ var _t := 0.0
 
 
 func build() -> void:
-	_ribs()
 	tune = "terrace"; air = "shore"; under = "stone"; haze = Vector4(0.99, 0.84, 0.76, 0.0016); bed = 5; dusk_time = 34.0
 	beams = {"beam": Vector4(1.0, 0.82, 0.58, 0.0), "sun_day": Vector3(0.88, 0.17, 0.42).normalized(), "sun_late": Vector3(0.93, 0.06, 0.36).normalized()}
 	room = {"around": Kit.pic("terrace_pano"), "around2": Kit.later("terrace_pano", "_late"), "taken_at": Vector3(0.4, 1.4, -1.0), "room_min": Vector3(-40, -0.05, -50), "room_max": Vector3(40, 30, 40)}
 	motes = {"box": 7.0, "amount": 0.55, "open": 1.0, "colour": Vector3(1.0, 0.84, 0.66), "drift": Vector3(-0.05, 0.01, 0.03)}
 	sunny = Vector4(0.88, 0.17, 0.42, 0.5); sunny_late = Vector4(0.93, 0.055, 0.36, 0.7)
-	model("terrace", {"rest": "terrace_rest", "floor": "terrace_floor", "palm": "terrace_palm"}, "_late", 0.86, 0.72)
+	model("terrace", {"rest": "terrace_rest", "floor": "terrace_floor"}, "_late", 0.86, 0.72)
 	var sun := Vector3(0.88, 0.17, 0.42).normalized(); var late := Vector3(0.93, 0.055, 0.36).normalized()
 	sky({"top": Vector3(0.50, 0.62, 0.80), "middle": Vector3(0.80, 0.80, 0.84), "low": Vector3(1.0, 0.86, 0.74), "top2": Vector3(0.34, 0.36, 0.60), "middle2": Vector3(0.72, 0.52, 0.66), "low2": Vector3(1.0, 0.66, 0.54), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.80, 0.54), "glow": 0.65, "disc": 1.0, "wisp": Kit.grain(), "wisps": 0.5, "stars": 0.25})
 	for c in [[0, Vector3(-260, 66, -520), 150], [2, Vector3(160, 50, -560), 170], [3, Vector3(560, 60, -120), 200], [1, Vector3(470, 96, 330), 170]]: cloud(c[0], c[1], c[2], Vector3(1.0, 0.92, 0.88), Vector3(0.92, 0.60, 0.62), 0.7)
@@ -38,6 +38,8 @@ func build() -> void:
 ## The tree's leaves, and the ones that come down.
 func _blossom(sun: Vector3) -> void:
 	var tree := Kit.sprays("cherry", "cherry_spray", {"to_key": sun, "key": Vector3(0.50, 0.38, 0.27), "above": Vector3(0.80, 0.72, 0.72), "green": Vector3(0.40, 0.25, 0.17), "green2": Vector3(0.52, 0.36, 0.20), "late": Vector3(0.88, 0.70, 0.76), "wind": 0.8, "pale": 0.62, "bright": 2.7}); tree.position = Vector3(TREE.x, 0, TREE.z); add_child(tree)          # (on the twigs they grow from)
+	for q in [["palm", "palm_frond", Vector3(PALM.x, 0.1, PALM.z), 0.9], ["palm_low", "leaves", PALM, 0.5]]:          # (and the palm: tools/bake/palm.py)
+		var g := Kit.sprays(q[0], q[1], {"to_key": sun, "key": Vector3(0.52, 0.40, 0.27), "above": Vector3(0.72, 0.70, 0.70), "green": Vector3(0.28, 0.35, 0.14), "green2": Vector3(0.52, 0.52, 0.24), "late": Vector3(0.80, 0.62, 0.70), "wind": q[3]}); g.position = q[2]; add_child(g)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var rng := RandomNumberGenerator.new(); rng.seed = 8
 	var edge := [[-0.040, 0.000], [-0.022, 0.017], [0.006, 0.027], [0.030, 0.022], [0.041, 0.010], [0.034, 0.000], [0.041, -0.010], [0.030, -0.022], [0.006, -0.027], [-0.022, -0.017]]          # (a petal: narrow where it was held, a nick at the other end, cupped)
 	for i2 in edge.size():
@@ -84,18 +86,3 @@ func next() -> Array:
 
 
 func got_up() -> void: if poured and not finished and main.count in [1, 2]: main.ui.say("n_soon")
-
-
-## The palm's ribs. (In the model they're flat ribbons in eight straight pieces: from the side they vanish, and the last leaflets hang on nothing. tools/bake/terrace.py, palm)
-func _ribs() -> void:
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var a := Vector3(7.4, 0.1, 3.4)
-	for k in 15:
-		var t := TAU * k / 15.0 + 0.2 * (k % 3); var l := 2.3 + 0.35 * ((k * 5) % 4) / 4.0; var up := 0.75 - 0.55 * ((k * 7) % 5) / 5.0; var d := Vector3(cos(t), 0, sin(t)); var side := Vector3(-d.z, 0, d.x)
-		var on := func(s: float) -> Vector3: return a + Vector3(0, 3.3 + up * 1.7 * s - 2.1 * s * s, 0) + d * l * s
-		for i in 26:
-			var p: Vector3 = on.call(i / 26.0); var q: Vector3 = on.call((i + 1) / 26.0); var w := lerpf(0.021, 0.006, i / 26.0); var x := lerpf(0.021, 0.006, (i + 1) / 26.0)
-			for e in [[Vector3(0, 1, 0), 0.30], [(side - Vector3.UP * 0.6).normalized(), 0.24], [(-side - Vector3.UP * 0.6).normalized(), 0.26]]:
-				st.set_color(Color(e[1], e[1] * 0.92, e[1] * 0.50))
-				for v in [p + e[0] * w, p - e[0] * w * 0.5, q + e[0] * x, q + e[0] * x, p - e[0] * w * 0.5, q - e[0] * x * 0.5]: st.add_vertex(v)
-	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true
-	mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)

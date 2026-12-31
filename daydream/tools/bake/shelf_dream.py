@@ -168,22 +168,3 @@ def tea_table():
     W = wood((0.58, 0.40, 0.26), varnish=0.45, wear=0.6); lathe([(0.412, 0), (0.412, 0.255), (0.420, 0.270), (0.438, 0.276), (0.446, 0.272), (0.447, 0.258), (0.4425, 0.254), (0.4425, 0)], W, low=26, smooth=40)
     for k in range(3): t = TAU * k / 3 + 0.5; c, s = math.cos(t), math.sin(t); rod((c * 0.12, 0.418, s * 0.12), (c * 0.24, 0.0, s * 0.24), 0.0165, W, 0.0115, low=8); u = t + TAU / 3; rod((c * 0.180, 0.21, s * 0.180), (math.cos(u) * 0.180, 0.21, math.sin(u) * 0.180), 0.0075, W, low=6)
     lathe([(0.398, 0.0), (0.398, 0.150), (0.414, 0.155)], W, low=12)
-
-
-@coat
-def bark(col=(0.40, 0.29, 0.25)):
-    """A cherry's: a dark satin red-brown, with pale short lines across it, splitting into plates low down."""
-    g = Graph("bark"); c = lin(col); big = g.noise(3.0, 6, 0.6, v=g.pos); med = g.noise(22.0, 7, 0.66, v=g.pos); tiny = g.noise(140.0, 5, 0.7, v=g.pos); up = g.parts(g.pos)[2]
-    line = g.step(0.60, 0.70, g.noise(1.0, 4, 0.55, v=g.loc, by=(64.0, 9.0, 1.0))) * g.step(0.40, 0.56, g.noise(1.0, 3, 0.5, v=g.loc, by=(9.0, 5.0, 1.0))); band = g.noise(1.0, 5, 0.6, v=g.loc, by=(30.0, 2.2, 1.0))
-    old = g.step(1.25, 0.15, up); split = (1.0 - g.step(0.0, 0.055, g.f("ABSOLUTE", g.noise(1.0, 7, 0.66, v=g.loc, by=(5.0, 17.0, 1.0), bend=0.8) - 0.5))) * (0.35 + old * 0.65)
-    cc = g.mix(tuple(c * 0.62), tuple(np.minimum(c * 1.45, 1)), g.step(0.30, 0.72, big * 0.4 + med * 0.35 + band * 0.25)); cc = g.mix(cc, tuple(lin((0.63, 0.53, 0.46))), line * 0.75); cc = g.mix(cc, tuple(c * 0.20), split * 0.85); cc = g.mix(cc, tuple(lin((0.52, 0.51, 0.47))), g.step(0.56, 0.72, g.noise(9.0, 6, 0.66, v=g.pos)) * 0.5)
-    green = g.step(0.50, 0.66, g.noise(12.0, 6, 0.68, v=g.pos) * 0.7 + old * 0.24); cc = g.mix(cc, tuple(lin((0.36, 0.38, 0.17))), green * 0.55)
-    h = (med - 0.5) * 0.005 + (band - 0.5) * 0.004 + line * 0.0016 - split * 0.0075 + (tiny - 0.5) * 0.0014
-    return g.done(cc, 0.72 + (med - 0.5) * 0.3 + split * 0.15, 0.0, h, 0.35, 0.0)
-
-
-@model("dream", 190, 0.020, "")
-def cherry():
-    """The tree on the terrace, without its blossom (tools/bake/cherry.py). Its foot's at the origin. (Third shape: say so here when it changes, or the old one's kept.)"""
-    from cherry import limbs, skin
-    for i, (P, R, deep) in enumerate(limbs()[0]): rings(skin(P, R, deep, [80, 40, 20, 12][deep] if now.hi else [16, 9, 6, 3][deep], now.hi, i), bark(), smooth=80)
