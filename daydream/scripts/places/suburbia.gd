@@ -71,10 +71,10 @@ func _kerbs() -> void:
 
 
 ## One of them, facing +z, on the ground at the origin. `hollow`: you can go in.
-func _house(p: Blocks, hollow: bool, door: Color) -> void:
+func _house(p: Blocks, hollow: bool, door: Color, back := []) -> void:
 	var w := 3.5; var d := 2.7; var eave := 2.95; var peak := 5.55; var trim := Color(0.97, 0.96, 0.94); var base := Color(0.72, 0.70, 0.68); var holes := [[2.98, 4.02, 0.16, 2.24]]
 	p.span(Vector3(-w - 0.05, 0, -d - 0.05), Vector3(w + 0.05, 0.16, d + 0.05), base, Blocks.BRICK, not hollow, "xXzZ" if hollow else "xXzZY")
-	p.wall(Vector3(-w, 0, d - 0.06), Vector3(w, 0, d - 0.06), 0.16, eave, 0.12, PINK, Blocks.PLANK, holes); p.wall(Vector3(-w, 0, -d + 0.06), Vector3(w, 0, -d + 0.06), 0.16, eave, 0.12, PINK, Blocks.PLANK)
+	p.wall(Vector3(-w, 0, d - 0.06), Vector3(w, 0, d - 0.06), 0.16, eave, 0.12, PINK, Blocks.PLANK, holes); p.wall(Vector3(-w, 0, -d + 0.06), Vector3(w, 0, -d + 0.06), 0.16, eave, 0.12, PINK, Blocks.PLANK, back)
 	for s in [-1, 1]: p.wall(Vector3(s * (w - 0.06), 0, -d + 0.12), Vector3(s * (w - 0.06), 0, d - 0.12), 0.16, eave, 0.12, PINK, Blocks.PLANK)
 	for s in [-1, 1]: var a := Vector3(-w, eave, s * d); var c := Vector3(w, eave, s * d); if s < 0: var h := a; a = c; c = h
 	p.tri(Vector3(-w, eave, d), Vector3(w, eave, d), Vector3(0, peak, d), PINK, Blocks.PLANK); p.tri(Vector3(w, eave, -d), Vector3(-w, eave, -d), Vector3(0, peak, -d), PINK, Blocks.PLANK)
@@ -149,14 +149,15 @@ const YELLOW := Color(0.96, 0.76, 0.28)
 
 
 ## Papered walls and a floor.
-func _inside(hole := false) -> void:
+func _inside(hole := false, back := false) -> void:
 	var paper := Color(0.97, 0.90, 0.84); var y0 := 0.16
 	if hole:                               # (something dark under the joints of the boards, and not nothing)
 		for q in [[-3.38, -1.0, -2.58, 2.58], [1.0, 3.38, -2.58, 2.58], [-1.0, 1.0, 1.44, 2.58]]:
 			var pm := PlaneMesh.new(); pm.size = Vector2(q[1] - q[0], q[3] - q[2]); var mi := MeshInstance3D.new(); mi.mesh = pm; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.30, 0.19, 0.12); mi.material_override = m; add_child(mi); mi.transform = b.here * Transform3D(Basis.IDENTITY, Vector3((q[0] + q[1]) * 0.5, y0 - 0.012, (q[2] + q[3]) * 0.5))
 	if hole: for q in [[-3.38, -1.0, -2.58, 2.58], [1.0, 3.38, -2.58, 2.58], [-1.0, 1.0, 1.4, 2.58]]: b.span(Vector3(q[0], 0.0, q[2]), Vector3(q[1], y0, q[3]), Color(0.80, 0.62, 0.44), Blocks.BOARD, true, "YzZxX")
 	else: b.span(Vector3(-3.38, 0.0, -2.58), Vector3(3.38, y0, 2.58), Color(0.80, 0.62, 0.44), Blocks.BOARD, true, "Y")
-	b.quad(Vector3(-3.38, y0, -2.57), Vector3(3.38, y0, -2.57), Vector3(3.38, 2.9, -2.57), Vector3(-3.38, 2.9, -2.57), paper); b.quad(Vector3(-3.37, y0, 2.57), Vector3(-3.37, y0, -2.57), Vector3(-3.37, 2.9, -2.57), Vector3(-3.37, 2.9, 2.57), paper); b.quad(Vector3(3.37, y0, -2.57), Vector3(3.37, y0, 2.57), Vector3(3.37, 2.9, 2.57), Vector3(3.37, 2.9, -2.57), paper)
+	if not back: b.quad(Vector3(-3.38, y0, -2.57), Vector3(3.38, y0, -2.57), Vector3(3.38, 2.9, -2.57), Vector3(-3.38, 2.9, -2.57), paper)
+	b.quad(Vector3(-3.37, y0, 2.57), Vector3(-3.37, y0, -2.57), Vector3(-3.37, 2.9, -2.57), Vector3(-3.37, 2.9, 2.57), paper); b.quad(Vector3(3.37, y0, -2.57), Vector3(3.37, y0, 2.57), Vector3(3.37, 2.9, 2.57), Vector3(3.37, 2.9, -2.57), paper)
 	for q in [[3.38, 0.52, y0, 2.9], [-0.52, -3.38, y0, 2.9], [0.52, -0.52, 2.24, 2.9]]: b.quad(Vector3(q[0], q[2], 2.57), Vector3(q[1], q[2], 2.57), Vector3(q[1], q[3], 2.57), Vector3(q[0], q[3], 2.57), paper)
 	b.quad(Vector3(-3.38, 2.9, -2.58), Vector3(3.38, 2.9, -2.58), Vector3(3.38, 2.9, 2.58), Vector3(-3.38, 2.9, 2.58), Color(0.98, 0.97, 0.95))
 

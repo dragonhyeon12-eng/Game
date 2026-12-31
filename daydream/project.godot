@@ -74,3 +74,15 @@ torch_way={
 "type": "vec4",
 "value": Quaternion(0, 0, -1, 0)
 }
+street_a={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+street_b={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+streets={
+"type": "float",
+"value": 0.0
+}

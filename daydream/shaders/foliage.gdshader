@@ -7,6 +7,7 @@ render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords;
 #include "res://shaders/air.gdshaderinc"
 uniform sampler2D leaves : filter_linear_mipmap, repeat_disable;
 uniform sampler2D light : filter_linear, repeat_disable;
+uniform float many = 0.0;
 uniform float lit = 0.0;
 uniform float bright = 1.0;
 uniform vec3 shaft = vec3(0.0);                        // the sun, where it gets through a gap in the cloud (the same gaps as the beams)
@@ -37,7 +38,7 @@ void fragment() {
 	vec3 leaf = to_light(mix(green, green2, tint.g)); float hue = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b)); float petal = smoothstep(0.10, 0.16, t.r - t.g) * smoothstep(0.55, 0.65, t.r);
 	vec3 shade = pow(to_light(t.rgb) / 0.2176, vec3(1.25)); vec3 base = mix(leaf * shade, mix(to_light(t.rgb), vec3(1.0, 0.95, 0.94), pale * smoothstep(0.35, 0.8, t.g)), petal);
 	vec3 s = normalize(to_key); float lit_up = pow(max(dot(v, s), 0.0), 4.0); vec3 fall;
-	if (lit > 0.5 && UV2.x > 0.0) { fall = texture(light, UV2).rgb; fall = fall * fall * 4.0; float l = dot(fall, vec3(0.33)); fall *= 0.80 + 0.40 * open; fall += fall * vec3(1.0, 1.05, 0.55) * lit_up * 0.9 * smoothstep(0.3, 1.2, l); }
+	if (lit > 0.5 && UV2.x > 0.0) { fall = texture(light, UV2).rgb; fall = by_street(fall * fall * 4.0, at, nn, many); float l = dot(fall, vec3(0.33)); fall *= 0.80 + 0.40 * open; fall += fall * vec3(1.0, 1.05, 0.55) * lit_up * 0.9 * smoothstep(0.3, 1.2, l); }
 	else {
 		float d = clamp(dot(nn, s) * 0.62 + 0.38, 0.0, 1.0); float o2 = open * open; fall = to_light(above) * (0.30 + 0.70 * open) * (0.62 + 0.38 * nn.y) * open + to_light(key) * 5.0 * d * o2 * (0.55 + 0.45 * open); fall += to_light(key) * vec3(4.4, 4.8, 2.2) * lit_up * o2;
 	}

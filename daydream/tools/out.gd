@@ -18,7 +18,7 @@ func _initialize() -> void:
 		for t in Blocks.tape:
 			if t.has("many"):
 				if not t.many.has_meta("name"): continue
-				var o = names[t.many.get_meta("name")]; var base: Transform3D = t.to.global_transform if t.to is Node3D else Transform3D.IDENTITY; o.at = t.at.map(func(q): return plain(base * q)); o["tints"] = plain(t.tints)
+				var o = names[t.many.get_meta("name")]; var base: Transform3D = t.to.global_transform if t.to is Node3D else Transform3D.IDENTITY; o.at = (o.at if o.has("tints") else []) + t.at.map(func(q): return plain(base * q)); o["tints"] = plain(t.tints)
 			else:
 				var d := {"name": t.name, "own": t.own, "ops": plain(t.ops), "at": [plain(t.to.global_transform if t.has("to") and t.to is Node3D else Transform3D.IDENTITY)]}; out.append(d); names[t.name] = d
 		Blocks.tape = null; var f := FileAccess.open("%s/%s.json" % [a[0], w.replace(":", "")], FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close(); var n := 0; for o in out: n += o.ops.size()

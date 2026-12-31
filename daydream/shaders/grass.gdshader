@@ -19,6 +19,7 @@ uniform vec3 sun = vec3(0.0, 1.0, 0.0);                // toward it
 uniform float wind = 1.0;
 uniform float patchy = 0.0;                            // this kind only grows here and there: how much of the field hasn't any
 uniform vec2 patch_at = vec2(0.0);                     // (each kind has its own places)
+uniform vec3 blade = vec3(0.30, 0.31, 0.17);           // what colour it is, for a lamp in the dark
 uniform float dry = 0.0;                               // how straw-coloured its tips are
 varying vec3 tint;
 varying float up;
@@ -50,7 +51,8 @@ void vertex() {
 	float turn = sin(p.x * 0.13 + 1.7 * sin(p.y * 0.09)) * sin(p.y * 0.15 + 0.8) + (one - 0.5) * 1.3;                            // some yellower, some bluer
 	base *= mix(vec3(0.88, 1.0, 1.16), vec3(1.16, 1.03, 0.80), clamp(turn * 0.5 + 0.5, 0.0, 1.0));
 	base = mix(base, dot(base, vec3(0.35, 0.55, 0.10)) * vec3(1.26, 1.16, 0.74), clamp(COLOR.g * 0.8 + step(0.93, fract(COLOR.r * 7.0 + one)) * 0.45 * up, 0.0, 1.0) * max(dry * 0.6, 0.25));      // last year's blade, or a seed head
-	tint = mix(base * 0.52, base * vec3(1.40, 1.32, 1.02) + vec3(0.10, 0.09, 0.0) * (0.35 + through * 1.6), up) * clouded(p);
+	tint = mix(base * 0.52, base * vec3(1.40, 1.32, 1.02) + vec3(0.10, 0.09, 0.0) * (0.35 + through * 1.6) * (streets > 0.5 ? 0.0 : 1.0), up) * clouded(p);
+	if (streets > 0.5) { vec3 raw = blade * mix(0.35, 1.25, up) * (0.75 + 0.5 * one) * mix(vec3(0.85, 1.0, 0.95), vec3(1.25, 1.05, 0.7), clamp(turn * 0.5 + 0.5, 0.0, 1.0)); tint = pow(pow(tint, vec3(2.2)) * mix(0.05, 1.0, street_near(VERTEX, vec3(0.0, 1.0, 0.0)).y) + pow(raw, vec3(2.2)) * torchlit(VERTEX, normalize(vec3(0.0, 0.6, 0.0) - normalize(VERTEX - torch.xyz))), vec3(0.4545)); }
 	tint = airy_to(tint, to, dist);
 }
 
