@@ -72,6 +72,8 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 - The bulbs you carry round the Shopping District are bulbs, with a screw at the end, and there are iron stands and a board in the lift's wall to put them in.
 - Stones, bricks, broken tiles and rubble: chipped, layered, some with moss, no two faces alike.
 - Light falls on every one of them where it stands, worked out by Cycles like the rest.
+- Since 1.8 the sky had been painted over whatever was see-through in front of it: the clouds, the glow of the lamps under the arches, and the stars you make the kite from. They're back.
+- The palm by the terrace is a real one: ringed trunk, coconuts, fronds leaflet by leaflet that move in the wind, on a round of cut stone.
 - Two garden ornaments and the seats in your train could still be walked through. Not any more.
 
 **2.2.1, Solid.** Nothing you can see can be walked through any more.
