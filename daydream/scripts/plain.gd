@@ -23,6 +23,9 @@ func light(values: Dictionary) -> void:
 func made_as() -> String: return id
 
 
+## How the leaves are here, if it's not as usual. (Before light().)
+var leafy := {}
+
 ## The light that was worked out for this place, and what shiny things show of it.
 ## `around`: the middle of the room the picture for reflections was taken in, then its walls.
 func _lighten(m: ShaderMaterial, n: String) -> void:
@@ -30,8 +33,8 @@ func _lighten(m: ShaderMaterial, n: String) -> void:
 	m.set_shader_parameter("lit", 1.0); m.set_shader_parameter("shine", 0.0)
 	if m != look: m.set_shader_parameter("shine", look.get_shader_parameter("shine")); return
 	var leaf := {"leaves": Kit.pic("leaves"), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief"), "grain": Kit.grain(), "light": Kit.pic(n + "_light"), "lit": 1.0}
-	for k in ["to_key", "key", "above", "outside", "bright", "shaft"]: if look.get_shader_parameter(k) != null: leaf[k] = look.get_shader_parameter(k)
-	Blocks.leaves = Kit.mat("foliage", leaf)
+	for k in ["to_key", "key", "above", "outside", "bright", "shaft", "many"]: if look.get_shader_parameter(k) != null: leaf[k] = look.get_shader_parameter(k)
+	Blocks.leaves = Kit.mat("foliage", leaf.merged(leafy, true))
 	if Kit.pic(n + "_shade"): m.set_shader_parameter("from_above", Kit.pic(n + "_shade")); m.set_shader_parameter("shade_at", shaded); m.set_shader_parameter("shade_out", shade_out)
 	Blocks.glass = Kit.mat("pane", {"grain": Kit.grain(), "shine": 0.0}); Blocks.glass.render_priority = 3
 	if around.size() == 3 and Kit.pic(n + "_pano0"):

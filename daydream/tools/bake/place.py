@@ -213,6 +213,7 @@ def go(name, tape, quick=False, look=False):
         if t.name in how.get("bare", ()):
             for p in t.patches: p.k = 0.0
     d = pack(every, size, how["dens"]); print("%s: %d patches, %.1f texels to a metre, %.0f s" % (name, len(every), d, time.time() - t0), flush=True); save(b, size); print("%d faces lifted off others" % apart.mend("%s/%s.real" % (OUT, name)), flush=True)
+    if "flat" in sys.argv: return flat(b, how, name, size)
     L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size); lent = lambda a: lend(shut(a, ids, b.things, size, light_uv, how["shut"]) if "shut" in how else a, ids, b.things, size, light_uv, (LIT, GLASS, SPRAY, PROBE))
     if look: return photograph(L, how, look)
     if "calm" in sys.argv: return print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(lent(np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32)), ids) * up, 0, 4) / 4)))          # (only that, again)
@@ -234,6 +235,14 @@ def go(name, tape, quick=False, look=False):
     import bpy; [bpy.data.objects.remove(o) for o in made]
     how.setdefault("keep", tape); stand.light(L, b, how, name)
     print("%s: done in %.0f s" % (name, time.time() - t0), flush=True)
+
+
+def flat(b, how, name, size):
+    """All of it in the same even light: for looking at what's been made, before it's worked out. (Dark places hardly look any different.)"""
+    n = 64; [png("%s/%s_%s.png" % (OUT, name, k), np.ones((n, n, 3)) * v) for k, v in (("light", 0.40), ("lean", 0.5))]
+    if "above" in how: c = tone(np.asarray(how["above"][4], float) ** 2.2 * 0.8); png("%s/%s_shade.png" % (OUT, name), np.ones((n, n, 3)) * 0.45); png("%s/%s_lawn.png" % (OUT, name), np.ones((n, n, 3)) * c)
+    for i, _ in enumerate(how["eyes"]): png("%s/%s_pano%d.png" % (OUT, name, i), np.ones((n, n * 2, 3)) * 0.06)
+    have = stand.shelf(); gone_ = sorted({q[0] for q in b.models if q[0] not in have}); print("not on the shelf yet:", gone_) if gone_ else None; b.models = [q for q in b.models if q[0] in have]; items = stand.pick(b.models, lambda t: True); start = np.cumsum([0] + [len(have[q[0]].P) for q in items]); stand.write(b, items, start, np.concatenate([np.full((start[-1], 3), 0.64), np.zeros((start[-1], 2))], 1), how, name); print("%s: done, flat" % name)
 
 
 def lamp_on(q):
@@ -326,7 +335,7 @@ def photograph(L, how, path):
     png(path, out[0] if len(out) == 1 else np.concatenate([np.concatenate(out[i:i + 2], 1) for i in range(0, len(out), 2)]))
 
 
-import suburb, complex_, wires, mall, last, drowned_, nobody_          # (the other places)
+import suburb, complex_, wires, mall, last, drowned_, nobody_, lines_          # (the other places)
 
 
 if __name__ == "__main__":

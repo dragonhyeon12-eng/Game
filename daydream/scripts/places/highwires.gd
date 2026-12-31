@@ -177,10 +177,10 @@ func _way_out() -> void:
 	b.here = Transform3D(Basis.IDENTITY, Vector3(c.x, 0.64, z)); b.arch(Vector3.ZERO, 0.60, 1.02, -4.0, 0.32, con.darkened(0.06), Blocks.SLAB, 0.0, TAU, 24); b.put("drain_ring"); b.here = Transform3D.IDENTITY
 	for s in [-1, 1]:                    # the bank, sloping away to either side
 		b.span(Vector3(c.x + minf(s * 3.0, s * 3.2), 0, z - 1.2), Vector3(c.x + maxf(s * 3.0, s * 3.2), 2.5, z + 0.2), con, Blocks.SLAB, false)          # (the wall turns back into it)
-		var x0: float = c.x + s * 3.0; var x1: float = c.x + s * 60.0; var pts := [Vector3(x0, 0, z + 2.4), Vector3(x1, 0, z + 2.4), Vector3(x1, 2.5, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s < 0: pts = [pts[1], pts[0], pts[3], pts[2]]
+		var x0: float = c.x + s * 3.0; var x1: float = c.x + s * 220.0; var pts := [Vector3(x0, 0, z + 2.4), Vector3(x1, 0, z + 2.4), Vector3(x1, 2.5, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s < 0: pts = [pts[1], pts[0], pts[3], pts[2]]
 		b.quad(pts[0], pts[1], pts[2], pts[3], bank, Blocks.GRASS); var side := [Vector3(x0, 0, z + 2.4), Vector3(x0, 0, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s > 0: b.tri(side[1], side[0], side[2], con, Blocks.SLAB)
 		else: b.tri(side[0], side[1], side[2], con, Blocks.SLAB)
-	flat(c.x - 60, c.x + 60, z - 40, z - 1.2, 2.5, bank, Blocks.GRASS); flat(c.x - 3.2, c.x + 3.2, z - 1.2, z - 0.2, 2.5, bank, Blocks.GRASS); b.bar(Vector3(-90, 0, z - 0.5), Vector3(90, 4, z + 0.2))
+	flat(c.x - 220, c.x + 220, z - 40, z - 1.2, 2.5, bank, Blocks.GRASS); flat(c.x - 3.2, c.x + 3.2, z - 1.2, z - 0.2, 2.5, bank, Blocks.GRASS); b.bar(Vector3(-90, 0, z - 0.5), Vector3(90, 4, z + 0.2))
 	_pipe = part(func(p: Blocks): p.post(Vector3(0, 0, 0), Vector3(0, 0, 0.02), 0.62, Color(1, 1, 1), Blocks.LIT, 24)); _pipe.position = Vector3(c.x, 0.64, z - 3.9); _pipe.visible = false; var dark := part(func(p: Blocks): p.post(Vector3(0, 0, -0.05), Vector3(0, 0, -0.02), 0.62, Color(0.13, 0.12, 0.15), Blocks.LIT, 24)); dark.position = _pipe.position
 	_glow = glow(Vector3(c.x, 0.8, z + 0.5), 0.01, Vector3(1.0, 0.88, 0.62), 0.8); spot(Vector3(c.x, 0.7, z + 0.3), 2.8, "crawl", leave, func(): return finished and _passed)
 

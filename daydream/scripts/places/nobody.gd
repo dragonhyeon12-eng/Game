@@ -52,7 +52,7 @@ static func in_d() -> Transform3D: return fr([D.x, D.y, D.z, 90, -2, 2.5])
 
 
 func build() -> void:
-	tune = "nobody"; air = "nobody"; under = "stone"; bed = 1; lowest = -16.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
+	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "nobody"; air = "nobody"; under = "stone"; bed = 1; lowest = -16.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
 	film = {"key": 0.20, "bloom": 0.62, "vignette": 0.62, "film": 0.85, "sat": 0.92, "low": Vector3(0.90, 0.98, 1.06), "high": Vector3(1.03, 1.0, 0.94), "exposure": 0.95}
 	haze = Vector4(0.082, 0.090, 0.108, 0.024); motes = {"box": 7.0, "amount": 0.45, "colour": Vector3(0.80, 0.86, 0.95), "drift": Vector3(0.12, 0.02, 0.05)}; shaded = Vector4(-20, -92, 1.0 / 156.0, 1.0 / 97.0); shade_out = Vector3(0.012, 0.015, 0.020)
 	sky({"top": Vector3(0.012, 0.016, 0.026), "middle": Vector3(0.044, 0.050, 0.064), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.05, "disc": 0.0, "hills": 0.0})

@@ -23,6 +23,17 @@ def pole(b):
         if a == 0: b.put("transformer", (0, y0 - 2.6, 0.62)); [b.tube([(s * 0.14, y0 - 1.42, 0.62), (s * 0.35, y0 - 1.0, 0.50), (s * 0.80, y0 - 0.78, 0.05)], 0.011, (0.16, 0.16, 0.18), CLOTH, 5, 0.12) for s in (-1, 1)]
 
 
+def bank(b, z, c, rng, col, dark=1.0, wide=3.2, high=2.5):
+    """The bank on the far side of the line, as far as you can see to either side; worn into lumps, and longer grass on it."""
+    for s in (-1, 1):
+        u = np.concatenate([np.arange(0, 60, 1.25), np.arange(60, 221, 8.0)]); x = c + s * (wide + u); t = np.linspace(0, 1, 7); X, T = np.meshgrid(x, t); k = rough_((X, 0 * X, T * 4), 0.55, 3.0); k2 = rough_((X, 0 * X, T * 4), 1.6, 8.0); on = np.clip(u / 1.5, 0, 1)[None] * np.sin(np.pi * T); Y = high * (T + 0.10 * np.sin(2 * np.pi * T - np.pi) * -1 * np.clip(u / 2, 0, 1)[None]) + on * (0.20 * k + 0.07 * k2); Z = z + 2.4 - 3.6 * T + on * 0.22 * k2; C = np.clip(np.asarray(col, float) * dark * (1 + 0.17 * k[..., None] * np.array([1.2, 0.9, 0.6]) + 0.12 * k2[..., None]), 0, 1); P = np.stack([X, Y, Z], -1); i = 0
+        while i < len(u) - 1: j = min(i + (6 if u[i] < 60 else 2), len(u) - 1); q = slice(i, j + 1); b.add(up(grid(P[:, q], None, np.stack([X, T * 4.3], -1)[:, q], abs(x[j] - x[i]), 4.3, C[:, q], GRASS))); i = j
+        for n in range(190): v = rng.uniform(0.3, 56); f = rng.uniform(0.04, 0.98); a = int(np.searchsorted(u, v)) - 1; g = (v - u[a]) / (u[a + 1] - u[a]); h = min(int(f * 6), 5); w = f * 6 - h; p = (P[h, a] * (1 - g) + P[h, a + 1] * g) * (1 - w) + (P[h + 1, a] * (1 - g) + P[h + 1, a + 1] * g) * w; blades(b, p - [0, 0.03, 0], 7000 + n + (s > 0) * 500, rng.uniform(0.22, 0.62), 3, rng.uniform(0.35, 0.65))
+
+
+def rough_(p, k=1.0, seed=0.0): x, y, z = (np.asarray(q, float) * k for q in p); return (np.sin(x * 1.3 + 1.7 * np.sin(z * 0.9 + seed)) * np.cos(z * 0.7 + seed) + 0.5 * np.sin(x * 2.9 + seed * 2) * np.cos(z * 3.1) + 0.27 * np.sin(x * 6.7 - z * 5.9 + seed)) / 1.5
+
+
 @place("highwires")
 def highwires(b, tape):
     import json; t0 = json.load(open(tape)); own = [t for t in t0 if t["own"] and t["name"][0] == "m"]; sort = {"bush": [], "tree": []}; tall = None
@@ -43,6 +54,7 @@ def highwires(b, tape):
         if q[0] == "quad" and q[7] == ROAD:
             if max(abs(q[2][0] - q[4][0]), abs(q[2][2] - q[4][2])) > 100: return True
             road.append(np.array(q[2:6])); return True
+        if q[0] == "quad" and q[7] == GRASS and abs(q[2][1] - q[4][1]) > 0.5: return True          # (the bank)
         if q[0] == "quad" and q[7] == PLAIN and abs(q[2][1] - q[4][1]) < 1e-3 and q[2][1] < 0.05: return True
         return False
     b.read(tape, skip); main = b.now; thing = {t.name: t for t in b.things}; rng = np.random.default_rng(31)
@@ -90,6 +102,7 @@ def highwires(b, tape):
         for k in range(n): f = (k + 0.5) / n; z = z0 + (z1 - z0) * f; y = 0.105 if abs(z) < 1.4 else 0.105 * (1 - (abs(z) - 1.4) / 1.3) + 0.03; b.put("crossing_plank", (CROSS + rng.normal(0, 0.03), y, zs + z), rng.normal(0, 0.004) + math.pi * (k % 2), (math.copysign(0.085, z) * (1 if k % 2 == 0 else -1) if abs(z) > 1.4 else 0, 0), (1, 1, ((z1 - z0) / n - 0.012) / 0.212), (rng.uniform(0.82, 1.08),) * 3)
     for x in (-52, -17, 14, 58): b.put("relay_box", (x, 0, RAIL + 3.6), rng.normal(0, 0.05), (0, rng.normal(0, 0.02))); b.solid((x - 0.5, 0, RAIL + 3.3), (x + 0.5, 1.3, RAIL + 3.9))
     cable(b, [(x, 0.09, RAIL + 2.95 + 0.06 * math.sin(x)) for x in np.arange(-90, 91, 6.0)], 0.022, (0.22, 0.22, 0.25), 0.02)
+    bank(b, DRAIN[2] - 1.0, DRAIN[0], rng, (0.50, 0.60, 0.33))
     # the drain: rust under its ring, what's left of a grating, stones, moss and weeds
     z = DRAIN[2] - 1.0
     with at(b, (DRAIN[0], 0, z + 0.2)):

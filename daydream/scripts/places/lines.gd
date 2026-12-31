@@ -62,9 +62,9 @@ static func leaning(p: Vector3, lean: float, to: float, turn := 0.0) -> Transfor
 
 
 func build() -> void:
-	tune = "lines"; air = "lines"; under = "stone"; bed = 0; lowest = -14.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
+	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "lines"; air = "lines"; under = "stone"; bed = 0; lowest = -14.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
 	film = {"key": 0.20, "bloom": 0.55, "vignette": 0.64, "film": 0.90, "sat": 0.86, "low": Vector3(0.88, 0.97, 1.08), "high": Vector3(1.0, 1.0, 0.98), "exposure": 0.95}
-	haze = Vector4(0.060, 0.068, 0.082, 0.021); motes = {}; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3.ONE
+	haze = Vector4(0.074, 0.083, 0.098, 0.020); motes = {}; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3.ONE
 	_sky = sky({"top": Vector3(0.018, 0.022, 0.031), "middle": Vector3(0.034, 0.040, 0.052), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	light({"age": 0.8, "outside": 0.0, "many": 1.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 1.0})
 	if OS.has_environment("DAY"): haze = Vector4(0.6, 0.65, 0.7, 0.004); lamp = 0.0; film = {}; light({"to_key": Vector3(0.3, 0.8, 0.45), "key": Vector3(0.7, 0.68, 0.6), "above": Vector3(0.45, 0.47, 0.52), "below": Vector3(0.2, 0.2, 0.2), "damp": 0.0})          # (to look at how it's built)
@@ -130,11 +130,15 @@ func _land() -> void:
 func _canal() -> void:
 	b.quad(Vector3(-76, LOW, 14.0), Vector3(76, LOW, 14.0), Vector3(76, LOW, 9.0), Vector3(-76, LOW, 9.0), CON, Blocks.CONCRETE, 1.0, 1.0, [Vector2(-76, 14), Vector2(76, 14), Vector2(76, 9), Vector2(-76, 9)]); b.bar(Vector3(-90, LOW - 1.0, 8.6), Vector3(90, LOW, 14.6))
 	b.quad(Vector3(-76, 0, 18.5), Vector3(76, 0, 18.5), Vector3(76, LOW, 14.0), Vector3(-76, LOW, 14.0), CON.lightened(0.06), Blocks.CONCRETE, 1.0, 1.0, [Vector2(-76, 6.1), Vector2(76, 6.1), Vector2(76, 0), Vector2(-76, 0)]); b.ramp(Vector3(0, LOW, 14.0), Vector3(0, 0, 18.5), 180.0)
-	b.wall(Vector3(-76, 0, 8.8), Vector3(76, 0, 8.8), LOW, 0.12, 0.4, CON, Blocks.CONCRETE, MOUTHS.map(func(x): return [x + 76.0 - 1.1, x + 76.0 + 1.1, LOW, LOW + 2.05])); b.span(Vector3(-76, 0.0, 18.4), Vector3(76, 0.10, 18.8), CON, Blocks.CONCRETE, false, "YzZ"); b.bar(Vector3(-90, 0, 8.6), Vector3(90, 1.0, 9.0))
+	b.wall(Vector3(-76, 0, 8.8), Vector3(76, 0, 8.8), LOW, 0.12, 0.4, CON, Blocks.CONCRETE, MOUTHS.map(func(x): return [x + 76.0 - 1.16, x + 76.0 + 1.16, LOW, LOW + 2.12])); b.span(Vector3(-76, 0.0, 18.4), Vector3(76, 0.10, 18.8), CON, Blocks.CONCRETE, false, "YzZ"); b.bar(Vector3(-90, 0, 8.6), Vector3(90, 1.0, 9.0))
 	for x: float in MOUTHS:
 		if x in REAL: continue
 		b.here = Transform3D(Basis.IDENTITY, Vector3(x, LOW + 0.95, 8.6)); b.arch(Vector3.ZERO, 1.15, 1.66, -4.0, 0.46, CON, Blocks.CONCRETE, 0.0, TAU, 24); b.here = Transform3D.IDENTITY; b.span(Vector3(x - 1.6, LOW - 0.6, 4.4), Vector3(x + 1.6, LOW + 2.6, 4.6), Color(0.012, 0.012, 0.014), Blocks.PLAIN, false, "Z")
 		b.put("drain_bars", Vector3(x, LOW + 0.95, 9.02)); b.bar(Vector3(x - 1.2, LOW, 8.9), Vector3(x + 1.2, LOW + 2.1, 9.1))
+	for e in [-1, 1]:          # where it goes under: a barred pipe at each end
+		b.span(Vector3(e * 76.0 - 0.3, LOW, 8.6), Vector3(e * 76.0 + 0.3, 1.0, 18.8), CON, Blocks.CONCRETE, true, "xXY"); b.here = Transform3D(Basis(Vector3.UP, -e * PI * 0.5), Vector3(e * 75.7, LOW + 1.0, 11.6)); b.arch(Vector3.ZERO, 1.3, 1.8, 0.0, 0.3, CON, Blocks.CONCRETE, 0.0, TAU, 28); b.post(Vector3(0, 0, 0.004), Vector3(0, 0, 0.012), 1.32, Color(0.012, 0.012, 0.014), Blocks.PLAIN, 24); b.put("drain_bars", Vector3(0, 0, 0.2), 0.0, Color.WHITE, Vector2.ZERO, Vector3(1.13, 1.13, 1)); b.here = Transform3D.IDENTITY
+	# the other line goes over it, on two girders
+	var x := HALT.x - 6.4; b.span(Vector3(x - 1.9, -0.42, 8.0), Vector3(x + 1.9, 0.0, 19.4), CON, Blocks.CONCRETE, true); for e in [-1, 1]: b.span(Vector3(x + e * 1.95 - 0.09, -0.95, 7.6), Vector3(x + e * 1.95 + 0.09, 0.62, 19.8), Color(0.30, 0.22, 0.19), Blocks.METAL, true); for i in 9: b.span(Vector3(x + e * 2.06 - 0.03, -0.93, 7.9 + i * 1.4), Vector3(x + e * 2.06 + 0.03, 0.60, 8.0 + i * 1.4), Color(0.28, 0.20, 0.17), Blocks.METAL, false)
 	# the bridge: two pieces of it, in the way they fell
 	for q in [[Vector3(3.6, -2.55, 15.0), Vector3(6.4, 0.42, 5.6), Vector3(0.62, 0.10, 0.05)], [Vector3(2.4, -3.62, 11.2), Vector3(6.4, 0.42, 3.4), Vector3(-0.10, 0.22, -0.12)]]: b.box(q[0], q[1], Color(0.34, 0.34, 0.36), Blocks.ROAD, q[2].y, true, "xXyYzZ", Vector3(q[2].x, 0, q[2].z))
 
@@ -164,7 +168,7 @@ func _drains() -> void:
 		else: b.span(o + Vector3(-1.6, 2.7, -1.6), o + Vector3(1.6, 2.9, 1.6), dark, Blocks.CONCRETE, false, "y")
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var to := Vector3(d.x, 0, -d.y); var side := Vector3(-to.z, 0, to.x); var open: bool = paths.has(_between(c, c + d)) or (z == 0 and d.y < 0 and o.x in REAL) or (c == OUT[-1] and d.y > 0)
-			b.wall(o + to * 1.7 - side * 1.8, o + to * 1.7 + side * 1.8, LOW, LOW + 2.7, 0.2, dark, Blocks.CONCRETE, [[0.7, 2.9, LOW, LOW + 2.05]] if open else [])
+			b.wall(o + to * 1.7 - side * 1.8, o + to * 1.7 + side * 1.8, LOW, LOW + 2.7, 0.2, dark, Blocks.CONCRETE, [[0.64, 2.96, LOW, LOW + 2.12]] if open else [])
 			if not open: continue
 			var turn := atan2(to.x, to.z); b.here = Transform3D(Basis(Vector3.UP, turn), o + to * 1.6 + Vector3(0, 0.95, 0)); b.arch(Vector3.ZERO, 1.15, 1.64, -0.07, 0.10, CON, Blocks.CONCRETE, 0.0, TAU, 24); b.here = Transform3D.IDENTITY
 			if d.x > 0 or d.y > 0 and c != OUT[-1]: _pipe(o + to * 1.6, o + to * 6.4)
@@ -183,7 +187,7 @@ func _pipe(a: Vector3, z: Vector3) -> void:
 func _stair() -> void:
 	b.stairs(Vector3(-12, LOW, -30.4), Vector3(-12, 0.0, -37.6), 3.0, CON, Blocks.CONCRETE, 0.171); b.span(Vector3(-13.5, LOW - 0.2, -30.5), Vector3(-10.5, LOW, -29.4), CON, Blocks.CONCRETE, true, "Y")
 	for s in [-1, 1]: var x: float = -12.0 + s * 1.65; b.span(Vector3(x - 0.15, LOW - 0.2, -37.6), Vector3(x + 0.15, 0.36, -29.4), CON, Blocks.CONCRETE); b.put("stair_rail", Vector3(-12.0 + s * 1.44, 0, -33.5), 0.0, Color.WHITE, Vector2.ZERO, Vector3(s, 1, 1))
-	b.wall(Vector3(-13.8, 0, -29.5), Vector3(-10.2, 0, -29.5), LOW, 0.36, 0.2, CON, Blocks.CONCRETE, [[0.7, 2.9, LOW, LOW + 2.05]]); b.here = Transform3D(Basis(Vector3.UP, PI), Vector3(-12, LOW + 0.95, -29.6)); b.arch(Vector3.ZERO, 1.15, 1.64, -0.9, 0.10, CON, Blocks.CONCRETE, 0.0, TAU, 24); b.here = Transform3D.IDENTITY
+	b.wall(Vector3(-13.8, 0, -29.5), Vector3(-10.2, 0, -29.5), LOW, 0.36, 0.2, CON, Blocks.CONCRETE, [[0.64, 2.96, LOW, LOW + 2.12]]); b.here = Transform3D(Basis(Vector3.UP, PI), Vector3(-12, LOW + 0.95, -29.6)); b.arch(Vector3.ZERO, 1.15, 1.64, -0.9, 0.10, CON, Blocks.CONCRETE, 0.0, TAU, 24); b.here = Transform3D.IDENTITY
 
 
 # ---------------------------------------------------------------- the railway, and what came off it
@@ -219,10 +223,10 @@ func _way_out() -> void:
 	b.here = Transform3D(Basis.IDENTITY, Vector3(c.x, 0.64, z)); b.arch(Vector3.ZERO, 0.60, 1.02, -4.0, 0.32, con.darkened(0.06), Blocks.SLAB, 0.0, TAU, 24); b.put("drain_ring"); b.here = Transform3D.IDENTITY
 	for s in [-1, 1]:
 		b.span(Vector3(c.x + minf(s * 3.0, s * 3.2), 0, z - 1.2), Vector3(c.x + maxf(s * 3.0, s * 3.2), 2.5, z + 0.2), con, Blocks.SLAB, false)
-		var x0: float = c.x + s * 3.0; var x1: float = c.x + s * 110.0; var pts := [Vector3(x0, 0, z + 2.4), Vector3(x1, 0, z + 2.4), Vector3(x1, 2.5, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s < 0: pts = [pts[1], pts[0], pts[3], pts[2]]
+		var x0: float = c.x + s * 3.0; var x1: float = c.x + s * 220.0; var pts := [Vector3(x0, 0, z + 2.4), Vector3(x1, 0, z + 2.4), Vector3(x1, 2.5, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s < 0: pts = [pts[1], pts[0], pts[3], pts[2]]
 		b.quad(pts[0], pts[1], pts[2], pts[3], bank, Blocks.GRASS); var side := [Vector3(x0, 0, z + 2.4), Vector3(x0, 0, z - 1.2), Vector3(x0, 2.5, z - 1.2)]; if s > 0: b.tri(side[1], side[0], side[2], con, Blocks.SLAB)
 		else: b.tri(side[0], side[1], side[2], con, Blocks.SLAB)
-	flat(c.x - 110, c.x + 110, z - 40, z - 1.2, 2.5, bank, Blocks.GRASS); flat(c.x - 3.2, c.x + 3.2, z - 1.2, z - 0.2, 2.5, bank, Blocks.GRASS); b.bar(Vector3(-90, 0, z - 0.5), Vector3(90, 4, z + 0.2)); b.span(Vector3(c.x - 0.7, 0, z - 3.9), Vector3(c.x + 0.7, 1.3, z - 3.8), Color(0.012, 0.012, 0.014), Blocks.PLAIN, false, "Z")
+	flat(c.x - 220, c.x + 220, z - 40, z - 1.2, 2.5, bank, Blocks.GRASS); flat(c.x - 3.2, c.x + 3.2, z - 1.2, z - 0.2, 2.5, bank, Blocks.GRASS); b.bar(Vector3(-90, 0, z - 0.5), Vector3(90, 4, z + 0.2)); b.span(Vector3(c.x - 0.7, 0, z - 3.9), Vector3(c.x + 0.7, 1.3, z - 3.8), Color(0.012, 0.012, 0.014), Blocks.PLAIN, false, "Z")
 
 
 # ---------------------------------------------------------------- the poles
@@ -260,7 +264,7 @@ func _standing() -> void:
 		else: stump.append(leaning(q, lean * 0.4, rng.randf() * TAU))
 	for i in 9:          # and ones that came all the way down, to be got round
 		var q := Vector3(rng.randf_range(-50, 50), 0.24, rng.randf_range(24, 62) if i < 6 else rng.randf_range(-40, 2)); if not _clear_of(q, 1.2): continue
-		var a := rng.randf() * TAU; var t := Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, PI * 0.5 - 0.012), q); var end := t * Vector3(0, 12.0, 0); if not _clear_of(end, 0.8) or not _clear_of((q + end) * 0.5, 0.8): continue
+		var a := rng.randf() * TAU; var t := Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, PI * 0.5 - 0.012), q); var end := t * Vector3(0, 12.0, 0); if range(1, 9).any(func(k): return not _clear_of(q.lerp(end, k / 8.0), 1.1)): continue
 		snapped_.append(t); var sh := BoxShape3D.new(); sh.size = Vector3(0.56, 12.6, 0.56); b._shapes.append([sh, t * Transform3D(Basis.IDENTITY, Vector3(0, 6.4, 0))])
 	for t: Transform3D in tall + snapped_ + stump: if t.basis.y.y > 0.5: var sh := BoxShape3D.new(); sh.size = Vector3(0.52, 5.0, 0.52); b._shapes.append([sh, t * Transform3D(Basis.IDENTITY, Vector3(0, 2.5, 0))])
 	_posts_mesh = _pole(46.0, false); Blocks.many(self, _posts_mesh, tall, look); Blocks.many(self, _pole(12.8, true), snapped_, look); Blocks.many(self, _pole(2.6, true), stump, look)
@@ -279,7 +283,7 @@ func _standing() -> void:
 
 func _live() -> void:
 	for i in 3:
-		var c := Cord.new(Color(0.07, 0.07, 0.08), 0.019, 0.0, 0.0010, Cord.CABLE); add_child(c); c.lit({"above": Vector3(0.9, 0.9, 0.95), "below": Vector3(0.5, 0.5, 0.55)}); var runs := []; var p: PackedVector3Array = _ways[i]
+		var c := Cord.new(Color(0.20, 0.20, 0.215), 0.019, 0.0, 0.0010, Cord.CABLE); add_child(c); c.lit({"above": Vector3(0.9, 0.9, 0.95), "below": Vector3(0.5, 0.5, 0.55)}); var runs := []; var p: PackedVector3Array = _ways[i]
 		for k in p.size() - 1: var low := minf(p[k].y, p[k + 1].y); var out := p[k].z > 9.0 or p[k].z < -36.0; runs.append([PackedVector3Array([p[k], p[k + 1]]), 0.0 if absf(p[k].y - p[k + 1].y) < 0.02 or not out else minf(0.22, maxf(low, 0.0) * 0.3), 0.0])
 		c.lay(runs, 6)
 		# what holds it up, where it's off the ground
@@ -356,7 +360,7 @@ func _shift(first := false) -> void:
 		if not first and was.y > -1.0 and (flat_ < 8.0 or (flat_ < 22.0 and d.normalized().dot(-c.basis.z) > 0.80)): continue          # (you'd see)
 		for k in 14:
 			var a := (i + rng.randf_range(-0.45, 0.45)) / MANY * TAU; var r := close + (absf(sin(i * 2.4)) * 20.0) + k * 1.5; var q := Vector3(o.x + sin(a) * r, 0, o.z + cos(a) * r)
-			if absf(q.x) > 74.0 or q.z > 74.0 or not _clear_of(q, 2.2) or _poles.any(func(p): return p[0].origin.distance_to(q) < 2.0): continue
+			if absf(q.x) > 74.0 or q.z > 74.0 or not _clear_of(q, 3.4) or _poles.any(func(p): return p[0].origin.distance_to(q) < 2.0): continue
 			var to := atan2(o.x - q.x, o.z - q.z); _place(i, leaning(q, lerpf(0.06, 0.30, _far) * rng.randf_range(0.7, 1.2), to, to + rng.randf_range(-0.3, 0.3))); moved += 1; break
 	if moved > 3 and _far > 0.35 and not first: main.sound.play("groan", -20.0 + 6.0 * _far, 0.8)
 
@@ -384,10 +388,11 @@ func _lightning(delta: float) -> void:
 	_next -= delta; if _next < 0.0 and _after < 0.0: _next = randf_range(9.0, 19.0) if stage < 3 else randf_range(5.0, 10.0); _strike(randf_range(0.55, 1.0))
 	for q in _flashes: q[0] -= delta; if q[0] <= 0.0: _flash = maxf(_flash, q[1])
 	var had := not _flashes.is_empty(); _flashes = _flashes.filter(func(q): return q[0] > 0.0); _flash = _flash * exp(-delta * (5.5 if _flashes.is_empty() else 11.0))
+	if OS.has_environment("BOLT"): _flash = 0.7          # (for photographs)
 	if had and _flashes.is_empty(): get_tree().create_timer(0.75).timeout.connect(func(): if is_inside_tree(): _shift())
 	if _thunder >= 0.0: _thunder -= delta; if _thunder < 0.0: main.sound.play("thunder%d" % (1 + randi() % 3), -5.0 - randf() * 5.0, randf_range(0.88, 1.06))
 	var under_: bool = main.walker.position.y < -1.2 and main.walker.position.z < 8.6; var k := _flash * (0.0 if under_ else 1.0); RenderingServer.global_shader_parameter_set("bolt", Vector4(0.35, 0.80, -0.48, k)); var sky_: ShaderMaterial = _sky.material_override; sky_.set_shader_parameter("flash", _flash)
-	var h := Vector3(0.060, 0.068, 0.082) + Vector3(0.36, 0.42, 0.54) * k * 0.55; if not OS.has_environment("DAY"): haze = Vector4(h.x, h.y, h.z, 0.030 if under_ else 0.021); RenderingServer.global_shader_parameter_set("haze", haze)
+	var h := Vector3(0.074, 0.083, 0.098) + Vector3(0.36, 0.42, 0.54) * k * 0.55; if not OS.has_environment("DAY"): haze = Vector4(h.x, h.y, h.z, 0.030 if under_ else 0.020); RenderingServer.global_shader_parameter_set("haze", haze)
 	_crowd.material_override.set_shader_parameter("flash", _flash); _crowd.material_override.set_shader_parameter("many", [0.10, 0.35, 0.65, 1.0][stage]); _rain.visible = not under_; _rain.material_override.set_shader_parameter("roof", 1.0 if under_ else 0.0)
 
 
