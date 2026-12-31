@@ -14,7 +14,7 @@ func _initialize() -> void:
 		var q := a.split(":", true, 1); var id := q[0].split(",")[0]; var n := int(q[0].split(",")[1]) if "," in q[0] else 0; Keep.done = Keep.line().slice(0, n); Keep.rode = n > 0; Keep.past = n > 7; Keep.beds = {}; Keep.part = {id: {}}
 		if q.size() > 1: for kv in q[1].split("+"): Keep.part[id][kv.split("=")[0]] = JSON.parse_string(kv.split("=")[1])
 		m._arrive(id); m.busy = false; m.walker.set_physics_process(false); for i in 20: await physics_frame
-		if id == "drowned": m.place.set_process(false)          # (the head would go on turning)
+		if id in ["drowned", "nobody", "lines", "closing"]: m.place.set_process(false)          # (the head would go on turning)
 		await look_round(id, "all" in OS.get_cmdline_user_args())
 	print("WALLS: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
 

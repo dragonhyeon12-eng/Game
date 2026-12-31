@@ -56,6 +56,7 @@ func _initialize() -> void:
 		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + Keep.DEEP; await go("train"); await stuck("n_lamp_get"); m.place._take(); ok("then where to get off", m.place.next()[0] != "n_lamp_get")
 		await go("drowned"); await stuck("n_chain"); m.place.chain = 1; m.place._going = -1.0; await stuck("n_drowned_in"); m.walker.put(Vector3(33.7, 2.2, 14.98), 0.0); await stuck("n_drowned_over")
 		if "nobody" in Keep.NIGHT: await go("nobody"); await stuck("n_ring"); for q in [[1, "n_heap"], [2, "n_hedge"], [3, "n_thread"]]: m.place.stage = q[0]; m.place._out = -1.0; await stuck(q[1])
+		if "lines" in Keep.NIGHT: await go("lines"); await stuck("n_wire"); for q in [[1, "n_pipes"], [2, "n_wreck"]]: m.place.stage = q[0]; m.place._after = -1.0; await stuck(q[1])
 	if "quiet" in part:
 		await go("cloud")
 		# resting is not being stuck

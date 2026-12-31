@@ -7,7 +7,7 @@ const PLACES := {"train": preload("res://scripts/places/train.gd"), "hill": prel
 	"baths": preload("res://scripts/places/baths.gd"), "arches": preload("res://scripts/places/arches.gd"),
 	"station": preload("res://scripts/places/station.gd"), "suburbia": preload("res://scripts/places/suburbia.gd"), "complex": preload("res://scripts/places/complex.gd"),
 	"highwires": preload("res://scripts/places/highwires.gd"), "mall": preload("res://scripts/places/mall.gd"), "last": preload("res://scripts/places/last.gd"),
-	"drowned": preload("res://scripts/places/drowned.gd"), "nobody": preload("res://scripts/places/nobody.gd"), "lines": preload("res://scripts/places/lines.gd")}
+	"drowned": preload("res://scripts/places/drowned.gd"), "nobody": preload("res://scripts/places/nobody.gd"), "lines": preload("res://scripts/places/lines.gd"), "closing": preload("res://scripts/places/closing.gd")}
 const IN := 4.0                         # seconds breathing in, and out
 const OUT := 6.0
 var walker: Walker

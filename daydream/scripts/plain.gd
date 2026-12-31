@@ -153,11 +153,11 @@ func leave() -> void: if not main.busy: main.ride("station")
 
 
 ## Where the train lets you off in the open: a small platform with a bench and a sign, its steps to the east. `o`: the middle of it.
-func halt(o: Vector3, key: String) -> void:
+func halt(o: Vector3, key: String, back := 60.0, on := 60.0) -> void:
 	var was := b.here; b.here = Transform3D(Basis.IDENTITY, o + Vector3(10, 0, 0.5)); var white := Color(0.96, 0.95, 0.93); var green := Color(0.52, 0.72, 0.70); var steel := Color(0.45, 0.46, 0.47)
 	b.span(Vector3(-14.0, 0, -4.4), Vector3(-6.0, 0.28, 3.4), Color(0.88, 0.86, 0.82), Blocks.SLAB); b.stairs(Vector3(-5.3, 0, -0.5), Vector3(-6.0, 0.28, -0.5), 4.0, Color(0.84, 0.82, 0.78), Blocks.SLAB, 0.14)
-	for s in [-0.72, 0.72]: b.span(Vector3(-16.4 + s, 0.02, -60), Vector3(-16.33 + s, 0.14, 60), Color(0.62, 0.60, 0.60), Blocks.METAL, false)
-	for i in 60: b.box(Vector3(-16.36, 0.02, -30 + i * 1.0), Vector3(2.3, 0.10, 0.26), Color(0.50, 0.42, 0.36), Blocks.BOARD, 0.0, false, "xXYzZ")
+	for s in [-0.72, 0.72]: b.span(Vector3(-16.4 + s, 0.02, -back), Vector3(-16.33 + s, 0.14, on), Color(0.62, 0.60, 0.60), Blocks.METAL, false)
+	for i in 60: if i - 30 > -back and i - 30 < on: b.box(Vector3(-16.36, 0.02, -30 + i * 1.0), Vector3(2.3, 0.10, 0.26), Color(0.50, 0.42, 0.36), Blocks.BOARD, 0.0, false, "xXYzZ")
 	for z in [-4.2, 3.2]:
 		for x in [-12.6, -10.5, -8.4]: b.put("halt_fence", Vector3(x, 0.28, z))
 		b.bar(Vector3(-14, 0, z - 0.1), Vector3(-6.0, 1.3, z + 0.1))
