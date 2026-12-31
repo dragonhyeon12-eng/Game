@@ -126,7 +126,18 @@ func sow(where: Array, per: float, flowers: float, seed_ := 1, big := 1.0, to: N
 	for key in bits:
 		var l: Array = bits[key]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = sorts[key.y][0]; mm.instance_count = l.size()
 		for i in l.size(): var g := rng.randf_range(0.88, 1.0); mm.set_instance_transform(i, l[i][0]); mm.set_instance_color(i, Color(shade.r * g, shade.g * g, shade.b * g, 0.9 if key.y == 0 else 1.0)); mm.set_instance_custom_data(i, Color(l[i][1].r, l[i][1].g, l[i][1].b, -10.0))
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("sprout", {"wind": 1.0, "now": 0.0}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (to if to else self).add_child(mi)
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Kit.mat("sprout", {"wind": 1.0, "now": 0.0}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (to if to else self).add_child(mi); _sown.append(mi)
+	_thin()
+
+
+## How far off they still stand, by the quality of the picture (further away they've sunk into the ground, a little at a time, and aren't drawn).
+var _sown: Array = []
+func _thin() -> void:
+	var far: float = [22.0, 32.0, 0.0, 0.0][Keep.tier()]
+	for mi in _sown: if is_instance_valid(mi): mi.visibility_range_end = far + 11.0 if far > 0.0 else 0.0; mi.material_override.set_shader_parameter("ends", far)
+
+
+func like() -> void: super(); _thin()
 
 
 ## A bird that belongs here: sitting, or going somewhere.

@@ -7,6 +7,7 @@ render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords;
 
 uniform float now = 0.0;
 uniform float wind = 1.0;
+uniform float ends = 0.0;                              // from here on they're gone (0: never)
 uniform vec4 you = vec4(0.0, -100.0, 0.0, 0.0);        // your feet, and how far round them it parts
 uniform vec3 evening_tint = vec3(1.0);
 varying vec3 tint;
@@ -17,6 +18,7 @@ void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float t = clamp((now - INSTANCE_CUSTOM.a) / 2.6, 0.0, 1.0);
 	float k = t * t * (3.0 - 2.0 * t) + sin(t * 6.283) * 0.10 * t;                // a little too far, then back
+	if (ends > 0.0) { k *= smoothstep(ends, ends * 0.72, distance(root, CAMERA_POSITION_WORLD)); }
 	vec3 q = (VERTEX - root) * k;
 	float up = UV.y;
 	float g = sin(TIME * 1.2 + root.x * 1.7 + root.z * 1.1) + 0.5 * sin(TIME * 2.7 + root.x * 5.0);

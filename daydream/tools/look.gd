@@ -66,5 +66,22 @@ func _initialize() -> void:
 		m.lens._swell = 0.0; m.lens._glass.set_shader_parameter("swell", 0.0)
 		for i in 12: await process_frame
 		await RenderingServer.frame_post_draw
+		if OS.has_environment("TALLY"): _tally(m)
 		root.get_texture().get_image().save_png(out + "/" + q[0] + ".png"); print("shot ", q[0], " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " pictures ", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1e6), " MB")
 	quit()
+
+
+## TALLY=1: what's drawn from here, by where it hangs and what of: how many, and how many triangles before the plainer ones are used.
+func _tally(m) -> void:
+	var by := {}; var eye: Camera3D = m.get_viewport().get_camera_3d() if m.lens.eye is SubViewport == false else m.lens.eye.get_camera_3d(); var walls := eye.get_frustum()
+	for n in m.find_children("*", "GeometryInstance3D", true, false):
+		if not n.is_visible_in_tree(): continue
+		var box: AABB = n.global_transform * n.get_aabb(); var d: float = box.get_center().distance_to(eye.global_position); if n.visibility_range_end > 0.0 and d > n.visibility_range_end + n.visibility_range_end_margin or d < n.visibility_range_begin: continue
+		if walls.any(func(w: Plane): return w.distance_to(box.get_support(-w.normal)) > 0.0): continue
+		var mesh: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null); if mesh == null: continue
+		var many: int = 1 if n is MeshInstance3D else (n.multimesh.visible_instance_count if n.multimesh.visible_instance_count >= 0 else n.multimesh.instance_count); var t := 0
+		for i in mesh.get_surface_count(): t += (mesh.surface_get_array_index_len(i) if mesh is ArrayMesh and mesh.surface_get_array_index_len(i) > 0 else mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX].size()) / 3 * many
+		var k: String = "%s %s %s" % [n.get_parent().name.rstrip("0123456789@"), n.get_class().left(5), str(mesh.get_meta("group", mesh.resource_name if mesh.resource_name != "" else (n.material_override.shader.resource_path.get_file() if n.material_override is ShaderMaterial else "")))]; var e: Array = by.get_or_add(k, [0, 0]); e[0] += mesh.get_surface_count(); e[1] += t
+	var l := by.keys(); l.sort_custom(func(x, y): return by[x][1] > by[y][1]); var sum := [0, 0]
+	for k in l: sum[0] += by[k][0]; sum[1] += by[k][1]
+	print("tally ", sum); for k in l.slice(0, 40): print("tally   ", by[k], "  ", k)
