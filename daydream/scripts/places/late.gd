@@ -69,7 +69,7 @@ func _dressed() -> void:
 	haze = Vector4(0.018, 0.022, 0.026, 0.014); motes = {"box": 8.0, "amount": 0.9, "colour": Vector3(0.82, 0.86, 0.86)}
 	sky({"top": Vector3(0.012, 0.016, 0.024), "middle": Vector3(0.020, 0.026, 0.036), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.2, 0.9, 0.2), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.3, "disc": 0.0, "hills": 0.0, "storm": 0.6})
 	around = [Vector3(104.0, -9.0, 8.0), Vector3(T1, LOW, Z0), Vector3(X2, HIGH, Z1)]
-	light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(69.0, -4.0, 101.5, 5.0), Vector4(86.0, 17.0, 94.0, 23.0), Vector4(-900, 0, -899, 1), Vector4(138.0, -9.0, 143.0, 5.0), Vector4(146.0, -5.0, 212.0, 9.0), Vector4(X0, -9.0, X1, 8.0)], "trains": 1.0, "age": 0.85, "lost": 0.24, "vary": 0.7, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.02, 0.025, 0.03), "above": Vector3(0.05, 0.06, 0.065), "below": Vector3(0.02, 0.024, 0.025)}); garden.light = Color(0.86, 0.88, 0.84)
+	light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(69.0, -4.0, 101.5, 5.0), Vector4(86.0, 17.0, 94.0, 23.0), Vector4(-900, 0, -899, 1), Vector4(138.0, -9.0, 143.0, 5.0), Vector4(146.0, -5.0, 212.0, 9.0), Vector4(X0, -9.0, X1, 8.0)], "trains": 1.0, "age": 0.85, "lost": 0.20, "whole": Vector4(147.8, -9.0, 230.0, 12.0), "vary": 0.7, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.02, 0.025, 0.03), "above": Vector3(0.05, 0.06, 0.065), "below": Vector3(0.02, 0.024, 0.025)}); garden.light = Color(0.86, 0.88, 0.84)
 	if OS.has_environment("DAY"): haze = Vector4(0.6, 0.62, 0.64, 0.0015); lamp = 0.0; film = {}; motes = {}; light({"to_key": Vector3(0.3, 0.8, 0.45), "key": Vector3(0.6, 0.58, 0.52), "above": Vector3(0.50, 0.51, 0.54), "below": Vector3(0.28, 0.28, 0.28)})          # (to look at how it's built)
 
 
@@ -449,7 +449,7 @@ func _settle() -> void:
 	_levers[0].rotation.z = 0.5 if stage < 1 else -0.5; _levers[1].rotation.x = 0.5 if stage < 2 else -0.5; _lean = 1.0 if stage > 1 else 0.0; _back = 1.0 if stage > 2 else 0.0; clock = 38.0 if stage < 3 else 37.0
 	if stage > 0: _whole.visible = false; _stop.queue_free(); _stop = null; train.position.x = -900.0; _strewn()
 	else: _lit(0.05); doors(0.0)
-	if stage > 2: _place_last(); _open(true)
+	_on[3] = 1.0; _on[4] = 1.0 if stage > 2 else 0.0; if stage > 2: _place_last(); _open(true)
 
 
 ## The bricks: from the wall, along the way it went, and where they lie.
@@ -532,7 +532,8 @@ func _look_out(p: Vector3) -> void:
 		"clock": lookout.call("", true); lookout.call("end", stage > 2)
 		"end": lookout.call("clock", p.x < 166.0)
 	if s.keys() == _seen.keys(): return
-	_seen = s; if get_tree().get_nodes_in_group("part_plat").is_empty(): return          # (it isn't made yet)
+	var made := not get_tree().get_nodes_in_group("part_plat").is_empty(); if not made and _t < 1.0: return          # (it isn't made yet)
+	_seen = s; if not made: return
 	for k in PARTS: get_tree().set_group("part_" + k, "visible", s.has(k))
 	for n in _nodes: if n is Node3D and not n.is_queued_for_deletion() and not n.get_groups().any(func(g): return String(g).begins_with("part_")): n.visible = s.has("")
 	_tower.visible = s.has("") or s.has("tun")

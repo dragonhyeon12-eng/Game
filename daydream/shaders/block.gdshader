@@ -37,6 +37,7 @@ uniform vec3 below = vec3(0.46, 0.44, 0.42);
 uniform float outside = 0.0;                           // 1: clouds pass over
 uniform float moss = 0.0;                              // how high it's climbed, in metres
 uniform float moss_from = 0.0;                         // (counted from here)
+uniform vec4 whole = vec4(0.0);                         // where none have, and nothing's got old: x, z to x, z
 uniform float lost = 0.0;                              // how many of its tiles have come off
 uniform float vary = 1.0;                              // tiles and slabs: how different one is from the next
 uniform float damp = 0.0;                              // floors: how much of them is wet
@@ -88,16 +89,17 @@ void fragment() {
 		if (k == 11) { float hue = max(tone.r, max(tone.g, tone.b)) - min(tone.r, min(tone.g, tone.b)); metal = (1.0 - smoothstep(0.06, 0.22, hue)) * m.paint * (1.0 - smoothstep(0.82, 0.90, max(tone.r, max(tone.g, tone.b)))); }          // bare steel; painted, if it has a colour
 		vec3 base = paint * to_light(m.c * 0.5) / 0.2176;                                   // (0.5 to the 2.2)
 		// years: what's settled, what's run down it, where it's cracked, which tiles have gone
-		if (!out_ && age > 0.0) {
-			float grime = smoothstep(0.40, 0.75, far.b * 0.6 + mid.g * 0.4) * age; base *= 1.0 - grime * 0.20 * (0.6 + (1.0 - m.open) * 1.6);
+		bool kept = at.x > whole.x && at.x < whole.z && at.z > whole.y && at.z < whole.w; float age_ = kept ? age * 0.35 : age, lost_ = kept ? 0.0 : lost;
+		if (!out_ && age_ > 0.0) {
+			float grime = smoothstep(0.40, 0.75, far.b * 0.6 + mid.g * 0.4) * age_; base *= 1.0 - grime * 0.20 * (0.6 + (1.0 - m.open) * 1.6);
 			if (abs(nn.y) < 0.5) {
-				float run = texture(grain, vec2(g.x * 0.62, at.y * 0.030)).g * 0.62 + texture(grain, vec2(g.x * 2.7, at.y * 0.11 + 0.3)).r * 0.38; run = smoothstep(0.52, 0.80, run) * age * (0.35 + 0.65 * smoothstep(0.4, 4.0, at.y));
-				base *= mix(vec3(1.0), vec3(0.72, 0.62, 0.48), run * 0.62); m.rough = mix(m.rough, 0.8, run * 0.5); if (k != 11) { base *= 1.0 - 0.22 * age * smoothstep(0.55, 0.0, at.y) * step(-0.02, at.y) * (0.5 + mid.r); }
+				float run = texture(grain, vec2(g.x * 0.62, at.y * 0.030)).g * 0.62 + texture(grain, vec2(g.x * 2.7, at.y * 0.11 + 0.3)).r * 0.38; run = smoothstep(0.52, 0.80, run) * age_ * (0.35 + 0.65 * smoothstep(0.4, 4.0, at.y));
+				base *= mix(vec3(1.0), vec3(0.72, 0.62, 0.48), run * 0.62); m.rough = mix(m.rough, 0.8, run * 0.5); if (k != 11) { base *= 1.0 - 0.22 * age_ * smoothstep(0.55, 0.0, at.y) * step(-0.02, at.y) * (0.5 + mid.r); }
 			}
-			if (fine > 0.5 && (k == 0 || k == 2 || k == 14 || k == 19)) { Made o = layer(22, g * 1.25); float some = smoothstep(0.50, 0.32, far.g + 0.24 - age * 0.32) * smoothstep(0.08, 0.3, age); base *= mix(vec3(1.0), to_light(o.c * 0.5) / 0.2176, some); m.slope += o.slope * some; m.open *= mix(1.0, o.open, some); }
-			if (k == 1 && lost > 0.0) {
+			if (fine > 0.5 && (k == 0 || k == 2 || k == 14 || k == 19)) { Made o = layer(22, g * 1.25); float some = smoothstep(0.50, 0.32, far.g + 0.24 - age_ * 0.32) * smoothstep(0.08, 0.3, age_); base *= mix(vec3(1.0), to_light(o.c * 0.5) / 0.2176, some); m.slope += o.slope * some; m.open *= mix(1.0, o.open, some); }
+			if (k == 1 && lost_ > 0.0) {
 				vec2 id = floor(UV / 0.2), f = fract(UV / 0.2); vec4 q = texture(grain, (id + 0.5) * 0.2 * 0.061 + 0.13); float few = q.r * 0.34 + q.b * 0.30 + texture(grain, (id + 0.5) * 0.2 * 0.031 + 0.37).b * 0.36 + (hash1(id) - 0.5) * 0.13;          // (in patches, as they'd come away)
-				if (few > 0.71 - lost * 0.76) {
+				if (few > 0.71 - lost_ * 0.76) {
 					Made o = layer(14, UV * 1.7); float shade = smoothstep(0.0, 0.10, 1.0 - f.y) * smoothstep(0.0, 0.05, f.x) * smoothstep(0.0, 0.05, 1.0 - f.x) * 0.7 + 0.3; float lines = 0.86 + 0.14 * sin((f.y * 6.0 + hash1(id + 3.7)) * 6.28);
 					base = to_light(vec3(0.70, 0.66, 0.60)) * to_light(o.c * 0.5) / 0.2176 * shade * lines; m = o; m.rough = 0.95; m.open *= shade;
 				}
