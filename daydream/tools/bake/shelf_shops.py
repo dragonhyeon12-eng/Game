@@ -96,20 +96,20 @@ def shelf_clock():
     with fine(): [box((math.sin(a) * 0.052, 0.100 + math.cos(a) * 0.052, 0.0380), (0.0022 if k % 3 else 0.004, 0.008, 0.0005), K, 0, tilt=(0, 0, -a)) for k, a in enumerate(np.arange(12) * TAU / 12)]; [box((math.sin(a) * l * 0.42, 0.100 + math.cos(a) * l * 0.42, 0.0388), (w, l, 0.0008), K, 0, tilt=(0, 0, -a)) for a, l, w in ((TAU * 37 / 60, 0.050, 0.003), (TAU * 37 / 720, 0.034, 0.0045))]
 
 
-@model("shops", 240, 0.010, "")
+@model("shops", 420, 0.010, "")
 def tea_tin():
     """0.19 high, 0.11 across: paint and a paper label; tint it."""
     T = paint((0.92, 0.91, 0.88), wear=0.7, dirt=0.5, chips=0.8, rough=0.3); lathe([(0, 0), (0, 0.052), (0.003, 0.0555), (0.006, 0.054), (0.148, 0.054), (0.151, 0.0555), (0.154, 0.054)], T, low=13); lathe([(0.152, 0.0565), (0.158, 0.0575), (0.180, 0.0570), (0.187, 0.052), (0.189, 0.040), (0.186, 0.036), (0.186, 0)], T, low=13); lathe([(0.186, 0.010), (0.190, 0.007), (0.196, 0.011), (0.202, 0.008), (0.203, 0)], brass(), low=7)
     a = 0.78; o = sheet(lambda u, v: (np.sin((u - 0.5) * 2 * a) * 0.0548, 0.035 + 0.085 * v, np.cos((u - 0.5) * 2 * a) * 0.0548), 16, 2, print_(art("label", ("TEA", "for the long way", "0:37"), (0.95, 0.91, 0.80), (0.34, 0.24, 0.20), 360, 380, "sbold"), 0.078, 0.085), low=(4, 1)); flat(o, (0, 0.0775, 0))
 
 
-@model("shops", 240, 0.010, "")
+@model("shops", 420, 0.010, "")
 def tea_caddy():
     """0.15 high, square."""
     O = wood((0.56, 0.36, 0.24), varnish=0.6, wear=0.6); box((0, 0.055, 0), (0.116, 0.110, 0.094), O, 0.005, segs=4); box((0, 0.131, 0), (0.120, 0.034, 0.098), O, 0.007, segs=4); box((0, 0.1125, 0), (0.112, 0.005, 0.090), brass(), 0); lathe([(0.147, 0.010), (0.151, 0.006), (0.158, 0.009), (0.162, 0)], brass(), low=7); o = box((0, 0.056, 0.0475), (0.074, 0.056, 0.001), print_(art("label", ("LEAVES", "picked asleep"), (0.93, 0.88, 0.76), (0.24, 0.34, 0.28), 400, 300, "sbold"), 0.074, 0.056), 0); flat(o, (0, 0.056, 0)); plate(ring(0, 0.108, 0.010, 16), (0.047, 0.051), brass(), bev=0.001)
 
 
-@model("shops", 230, 0.012, "")
+@model("shops", 420, 0.010, "")
 def cotton_jar():
     """0.24 high, 0.12 across: cloud, by the jar."""
     G = ceramic((0.84, 0.90, 0.93), 0.08, craze=0, chips=0, grime=0.25); lathe([(0, 0), (0, 0.056), (0.006, 0.061), (0.150, 0.061), (0.172, 0.052), (0.180, 0.044), (0.186, 0.044), (0.188, 0.050), (0.194, 0.050)], G, low=13); C = wood((0.76, 0.58, 0.40), varnish=0, wear=0.3); lathe([(0.190, 0.046), (0.214, 0.050), (0.219, 0.047), (0.219, 0)], C, low=11); a = 0.7; o = sheet(lambda u, v: (np.sin((u - 0.5) * 2 * a) * 0.0618, 0.045 + 0.075 * v, np.cos((u - 0.5) * 2 * a) * 0.0618), 14, 2, print_(art("label", ("CLOUD", "keep out of the wind"), (0.97, 0.95, 0.90), (0.30, 0.42, 0.56), 400, 340, "sbold"), 0.080, 0.075), low=(4, 1)); flat(o, (0, 0.0825, 0)); tube([(math.cos(t) * 0.0455, 0.183, math.sin(t) * 0.0455) for t in np.linspace(0, TAU, 21)[:-1]], 0.002, cloth((0.80, 0.68, 0.50)), closed=True, low=3)
@@ -125,18 +125,18 @@ def flower_pot():
 
 def pillow_(m, cord, z, seed):
     q = np.random.default_rng(seed); a = q.uniform(0, 6, 8); dent = (q.uniform(-0.2, 0.2), q.uniform(-0.1, 0.1)); s = lambda P: P - np.array([0, 1, 0]) * np.sign(P[:, 1:2]) * (0.020 * np.exp(-((P[:, 0:1] - dent[0] * z[0]) ** 2 + (P[:, 2:] - dent[1] * z[2]) ** 2) / 0.012) + 0.005 * np.sin(P[:, 0:1] * 31 + a[0] + 3 * np.sin(P[:, 2:] * 14 + a[1])) + 0.004 * np.sin(P[:, 2:] * 42 + a[2] + 2 * np.sin(P[:, 0:1] * 17 + a[3])))
-    cushion((0, 0, 0), z, m, 0.95, seam=cord, bev=0.02, sag=s, n=16)
+    cushion((0, 0, 0), z, m, 0.95, seam=cord, bev=0.02, sag=s, n=16, low=6)
 
 
-@model("shops", 150, 0.022, "")
+@model("shops", 150, 0.022, "", angle=100)
 def pillow_plain(): pillow_(linen((0.95, 0.93, 0.89), 0.3), linen((0.80, 0.76, 0.70), 0.3), (0.72, 0.30, 0.52), 4)
 
 
-@model("shops", 150, 0.022, "")
-def pillow_stripe(): pillow_(cloth((0.94, 0.92, 0.88), 0.35, grime=0.3, second=(0.66, 0.70, 0.76), how="stripes"), linen((0.62, 0.66, 0.72), 0.3), (0.70, 0.28, 0.50), 5)
+@model("shops", 150, 0.022, "", angle=100)
+def pillow_blue(): pillow_(linen((0.70, 0.77, 0.84), 0.3), linen((0.94, 0.92, 0.88), 0.3), (0.70, 0.28, 0.50), 5)
 
 
-@model("shops", 170, 0.012, "")
+@model("shops", 170, 0.024, "")
 def cloth_roll():
     """0.60 along x, lying: 0.176 through; tint it."""
     C = cloth((0.95, 0.94, 0.91), 0.25, grime=0.3, worn=0.6); t = np.linspace(0, 4.25 * TAU, 180 if now.hi else 13); P = [(0.012 + 0.072 * a / t[-1], a) for a in t]
@@ -145,23 +145,23 @@ def cloth_roll():
     lathe([(-0.02, 0.0885), (-0.017, 0.090), (0.017, 0.090), (0.02, 0.0885)], linen((0.86, 0.60, 0.54)), (0, 0.088, 0), (1, 0, 0), low=12)
 
 
-@model("shops", 130, 0.030, "")
+@model("shops", 130, 0.030, "", angle=180)
 def soft_cloud():
     """For sale: 0.80 wide, 0.36 high, stuffed; two eyes in it to hang it by, 0.17 up at x -0.2 and 0.2."""
     C = cloth((0.97, 0.965, 0.96), 0.5, rough=0.98, grime=0.25, worn=0.8); q = np.random.default_rng(4); L = [(-0.27, -0.03, 0.02, 0.135), (-0.12, 0.05, -0.02, 0.165), (0.06, 0.075, 0.01, 0.185), (0.21, 0.02, -0.01, 0.150), (0.33, -0.045, 0.01, 0.095), (0.00, -0.05, 0.09, 0.135), (-0.16, -0.06, 0.08, 0.115), (0.16, -0.06, 0.075, 0.120), (0.02, -0.05, -0.10, 0.130), (-0.35, -0.065, 0.0, 0.075)]
-    for i, (x, y, z, h) in enumerate(L): cushion((x, y, z), (h * 2.0, h * 1.75, h * 1.85), C, 1.0, n=12, sag=wob(20 + i, 0.09, 0.012))
+    for i, (x, y, z, h) in enumerate(L): lump((x, y, z), (h, h * 0.90, h * 0.94), C, 20 + i, 0.10, n=4, faces=130, smooth=180)
     [lathe([(0, 0.010), (0.004, 0.013), (0.008, 0.010), (0.008, 0.005), (0, 0.005)], brass(), (x, 0.185 if x < 0 else 0.19, 0), low=7) for x in (-0.13, 0.13)]
     with fine(): [box((x, -0.055, 0.228 - abs(x) * 0.12), (0.040, 0.005, 0.003), cloth((0.34, 0.36, 0.44)), 0.001, tilt=(0, 0, t)) for x, t in ((-0.045, 0.25), (0.055, -0.25))]
 
 
-@model("shops", 130, 0.024, "")
+@model("shops", 130, 0.024, "", angle=100)
 def cloud_tub():
     """0.56 high, 0.46 across: a wicker tub, and small clouds in it."""
     W_ = wood((0.72, 0.54, 0.36), varnish=0.2, wear=0.6, grime=0.8); n = 30
     if now.hi:
         for k in range(26): y = 0.02 + k * 0.0195; q = 0.165 + 0.055 * (k / 25) ** 0.8; tube([(math.cos(a) * (q + 0.007 * (1 if (j + k) % 2 else -1)), y, math.sin(a) * (q + 0.007 * (1 if (j + k) % 2 else -1))) for j, a in enumerate(np.linspace(0, TAU, n * 2, endpoint=False))], 0.0098, W_, closed=True, n=8)
     else: lathe([(0, 0), (0, 0.165), (0.26, 0.205), (0.52, 0.226), (0.52, 0.200), (0.42, 0.190), (0.42, 0)], W_, low=16)
-    tube([(math.cos(a) * 0.220, 0.535, math.sin(a) * 0.220) for a in np.linspace(0, TAU, 25)[:-1]], 0.017, W_, closed=True, low=5); C = cloth((0.97, 0.965, 0.96), 0.5, rough=0.98, grime=0.2, worn=0.8); q = np.random.default_rng(7); [cushion((math.cos(a) * d, 0.52 + y, math.sin(a) * d), (0.21, 0.15, 0.19), C, 1.0, turn=a * 2, n=8, sag=wob(40 + i, 0.07, 0.012)) for i, (a, d, y) in enumerate(((0.3, 0.10, 0.02), (1.6, 0.11, 0.035), (2.9, 0.10, 0.015), (4.2, 0.11, 0.03), (5.3, 0.10, 0.02), (0.0, 0.01, 0.10)))]
+    tube([(math.cos(a) * 0.220, 0.535, math.sin(a) * 0.220) for a in np.linspace(0, TAU, 25)[:-1]], 0.017, W_, closed=True, low=5); C = cloth((0.97, 0.965, 0.96), 0.5, rough=0.98, grime=0.2, worn=0.8); q = np.random.default_rng(7); [lump((math.cos(a) * d, 0.53 + y, math.sin(a) * d), (0.112, 0.080, 0.100), C, 40 + i, 0.12, n=4, faces=90, smooth=180, turn=a * 2) for i, (a, d, y) in enumerate(((0.3, 0.10, 0.02), (1.6, 0.11, 0.035), (2.9, 0.10, 0.015), (4.2, 0.11, 0.03), (5.3, 0.10, 0.02), (0.0, 0.01, 0.10)))]
 
 
 @model("shops", 130, 0.014, "")
@@ -214,11 +214,11 @@ def carton_(z, k, seed, open_=False):
     with fine(): box((x * 0.30, y * 0.78, d / 2 + 0.002), (0.085, 0.055, 0.0004), paper((0.95, 0.93, 0.86)), 0, tilt=(0, 0, 0.04)); [box((s * (x / 2 + 0.0002), y * 0.70, 0), (0.0008, 0.026, 0.085), dark(), 0) for s in (-1, 1)]
 
 
-@model("shops", 130, 0.012, "")
+@model("shops", 260, 0.012, "y")
 def carton_a(): carton_((0.50, 0.34, 0.36), 0, 3)
 
 
-@model("shops", 150, 0.012, "")
+@model("shops", 280, 0.012, "y")
 def carton_b(): carton_((0.38, 0.24, 0.30), 1, 5)
 
 
@@ -228,12 +228,13 @@ def gift_box():
     P = paper((0.95, 0.93, 0.90), rough=0.6); box((0, 0.053, 0), (0.192, 0.106, 0.172), P, 0.002); box((0, 0.121, 0), (0.202, 0.036, 0.182), P, 0.003); R = cloth((0.86, 0.80, 0.72), 0.2, rough=0.5); box((0, 0.070, 0), (0.024, 0.143, 0.1855), R, 0.0006); box((0, 0.070, 0), (0.2055, 0.143, 0.024), R, 0.0006); [tube(spline([(0, 0.142, 0), (s * 0.030, 0.170, 0.012), (s * 0.062, 0.165, 0.004), (s * 0.045, 0.145, -0.006), (0, 0.143, 0)], 18), 0.008, R, flat=0.25, low=4, up=(0, 0, 1)) for s in (-1, 1)]; [tube(spline([(0, 0.143, 0.0), (s * 0.03, 0.150, 0.03), (s * 0.055, 0.143, 0.060)], 10), 0.007, R, flat=0.2, low=4, up=(0, 1, 0)) for s in (-1, 1)]
 
 
-@model("shops", 170, 0.012, "")
+@model("shops", 210, 0.010, "y")
 def paper_bag():
     """0.27 by 0.35 by 0.12, string handles; tint it."""
-    P = paper((0.94, 0.92, 0.88), rough=0.7, age=0.5); q = wob(6, 0.16, 0.012); t = 0.0016
-    for s in (-1, 1): box((0, 0.175, s * 0.058), (0.270, 0.35, t), P, 0, cuts=6, puff=q); box((s * 0.134, 0.175, 0), (t, 0.35, 0.116), P, 0, cuts=6, puff=q); tube(spline([(-0.055, 0.315, s * 0.060), (-0.052, 0.40, s * 0.062), (-0.020, 0.455, s * 0.050), (0.020, 0.455, s * 0.048), (0.052, 0.40, s * 0.062), (0.055, 0.315, s * 0.060)], 20), 0.0032, cloth((0.80, 0.70, 0.56), 0.1), low=4); [lathe([(0, 0.006), (0.0012, 0.005)], brass(), (x, 0.318, s * 0.059), (0, 0, s), low=5) for x in (-0.055, 0.055)]
-    box((0, 0.004, 0), (0.266, 0.006, 0.114), P, 0); o = plate(ring(0, 0.165, 0.062, 30), (0.0592, 0.0600), print_(art("sun_print", (0.94, 0.92, 0.88), (0.90, 0.56, 0.42), (0.40, 0.30, 0.30)), 0.150, 0.150, rough=0.7), bev=0.0001) if now.hi else None; flat(o, (0, 0.165, 0)) if o is not None else None
+    P = paper((0.94, 0.92, 0.88), rough=0.7, age=0.5); K = 8 if now.hi else 2; T = np.linspace(-1, 1, K + 1)[:-1]; edge = [(t, -1.0) for t in T] + [(1.0, t) for t in T] + [(-t, 1.0) for t in T] + [(-1.0, -t) for t in T]; W = wob(6, 0.13, 0.010); f = lambda Q: Q + (W(Q) - Q) * np.clip(Q[:, 1:2] / 0.10, 0, 1) - np.array([1, 0, 0]) * np.sign(Q[:, :1]) * 0.018 * np.clip((Q[:, 1:2] - 0.10) / 0.25, 0, 1) * (1 - np.clip(np.abs(Q[:, 2:]) / 0.058, 0, 1)) * (np.abs(Q[:, :1]) > 0.12)
+    rings([[(x * (0.135 - o), y, z * (0.059 - o)) for x, z in edge][::-1] for y, o in [(y, 0.0) for y in np.linspace(0, 0.35, 15 if now.hi else 4)] + [(0.3502, 0.003)] + [(y, 0.003) for y in np.linspace(0.34, 0.06, 8 if now.hi else 2)]], P, smooth=60, puff=f)
+    for s in (-1, 1): tube(spline([(-0.055, 0.315, s * 0.060), (-0.052, 0.40, s * 0.062), (-0.020, 0.455, s * 0.050), (0.020, 0.455, s * 0.048), (0.052, 0.40, s * 0.062), (0.055, 0.315, s * 0.060)], 20), 0.0032, cloth((0.80, 0.70, 0.56), 0.1), low=4)
+    if now.hi: o = plate(ring(0, 0.165, 0.062, 30), (0.0600, 0.0608), print_(art("sun_print", (0.94, 0.92, 0.88), (0.90, 0.56, 0.42), (0.40, 0.30, 0.30)), 0.150, 0.150, rough=0.7), bev=0.0001); flat(o, (0, 0.165, 0))
 
 
 @model("shops", 190, 0.012, "")
@@ -330,7 +331,7 @@ def tread():
     rings([[(x, y, z) for z, y in ((0.165, -0.004), (0.178, -0.012), (0.176, -0.06), (0.168, -0.13), (0.156, -0.215), (0.150, -0.215), (0.150, -0.004))] for x in (0.99, 0, -0.99)][::-1], S, smooth=40); box((0, -0.004, 0.168), (1.97, 0.012, 0.022), Y, 0.002); [box((s * 0.965, -0.003, -0.012), (0.034, 0.011, 0.322), Y, 0.002) for s in (-1, 1)]
 
 
-@model("shops", 120, 0.014, "")
+@model("shops", 150, 0.014, "")
 def back_door():
     """1.20 by 2.10, its hinges along x = 0; a bolt on the +z side by x = 1, a pull on the other."""
     P = paint((0.60, 0.72, 0.64), wear=0.8, dirt=0.8, chips=1.0); S = steel(0.8); box((0.60, 1.05, 0), (1.19, 2.09, 0.055), P, 0.006, segs=4)

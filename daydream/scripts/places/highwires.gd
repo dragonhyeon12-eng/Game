@@ -111,7 +111,7 @@ func _tall() -> void:
 	for i in 3: var c: Vector3 = CRANKS[i]; at.append(Transform3D(Basis(Vector3.UP, FACES[i]), c))
 	for t in at: b.bar(t.origin - Vector3(0.26, 0, 0.26), t.origin + Vector3(0.26, 4, 0.26))
 	Blocks.many(self, p.mesh(), at, look)
-	var c := Cord.new(Color(0.30, 0.29, 0.36), 0.022, 0.04, 0.0009); add_child(c); var runs := []
+	var c := Cord.new(Color(0.30, 0.29, 0.36), 0.022, 0.04, 0.0009, Cord.CABLE); add_child(c); var runs := []
 	for y in ARMS: for x in [-1.5, 1.5, 0.8]:
 		var pts := PackedVector3Array(); for i in _poles.size(): var d: Vector3 = at[i].basis.x; pts.append(_poles[i] + d * x + Vector3(0, y + 0.24, 0))
 		runs.append([pts, 0.9, 0.2])
@@ -129,7 +129,7 @@ func _fallen() -> void:
 		b.put("winch"); b.put("toolbox", Vector3(-0.75, 0, 0.4), 0.4); b.bar(Vector3(-0.55, 0, 0.28), Vector3(0.55, 1.2, 1.22)); b.here = was
 		var turn := Transform3D(Basis(Vector3.UP, f), c)
 		var h := part(func(p: Blocks): p.put("crank")); h.transform = turn * Transform3D(Basis.IDENTITY, Vector3(0.38, 0.86, 0.75))
-		var up := 1.0 if done & (1 << i) else 0.0; var w := {"i": i, "a": c + Vector3(0, 12.2, 0), "b": near + Vector3(0, 12.2, 0), "up": up, "handle": h, "cord": Cord.new(Color(0.24, 0.23, 0.30), 0.030, 0.05, 0.0012), "lamp": _lamp_at(turn * Vector3(0, 1.62, 0.39), 0.085)}; add_child(w.cord); _down.append(w); _hang(w); _lit(w.lamp, up >= 1.0)
+		var up := 1.0 if done & (1 << i) else 0.0; var w := {"i": i, "a": c + Vector3(0, 12.2, 0), "b": near + Vector3(0, 12.2, 0), "up": up, "handle": h, "cord": Cord.new(Color(0.44, 0.43, 0.49), 0.030, 0.05, 0.0012, Cord.WIRE), "lamp": _lamp_at(turn * Vector3(0, 1.62, 0.39), 0.085)}; add_child(w.cord); _down.append(w); _hang(w); _lit(w.lamp, up >= 1.0)
 		spot(turn * Vector3(0, 1.0, 0.8), 2.4, "crank", func(): _winding = i; _creak = 0.0; main.sound.play("crank", -8.0), func(): return w.up < 1.0 and _winding != i)
 		b.here = Transform3D(Basis(Vector3.UP, f + 0.5), c + Vector3(sin(f + 1.1), 0, cos(f + 1.1)) * 2.9); b.put("plank_bench"); b.bar(Vector3(-0.85, 0, -0.2), Vector3(0.85, 0.47, 0.2))
 		seat(b.here * Vector3(0, 1.14, 0), f + 0.5 + PI, b.here * Vector3(0, 0.03, 0.75), 1.6, 0.12); b.here = was

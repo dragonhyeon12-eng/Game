@@ -6,7 +6,7 @@ def rock(seed, z, col=(0.52, 0.50, 0.46), chips=9, rough=0.30, moss=0.0, faces=4
     q = np.random.default_rng(seed); K = [(unit(q.normal(0, 1, 3)), q.uniform(0, 6)) for _ in range(9)]
     def extra(P, O):          # (it broke in layers; and it's been out in the rain)
         lay = P @ unit(q.normal(0, 1, 3) * [0.4, 1, 0.4]) if False else P @ K[0][0]; w = sum(np.sin(P @ d * (60 + 55 * i) + p) * 0.72 ** i for i, (d, p) in enumerate(K[1:])); return 0.0030 * w * (0.6 + rough) + 0.0022 * np.tanh(np.sin(lay * 190 + w * 0.8) * 3)
-    return lump((0, z[1] * 0.60, 0), z, stone(col, moss=moss, grime=0.8, second=(0.32, 0.31, 0.29), grain=1.0, **k), seed, rough, chips, 6, 40, flat=0.40, small=26, faces=faces, extra=extra)
+    return lump((0, z[1] * 0.29, 0), z, stone(col, moss=moss, grime=0.8, second=(0.32, 0.31, 0.29), grain=1.0, **k), seed, rough, chips, 6, 40, flat=0.40, small=26, faces=faces, extra=extra)
 
 
 @model("rubble", 820, 0.022, "y")
@@ -29,7 +29,7 @@ def rock_mossy(): rock(11, (0.27, 0.20, 0.23), (0.50, 0.48, 0.43), 9, 0.30, moss
 def pebbles():
     """A handful, over 0.4."""
     q = np.random.default_rng(3)
-    for i in range(13): a = q.uniform(0, TAU); d = 0.20 * math.sqrt(q.uniform(0, 1)); s = q.uniform(0.014, 0.042); lump((math.cos(a) * d, s * 0.42, math.sin(a) * d), (s * q.uniform(0.8, 1.3), s * 0.62, s), stone([(0.56, 0.53, 0.48), (0.44, 0.43, 0.42), (0.64, 0.60, 0.52)][i % 3], dust=0.3, grain=0.9), i + 1, 0.28, 5, 4, 50, small=8, faces=46)
+    for i in range(13): a = q.uniform(0, TAU); d = 0.20 * math.sqrt(q.uniform(0, 1)); s = q.uniform(0.014, 0.042); lump((math.cos(a) * d, s * 0.29, math.sin(a) * d), (s * q.uniform(0.8, 1.3), s * 0.62, s), stone([(0.56, 0.53, 0.48), (0.44, 0.43, 0.42), (0.64, 0.60, 0.52)][i % 3], dust=0.3, grain=0.9), i + 1, 0.28, 5, 4, 50, small=8, faces=46)
 
 
 def slab(seed, n, r_, high, top=(0.78, 0.76, 0.72)):
@@ -90,15 +90,15 @@ def brick2(): brick_(6, 2, brick((0.52, 0.27, 0.21), lime=0.7))
 @model("rubble", 620, 0.02, "y")
 def chunk():
     """Concrete, with what was in it sticking out."""
-    lump((0, 0.105, 0), (0.24, 0.16, 0.19), concrete((0.62, 0.60, 0.57), grime=0.7), 21, 0.34, 11, 6, 40, flat=0.35, small=40, faces=420); R = metal("dull", rust=0.95)
-    for i, (a, b) in enumerate((((0.10, 0.12, 0.02), (0.36, 0.20, 0.05)), ((0.08, 0.17, -0.08), (0.30, 0.31, -0.13)), ((-0.12, 0.10, 0.06), (-0.33, 0.08, 0.13)))): tube(spline([a, (np.array(a) + b) / 2 + [0, 0.015, 0.012], b], 14), 0.0065, R, low=5)
+    lump((0, 0.050, 0), (0.24, 0.16, 0.19), concrete((0.62, 0.60, 0.57), grime=0.7), 21, 0.34, 11, 6, 40, flat=0.35, small=40, faces=420); R = metal("dull", rust=0.95)
+    for i, (a, b) in enumerate((((0.09, 0.065, 0.02), (0.36, 0.145, 0.05)), ((0.06, 0.10, -0.05), (0.30, 0.255, -0.13)), ((-0.09, 0.040, 0.04), (-0.33, 0.012, 0.13)))): tube(spline([a, (np.array(a) + b) / 2 + [0, 0.015, 0.012], b], 14), 0.0065, R, low=5)
 
 
 @model("rubble", 800, 0.012, "y")
 def crumbs():
     """Plaster and bits of tile that have come off a wall, over 0.5."""
     q = np.random.default_rng(8); P = concrete((0.80, 0.78, 0.73), grime=0.4); T = ceramic((0.90, 0.89, 0.85), grime=0.7, chips=0.6); C = clay((0.70, 0.46, 0.36))
-    for i in range(9): a, d, s = q.uniform(0, TAU), 0.24 * math.sqrt(q.uniform(0, 1)), q.uniform(0.012, 0.045); lump((math.cos(a) * d, s * 0.35, math.sin(a) * d), (s, s * 0.5, s * 0.8), P, i + 40, 0.3, 7, 4, 45, small=10, faces=44)
+    for i in range(9): a, d, s = q.uniform(0, TAU), 0.24 * math.sqrt(q.uniform(0, 1)), q.uniform(0.012, 0.045); lump((math.cos(a) * d, s * 0.23, math.sin(a) * d), (s, s * 0.5, s * 0.8), P, i + 40, 0.3, 7, 4, 45, small=10, faces=44)
     for i in range(8):
         a, d = q.uniform(0, TAU), 0.24 * math.sqrt(q.uniform(0, 1)); n = int(q.integers(3, 6)); w = q.uniform(0.025, 0.06); k = [(math.cos(t) * w * q.uniform(0.7, 1.1), math.sin(t) * w * q.uniform(0.7, 1.1)) for t in np.sort(q.uniform(0, 0.8, n) + np.arange(n)) / n * TAU]
         with at((math.cos(a) * d, 0.006 + 0.004 * (i % 3), math.sin(a) * d), q.uniform(0, 6), (q.uniform(-0.2, 0.2), q.uniform(-0.2, 0.2))): plate(k, (0.004, 0.009), T, bev=0.001, axis="y"); plate([(x * 0.98, y * 0.98) for x, y in k], (0.0, 0.004), C, bev=0.0005, axis="y")

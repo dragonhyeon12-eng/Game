@@ -1,13 +1,21 @@
 class_name Cord
 extends MeshInstance3D
-## A length of string, or several: `lay` it through some points and it hangs between them.
+## A length of string, or several: `lay` it through some points and it hangs between them. What it's made of was spun in Blender (tools/bake/yarn.py).
+
+enum {WOOL, WIRE, CABLE, TAPE}
 
 var _im := ImmediateMesh.new()
 
 
-func _init(colour := Color(0.92, 0.36, 0.28), thick := 0.012, wind := 0.0, least := 0.0011) -> void:
+func _init(colour := Color(0.92, 0.36, 0.28), thick := 0.012, wind := 0.0, least := 0.0011, sort := WOOL) -> void:
 	mesh = _im; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3.ONE * -900, Vector3.ONE * 1800)
-	material_override = Kit.mat("cord", {"colour": Vector3(colour.r, colour.g, colour.b), "thick": thick, "wind": wind, "least": least})
+	material_override = Kit.mat("cord", {"colour": Vector3(colour.r, colour.g, colour.b), "thick": thick, "wind": wind, "least": least, "row": float(sort), "spun": Kit.pic("yarn_relief")})
+
+
+## The light where it is, as Plain.light has it.
+func lit(l: Dictionary) -> Cord:
+	for k in ["to_key", "key", "above", "below"]: if l.has(k): material_override.set_shader_parameter(k, l[k])
+	return self
 
 
 ## `runs`: [points, sag at the middle of each span, sway], drawn in one go.

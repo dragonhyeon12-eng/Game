@@ -32,7 +32,7 @@ func stack(c: Vector2i) -> Vector3: return home_of(c) + Vector3(1.6, 6.45, -0.9)
 
 func build() -> void:
 	var sun := Vector3(0.60, 0.60, 0.53).normalized(); shaded = Vector4(-30, -114, 1.0 / 240.0, 1.0 / 128.0); shade_out = Vector3(1.57, 1.576, 1.558); tune = "hill"; air = "summer"; under = "grass"; haze = Vector4(0.70, 0.85, 0.98, 0.0026); bed = 1
-	light({"age": 0.08, "to_key": sun, "key": Vector3(0.50, 0.47, 0.38), "above": Vector3(0.72, 0.77, 0.86), "below": Vector3(0.60, 0.62, 0.54), "outside": 1.0}); sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.55; film = {"sat": 0.96}
+	var day := {"age": 0.08, "to_key": sun, "key": Vector3(0.50, 0.47, 0.38), "above": Vector3(0.72, 0.77, 0.86), "below": Vector3(0.60, 0.62, 0.54), "outside": 1.0}; light(day); sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.55; film = {"sat": 0.96}
 	sky({"top": Vector3(0.29, 0.49, 0.80), "middle": Vector3(0.48, 0.67, 0.89), "low": Vector3(0.76, 0.87, 0.95), "sun": sun, "glow": 0.35, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.6, "hills": 0.03})
 	for c in [[1, Vector3(-460, 130, -320), 200], [3, Vector3(520, 150, 130), 230], [0, Vector3(-200, 170, 520), 200], [2, Vector3(280, 210, -560), 190], [0, Vector3(420, 120, -420), 150]]: cloud(c[0], c[1], c[2], Vector3.ONE, Vector3.ONE, 0.92)
 	motes = {"box": 9.0, "amount": 0.5, "open": 1.0, "size": 1.4, "colour": Vector3(1.0, 1.0, 0.94), "drift": Vector3(0.3, 0.03, 0.0)}
@@ -43,7 +43,7 @@ func build() -> void:
 	for c in COLS: for r in ROWS: var p := home_of(Vector2i(c, r)); bare.append(Rect2(p.x - 3.8, p.z - 3.0, 7.6, 6.0)); bare.append(Rect2(p.x - 0.8, p.z + 2.6, 1.6, 6.0))
 	field.level(Rect2(-30, -114, 240, 128), 0.5, bare, Color(0.42, 0.51, 0.235), sun, 0.85, 0.75, "suburbia_lawn")
 	_ground(); _houses(); _kerbs(); halt(Vector3(-10, 0, -0.5), "suburbia"); _exit(); _tea(); _signs(); b.done(self, look)
-	_string = Cord.new(RED, 0.012, 0.05, 0.0012); add_child(_string); _pull = Cord.new(RED, 0.012, 0.20, 0.0012); add_child(_pull); _tail = Cord.new(Color(0.98, 0.86, 0.50), 0.05, 0.5, 0.0016); add_child(_tail); _tie = Cord.new(RED, 0.012, 0.03, 0.0012); add_child(_tie)
+	_string = Cord.new(RED, 0.012, 0.05, 0.0012); add_child(_string); _pull = Cord.new(RED, 0.012, 0.20, 0.0012); add_child(_pull); _tail = Cord.new(Color(0.98, 0.86, 0.50), 0.05, 0.5, 0.0016, Cord.TAPE); add_child(_tail); _tie = Cord.new(RED, 0.012, 0.03, 0.0012); add_child(_tie); for c in [_string, _pull, _tail, _tie]: c.lit(day)
 	kite = prop("kite"); kite.scale = Vector3.ONE * 15.0; _at = _wants(); _lay()
 	for q in [[0, Vector3(66.0, 0, -7.0), 0], [1, Vector3(84.4, 0, -33.4), 1], [1, Vector3(96.0, 0, -33.6), 0], [2, Vector3(164.2, 0, -59.6), 0], [2, Vector3(176.0, 0, -59.0), 2], [2, Vector3(174.6, 0, -71.4), 3]]: _vane(q[0], q[1], q[2])
 	spot(home_of(OUT) + Vector3(0, -1.9, -2.6), 2.4, "down", leave, func(): return finished); spot(home_of(OUT) + Vector3(0.2, 1.3, 2.75), 2.6, "yellow", _try, func(): return free < 3 and _t - _tried > 1.2)
@@ -161,12 +161,11 @@ func _inside(hole := false) -> void:
 ## The secret: the table's set for two, and the tea's still hot.
 func _tea() -> void:
 	var p := home_of(TEA); var was := b.here; b.here = Transform3D(Basis.IDENTITY, p); _house(b, true, Color(0.96, 0.95, 0.93)); _inside()
-	b.put("table", Vector3(0, 0.165, -0.6)); b.bar(Vector3(-0.8, 0.16, -1.12), Vector3(0.8, 0.89, -0.08)); b.put("dresser", Vector3(-2.7, 0.165, -2.1)); b.bar(Vector3(-3.33, 0.16, -2.46), Vector3(-2.07, 0.99, -1.74)); b.put("vase", Vector3(-2.7, 0.986, -2.1))
+	b.put("table", Vector3(0, 0.165, -0.6)); b.put("teapot", Vector3(0.02, 0.892, -0.72), 0.5); b.bar(Vector3(-0.8, 0.16, -1.12), Vector3(0.8, 0.89, -0.08)); b.put("dresser", Vector3(-2.7, 0.165, -2.1)); b.bar(Vector3(-3.33, 0.16, -2.46), Vector3(-2.07, 0.99, -1.74)); b.put("vase", Vector3(-2.7, 0.986, -2.1))
 	for s in [-1, 1]:
-		b.put("dining_chair", Vector3(s * 1.15, 0.165, -0.6), -s * PI * 0.5 + 0.12); b.bar(Vector3(s * 1.15 - 0.23, 0.16, -0.83), Vector3(s * 1.15 + 0.23, 0.63, -0.37)); b.put("saucer", Vector3(s * 0.40, 0.891, -0.42)); var c := prop("cup"); c.position = p + Vector3(s * 0.40, 0.896, -0.42); glow(p + Vector3(s * 0.40, 1.05, -0.42), 0.26, Vector3(1.0, 0.97, 0.92), 0.16)
+		b.put("dining_chair", Vector3(s * 1.15, 0.165, -0.6), -s * PI * 0.5 + 0.12); b.bar(Vector3(s * 1.15 - 0.23, 0.16, -0.83), Vector3(s * 1.15 + 0.23, 0.63, -0.37)); b.put("saucer", Vector3(s * 0.40, 0.891, -0.42)); b.put("teacup", Vector3(s * 0.40, 0.897, -0.42), s * 1.2); glow(p + Vector3(s * 0.40, 1.05, -0.42), 0.26, Vector3(1.0, 0.97, 0.92), 0.16)
 	for q in [["bookcase", Vector3(3.19, 0.165, -1.05), -PI * 0.5, Vector3(0.18, 1.85, 0.55)], ["armchair", Vector3(-2.75, 0.165, 1.75), 2.5, Vector3(0.40, 0.85, 0.40)], ["standard_lamp", Vector3(-2.05, 0.165, 2.25), 0.6, Vector3(0.12, 1.4, 0.12)], ["planter", Vector3(3.05, 0.165, -2.2), 0.0, Vector3(0.18, 0.9, 0.18)]]: b.put(q[0], q[1], q[2]); b.bar(q[1] - Vector3(q[3].x, 0, q[3].z), q[1] + q[3])
 	b.here = was
-	var t := prop("pot"); t.position = p + Vector3(0.02, 0.892, -0.72); t.rotation.y = 0.5
 	var g := part(func(q: Blocks): _door(q, Vector3(0.52, 0, 0), Color(0.96, 0.95, 0.93))); g.position = p + Vector3(-0.52, 0, 2.66); g.rotation.y = 1.9; moves(g, Vector3(1.0, 2.1, 0.07), Vector3(0.52, 1.05, 0))
 	seat(p + Vector3(-1.13, 1.32, -0.6), -PI * 0.5, p + Vector3(-1.0, 0.18, 0.3), 1.4, -0.12); sow([[p + Vector3(-2.7, 1.13, -2.1), Vector2(0.03, 0.03)]], 900.0, 1.0, 4, 0.9)
 
@@ -220,6 +219,7 @@ func _lay() -> void:
 		[s[0], Vector3(74.4, 2.9, -13.8), Vector3(79.0, 1.6, -20.0), Vector3(82.0, 2.2, -20.4), Vector3(s[1].x, 2.0, -30.5), Vector3(s[1].x, 3.4, -36.0), s[1]],
 		[s[1], Vector3(95.2, 2.8, -40.4), Vector3(98.0, 1.5, -48.0), Vector3(118.1, 2.1, -46.15), Vector3(141.9, 2.1, -57.86), Vector3(157.85, 1.26, -58.4), Vector3(157.85, 1.26, -62.2), Vector3(157.85, 1.26, -68.2), Vector3(157.85, 1.26, -72.2), h + Vector3(1.6, 4.62, -3.14), h + Vector3(1.6, 6.44, -1.36), s[2]]]
 	for i in range(free, 3): runs.append([PackedVector3Array(way[i]), 0.16, 0.35])
+	for i in range(free, 3): runs.append([_round(s[i] - Vector3(0, 0.03, 0), 0.362, 3), 0.0, 0.0])          # (three times round the chimney)
 	_string.lay(runs, 8)
 	# from the chimney over the front of the roof, past the porch, three times round its post, and to the handle in a bow
 	var post := Vector3(0.80, 0, 3.38); var hold := Vector3(0.40, 1.12, 2.80); var round := PackedVector3Array(); var bow := PackedVector3Array(); var ends := []
@@ -231,6 +231,13 @@ func _lay() -> void:
 		runs.append([bow, 0.0, 0.0])
 	else: runs = [[round, 0.0, 0.0]]; ends = [[PackedVector3Array([round[-1], h + Vector3(0.89, 0.92, 3.43), h + Vector3(0.90, 0.30, 3.45), h + Vector3(1.02, 0.05, 3.62), h + Vector3(1.24, 0.03, 3.70)]), 0.0, 0.0]]          # (let go: an end of it's left hanging)
 	_tie.lay(runs + ends, 4)
+
+
+## `n` times round something square, `r` from its middle to its side, not quite level.
+func _round(c: Vector3, r: float, n: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in n * 4 + 1: var a := PI * 0.25 + i * PI * 0.5; out.append(c + Vector3(signf(cos(a)) * r, -i * 0.0085 + 0.012 * sin(i * 2.1), signf(sin(a)) * r))
+	return out
 
 
 func _open(now := false) -> void:

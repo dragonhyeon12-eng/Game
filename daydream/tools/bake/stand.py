@@ -74,6 +74,11 @@ def light(L, b, how, name):
     """Works it out, and writes places/<name>_models.real."""
     items = [q for l in L.standing for q in l]
     if not items: return
+    size, allof = worked(L, items, how); np.savez_compressed("%s/%s_dots.npz" % (how.get("keep", "/tmp"), name), light=allof.astype(np.float16)); write(b, items, size, allof, how, name)
+
+
+def worked(L, items, how):
+    """-> where each one's points start, and for every point: its light, which way that comes from, and what each lamp adds"""
     t = time.time(); samples = int(os.environ.get("DOTS", how.get("dots", 160))); L.lean(None); only = L.specks; full = [0]; size = np.cumsum([0] + [len(shelf()[q[0]].P) for q in items]); bad = L.buried(dots=True) > 0.30; A, B = bake(L, samples, 11), bake(L, samples, 12); E = (A + B) / 2; lean = np.zeros((len(E), 2))
     for k, a in enumerate(((1, 0), (0, 1))):
         two = []
@@ -94,7 +99,7 @@ def light(L, b, how, name):
         v = speck[a:z] * 1.3 + 0.012; g = cur[:, :3].mean(1); den = np.asarray(W.sum(1)).ravel() + 1e-9
         for _ in range(2): m = (W @ cur) / den[:, None]; far = np.abs(m[:, :3].mean(1) - g); k = (0.55 * np.exp(-(far / (v * 2.5)) ** 2))[:, None]; cur = cur * (1 - k) + m * k; cur[:, 3:5] = cur[:, 3:5] * 0.5 + m[:, 3:5] * 0.5; g = cur[:, :3].mean(1)
         low = 0.16 * np.median(g); cur[:, :3] += np.maximum(low - g, 0)[:, None]; allof[a:z] = cur
-    np.savez_compressed("%s/%s_dots.npz" % (how.get("keep", "/tmp"), name), light=allof.astype(np.float16)); print("%d models, %d points: %.0f s; about %.2f; %.1f%% inside something" % (len(items), len(E), time.time() - t, np.median(E.mean(1)), 100 * bad.mean()), flush=True); write(b, items, size, allof, how, name)
+    print("%d models, %d points: %.0f s; about %.2f; %.1f%% inside something" % (len(items), len(E), time.time() - t, np.median(E.mean(1)), 100 * bad.mean()), flush=True); return size, allof
 
 
 def lamps(L, how):

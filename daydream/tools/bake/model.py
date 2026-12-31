@@ -243,9 +243,9 @@ def sheet(f, nu, nv, m, solid=0.0, low=(None, None), smooth=180, two=False, size
     return o
 
 
-def cushion(c, z, m, full=0.35, seam=None, bev=0.02, turn=0.0, tilt=(0, 0, 0), n=10, sag=None):
+def cushion(c, z, m, full=0.35, seam=None, bev=0.02, turn=0.0, tilt=(0, 0, 0), n=10, sag=None, low=4):
     """Something stuffed: full: how round it's grown. seam: the cord round its edge. sag: f(points) -> moved."""
-    z = np.asarray(z, float); h = z / 2; n = n if now.hi else 4; F, V, L, key = [], [], [], {}
+    z = np.asarray(z, float); h = z / 2; n = n if now.hi else low; F, V, L, key = [], [], [], {}
     def put(p):
         k = tuple(np.round(p, 5))
         if k not in key: key[k] = len(V); V.append(p)

@@ -146,7 +146,23 @@ func model(file: String, parts: Dictionary, later := "", lift := 1.0, rich := 1.
 		if mi == null: push_warning("no %s in %s" % [n, file]); continue
 		var two = Kit.pic(parts[n] + later) if later != "" else null
 		mi.material_override = Kit.mat("baked", {"day": Kit.pic(parts[n]), "evening": two if two else Kit.pic(parts[n]), "two": 1.0 if two else 0.0, "grain": Kit.grain(), "lift": lift, "rich": rich}); _surface(mi.material_override, parts[n]); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; out[n] = mi
-	return out
+	_furnish(file, later != "", lift, rich); return out
+
+
+## What stands about in there (tools/bake/kit.py: stand), if anything does.
+var stood: Array[MeshInstance3D] = []
+func _furnish(file: String, evening: bool, lift: float, rich: float) -> void:
+	var all := {}; Real._stand(file, all); var coats := {}; stood = []
+	for m: Mesh in all.get("d0", []):
+		var g: String = m.get_meta("model")
+		if not coats.has(g): coats[g] = Kit.mat("model", {"coat": Kit.pic("m_" + g), "relief": Kit.pic("m_%s_relief" % g), "grain": Kit.grain(), "lit": 1.0, "two": 1.0 if evening else 0.0, "lift": lift, "rich": rich})
+		var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = coats[g]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = m.get_meta("near", 0.0); add_child(mi); stood.append(mi)
+
+
+## One of the models by itself, to be moved about. What's falling on it: `light` (to_key, key, above, below...).
+func thing(g: String, n: String, light := {}) -> MeshInstance3D:
+	var s: Array = Real.shelf(g)[n]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = s[0]; a[Mesh.ARRAY_NORMAL] = s[1]; a[Mesh.ARRAY_TEX_UV] = s[2]; a[Mesh.ARRAY_INDEX] = s[3][0]; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = Kit.mat("model", {"coat": Kit.pic("m_" + g), "relief": Kit.pic("m_%s_relief" % g), "grain": Kit.grain()}.merged(light)); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); return mi
 
 
 func _surface(m: ShaderMaterial, n: String) -> void:

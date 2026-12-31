@@ -130,8 +130,7 @@ def build():
             # over it: a lamp that says it's opening, a speaker. Beside it: a handle for emergencies, behind glass; a button to talk to the driver
             box((s * (W - 0.030), 1.985, d + 0.45), (0.03, 0.035, 0.09), lamp, "fit", 0.006); [box((s * (W - 0.027), 1.985, d - 0.45 + i * 0.012), (0.008, 0.04, 0.005), black, "fit", density=0.6) for i in range(9)]
             if (s, d) in ((1, 5.4), (-1, -5.4)): continue
-            z = d + (0.76 if (s, d) != (-1, 5.4) else -0.76); box((s * (W - 0.035), 1.56, z), (0.045, 0.20, 0.13), red, "fit", 0.010); box((s * (W - 0.060), 1.57, z), (0.006, 0.13, 0.09), glassy(), "fit", 0.002); box((s * (W - 0.066), 1.545, z), (0.012, 0.018, 0.07), steel, "fit", 0.004)
-            box((s * (W - 0.032), 1.28, z), (0.035, 0.17, 0.11), plate, "fit", 0.008); [box((s * (W - 0.051), 1.325 - i * 0.012, z), (0.004, 0.005, 0.06), black, "fit", density=0.6) for i in range(4)]; box((s * (W - 0.052), 1.235, z), (0.012, 0.03, 0.03), green, "fit", 0.006)
+            z = d + (0.76 if (s, d) != (-1, 5.4) else -0.76); stand("alarm_box", (s * (W - 0.018), 1.56, z), -s * math.pi / 2); stand("talk_box", (s * (W - 0.018), 1.28, z), -s * math.pi / 2)
     # ---- under the benches: grilles the warm air comes out of. On the ceiling: two more speakers, two more lamps
         for a, b in ((-7.9, -6.25), (-4.55, -0.85), (0.85, 4.55), (6.25, 7.9)):
             if s > 0 and a > 6: continue
@@ -143,17 +142,12 @@ def build():
         for a, b in ((-7.92, -6.35), (6.35, 7.92)):
             for i in range(5): tube([(s * (W - 0.06 - i * 0.075), 1.885 + 0.006 * i, a), (s * (W - 0.06 - i * 0.075), 1.885 + 0.006 * i, b)], 0.0075 if i < 4 else 0.012, steel, "fit", 8, 0.8)
             for z in (a + 0.18, b - 0.18): tube([(s * W, 1.80, z), (s * (W - 0.20), 1.862, z), (s * (W - 0.37), 1.905, z)], 0.010, steel, "fit", 8, 0.8)
-    def case(at, size, m):
-        b = set(bpy.data.objects); w, h, d = size; box((0, h * 0.5, 0), size, m, "fit", 0.025, 1.3, segs=3); box((0, h * 0.5, 0), (w + 0.006, h + 0.006, 0.012), trim, "fit", 0.004); [box((x, h * 0.5, 0), (0.028, h + 0.010, d + 0.010), black, "fit", 0.004, 0.8) for x in (-w * 0.3, w * 0.3)]; tube([(-0.06, h, 0), (-0.05, h + 0.04, 0), (0.05, h + 0.04, 0), (0.06, h, 0)], 0.008, black, "fit", 8, 0.9, round_corners=0.02); put(b, *at)
-    case((( W - 0.21, 1.925, -7.15), 90), (0.52, 0.17, 0.25), leather); case(((-W + 0.21, 1.925, 7.05), 86), (0.44, 0.15, 0.24), green); lathe([(0.0, 0.0), (0.15, 0.0), (0.15, 0.10), (0.155, 0.10), (0.155, 0.135), (0.0, 0.14)], (-W + 0.21, 1.925, -7.0), card, "fit", 28, 1.1)
+    q = math.pi / 2; stand("case_red", (W - 0.43, 1.984, -7.24), -q + 0.05, tilt=(-q, 0), big=0.8); stand("hat_box", (-W + 0.345, 1.918, -7.0), 0.7, big=0.9); stand("holdall", (-W + 0.30, 1.916, 7.02), q - 0.05, big=(0.85, 0.44, 0.85))
     # on the seats: a book left open, a cup, a folded paper, a scarf; an umbrella hooked on a rail
-    b = set(bpy.data.objects); mesh("book", [(-0.13, 0.012, -0.09), (0.0, 0.004, -0.09), (0.13, 0.014, -0.09), (-0.13, 0.012, 0.09), (0.0, 0.004, 0.09), (0.13, 0.014, 0.09), (-0.065, 0.028, -0.09), (0.065, 0.028, -0.09), (-0.065, 0.028, 0.09), (0.065, 0.028, 0.09)], [(0, 6, 8, 3), (6, 1, 4, 8), (1, 7, 9, 4), (7, 2, 5, 9)], card, "fit", 1.6); box((0, 0.002, 0), (0.28, 0.006, 0.20), cloth, "fit", 0.001, 1.3); put(b, (W - 0.33, 0.482, 3.05), 66)
-    lathe([(0.0, 0.0), (0.028, 0.0), (0.038, 0.095), (0.040, 0.097), (0.040, 0.103), (0.036, 0.103), (0.034, 0.085), (0.0, 0.085)], (-W + 0.30, 0.480, -2.05), card, "fit", 20, 1.5); lathe([(0.0325, 0.035), (0.0375, 0.075)], (-W + 0.30, 0.480, -2.05), leather, "fit", 20, 1.3)
-    b = set(bpy.data.objects); [box((0, 0.004 + i * 0.005, 0), (0.22 - i * 0.004, 0.004, 0.30), card, "fit", 0.001, 1.2) for i in range(4)]; put(b, (-W + 0.33, 0.480, 2.45), 12)
-    for i in range(3): box((W - 0.36, 0.492 + i * 0.022, -3.3 + i * 0.012), (0.20, 0.022, 0.30 - i * 0.03), cloth, "fit", 0.010, 1.2, segs=3)
-    ux, uz = W - 0.60, 4.55; tube([(ux, 0.02, uz - 0.05), (ux, 0.74, uz - 0.05)], 0.006, steel, "fit", 6, 0.8); lathe([(0.0, 0.0), (0.008, 0.02), (0.030, 0.16), (0.026, 0.34), (0.012, 0.56), (0.0, 0.58)], (ux, 0.10, uz - 0.05), green, "fit", 10, 1.1); tube([(ux, 0.70, uz - 0.05), (ux, 0.84, uz - 0.05), (ux, 0.86, uz + 0.02), (ux, 0.80, uz + 0.045)], 0.010, leather, "fit", 8, 1.0, round_corners=0.03)
+    stand("book_open", (W - 0.35, 0.474, 3.05), -1.15, tilt=(0.0, 0.05)); stand("cup", (-W + 0.32, 0.476, -2.05), 2.0); stand("newspaper", (-W + 0.34, 0.474, 2.45), 1.4); stand("scarf", (W - 0.36, 0.472, -3.3), 0.1)
+    stand("umbrella_shut", (W - 0.565, 0.0, 4.50), 2.2, tilt=(0.09, 0.03));
     # by the end doors: something to put a fire out with
-    lathe([(0.0, 0.0), (0.060, 0.0), (0.063, 0.02), (0.063, 0.33), (0.045, 0.385), (0.018, 0.40), (0.018, 0.43), (0.0, 0.43)], (-0.62, 0.09, L - 0.12), red, "fit", 24, 1.1); lathe([(0.0635, 0.13), (0.0640, 0.24)], (-0.62, 0.09, L - 0.12), card, "fit", 24, 0.9); box((-0.62, 0.55, L - 0.12), (0.03, 0.04, 0.12), black, "fit", 0.006); tube([(-0.60, 0.53, L - 0.12), (-0.54, 0.50, L - 0.11), (-0.53, 0.28, L - 0.10)], 0.008, black, "fit", 6, 0.8, round_corners=0.05); box((-0.62, 0.055, L - 0.12), (0.17, 0.05, 0.17), trim, "fit", 0.006)
+    stand("extinguisher", (-0.62, 0.26, L - 0.026), math.pi)
     # ---- the ends, each with a yellow door
     for s in (-1, 1):
         z = s * L
@@ -177,7 +171,7 @@ def build():
         sheet([(z + u, y + v) for u, v in q], [], 0.0012, (x, 0, 0), "x", m, "fit", 1.8)
     # the bay without a bench: a padded rail, and a trunk somebody means to come back for
     box((W - 0.05, 0.80, 7.05), (0.05, 0.13, 1.35), blues[2], "fit", 0.018, 1.2, segs=3); tube([(W, 0.98, 6.45), (W - 0.09, 0.98, 6.45), (W - 0.09, 0.98, 7.68), (W, 0.98, 7.68)], 0.015, steel, "fit", 10, 0.9, round_corners=0.05)
-    case(((W - 0.33, 0.0, 7.10), 82), (0.86, 0.46, 0.44), leather); case(((W - 0.36, 0.462, 7.03), 97), (0.50, 0.17, 0.30), green); col((W - 0.33, 0.3, 7.10), (0.52, 0.62, 0.92))
+    stand("trunk", (W - 0.33, 0.0, 7.10), -q + 0.13); stand("case_green", (W - 0.60, 0.452 + 0.115, 7.05), -q - 0.10, tilt=(-q, 0)); col((W - 0.33, 0.3, 7.10), (0.52, 0.62, 0.92))
     col((0, -0.1, 0), (W * 2 + 0.4, 0.2, L * 2 + 0.4))
     # ---- a low sun through the right-hand windows
     sky((0.46, 0.60, 0.86), (0.90, 0.80, 0.72), (0.36, 0.46, 0.24), 0.75)
@@ -192,4 +186,4 @@ if __name__ == "__main__":
     else:
         eyes = [(x, y, z) for z in np.linspace(-7.6, 7.6, 9) for x in (-0.75, 0.0, 0.75) for y in (0.5, 1.2, 1.75)]
         a = ready("shell", eyes); b = ready("fit", eyes)
-        bake(a, 2048, OUT + "/train_shell.png", EXP); bake(b, 2048, OUT + "/train_fit.png", EXP); look(OUT + "/train_pano.png", (0, 1.25, 0), (0, 1.25, -5), size=(1024, 512), samples=64, pano=True, exposure=EXP); export("train", ["shell", "fit"])
+        bake(a, 2048, OUT + "/train_shell.png", EXP); bake(b, 2048, OUT + "/train_fit.png", EXP); look(OUT + "/train_pano.png", (0, 1.25, 0), (0, 1.25, -5), size=(1024, 512), samples=64, pano=True, exposure=EXP); light_models("train", EXP); export("train", ["shell", "fit"])

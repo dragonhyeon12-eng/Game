@@ -18,7 +18,7 @@ def g(x, y, z):                      # game axes -> Blender's
 
 
 def reset(name, samples=96):
-    _mats.clear()
+    _mats.clear(); STOOD.clear(); _specks.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.name = name
@@ -285,6 +285,42 @@ def sky(zenith, horizon, ground, strength=1.0):
     nt.links.new(ramp.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], out.inputs[0])
 
 
+# ---------------------------------------------------------------- models off the shelf (tools/bake/shelf.py)
+
+STOOD = []; _specks = []; _lit = {}
+
+
+def stand(name, p=(0, 0, 0), turn=0.0, tilt=(0, 0), big=1.0, tint=(1, 1, 1), flip=""):
+    """One of them, in the game's axes: `turn` and `tilt` in radians, as in the game."""
+    from model import rot
+    m = np.eye(4); m[:3, :3] = rot(tilt[0], turn, tilt[1]) @ np.diag(np.broadcast_to(big, 3) * [-1 if a in flip else 1 for a in "xyz"]); m[:3, 3] = p; STOOD.append([name, m, tuple(tint), _Thing])
+
+
+class _Thing: name = "d0"; own = False; at = [np.eye(4)]; show = 0; layer = 0
+
+
+def _in_the_way():
+    """Puts them in the light's way."""
+    if not STOOD or _specks: return
+    import stand as st
+    from real import Light
+    L = Light.__new__(Light); L.bpy = bpy; L.scene = bpy.context.scene; L.mats = {}; L.size = 64; L.main = None; L.rest, L.lamps, L.alone = [], [], []; L.parts = [(None, [])]; o = st.in_the_way(L, "models", STOOD); o["group"] = "models"; d = st.dots(L, "dots", STOOD); d[0]["group"] = "models"; L.specks = [d]; L.standing = [STOOD]; _specks.append(L)
+
+
+def light_models(place, exposure=1.0, samples=160, more=False):
+    """What `stand` put here: how light each of their points is, as this place's pictures would have it. `more`: there's an evening to come; it's all written after that."""
+    if not STOOD: return
+    if SURF: return
+    import stand as st
+    _in_the_way(); L = _specks[0]; c = L.scene.cycles; was = c.use_denoising; c.use_denoising = False; size, a = st.worked(L, STOOD, {"dots": samples}); c.use_denoising = was
+    tint = np.concatenate([st.shelf()[n].col * t for n, _, t, _ in STOOD]); lin = np.where(tint <= 0.04045, tint / 12.92, ((np.maximum(tint, 0) + 0.055) / 1.055) ** 2.4); grey = np.maximum(lin @ [0.2126, 0.7152, 0.0722], 0.06)[:, None]          # (the game's own shoulder, undone: it does it again)
+    y = np.clip(tone(a[:, :3] * grey, exposure), 0, 0.995) ** 2.2; b = 1 - 0.55 * y; x = (-b + np.sqrt(b * b + 4 * y / 9)) * 4.5; e = np.concatenate([x / grey, a[:, 3:5]], 1); _lit.setdefault(place, []).append(e)
+    if more: return
+    l = _lit.pop(place); e = l[0]
+    if len(l) > 1: e = np.concatenate([l[0], l[1][:, :3], np.zeros((len(e), 1))], 1)
+    st.write(type("B", (), {"cell": 24.0, "where": staticmethod(lambda c: "")})(), STOOD, size, e, {"up": 1.0}, place)
+
+
 # ---------------------------------------------------------------- pictures
 
 def tone(x, exposure=1.0, contrast=1.0):
@@ -322,7 +358,7 @@ def pixels(img):
 def look(path, eye, at, fov=75, size=(600, 400), exposure=1.0, samples=48, contrast=1.0, pano=False):
     """A photograph of the place, straight from Cycles (to compare with the reference pictures; or a panorama for reflections)."""
     if SURF and os.path.exists(path): return
-    s = bpy.context.scene
+    s = bpy.context.scene; _in_the_way()
     c = bpy.data.cameras.new("eye"); o = bpy.data.objects.new("eye", c); bpy.context.collection.objects.link(o)
     o.location = g(*eye); d = g(*at) - g(*eye)
     if pano:
@@ -442,6 +478,23 @@ SURF = bool(os.environ.get("SURF"))           # only what things are made of; th
 METAL = {"steel": (0.30, 1.0), "brass": (0.22, 1.0), "metal": (0.45, 1.0), "plate": (0.40, 0.95), "enamel": (0.36, 0.62), "red": (0.25, 0.0), "leather": (0.45, 0.0), "lamp": (0.30, 0.0), "glass": (0.06, 0.0), "glassy": (0.06, 0.0)}
 
 
+def carve(group, holes):
+    """Takes boxes (middle, size) out of everything there is of a group so far: real windows in what was solid."""
+    cut = []
+    for c, z in holes:
+        o = box(c, z, None, "carve"); cut.append(o)
+    lo = [np.array(c) - np.array(z) / 2 for c, z in holes]; hi = [np.array(c) + np.array(z) / 2 for c, z in holes]; bpy.context.view_layer.update()
+    for o in [q for q in bpy.data.objects if q.type == "MESH" and q.get("group") == group]:
+        P = np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices]); P = np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1); a, b = P.min(0), P.max(0); hit = [k for k in range(len(holes)) if np.all(a < hi[k]) and np.all(b > lo[k])]
+        if not hit: continue
+        for k in hit: m = o.modifiers.new("cut", "BOOLEAN"); m.operation = "DIFFERENCE"; m.object = cut[k]; m.solver = "EXACT"
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); keep = list(o.data.materials); o.modifiers.clear(); o.data = me
+        while len(me.materials) > max(1, len(keep)): me.materials.pop()
+        if not me.materials and keep: me.materials.append(keep[0])
+        for f in me.polygons: f.material_index = min(f.material_index, len(me.materials) - 1)
+    for o in cut: bpy.data.objects.remove(o)
+
+
 def in_game(built):
     """The mesh the game has already (its picture is laid out on it), made of what the one just built is made of."""
     from mathutils.bvhtree import BVHTree
@@ -464,7 +517,7 @@ def in_game(built):
 
 def surf(built, size, path, margin=6):
     """What a mesh is made of, laid out like its picture. Quick: only the sun is worked out, and only where it falls straight on something."""
-    t = time.time(); o = in_game(built); s = bpy.context.scene; img = bpy.data.images.new("surf", size, size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
+    t = time.time(); _in_the_way(); o = in_game(built); s = bpy.context.scene; img = bpy.data.images.new("surf", size, size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
     b = s.render.bake; b.margin = margin; b.margin_type = "EXTEND"; s.cycles.use_denoising = False
     for x in bpy.context.selected_objects: x.select_set(False)
     o.select_set(True); bpy.context.view_layer.objects.active = o; ends = []
@@ -486,7 +539,7 @@ def bake(o, size, path, exposure=1.0, samples=None, contrast=1.0, margin=6):
     if SURF:
         if not any(q in path for q in ("_dusk", "_late", "ground")): surf(o, size // 2, path.replace(".png", "_surf.png"))
         return
-    t = time.time(); s = bpy.context.scene
+    t = time.time(); s = bpy.context.scene; _in_the_way()
     img = bpy.data.images.new("bake", size, size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
     for m in o.data.materials:
         n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; n.name = "BAKE"; m.node_tree.nodes.active = n

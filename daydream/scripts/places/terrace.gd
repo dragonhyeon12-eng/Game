@@ -23,7 +23,7 @@ func build() -> void:
 	sea.material_override = Kit.mat("sea", {"ripples": Kit.ripples(), "deep": Vector3(0.48, 0.62, 0.66), "far_c": Vector3(0.98, 0.86, 0.78), "deep2": Vector3(0.36, 0.36, 0.52), "far2": Vector3(0.94, 0.66, 0.62), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.80, 0.56), "scale": 0.24})
 	start = Vector3(1.0, 0.02, 3.6); start_yaw = 0.10; bounds = Rect2(-7.7, -16.7, 11.2, 21.4); garden.light_map = load("res://places/terrace_plan.png"); garden.light_rect = Rect2(-8, -17, 12, 22); garden.evening = Vector3(0.92, 0.66, 0.70)
 	_blossom(sun)
-	pot = prop("pot", Vector3(1.0, 0.90, 0.82), Vector3(0.94, 0.66, 0.62)); pot.position = Vector3(-0.50, 0.447, -2.06); pot.rotation.y = 0.8
+	pot = thing("common", "teapot", {"to_key": sun, "key": Vector3(0.62, 0.42, 0.28), "above": Vector3(0.74, 0.66, 0.66), "below": Vector3(0.58, 0.46, 0.42)}); pot.position = Vector3(-0.50, 0.4425, -2.06); pot.rotation.y = 0.8
 	for p in [Vector3(-0.58, 0.56, -2.30), Vector3(-0.36, 0.56, -2.08)]: for i in 3: var g := glow(p, 0.05, Vector3(1.0, 0.94, 0.88), 0.0); _steam.append([g, p, i])
 	spot(Vector3(-0.45, 0.55, -2.2), 1.7, "tea", _pour, func(): return not poured)
 	for c in [[Vector3(-1.75, 0, -1.7), 128.0], [Vector3(-1.15, 0, -3.0), 150.0]]:

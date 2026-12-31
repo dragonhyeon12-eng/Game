@@ -12,6 +12,7 @@ uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_disable;    
 uniform vec4 on2 = vec4(0.0);                          // lamps that can be put on, and how much each is
 uniform vec4 on3 = vec4(0.0);
 uniform vec3 on_c = vec3(1.0, 0.84, 0.60);
+uniform float two = 0.0;                               // is there an evening? (Then CUSTOM0 is its light.)
 uniform float lit = 0.0;                               // (0: nobody's worked its light out)
 uniform float shine = 1.0;
 uniform float bright = 1.0;
@@ -45,7 +46,7 @@ void fragment() {
 	}
 	// the light
 	vec3 fall; vec2 side;
-	if (lit > 0.5) { fall = COLOR.rgb * COLOR.rgb * 4.0; side = (clamp((UV2 * 64.0 - 2.0) / 60.0, 0.0, 1.0) - 0.5) * 2.4; fall += on_c * (dot(a2 * a2, on2) + dot(a3 * a3, on3)) * 4.0; }
+	if (lit > 0.5) { fall = COLOR.rgb * COLOR.rgb * 4.0; side = (clamp((UV2 * 64.0 - 2.0) / 60.0, 0.0, 1.0) - 0.5) * 2.4; if (two > 0.5) { fall = mix(fall, a2.rgb * a2.rgb * 4.0, dusk); } else { fall += on_c * (dot(a2 * a2, on2) + dot(a3 * a3, on3)) * 4.0; } }
 	else {
 		fall = to_light(mix(below, above, nn.y * 0.5 + 0.5) + key * max(dot(nn, normalize(to_key)), 0.0)) * 1.12; side = vec2(0.25, 0.35);
 		for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float l = length(o), q = clamp(1.0 - l / lamp_at[i].w, 0.0, 1.0); fall += lamp_c[i].rgb * lamp_c[i].a * q * q * (0.45 + 0.55 * max(dot(nn, o / max(l, 0.01)), 0.0)); }
@@ -61,6 +62,7 @@ void fragment() {
 		vec3 past = max(max(room_min - at, at - room_max), vec3(0.0)); seen = mix(seen, min(to_light(haze.rgb), fall * 0.8), smoothstep(0.05, 0.6, max(past.x, max(past.y, past.z))) * (1.0 - 0.55 * metal));
 		float l = dot(fall, vec3(0.3, 0.59, 0.11)); c += seen * f * smoothstep(0.0, 0.30, l + 0.02) * mix(1.0, open, 0.7) * smoothstep(0.86, 0.55, rough) * shine;
 	}
-	c = watery(to_screen(c), at, nn, v, dist, CAMERA_POSITION_WORLD);
+	c = to_screen(c); if (rich < 1.0 || lift < 1.0) { c = pow(max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, rich), vec3(0.0)), vec3(lift)); }
+	c = watery(c, at, nn, v, dist, CAMERA_POSITION_WORLD);
 	ALBEDO = to_out(min(with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
 }

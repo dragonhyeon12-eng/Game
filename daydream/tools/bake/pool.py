@@ -15,8 +15,6 @@ def build(state):
     pale = mat("kerb", (0.96, 0.92, 0.90), 0.7, noise=0.06, noise_scale=2.0)
     basin = mat("basin", (0.50, 0.66, 0.62), 0.7, noise=0.08, noise_scale=1.0, tiles=(0.3, 0.3, 0.012, (0.40, 0.55, 0.52), "floor"))
     basinw = mat("basinw", (0.54, 0.69, 0.65), 0.7, noise=0.08, noise_scale=1.0)
-    steel = mat("brass", (0.86, 0.72, 0.58), 0.3, noise=0.05)
-    yellow = mat("yellow", (0.93, 0.70, 0.24), 0.45, noise=0.1, noise_scale=2.6)
     zm = (Z0 + Z1) * 0.5; zl = Z0 - Z1
     # floor either side, and behind
     for s in (-1, 1): box((s * (PW + KERB + W) * 0.5, -0.1, zm), (W - PW - KERB, 0.2, zl), floor, "room")
@@ -49,23 +47,16 @@ def build(state):
     box((-W + 0.012, 0.07, zm), (0.024, 0.14, zl), pale, "room", 0.006)
     for z in (-2.2, -5.4, -8.6, -11.8): sheet(arch(z, 0.014, 2.22, 3.26), [arch(z, 0.014, 2.05, 3.175)], 0.05, (W - 0.02, 0, 0), "x", pale, "room"); sheet(arch(z, 0.016, 2.06, 3.18), [arch(z, 0.016, 1.88, 3.09)], 0.05, (W - 0.048, 0, 0), "x", pale, "room"); box((W - 0.05, 3.19, z), (0.11, 0.26, 0.20), pale, "room", 0.015)
     for z in (-0.6, -3.8, -7.0, -10.2, -13.4): box((0, H - 0.09, z), (2 * W, 0.18, 0.46), plaster, "room", 0.015, 0.7); box((W - 0.09, 3.70, z), (0.18, 1.50, 0.40), plaster, "room", 0.015, 0.7); box((W - 0.07, 2.92, z), (0.14, 0.08, 0.34), plaster, "room", 0.012, 0.7)
-    # the drain that runs round behind the kerb, and a lip on the boats' shelf
+    # the drain that runs round behind the kerb, in three slots
     gap = mat("gap", (0.20, 0.16, 0.17), 0.9)
     for s in (-1, 1):
         for d in (0.05, 0.09, 0.13): box((s * (PW + KERB + d), 0.0005, (PZ0 + PZ1) * 0.5), (0.018, 0.002, PZ0 - PZ1 + KERB * 2), gap, "room", density=0.8)
-    box((-W + 0.235, 0.8205, -4.4), (0.50, 0.05, 3.48), pale, "room", 0.015, 1.1)
-    for i in range(5): sheet(rrect(-3.05 - i * 0.68, 0.42, 0.56, 0.60, 0.02, 2), [rrect(-3.05 - i * 0.68, 0.42, 0.48, 0.52, 0.02, 2)], 0.02, (-W + 0.445, 0, 0), "x", pale, "room", 1.1)
     # the yellow door, in the wall behind you
-    sheet(rrect(1.9, 1.03, 1.20, 2.12, 0.03, 2), [rrect(1.9, 0.99, 0.99, 2.0, 0.03, 2)], 0.05, (0, 0, Z0 - 0.02), "z", pale, "room", 1.0); lathe([(0.0, 0.0), (0.028, 0.0), (0.028, 0.02), (0.0, 0.03)], (1.52, 0.95, Z0 + 0.05), steel, "room", 12, 1.4)
-    sheet(rrect(1.9, 1.0, 0.98, 1.98, 0.03, 2), [rrect(1.9, 1.38, 0.5, 0.92, 0.2)], 0.05, (0, 0, Z0 + 0.10), "z", yellow, "room", 1.3)
+    stand("door_frame", (1.9, 0, Z0 + 0.045), math.pi, tint=(1.0, 0.95, 0.93)); stand("yellow_door", (1.9, 0, Z0 + 0.06), math.pi)
     # steps down at the open end: to the sea
     for i in range(3): box((0.9, -0.25 - i * 0.2, Z1 - 0.65 - i * 0.45), (6.2, 0.2, 0.9), floor, "room", density=0.7)
-    # the ladder
-    for s in (-0.25, 0.25):
-        tube([(PW - 0.02, -1.0, -12.6 + s), (PW - 0.02, 0.55, -12.6 + s), (PW + 0.28, 0.86, -12.6 + s), (PW + 0.55, 0.55, -12.6 + s), (PW + 0.55, 0.1, -12.6 + s)], 0.024, steel, "room", 12, 1.5, round_corners=0.28)
-    for y in (-0.25, -0.55, -0.85): tube([(PW - 0.02, y, -12.85), (PW - 0.02, y, -12.35)], 0.02, steel, "room", 8, 1.0)
-    # five little shelves for the boats
-    box((-W + 0.22, 0.42, -4.4), (0.44, 0.84, 3.4), pale, "room", 0.03, 1.1)
+    # the ladder; and what the boats stand on: a long low cupboard
+    stand("ladder", (PW + 0.02, 0.0, -12.6)); stand("sideboard", (-W, 0, -4.4), math.pi / 2, tint=(1.0, 0.95, 0.93))
     # ---- not walked through
     col((W + 0.3, H * 0.5, zm), (0.6, H, zl + 1)); col((-W - 0.2, H * 0.5, zm), (0.4, H, zl + 1)); col((0, H * 0.5, Z0 + 0.2), (8, H, 0.4)); col((-W + 0.22, 0.5, -4.4), (0.5, 1.0, 3.5))
     col((OPEN[0] * 0.5 - W * 0.5, H * 0.5, Z1 + 0.1), (OPEN[0] + W, H, 0.9)); col((0, 1.5, Z1 - 1.6), (9, 5, 0.3))
@@ -91,4 +82,5 @@ if __name__ == "__main__":
             a = ready("room", eyes)
             bake(a, 2048, OUT + "/pool_room%s.png" % tag)
             look(OUT + "/pool_pano%s.png" % tag, (0, 0.6, -7.5), (0, 0.6, -20), size=(1024, 512), samples=64, pano=True)
+            light_models("pool", more=st == 0)
             if st == 0: export("pool", ["room"])

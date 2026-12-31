@@ -113,7 +113,7 @@ def shops(b):
     # PILLOWS
     with inn(F[2], -1, -12.0):
         counter(b, (-0.8, 0, -4.5), 3.4, 0.5, 2); counter(b, (1.9, 0, -2.2), 0.9, 0.9, 3)
-        cushion_ = lambda k, p, t, tilt, big=1.0: b.put("pillow_stripe" if k % 3 == 1 else "pillow_plain", p, t, tilt, big, pale(k, 0.75))
+        cushion_ = lambda k, p, t, tilt, big=1.0: b.put("pillow_blue" if k % 3 == 1 else "pillow_plain", p, t, tilt, big, pale(k, 0.75))
         for k in range(11): cushion_(k, (-2.2 + (k % 4) * 0.92, 0.655 + (k // 4) * 0.215, -4.5 + 0.06 * math.sin(k * 5.0)), r.normal(0, 0.12), (r.normal(0, 0.04), r.normal(0, 0.05)))
         for k in range(7): cushion_(k + 2, (-1.7 + k * 0.42, 0.17 + 0.02 * (k % 2), -1.7 - (k % 2) * 0.75), k * 1.1, (r.normal(0, 0.12), r.normal(0, 0.12)))
         shelves(b, 2.8, -4.6, -0.8, 1, 6, lambda q, k: [b.put("cloth_roll", (q[0], q[1] + 0.122 * j, q[2] - 0.02 * j), r.normal(0, 0.05), big=(0.45, 0.72, 0.72), tint=pale(k + j, 0.8)) for j in range(1 + k % 2)] and None, (0.7, 1.3, 1.9)); shelves(b, 2.8, -4.6, -0.8, -1, 8, lambda q, k: cushion_(k, (q[0], q[1] + 0.13, q[2]), face(q), (1.15, 0), 0.46) if k % 2 else None, (0.8, 1.4, 2.0))
@@ -129,12 +129,13 @@ def shops(b):
         counter(b, (0, 0, -4.6), 4.6, 0.9, 5); counter(b, (0, 0, -2.4), 1.6, 0.86, 6)
         for k in range(9): tin((-2.0 + k * 0.50 + r.normal(0, 0.03), 0.912, -4.56 + r.normal(0, 0.05)), k)
         for s in (-1, 1): shelves(b, 2.8, -4.2, -0.7, s, 11 + s, tin, (0.7, 1.15, 1.6, 2.05))
+        b.put("teapot", (-0.2, 0.872, -2.4), 0.4); [b.put("teacup", (0.25 + k * 0.24, 0.872, -2.3 - k * 0.14), k * 2.0) for k in range(2)]
         for x, z in ((-1.5, -1.5), (1.45, -3.1)): b.put("stool", (x, 0, z), x)
         b.box((0, 0.008, -2.2), (3.0, 0.016, 2.0), (0.56, 0.62, 0.52), CLOTH, -0.02); [b.tube([(x, 3.5, -2.4), (x, 2.45, -2.4)], 0.005, DARKM, CLOTH, 5) for x in (0.0,)]; b.put("tin_shade", (0, 2.215, -2.4)); b.lump((0, 2.272, -2.4), (0.040, 0.036, 0.040), (1.0, 0.90, 0.72), LIT, 0.0, 1, (6, 9)); b.now.patches[-1].k = 2.0
     # the one that's free
     with inn(F[1], 1, -6.0):
         counter(b, (0, 0, -4.6), 4.6, 0.8, 7); counter(b, (-2.1, 0, -2.4), 0.9, 0.8, 8); counter(b, (2.0, 0, -1.6), 1.0, 0.95, 9)
-        b.put("till", (2.0, 0.963, -1.62), 0.0); b.put("pillow_plain", (-2.1, 0.94, -2.4), 0.2, (0, 0.05), 0.86, (1.0, 0.98, 0.96)); [b.put("cloth_roll", (-2.05, y, z), t, tint=c) for y, z, t, c in ((0.0, -1.70, 0.03, (1, 1, 1)), (0.0, -1.51, -0.04, (0.86, 0.95, 0.98)), (0.150, -1.605, 0.02, (1.0, 0.93, 0.89)))]
+        b.put("teacup", (-0.7, 0.812, -4.5), 0.0, big=1.4); b.put("teapot", (-0.25, 0.812, -4.6), 0.6, big=1.3); b.put("till", (2.0, 0.963, -1.62), 0.0); b.put("pillow_plain", (-2.1, 0.94, -2.4), 0.2, (0, 0.05), 0.86, (1.0, 0.98, 0.96)); [b.put("cloth_roll", (-2.05, y, z), t, tint=c) for y, z, t, c in ((0.0, -1.70, 0.03, (1, 1, 1)), (0.0, -1.51, -0.04, (0.86, 0.95, 0.98)), (0.150, -1.605, 0.02, (1.0, 0.93, 0.89)))]
         shelves(b, 2.8, -4.2, -0.8, -1, 14, box_, (1.0, 1.55, 2.1)); shelves(b, 2.8, -4.2, -2.4, 1, 15, box_, (0.8, 1.4, 2.0)); [paper_bag(b, (x, 0, z), t, c) for x, z, t, c in ((0.9, -2.2, 0.3, PINK), (1.15, -2.45, -0.4, (0.80, 0.66, 0.50)), (-0.6, -3.7, 0.1, SAGE))]
     # SEEDS
     with inn(F[0], 1, 6.0):

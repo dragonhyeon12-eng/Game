@@ -49,15 +49,9 @@ def cut(o, quad):
 
 
 def pole(at, m, metal, glassy, group, rot=0.0):
-    x, y, z = at; lathe([(0.0, -0.5), (0.17, -0.5), (0.15, 2.0), (0.105, 9.4), (0.0, 9.45)], at, m, group, 12, 0.7)
-    n0 = set(bpy.data.objects)
-    for h, l in ((8.7, 2.5), (7.7, 2.0)):
-        box((0, h, 0.10), (l, 0.13, 0.10), m, group, 0.01, 0.9)
-        for s in (-1, 1):
-            tube([(s * l * 0.32, h, 0.12), (0, h - 0.6, 0.10)], 0.018, metal, group, 6, 0.6)
-            for k in (0.46, 0.27): lathe([(0.0, 0.06), (0.028, 0.06), (0.035, 0.12), (0.02, 0.15), (0.034, 0.18), (0.0, 0.22)], (s * l * k, h, 0.10), glassy, group, 10)
-    from cloud import place
-    place(set(bpy.data.objects) - n0, at, rot)
+    """The bottom three metres and the arms are models (tools/bake/shelf_wires.py)."""
+    x, y, z = at; lathe([(0.0, 2.9), (0.142, 2.9), (0.105, 9.4), (0.0, 9.45)], at, m, group, 12, 0.7); stand("pole_foot", (x, y, z), 1.2 + x, big=0.5)
+    for h, k in ((8.7, 0.767), (7.7, 0.613)): stand("crossarm", (x, y + h, z), rot, big=(k, 0.75, 0.55))
 
 
 def build(state=0):
@@ -83,15 +77,9 @@ def build(state=0):
         for x in (-0.16, RW + 0.16): box((x, 0.0, z), (0.32, 0.30, 2.985), kerb, "road", 0.03, 0.9)
     for x in (-0.16, RW + 0.16): box((x, 0.0, (z0 + z1) * 0.5), (0.314, 0.294, z1 - z0), kerb, "road", density=0.5)      # mortar in the joints
     # an iron lid, two drains by the kerb, a patch where someone dug the road up and put it back
-    iron = mat("metalplate", (0.30, 0.30, 0.32), 0.6, noise=0.2, noise_scale=9.0)
     for cx, cz in ((2.0, -3.6), (4.9, -26.0)):
-        lathe([(0.0, 0.0), (0.33, 0.0), (0.33, 0.004), (0.0, 0.004)], (cx, -0.0095, cz), iron, "road", 32, 1.6); lathe([(0.35, 0.0), (0.42, 0.0), (0.42, 0.005), (0.35, 0.005)], (cx, -0.0095, cz), iron, "road", 32, 1.4)
-        for i in range(-3, 4):
-            for j in range(-3, 4):
-                if math.hypot(i, j) < 3.4: box((cx + i * 0.085, -0.004, cz + j * 0.085), (0.055, 0.006, 0.022) if (i + j) % 2 else (0.022, 0.006, 0.055), iron, "road", density=1.6)
-    for cz in (-9.0, -32.0, 6.0):
-        for k in range(9): box((RW - 0.22, -0.006, cz - 0.24 + k * 0.06), (0.34, 0.012, 0.030), iron, "road", 0.003, 1.4)
-        box((RW - 0.22, -0.0095, cz), (0.36, 0.002, 0.54), dark, "road", density=0.6)
+        stand("manhole", (cx, -0.013, cz), cx * 2.0)
+    for cz in (-9.0, -32.0, 6.0): stand("gully", (RW - 0.225, -0.015, cz), math.pi / 2); box((RW - 0.225, -0.0095, cz), (0.36, 0.002, 0.54), dark, "road", density=0.6)
     box((3.1, -0.0105, -13.5), (1.7, 0.006, 3.4), mat("tar2", (0.29, 0.31, 0.34), 0.9, noise=0.2, noise_scale=3.0), "road")
     # the wall, in slabs, its top rising with the hill; the drain where it starts
     a0 = A0
@@ -114,13 +102,15 @@ def build(state=0):
     box((-1.15, -0.27, PIPE_Z + 0.42), (1.95, 0.1, 3.14), conc, "road"); box((-0.33, -0.12, PIPE_Z + 0.42), (0.06, 0.32, 3.14), conc, "road")
     n = 40; v = [(x, 0.40 + math.sin(math.tau * k / n) * 0.575, PIPE_Z + 0.15 + math.cos(math.tau * k / n) * 0.575) for x in (-2.0, -3.6) for k in range(n)]
     o = mesh("pipe", v, [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)], rust, "road", 1.8, True); o.data.flip_normals()
-    tube([(-1.972, 0.40 + math.sin(math.tau * k / n) * 0.585, PIPE_Z + 0.15 + math.cos(math.tau * k / n) * 0.585) for k in range(n)], 0.032, rust, "road", 8, 1.4, closed=True)       # its iron collar
+    stand("pipe_mouth", (-1.975, 0.40, PIPE_Z + 0.15), big=(1, 0.985, 0.985))       # its iron collar
     o = mesh("end", [(-3.55, -0.3, PIPE_Z - 0.6), (-3.55, -0.3, PIPE_Z + 0.9), (-3.55, 1.1, PIPE_Z + 0.9), (-3.55, 1.1, PIPE_Z - 0.6)], [(3, 2, 1, 0)], dark, "road", 0.6)
     P = [(-4.2, -34.0), (-9.5, 6.0), (-3.0, -80.0)]
     for x, z in P: pole((x, float(slope(np.array([x]), np.array([z]))[0]), z), timber, metal, glassy, "road", 0.0)
     # a bus-stop bench across the road, for sitting under the wires
-    for h, d, t in ((0.45, 0.0, (0.42, 0.05, 1.7)), (0.80, 0.21, (0.04, 0.30, 1.7))): box((RW + 1.3 + d, h + 0.02, -20.0), t, mat("slat", (0.70, 0.54, 0.38), 0.8, noise=0.2, noise_scale=6.0), "road", 0.015, 1.2)
-    for s in (-0.66, 0.66): box((RW + 1.32, 0.2, -20.0 + s), (0.40, 0.45, 0.06), conc, "road", 0.01)
+    stand("garden_bench", (RW + 1.30, float(slope(np.array([RW + 1.3]), np.array([-20.0]))[0]) - 0.005, -20.0), -math.pi / 2, big=(1.1, 1, 1)); rg = np.random.default_rng(12)
+    for i, (n, x, z, k) in enumerate([("rock1", RW + 1.1, -6.3, 0.9), ("rock2", RW + 0.75, -14.6, 0.6), ("rock3", RW + 2.2, -23.0, 1.1), ("rock1", RW + 0.9, 2.5, 0.5), ("rock2", RW + 1.5, -31.0, 0.8), ("rock3", -0.55, -8.2, 0.55), ("rock_mossy", -1.55, PIPE_Z + 1.05, 0.5), ("rock2", -0.72, PIPE_Z + 0.95, 0.35), ("rock1", RW + 3.0, -12.0, 1.3), ("rock_mossy", -2.9, -5.4, 0.9)]):
+        y = -0.225 if -1.9 < x < -0.4 and abs(z - PIPE_Z) < 1.3 else float(slope(np.array([x]), np.array([z]))[0]) - 0.02; stand(n, (x, y, z), i * 1.9 + 0.4, big=k)
+    for x, z in ((0.32, -9.8), (0.40, -21.5), (RW - 0.42, -16.2), (0.30, 1.6), (RW - 0.36, -27.0)): stand("pebbles", (x, -0.012, z), rg.uniform(0, 6))
     col((RW + 1.3, 0.3, -20.0), (0.5, 0.6, 1.7)); col((-0.48, 1.5, a0 - 31), (0.34, 6.0, 62)); col((RW * 0.5, -0.11, (z0 + z1) * 0.5), (RW + 0.7, 0.2, z1 - z0))
     col((-1.15, -0.27, PIPE_Z + 0.42), (1.95, 0.1, 3.14)); col((-2.1, 0.9, PIPE_Z + 0.2), (0.3, 1.6, 3.0)); col((-1.1, 0.3, PIPE_Z + 1.65), (1.8, 1.0, 0.3)); col((-1.2, 0.4, PIPE_Z - 1.1), (1.8, 1.8, 0.3))
     sky((0.10, 0.30, 0.84), (0.50, 0.74, 0.98), (0.44, 0.52, 0.26), 0.9); sun((-0.46, -0.78, -0.42), 6.0, (1.0, 0.96, 0.84), 0.5)
@@ -132,4 +122,4 @@ if __name__ == "__main__":
     else:
         reset("verge", 40); build(); a = join("ground"); unwrap(a, planar=R)
         eyes = [(x, 1.7, z) for x in (0.8, 3.5, 6.5, 9.0) for z in np.linspace(12, -58, 9)] + [(-1.2, 0.8, PIPE_Z + 0.4), (-1.2, 1.4, PIPE_Z + 0.4), (-3.6, 3.0, PIPE_Z), (-3.2, 2.6, PIPE_Z + 3.0), (-2.5, 3.2, PIPE_Z - 4.0), (-1.6, 4.2, -26), (-1.6, 5.8, -48), (-1.4, 1.7, -6), (-10, 8, -20), (-12, 9, -45), (-6, 7, 4)]
-        b = ready("road", eyes); "road" in sys.argv or bake(a, 2048, OUT + "/verge_ground.png", samples=32); bake(b, 2048, OUT + "/verge_road.png"); export("verge", ["ground", "road"])
+        b = ready("road", eyes); "road" in sys.argv or bake(a, 2048, OUT + "/verge_ground.png", samples=32); bake(b, 2048, OUT + "/verge_road.png"); light_models("verge"); export("verge", ["ground", "road"])

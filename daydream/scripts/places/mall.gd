@@ -165,7 +165,7 @@ func _shops() -> void:
 	# TEA
 	b.here = _in_shop(F[1], -1, 6.0); _stand(Vector3(0, 0, -4.6), 4.6, 0.9); _stand(Vector3(0, 0, -2.4), 1.6, 0.86)
 	for k in 7: b.post(Vector3(-2.0 + k * 0.66, 0.94, -4.6), Vector3(-2.0 + k * 0.66, 1.22, -4.6), 0.12, tones[k % 5], Blocks.PLAIN, 12); b.post(Vector3(-2.0 + k * 0.66, 1.22, -4.6), Vector3(-2.0 + k * 0.66, 1.27, -4.6), 0.13, Color(0.78, 0.66, 0.50), Blocks.METAL, 12)
-	var pot := prop("pot"); pot.transform = b.here * Transform3D(Basis(Vector3.UP, 0.4), Vector3(-0.2, 0.905, -2.4)); for k in 2: var c := prop("cup"); c.transform = b.here * Transform3D(Basis.IDENTITY, Vector3(0.25 + k * 0.24, 0.905, -2.3 - k * 0.14))
+	b.put("teapot", Vector3(-0.2, 0.905, -2.4), 0.4); for k in 2: b.put("teacup", Vector3(0.25 + k * 0.24, 0.905, -2.3 - k * 0.14), k * 2.0)
 	# SEEDS: they didn't stay in the packets
 	b.here = _in_shop(F[0], 1, 6.0); _stand(Vector3(0, 0, -4.6), 4.6, 0.9); for k in 12: b.box(Vector3(-2.0 + k * 0.36, 1.08, -4.55), Vector3(0.22, 0.30, 0.03), tones[k % 5], Blocks.PLAIN, 0.0, false, "xXyYzZ", Vector3(-0.2, 0, 0))
 	sow([[Vector3(W + 2.4, 0.01, 6.0), Vector2(1.9, 2.3)]], 26.0, 0.8, 6, 1.5)
@@ -180,8 +180,9 @@ func _shops() -> void:
 ## The secret: a shop that only sells things you've already had.
 func _free() -> void:
 	b.here = _in_shop(F[1], 1, -6.0); _stand(Vector3(0, 0, -4.6), 4.6, 0.8); _stand(Vector3(-2.1, 0, -2.4), 0.9, 0.8); _stand(Vector3(2.0, 0, -1.6), 1.0, 0.95); b.box(Vector3(2.0, 1.12, -1.6), Vector3(0.42, 0.26, 0.36), Color(0.44, 0.46, 0.52), Blocks.METAL, 0.0, false); b.box(Vector3(1.9, 1.34, -1.62), Vector3(0.04, 0.18, 0.40), Color(0.20, 0.26, 0.24), Blocks.PLAIN, 0.0, false)
-	for q in [["boat", Vector3(-1.7, 0.86, -4.6), 1.6, 0.5], ["cup", Vector3(-0.7, 0.86, -4.5), 1.4, 0.0], ["pot", Vector3(-0.25, 0.86, -4.6), 1.3, 0.6], ["bird", Vector3(0.7, 0.86, -4.5), 2.6, 2.6], ["bird", Vector3(1.05, 0.86, -4.7), 2.6, 3.6], ["kite", Vector3(1.75, 1.55, -4.9), 1.2, 0.0]]:
+	for q in [["boat", Vector3(-1.7, 0.86, -4.6), 1.6, 0.5], ["bird", Vector3(0.7, 0.86, -4.5), 2.6, 2.6], ["bird", Vector3(1.05, 0.86, -4.7), 2.6, 3.6], ["kite", Vector3(1.75, 1.55, -4.9), 1.2, 0.0]]:
 		var n := prop(q[0]); n.transform = b.here * Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * q[2]), q[1])
+	b.put("teacup", Vector3(-0.7, 0.86, -4.5), 0.0, Color.WHITE, Vector2.ZERO, Vector3.ONE * 1.4); b.put("teapot", Vector3(-0.25, 0.86, -4.6), 0.6, Color.WHITE, Vector2.ZERO, Vector3.ONE * 1.3)
 	b.lump(Vector3(-2.1, 0.94, -2.4), Vector3(0.34, 0.12, 0.26), Color(0.98, 0.96, 0.94), Blocks.PLAIN, 0.0, 6, 10); for k in 3: b.post(Vector3(-2.35 + k * 0.1, 0.10 + k * 0.14, -1.7), Vector3(-1.75 + k * 0.1, 0.10 + k * 0.14, -1.7), 0.09, [Color(0.98, 0.98, 0.97), Color(0.80, 0.90, 0.92), Color(0.98, 0.88, 0.84)][k], Blocks.PLAIN, 12)
 	var at := b.here * Vector3(0, 0.9, -4.4); b.here = Transform3D.IDENTITY; glow(at + Vector3(0, 1.0, 0), 3.0, Vector3(1.0, 0.86, 0.62), 0.22)
 	spot(at + Vector3(0, 0.2, 0), 2.2, "keep_it", func(): _said["kept"] = true; main.sound.play("paper", -8.0); for i in 4: main.sound.note(i * 2, "bell", -13.0), func(): return not _said.has("kept"))

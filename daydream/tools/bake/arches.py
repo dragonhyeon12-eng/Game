@@ -58,16 +58,9 @@ def put(before, at, rot=0.0):
     for o in set(bpy.data.objects) - before: o.matrix_world = m @ o.matrix_world
 
 
-def lounger(at, rot, wood, cloth):
-    b = set(bpy.data.objects)
-    box((0, 0.20, 0.0), (0.66, 0.06, 1.90), wood, "rest", 0.015, 1.2)
-    for x in (-0.27, 0.27):
-        for z in (-0.78, 0.78): box((x, 0.09, z), (0.06, 0.18, 0.06), wood, "rest", 0.008, 1.0)
-    box((0, 0.285, 0.36), (0.62, 0.12, 1.16), cloth, "rest", 0.045, 1.5, segs=3)
-    c, s = math.cos(math.radians(38)), math.sin(math.radians(38)); n0 = set(bpy.data.objects)       # the back, leaning
-    box((0, 0.0, -0.42), (0.62, 0.12, 0.84), cloth, "rest", 0.045, 1.5, segs=3); box((0, -0.09, -0.42), (0.64, 0.035, 0.84), wood, "rest", 0.01, 1.0); box((0, 0.085, -0.72), (0.46, 0.10, 0.24), cloth, "rest", 0.045, 1.4, segs=3)
-    for o in set(bpy.data.objects) - n0: o.matrix_world = Matrix.Translation(g(0, 0.285, -0.22)) @ Matrix.Rotation(math.radians(-38), 4, "X") @ o.matrix_world
-    put(b, at, rot)
+def flame(x, y, z, state):
+    """In the evening they're lit (the flame's drawn by the game; here it only gives light)."""
+    if state == 1: lathe([(0.0, -0.014), (0.009, 0.0), (0.0, 0.020)], (x, y, z), mat("flame", (1.0, 0.72, 0.40), 0.5, emit=260.0), "ghost", 8)
 
 
 def globe(at, r, m, group):
@@ -95,7 +88,7 @@ def build(state):
     boards = [mat("board%d" % i, c, 0.55, noise=0.14, noise_scale=2.2) for i, c in enumerate(((0.84, 0.71, 0.60), (0.80, 0.67, 0.56), (0.87, 0.75, 0.64), (0.82, 0.68, 0.58)))]
     outer = mat("outer", (0.86, 0.78, 0.70), 0.6, noise=0.05); brass = mat("brass", (0.84, 0.68, 0.46), 0.3); wood = mat("wood", (0.66, 0.50, 0.36), 0.55, noise=0.12, noise_scale=6.0)
     cloth = mat("cloth", (0.95, 0.92, 0.87), 0.95, noise=0.04, noise_scale=5.0); soil = mat("soil", (0.33, 0.28, 0.22), 0.95); pot = mat("pot", (0.80, 0.74, 0.68), 0.7, noise=0.06); frond = mat("frond", (0.30, 0.38, 0.20), 0.8); glassy = mat("glassy", (0.95, 0.90, 0.82), 0.1, emit=0.5 if state == 0 else 2.2)
-    yellow = mat("yellow", (0.93, 0.70, 0.24), 0.45, noise=0.1, noise_scale=2.6); wall = mat("wall", (0.90, 0.82, 0.75), 0.8, noise=0.05, noise_scale=1.0)
+    wall = mat("wall", (0.90, 0.82, 0.75), 0.8, noise=0.05, noise_scale=1.0)
     edge = smooth(EDGE); r1, r2 = grown(edge, 0.30), grown(edge, 0.328)
     # the floor, the stone round the water, and the water's bed
     sheet([(-13, -9.4), (11, -9.4), (11, 9.6), (-13, 9.6)], [r2], 0.4, (0, -0.2, 0), "y", stone, "floor", 1.0)
@@ -118,27 +111,22 @@ def build(state):
         shell = o + i[::-1]; c = mesh("c", [(x, y, z) for z in (FRONT, BACK) for x, y in shell], [(j, (j + 1) % (2 * m), 2 * m + (j + 1) % (2 * m), 2 * m + j) for j in range(2 * m)], None, "col-colonly"); c.hide_render = True
         col((cx, 0.6, BACK + 0.1), (AW, 1.4, 0.15))
     # the middle one: a wide low bed, bolsters, pillows
-    box((0, 0.13, -5.75), (2.75, 0.10, 1.35), wood, "rest", 0.02, 1.1); box((0, 0.05, -5.75), (2.5, 0.10, 1.1), wood, "rest", 0.0, 0.5); box((0, 0.29, -5.75), (2.66, 0.23, 1.28), cloth, "rest", 0.07, 1.5, segs=3)
-    for s in (-1, 1):
-        x = tube([(s * 1.16, 0.50, -6.33), (s * 1.16, 0.50, -5.35)], 0.135, cloth, "rest", 24, 1.4); box((s * 0.52, 0.60, -6.20), (1.02, 0.46, 0.20), cloth, "rest", 0.085, 1.4, segs=3)
-        b = set(bpy.data.objects); box((0, 0, 0), (0.46, 0.40, 0.13), cloth, "rest", 0.06, 1.4, segs=3); put(b, (s * 0.80, 0.60, -5.98), s * -24)
-        lathe([(0.0, 0.0), (0.27, 0.0), (0.33, 0.12), (0.34, 0.42), (0.30, 0.44), (0.0, 0.40)], (s * 1.95, 0, -6.1), pot, "rest", 24, 1.0); leaves((s * 1.95, 0.72, -6.1), (0.48, 0.42, 0.48), 420, 0.05, frond)
+    stand("daybed", (0, 0, -5.75))
+    for s in (-1, 1): stand("big_tub", (s * 1.95, 0, -6.1), s * 1.3); leaves((s * 1.95, 0.72, -6.1), (0.48, 0.42, 0.48), 420, 0.05, frond)
     for k, cx in enumerate(AT):
         if k == 1: continue
-        for i in range(3): lounger((cx - 1.5 + i * 1.5, 0, -5.75), (i - 1) * 5.0, wood, cloth)
-        for i in range(2): lathe([(0.0, 0.0), (0.13, 0.0), (0.13, 0.03), (0.04, 0.05), (0.04, 0.34), (0.19, 0.36), (0.19, 0.385), (0.0, 0.385)], (cx - 0.75 + i * 1.5, 0, -5.5), wood, "rest", 20, 1.0); lathe([(0.0, 0.386), (0.035, 0.386), (0.035, 0.48), (0.0, 0.48)], (cx - 0.75 + i * 1.5, 0, -5.5), glassy, "rest", 14, 1.2)
+        for i in range(3): stand("lounger", (cx - 1.5 + i * 1.5, 0, -5.75), (i - 1) * 0.0873 + 0.02 * math.sin(k * 3 + i * 5))
+        for i in range(2): x = cx - 0.75 + i * 1.5; stand("side_table", (x, 0, -5.5), i * 2.0 + k); stand("candle_glass", (x + 0.03 * (-1) ** i, 0.385, -5.5 + 0.02), i * 1.1); flame(x + 0.03 * (-1) ** i, 0.485, -5.48, state)
     # behind: planting, a low wall. To the right and left the same wall
     box((-1, 0.30, -8.35), (24, 0.60, 1.1), wall, "rest", 0.02, 0.5); box((-1, 0.605, -8.35), (23.6, 0.02, 0.9), soil, "rest", density=0.25)
     for x, y, z, a, b, c in ((-1, 0.45, -9.15, 24, 0.9, 0.3), (10.6, 0.45, 0.2, 0.3, 0.9, 18.8), (-12.6, 0.45, 0.2, 0.3, 0.9, 18.8), (-1, 0.45, 9.3, 24, 0.9, 0.3)): box((x, y, z), (a, b, c), wall, "rest", 0.02, 0.5); col((x, 1.2, z), (a + 0.2, 2.4, c + 0.2))
     leaves((-1, 1.05, -8.4), (11.6, 0.42, 0.42), 3600, 0.10, frond); col((-1, 0.6, -8.35), (24, 1.4, 1.1))
     # two lanterns of ribbed glass, by the water
     for x, z, h in ((4.3, 3.0, 0.62), (4.95, 2.35, 0.50)):
-        for k in range(26): t = math.tau * k / 26; tube([(x + math.cos(t) * 0.20, 0.03, z + math.sin(t) * 0.20), (x + math.cos(t) * 0.20, h, z + math.sin(t) * 0.20)], 0.009, glassy, "rest", 5, 0.7)
-        for y in (0.015, h): lathe([(0.0, y - 0.012), (0.225, y - 0.012), (0.225, y + 0.012), (0.0, y + 0.012)], (x, 0, z), brass, "rest", 28, 1.0)
-        lathe([(0.0, 0.03), (0.05, 0.03), (0.05, h * 0.45), (0.0, h * 0.45)], (x, 0, z), glassy, "rest", 14, 1.0); col((x, 0.3, z), (0.45, 0.6, 0.45))
+        stand("rib_lantern", (x, 0, z), h, big=h / 0.62); flame(x, h * 0.52, z, state); col((x, 0.3, z), (0.45, 0.6, 0.45))
     # a daybed in the open, and the yellow door by itself against the wall
-    lounger((6.6, 0, -0.6), -28, wood, cloth); lounger((8.2, 0, -0.2), -34, wood, cloth)
-    sheet(rrect(4.0, 1.0, 0.98, 1.98, 0.03, 2), [rrect(4.0, 1.38, 0.5, 0.92, 0.2)], 0.05, (10.0, 0, 0), "x", yellow, "rest", 1.2); sheet(rrect(4.0, 1.03, 1.16, 2.10, 0.03, 2), [rrect(4.0, 0.99, 0.99, 2.0, 0.03, 2)], 0.14, (10.0, 0, 0), "x", rim, "rest", 0.9)
+    stand("lounger", (6.6, 0, -0.6), -0.49); stand("lounger", (8.2, 0, -0.2), -0.59)
+    stand("door_frame", (10.0, 0, 4.0), -math.pi / 2, tint=(0.97, 0.90, 0.84)); stand("yellow_door", (10.0, 0, 4.0), -math.pi / 2)
     # ---- not walked through
     col((-1, -0.1, 0), (24.4, 0.2, 19.4)); col((0, 0.25, -5.75), (2.7, 0.5, 1.3)); col((10.0, 1, 4.0), (0.25, 2.1, 1.2))
     for s in (-1, 1): col((s * 1.95, 0.4, -6.1), (0.75, 1.1, 0.75))
@@ -165,5 +153,6 @@ if __name__ == "__main__":
             eyes = [(x, y, z) for x, z in ((-11.5, 8.5), (-11.5, 0), (-11.5, -3.4), (-6.1, -3.3), (0, -3.3), (6.1, -3.3), (9.8, -3.4), (9.8, 0), (9.8, 8.5), (4.0, 0.5), (0.0, 8.2), (-6, 8.2), (-3, 2), (-6.8, -4.9), (6.8, -4.9), (1.2, -4.8), (-7.9, -5), (7.9, -5)) for y in (0.5, 1.1, 1.75)]
             a = ready("rest", eyes); b = ready("floor", eyes); "floor" in sys.argv or bake(a, 2048, OUT + "/arches_rest%s.png" % tag, EXP[st]); bake(b, 2048, OUT + "/arches_floor%s.png" % tag, EXP[st])
             if "floor" not in sys.argv or not os.path.exists(OUT + "/arches_pano%s.png" % tag): look(OUT + "/arches_pano%s.png" % tag, (0.0, 1.0, 0.5), (0, 1.0, -5), size=(1024, 512), samples=64, pano=True, exposure=EXP[st])
+            light_models("arches", EXP[st], more=st == 0 and 1 in only)
             if st == 0:
                 w = smooth(EDGE); mesh("water", [(x, -0.10, z) for x, z in w], [tuple(range(len(w)))], None, "water"); [join("wires%d" % k) for k in range(3)]; join("water"); export("arches", ["rest", "floor", "wires0", "wires1", "wires2", "water"])

@@ -36,7 +36,6 @@ def build(state):
     deck = mat("deck", (0.90, 0.90, 0.87), 0.24, noise=0.05, noise_scale=1.4)
     trim = mat("trim", (0.42, 0.50, 0.49), 0.25)
     basin = mat("basin", (0.76, 0.89, 0.87), 0.25, noise=0.05, noise_scale=0.8)
-    yellow = mat("yellow", (0.93, 0.70, 0.24), 0.45, noise=0.1, noise_scale=2.6)
     ring = mat("steel", (0.80, 0.80, 0.78), 0.3); lamp = mat("lamp", (0.95, 0.96, 0.92), 0.3, emit=0.0 if state == 0 else 9.0)
     zm = (Z0 + ZB) * 0.5; zl = Z0 - ZB
     for s in (-1, 1):
@@ -53,7 +52,7 @@ def build(state):
     vault(white, "room", 0.62)
     # the wall behind you, and the yellow door in it
     sheet([(-W - 0.05, -0.05), (W + 0.05, -0.05)] + arc(W + 0.05, HS, 40), [rrect(0.0, 1.0, 1.0, 1.97, 0.03, 2)], 0.3, (0, 0, Z0 + 0.15), "z", white, "room", 0.7)
-    sheet(rrect(0.0, 1.0, 0.98, 1.98, 0.03, 2), [rrect(0.0, 1.38, 0.5, 0.92, 0.2)], 0.05, (0, 0, Z0 + 0.10), "z", yellow, "room", 1.3)
+    stand("yellow_door", (0, 0, Z0 + 0.10), math.pi)
     # arches inside arches, down to the water
     X = W + 0.3
     for i, (r, y) in enumerate(((2.95, 2.7), (2.42, 2.35), (PW, 2.05))):
@@ -87,5 +86,5 @@ if __name__ == "__main__":
             if st not in only: continue
             reset("baths", 48); build(st)
             eyes = [(x, y, z) for z in np.linspace(-22.0, 2.8, 11) for x in (-3.2, 0.0, 3.2) for y in (-1.0, 0.4, 1.75)]
-            a = ready("room", eyes); bake(a, 2048, OUT + "/baths_room%s.png" % tag, EXP[st]); look(OUT + "/baths_pano%s.png" % tag, (0, 0.7, -9.0), (0, 0.7, -20), size=(1024, 512), samples=64, pano=True, exposure=EXP[st])
+            a = ready("room", eyes); bake(a, 2048, OUT + "/baths_room%s.png" % tag, EXP[st]); look(OUT + "/baths_pano%s.png" % tag, (0, 0.7, -9.0), (0, 0.7, -20), size=(1024, 512), samples=64, pano=True, exposure=EXP[st]); light_models("baths", EXP[st], more=st == 0 and 1 in only)
             if st == 0: export("baths", ["room"])

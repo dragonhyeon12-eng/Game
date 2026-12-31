@@ -104,13 +104,14 @@ func _switches() -> void:
 	for q in [Vector3(-3.0, 0, 0.75), Vector3(3.0, 0, 0.75), Vector3(3.0, 0, FAR - 0.75)]:          # signals by the crossing
 		b.put("two_lamps", q, 0.0 if q.z > 0.0 else PI); b.bar(q - Vector3(0.06, 0, 0.06), q + Vector3(0.06, 2.7, 0.06))
 		var f := 1.0 if q.z > 0.0 else -1.0; var l := part(func(p: Blocks): p.post(Vector3(0, 0, 0), Vector3(0, 0, 0.03 * f), 0.10, Color(1.0, 0.42, 0.36), Blocks.LIT, 14)); l.position = q + Vector3(0, 2.76, 0.10 * f); var g := part(func(p: Blocks): p.post(Vector3(0, 0, 0), Vector3(0, 0, 0.03 * f), 0.10, Color(0.50, 0.96, 0.62), Blocks.LIT, 14)); g.position = q + Vector3(0, 2.44, 0.10 * f); l.visible = false; g.visible = false; _lit.append([l, g, glow(q + Vector3(0, 2.76, 0.16 * f), 0.01, Vector3(1.0, 0.40, 0.34), 0.6), glow(q + Vector3(0, 2.44, 0.16 * f), 0.01, Vector3(0.45, 1.0, 0.60), 0.6)])
+	b.put("teacup", CUP, 0.4)
 	b.done(self, clean); b = was
 	_tubes = part(func(p: Blocks): for z in [1.7, 5.7, FAR - 1.7, FAR - 5.7]: for i in int(half * 2.0 / 4.5): if _hash(i, z) > 0.35: p.box(Vector3(-half + 2.25 + i * 4.5, TOP - 0.205, z), Vector3(3.0, 0.02, 0.34), Color(1.0, 0.96, 0.84), Blocks.LIT, 0.0, false, "yxXzZ")); _tubes.visible = false
 	_wagon = part(func(p: Blocks):
 		for i in 3:
 			var x := i * -8.4; p.put("wagon", Vector3(x, 0, 0), PI * (i % 2), [Color(0.74, 0.46, 0.40), Color(0.54, 0.64, 0.70), Color(0.80, 0.68, 0.46)][i]); p.box(Vector3(x, 1.20, 0), Vector3(7.2, 0.08, 2.1), Color(0.36, 0.28, 0.21), Blocks.GRASS, 0.0, false, "Y")); _wagon.position = Vector3(-400, 0, -1.55)
 	for i in 3: sow([[Vector3(i * -8.4, 1.33, 0), Vector2(3.3, 0.9)]], 14.0, 0.5, 90 + i, 1.2, _wagon)
-	var cup := prop("cup"); cup.position = CUP; glow(CUP + Vector3(0, 0.16, 0), 0.30, Vector3(1.0, 0.97, 0.92), 0.22); spot(CUP, 1.9, "warm", func(): set_meta("cup", true); main.sound.note(4, "bell", -12.0); main.ui.say("last_cup"), func(): return not has_meta("cup"))
+	glow(CUP + Vector3(0, 0.16, 0), 0.30, Vector3(1.0, 0.97, 0.92), 0.22); spot(CUP, 1.9, "warm", func(): set_meta("cup", true); main.sound.note(4, "bell", -12.0); main.ui.say("last_cup"), func(): return not has_meta("cup"))
 
 
 ## What's climbed in, and up.
@@ -120,7 +121,7 @@ func _grown() -> void:
 	for q in ts: b.bar(q - Vector3(0.2, 0, 0.2), q + Vector3(0.2, 2.5, 0.2))
 	pond(16.0, half, 0.4, WIDE, 0.02, {"tint": Vector3(0.46, 0.60, 0.50), "body": 0.22, "keen": 3.2, "shore": Vector4(18.4, 1.0, 5.0, 1.0)})
 	sow([[Vector3(-14.0, -1.14, -4.0), Vector2(18.0, 0.8)], [Vector3(14.0, -1.14, -4.0), Vector2(18.0, 0.8)]], 7.0, 0.35, 71, 1.4)
-	var c := Cord.new(Color(0.20, 0.19, 0.23), 0.010); var runs := []; for i in 8: var x := -28.0 + i * 7.4; runs.append([PackedVector3Array([Vector3(x, TOP - 0.05, 1.2 + fmod(i * 2.7, 5.0)), Vector3(x + 6.0, TOP - 0.05, FAR - 1.4 - fmod(i * 1.9, 4.0))]), 0.9 + 0.3 * (i % 3), 0.2])
+	var c := Cord.new(Color(0.20, 0.19, 0.23), 0.010, 0.0, 0.0011, Cord.CABLE); var runs := []; for i in 8: var x := -28.0 + i * 7.4; runs.append([PackedVector3Array([Vector3(x, TOP - 0.05, 1.2 + fmod(i * 2.7, 5.0)), Vector3(x + 6.0, TOP - 0.05, FAR - 1.4 - fmod(i * 1.9, 4.0))]), 0.9 + 0.3 * (i % 3), 0.2])
 	c.lay(runs); add_child(c); for q in [[-19.0, 1.17, 0.14, 0.4], [6.0, 1.17, 0.14, 2.2], [6.3, 1.17, 0.14, 2.9]]: bird(Vector3(q[0], q[1], q[2]), q[3], 1.3)
 
 

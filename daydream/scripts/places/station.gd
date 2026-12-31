@@ -51,7 +51,7 @@ func _kept() -> void:
 	if "baths" in Keep.done:
 		for i in 4: b.put("towel", Vector3(1.42 + (i % 3) * 0.17 + (0.085 if i == 3 else 0.0), 0.545 + (0.145 if i == 3 else 0.0), 7.04), 0.03 * (i - 1), Color.WHITE, Vector2(0.0, i * 1.9))
 	if "terrace" in Keep.done:
-		var p := prop("pot"); p.position = Vector3(11.85, 0.465, 7.05); p.rotation.y = 0.6; for i in 2: var c := prop("cup"); c.position = Vector3(12.10 + i * 0.16, 0.465, 6.98 + i * 0.10)
+		b.put("teapot", Vector3(11.85, 0.465, 7.05), 0.6); for i in 2: b.put("teacup", Vector3(12.10 + i * 0.17, 0.465, 6.98 + i * 0.10), 1.0 + i * 1.7)
 		glow(Vector3(12.18, 0.62, 7.0), 0.28, Vector3(1.0, 0.95, 0.88), 0.16)
 	if "pool" in Keep.done:
 		pond(8.5, 11.3, 2.9, 5.7, 0.012, {"tint": Vector3(0.50, 0.64, 0.62), "body": 0.12, "shore": Vector4(0, 0, 0, 2.0)})
@@ -73,7 +73,7 @@ func _layers() -> void:
 		for i in 9: var x := -24.0 + i * 5.6; var z := 1.2 + fmod(i * 2.7, 5.0); runs.append([PackedVector3Array([Vector3(x, TOP - 0.05, z), Vector3(x + 5.2 + (i % 3), TOP - 0.05, 1.4 + fmod(i * 3.9, 5.2))]), 0.55 + 0.30 * (i % 3), 0.05])
 		for i in 5: var x := -22.0 + i * 10.0; runs.append([PackedVector3Array([Vector3(x, TOP - 0.05, 1.0 + i), Vector3(x + 0.1, 2.35 - 0.2 * (i % 2), 1.0 + i)]), 0.0, 0.0])
 		for i in 4: var x := -20.0 + i * 12.0; runs.append([PackedVector3Array([Vector3(x, TOP - 0.05, 0.9), Vector3(x + 4.0, TOP - 0.05, FAR - 0.9)]), 0.8, 0.05])
-		var c := Cord.new(Color(0.20, 0.19, 0.23), 0.010); c.lay(runs); add_child(c)
+		var c := Cord.new(Color(0.20, 0.19, 0.23), 0.010, 0.0, 0.0011, Cord.CABLE); c.lay(runs); add_child(c)
 		for i in 9:
 			var z := 1.75 + fmod(i * 1.37, 2.5); bird(Vector3([-19.0, 4.0, 22.0][i % 3], 3.63, z), i * 1.3, 1.3)
 		for s in [-1, 1]: for i in 4: mist(Vector3(s * (half + 0.8 + i * 3.2), 1.2, -4.0), PI * 0.5, Vector2(8.4, 5.0), 0.55 + 0.1 * i, Vector3(0.86, 0.86, 0.92))

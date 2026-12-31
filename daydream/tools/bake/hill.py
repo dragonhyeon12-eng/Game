@@ -34,6 +34,9 @@ def house(m, y):
     for i in range(20): board(3.0, 3.0, 0, z - 2.3, z + 2.3, y + 0.25 + i * 0.14, y + 0.39 + i * 0.14, 0.022)
     for i in range(15): a = 3.05 + i * 0.14; b = a + 0.14; board(3.0 * (5.3 - a) / 2.25, 3.0 * (5.3 - b) / 2.25, 0, z - 2.3, z + 2.3, y + a, y + b, 0.022)
     mesh("gable", [(-3, y + 3.05, z + 2.3), (3, y + 3.05, z + 2.3), (0, y + 5.3, z + 2.3), (-3, y + 3.05, z - 2.3), (3, y + 3.05, z - 2.3), (0, y + 5.3, z - 2.3)], [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1)], pink, "house")
+    f = z + 2.3; carve("house", [((cx, y + 1.75, f - 0.15), (0.94, 1.16, 0.62)) for cx in (-1.85, 1.85)] + [((s * 2.85, y + 1.75, z), (0.62, 1.16, 0.94)) for s in (-1, 1)] + [((0, y + 1.17 + 0.06, f - 0.05), (1.05, 2.26, 0.42))]); dark = mat("indoors", (0.40, 0.36, 0.35), 0.95)
+    for cx in (-1.85, 1.85): box((cx, y + 1.75, f - 0.445), (0.94, 1.16, 0.01), dark, "house", density=0.5)          # (a room, as far as you can make out)
+    for s in (-1, 1): box((s * 2.555, y + 1.75, z), (0.01, 1.16, 0.94), dark, "house", density=0.5)
     for s in (-1, 1):
         a = math.atan2(2.25, 3.0); l = 4.25
         o = box((0, 0, 0), (l, 0.13, 5.4), roof, "house", 0.01); o.matrix_world = Matrix.Translation(g(s * 1.68, y + 4.12, z)) @ Matrix.Rotation(s * a, 4, "Y") @ Matrix.Identity(4)
@@ -64,49 +67,27 @@ def house(m, y):
                 box((1.6 + (c[0] if f2 < 2 else s * c[0]), yy, z - 0.9 + (s * c[1] if f2 < 2 else c[1])), (t2[0], 0.101, t2[1]), m2, "house", 0.004, 0.9, segs=1)
     lathe([(0.0, 0.0), (0.13, 0.0), (0.12, 0.25), (0.145, 0.27), (0.145, 0.31), (0.10, 0.31), (0.09, 0.05), (0.0, 0.05)], (1.6, y + 5.95, z - 0.9), roof, "house", 16)
     box((1.6, y + 5.0, z - 0.9), (0.62, 1.7, 0.62), pink, "house", 0.01); box((1.6, y + 5.88, z - 0.9), (0.76, 0.14, 0.76), trim, "house", 0.01)
-    f = z + 2.3
-    def window(cx, cy, w, h, zz=f, s=1, ax="z"):
-        at = (0, 0, zz + s * 0.03) if ax == "z" else (zz + s * 0.03, 0, 0)
-        sheet(rrect(cx, cy, w + 0.2, h + 0.2, 0.02, 1), [rrect(cx, cy, w, h, 0.01, 1)], 0.08, at, ax, trim, "house")
-        c = (cx, cy, zz + s * 0.015) if ax == "z" else (zz + s * 0.015, cy, cx); d = lambda a, b: (a, b, 0.03) if ax == "z" else (0.03, b, a)
-        box(c, d(w, h), glass, "house"); e = (c[0], c[1], c[2] + s * 0.02) if ax == "z" else (c[0] + s * 0.02, c[1], c[2]); box(e, d(0.05, h), trim, "house"); box(e, d(w, 0.05), trim, "house")
-    window(-1.85, y + 1.75, 1.0, 1.15); window(1.85, y + 1.75, 1.0, 1.15); window(0, y + 4.0, 0.8, 0.8)
-    for s in (-1, 1): window(z, y + 1.75, 1.0, 1.15, s * 3.0, s, "x")
-    sheet(rrect(0, y + 1.33, 1.16, 2.12, 0.02, 1), [rrect(0, y + 1.29, 0.98, 2.0, 0.02, 1)], 0.10, (0, 0, f + 0.03), "z", trim, "house")
-    box((0, y + 1.29, f + 0.01), (0.98, 2.0, 0.06), yellow, "house", 0.01, 1.6); lathe([(0.0, 0.0), (0.03, 0.0), (0.035, 0.03), (0.0, 0.05)], (0.36, y + 1.22, f + 0.05), trim, "house", 12)
-    for i in range(2): box((0, y + 0.10 - i * 0.12, f + 0.35 + i * 0.32), (1.7 + i * 0.2, 0.2, 0.42), stone, "house", 0.015)
-    for cx in (-1.85, 1.85): box((cx, y + 0.98, f + 0.16), (1.2, 0.18, 0.24), wood, "house", 0.01)      # window boxes
-    # the door's panels, a small roof over it on two brackets, shutters, and something growing in the boxes
-    for px in (-0.21, 0.21):
-        for py, h in ((0.72, 0.62), (1.62, 0.86)): sheet(rrect(px, y + py, 0.34, h, 0.01, 1), [rrect(px, y + py, 0.26, h - 0.08, 0.01, 1)], 0.022, (0, 0, f + 0.05), "z", yellow, "house", 1.3); box((px, y + py, f + 0.045), (0.20, h - 0.14, 0.016), yellow, "house", 0.005, 1.3)
-    for k, s in ((0, 1), (1, 1), (2, 1)): o = box((0, 0, 0), (1.62 + 0.03 * k, 0.022, 0.26), slates[k], "house", 0.004); o.matrix_world = Matrix.Translation(g(0, y + 2.71 - k * 0.075, f + 0.14 + k * 0.19)) @ Matrix.Rotation(0.38, 4, "X")
-    for s in (-1, 1): tube([(s * 0.66, y + 2.18, f + 0.03), (s * 0.66, y + 2.28, f + 0.20), (s * 0.66, y + 2.50, f + 0.46)], 0.026, trim, "house", 8, 0.9, round_corners=0.08); box((s * 0.66, y + 2.36, f + 0.045), (0.06, 0.46, 0.05), trim, "house", 0.008)
-    lathe([(0.0, 0.0), (0.05, 0.0), (0.075, 0.10), (0.05, 0.17), (0.0, 0.19)], (0.86, y + 2.02, f + 0.13), glass, "house", 12, 0.9); box((0.86, y + 2.22, f + 0.09), (0.03, 0.03, 0.16), wood, "house")
+    # windows with curtains in them, the door, a small roof over it, shutters, boxes with something growing in them (tools/bake/shelf_home.py, shelf_dream.py)
+    def window(p, turn, k):
+        c, s_ = math.cos(turn), math.sin(turn); at = lambda x, yy, zz: (p[0] + x * c + zz * s_, p[1] + yy, p[2] - x * s_ + zz * c); stand("window", p, turn)
+        stand("curtain_rail", at(0, 0.60, -0.232), turn, big=(0.96, 1, 2.0))
+        for s in (-1, 1): stand("curtain_l", at(s * 0.51, 0.60, -0.232), turn, big=(0.98 + 0.10 * math.sin(k * 2 + s), 0.93, 1), flip="x" if s > 0 else "", tint=(1.0, 0.95, 0.93))
+    for k, (p, t) in enumerate((((-1.85, y + 1.75, f + 0.022), 0.0), ((1.85, y + 1.75, f + 0.022), 0.0), ((-3.022, y + 1.75, z), -math.pi / 2), ((3.022, y + 1.75, z), math.pi / 2))): window(p, t, k)
+    stand("attic", (0, y + 4.0, f + 0.026), big=(0.93, 0.90, 1)); box((0, y + 4.0, f + 0.020), (0.78, 0.80, 0.012), mat("indoors", (0.40, 0.36, 0.35), 0.95), "house", density=0.7)
+    for s in (-1, 1): stand("curtain_l", (s * 0.41, y + 4.40, f + 0.031), big=(0.80, 0.58, 0.05), flip="x" if s > 0 else "", tint=(1.0, 0.95, 0.93))
+    stand("doorcase", (0, y + 0.10, f + 0.022)); stand("front_door", (0, y + 0.10, f - 0.045), tint=(0.98, 0.80, 0.30)); box((0, y + 1.25, f - 0.255), (1.05, 2.26, 0.01), wood, "house", density=0.4)
+    stand("stone_steps", (0, y, f + 0.06)); stand("porch_hood", (0, y + 2.42, f + 0.020)); stand("wall_lamp", (0.95, y + 2.02, f + 0.020)); lathe([(0.0, 0.0), (0.030, 0.0), (0.034, 0.05), (0.030, 0.10), (0.0, 0.10)], (0.95, y + 1.94, f + 0.16), mat("candle", (0.96, 0.92, 0.80), 0.4), "house", 10); stand("mat", (0, y + 0.202, f + 0.36), 0.04, big=0.82)
     for cx in (-1.85, 1.85):
-        for s in (-1, 1):
-            px = cx + s * 0.77; sheet(rrect(px, y + 1.75, 0.30, 1.30, 0.01, 1), [rrect(px, y + 2.04, 0.22, 0.58, 0.01, 1), rrect(px, y + 1.43, 0.22, 0.52, 0.01, 1)], 0.035, (0, 0, f + 0.045), "z", roof, "house")
-            for k in range(17):
-                py = 1.20 + k * 0.069
-                if abs(py - 1.72) < 0.045: continue
-                o = box((0, 0, 0), (0.225, 0.062, 0.010), roof, "house", density=0.9); o.matrix_world = Matrix.Translation(g(px, y + py, f + 0.040)) @ Matrix.Rotation(-0.5, 4, "X")
-        leaves((cx, y + 1.12, f + 0.17), (0.56, 0.10, 0.11), 300, 0.055, mat("leaf", (0.34, 0.52, 0.20), 0.7, noise=0.2, noise_scale=9.0), "house"); leaves((cx, y + 1.17, f + 0.19), (0.54, 0.08, 0.11), 70, 0.050, mat("petal", (0.98, 0.62, 0.70), 0.7), "house")
+        for s in (-1, 1): stand("shutter", (cx + s * 0.765, y + 1.75, f + 0.022), flip="x" if s > 0 else "", tint=(0.80, 0.82, 0.90))
+        stand("window_box", (cx, y + 1.075, f + 0.020)); stand("geraniums", (cx, y + 1.045, f + 0.020), flip="x" if cx > 0 else "")
+    stand("pot", (-0.74, y + 0.012, f + 0.42), 0.4, big=0.9); stand("geraniums", (-0.74, y + 0.20, f + 0.42 - 0.035), 0.0, big=(0.24, 0.9, 1.0))
     # a little fence, and a letter box to tie a kite to
-    def picket(x): t = 0.80 + 0.02 * math.sin(x * 9.0); sheet([(x - 0.035, y), (x + 0.035, y), (x + 0.035, y + t), (x, y + t + 0.07), (x - 0.035, y + t)], [], 0.03, (0, 0, z + 5.6), "z", trim, "house", 0.8)
-    for x in (-5.36, -0.86, 0.80, 5.42): box((x, y + 0.48, z + 5.59), (0.11, 1.0, 0.11), trim, "house", 0.01, 0.8); box((x, y + 1.0, z + 5.59), (0.15, 0.04, 0.15), trim, "house", 0.012, 0.8)
-    for i in range(15):
-        x = -5.2 + i * 0.36
-        if -0.9 < x < 0.9: continue
-        picket(x)
-    for i in range(15):
-        x = 0.95 + i * 0.36
-        if x > 5.4: break
-        picket(x)
-    for a, b in ((-5.2, -0.95), (0.95, 5.3)):
-        for h in (0.25, 0.62): box(((a + b) * 0.5, y + h, z + 5.575), (b - a, 0.06, 0.03), trim, "house", density=0.7)
-    box((1.35, y + 0.55, z + 6.2), (0.08, 1.15, 0.08), wood, "house", 0.01); box((1.35, y + 1.22, z + 6.2), (0.24, 0.24, 0.46), yellow, "house", 0.05, 1.2)
+    for x in (-5.36, -0.86, 0.80, 5.42): stand("picket_post", (x, y, z + 5.59), x * 0.02, tilt=(0.01 * math.sin(x * 3), 0.012 * math.cos(x * 5)))
+    for k, x in enumerate((-4.60, -3.15, -1.68, 1.58, 3.04, 4.50)): stand("pickets", (x, y - 0.015 + 0.01 * math.sin(k * 4), z + 5.60), tilt=(0.02 * math.sin(k * 3), 0.006 * math.sin(k * 2.2)), flip="x" if k in (1, 4, 5) else "")
+    stand("mailpost", (1.35, y, z + 6.2), 0.12, tilt=(0.0, 0.035)); stand("mailbox", (1.35, y, z + 6.2), 0.12, tilt=(0.0, 0.035), tint=(0.98, 0.80, 0.28))
     # a bench by the wall
-    for h, d, t in ((0.45, 0.0, (1.5, 0.05, 0.42)), (0.78, -0.20, (1.5, 0.34, 0.04))): box((-1.85, y + h, f + 0.62 + d), t, wood, "house", 0.015, 1.2)
-    for s in (-0.62, 0.62): box((-1.85 + s, y + 0.22, f + 0.62), (0.06, 0.45, 0.40), wood, "house", 0.01)
+    stand("garden_bench", (-1.85, y, f + 0.62)); rocks = [("rock1", -3.9, 6.6, 0.8), ("rock2", 2.4, 6.5, 0.6), ("rock3", 3.6, 3.4, 0.7), ("rock1", -2.9, 4.4, 0.45), ("rock2", 0.95, 3.45, 0.30)]
+    for i, (n, x, zz, k) in enumerate(rocks): stand(n, (x, float(height(np.array([x]), np.array([z + zz]))[0]) - 0.02, z + zz), i * 1.7, big=k)
     col((0, y + 2.0, z), (6.2, 4.0, 4.8)); col((-1.85, y + 0.3, f + 0.62), (1.6, 0.6, 0.5)); col((1.35, y + 0.6, z + 6.2), (0.3, 1.4, 0.5))
     for a, b in ((-5.2, -0.95), (0.95, 5.3)): col(((a + b) * 0.5, y + 0.45, z + 5.6), (b - a, 0.9, 0.12))
 
@@ -125,4 +106,4 @@ if __name__ == "__main__":
         reset("hill", 40); build(); look(sys.argv[-1], (0, 1.7, 24), (0, 14, -70), 62, (420, 700), 1.0, 32); look(sys.argv[-1].replace(".png", "b.png"), (4.0, 31.9, -66), (-0.5, 32.0, -80), 70, (480, 400), 1.0, 32)
     else:
         reset("hill", 40); build(); a = join("ground"); unwrap(a, planar=R); eyes = [(x, 30.1 + y, z) for x in (-9, -4, 0, 4, 9) for y in (0.8, 1.7) for z in (-88, -80, -74, -70, -66)] + [(0, 8, -20), (30, 20, -50), (-30, 20, -50)]
-        b = ready("house", eyes); "house" in sys.argv or bake(a, 2048, OUT + "/hill_ground.png", samples=48); bake(b, 2048, OUT + "/hill_house.png"); export("hill", ["ground", "house"])
+        b = ready("house", eyes); "house" in sys.argv or bake(a, 2048, OUT + "/hill_ground.png", samples=48); bake(b, 2048, OUT + "/hill_house.png"); light_models("hill"); export("hill", ["ground", "house"])
