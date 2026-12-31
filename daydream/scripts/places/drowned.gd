@@ -48,7 +48,7 @@ var _murk: MeshInstance3D
 
 func build() -> void:
 	tune = "drowned"; air = "drowned"; under = "tile"; bed = 4; lowest = -13.0; can_sit = true; lamp = 1.0
-	film = {"key": 0.20, "bloom": 0.50, "vignette": 0.62, "film": 0.85, "sat": 0.94, "low": Vector3(0.92, 1.0, 1.02), "high": Vector3(1.0, 1.0, 0.98), "exposure": 0.92}
+	film = {"key": 0.27, "bloom": 0.50, "vignette": 0.62, "film": 0.85, "sat": 0.94, "low": Vector3(0.92, 1.0, 1.02), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.10}
 	haze = Vector4(0.085, 0.115, 0.125, 0.0115); motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(0.80, 0.92, 0.95)}; bounds = Rect2(-46.0, -84.0, 163.6, 123.6)
 	chain = clampi(int(noted("chain", 0)), 0, 3); _lv = LEVEL[chain]
 	around = [Vector3(-2.0, 1.3, 15.0), Vector3(-14.0, -1.15, 6.0), Vector3(14.0, 2.5, 26.0)]
@@ -274,8 +274,8 @@ func _surfaces() -> void:
 	if pano: green.merge({"mirrored": 1.0, "around": pano, "around2": pano, "taken_at": around[0], "room_min": around[1], "room_max": around[2]})
 	_waters.append([_plane(Vector2(28.0, 24.0), Vector3(0, _lv, 18.0), Kit.mat("dark_water", wet.merged(green)), 2), -1.10])
 	_waters.append([_plane(Vector2(5.0, 6.0), Vector3(6.5, _lv, 3.0), Kit.mat("dark_water", wet.merged(green)), 2), -1.10])
-	_waters.append([_plane(Vector2(1300, 600), Vector3(44, _lv, -300), Kit.mat("dark_water", wet.merged({"grid": 1.0, "over": ROOF, "tint": Vector3(0.012, 0.030, 0.034), "body": 0.80, "swell_": 0.30, "views": Kit.pic("colossus_views")})), 2), -99.0])
-	_waters.append([_plane(Vector2(40.5, 29.5), Vector3(44.0, _lv, 15.25), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.010, 0.026, 0.040), "body": 0.62, "swell_": 0.42, "lamps_c": Vector3(0.66, 0.84, 1.0)})), 2), -99.0])
+	_waters.append([_plane(Vector2(1300, 600), Vector3(44, _lv, -300), Kit.mat("dark_water", wet.merged({"grid": 1.0, "over": ROOF, "tint": Vector3(0.050, 0.082, 0.088), "body": 0.74, "swell_": 0.30, "views": Kit.pic("colossus_views")})), 2), -99.0])
+	_waters.append([_plane(Vector2(40.5, 29.5), Vector3(44.0, _lv, 15.25), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.020, 0.046, 0.066), "body": 0.60, "swell_": 0.42, "lamps_c": Vector3(0.66, 0.84, 1.0)})), 2), -99.0])
 	_waters.append([_plane(Vector2(20.2, 24.0), Vector3(WX + 10.0, _lv, WZ + 12.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.022, 0.066, 0.064), "body": 0.30, "swell_": 0.20, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), DEEP_ + 0.05])
 	_waters.append([_plane(Vector2(33.5, 33.6), Vector3(101.4, _lv, 17.2), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.026, 0.082, 0.080), "body": 0.30, "swell_": 0.30, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), -99.0])
 	var up := [[Vector4(-12.3, 2.4, 13.0, 0.9), Vector4(-12.3, 2.4, 17.0, 0.9), Vector4(-12.3, 2.4, 21.0, 0.9), Vector4(-2.2, 2.4, 20.1, 0.5), Vector4(3.2, 2.4, 16.0, 0.5), Vector4(-2.2, 2.4, 11.9, 0.5)], [], [], [Vector4(47.0, 16.0, 16.0, 2.2), Vector4(40.0, 16.0, 8.0, 1.0)], [], [Vector4(90, 13.9, 17, 1.2), Vector4(112, 13.9, 6, 1.2), Vector4(101, 13.9, 28, 1.2)]]
@@ -422,18 +422,19 @@ func _reach() -> void:
 
 
 func _tell_all() -> void:
-	Real.tell(look, "on2", Vector4(_on[0], _on[1], _on[2], 0)); Real.tell(look, "on3", Vector4(_on[3], _on[4], _on[5], 0)); Real.tell(look, "pool", [Vector4(_lv, -500, 500, 0.55), Vector4.ZERO, Vector4.ZERO])
-	var hall := _alive * 0.9 + 0.02; var c := Vector3(0.86, 0.96, 1.0) * hall
+	Real.tell(look, "on2", Vector4(_on[0] * 1.9, _on[1] * 1.9, _on[2] * 1.5, 0)); Real.tell(look, "on3", Vector4(_on[3] * 1.15, _on[4] * 1.1, _on[5] * 1.4, 0)); Real.tell(look, "pool", [Vector4(_lv, -500, 500, 0.55), Vector4.ZERO, Vector4.ZERO])
+	var hall := _alive * 0.9 + 0.05; var c := Vector3(0.86, 0.96, 1.0) * hall
 	for m in [_roof, _floor, _waters[2][0].material_override]: m.set_shader_parameter("alive", _alive); m.set_shader_parameter("way", Vector4(97.5, -3.0, HEAD.x + 6.0, HEAD.z + 4.5)); m.set_shader_parameter("way_on", 1.0 if chain == 3 and _alive < 0.2 else 0.0)
-	_roof.set_shader_parameter("now", Vector3(0.10, 0.125, 0.135) * (0.10 + hall)); _floor.set_shader_parameter("now", Vector3(0.16, 0.19, 0.20) * (0.05 + hall))
-	var light_: Array = [Vector3(0.55, 0.95, 0.85) * (0.08 + 0.55 * maxf(_on[0], _on[1]) + 0.4 * _on[2]), Vector3(0.5, 0.8, 0.8) * (0.06 + 0.5 * _on[0]), c, Vector3(0.62, 0.80, 0.95) * (0.10 + 0.9 * _on[3]), Vector3(1.0, 0.90, 0.72) * (0.06 + 0.9 * _on[4]), Vector3(1.0, 0.92, 0.76) * (0.06 + 1.0 * _on[4])]
+	_roof.set_shader_parameter("now", Vector3(0.25, 0.30, 0.315) * (0.10 + hall)); _floor.set_shader_parameter("now", Vector3(0.30, 0.35, 0.36) * (0.08 + hall))
+	var light_: Array = [Vector3(0.55, 0.95, 0.85) * (0.12 + 0.95 * maxf(_on[0], _on[1]) + 0.4 * _on[2]), Vector3(0.5, 0.8, 0.8) * (0.06 + 0.5 * _on[0]), c, Vector3(0.62, 0.80, 0.95) * (0.10 + 0.9 * _on[3]), Vector3(1.0, 0.90, 0.72) * (0.06 + 0.9 * _on[4]), Vector3(1.0, 0.92, 0.76) * (0.06 + 1.0 * _on[4])]
 	for i in _waters.size():
 		var w: MeshInstance3D = _waters[i][0]; w.position.y = _lv; w.visible = _lv > _waters[i][1]; var m: ShaderMaterial = w.material_override; m.set_shader_parameter("now", light_[i]); m.set_shader_parameter("rush", clampf(1.0 - absf(_going - 4.0) / 6.0, 0.0, 1.0) if _going >= 0.0 else _swell * 0.3); m.set_shader_parameter("lamps_c", light_[i] * 0.9)
-	var far: ShaderMaterial = _waters[2][0].material_override; far.set_shader_parameter("head", Vector4(_head.position.x, _head.position.y, _head.position.z, _head.rotation.y)); far.set_shader_parameter("head_size", BIG); far.set_shader_parameter("head_lit", 0.10 + 0.8 * _alive); far.set_shader_parameter("off", Vector3(0.05, 0.065, 0.07) * (0.10 + hall))
+	var far: ShaderMaterial = _waters[2][0].material_override; far.set_shader_parameter("head", Vector4(_head.position.x, _head.position.y, _head.position.z, _head.rotation.y)); far.set_shader_parameter("head_size", BIG); far.set_shader_parameter("body", lerpf(0.10, 0.74, smoothstep(0.15, 1.6, _lv - LOW))); far.set_shader_parameter("head_lit", 0.10 + 0.8 * _alive); far.set_shader_parameter("off", Vector3(0.13, 0.155, 0.165) * (0.10 + hall))
 	if _marble:
-		for m in [_marble, _plain]: m.set_shader_parameter("now", Vector3(0.90, 1.0, 1.06) * (0.05 + hall)); m.set_shader_parameter("dim", Vector3(0.05, 0.062, 0.07) * (0.20 + hall)); m.set_shader_parameter("water", _lv); m.set_shader_parameter("wet", LEVEL[maxi(chain - 1, 0)] if chain > 0 else 0.1); m.set_shader_parameter("mouth", _out.global_position + _out.global_basis.y.normalized() * 1.2 + _out.global_basis.z.normalized() * 0.6); m.set_shader_parameter("inside", _lit_)
+		for m in [_marble, _plain]: m.set_shader_parameter("now", Vector3(0.90, 1.0, 1.06) * (0.05 + hall)); m.set_shader_parameter("dim", Vector3(0.13, 0.155, 0.165) * (0.20 + hall)); m.set_shader_parameter("water", _lv); m.set_shader_parameter("wet", LEVEL[maxi(chain - 1, 0)] if chain > 0 else 0.1); m.set_shader_parameter("mouth", _out.global_position + _out.global_basis.y.normalized() * 1.2 + _out.global_basis.z.normalized() * 0.6); m.set_shader_parameter("inside", _lit_)
 		_glow_.material_override.set_shader_parameter("strength", _lit_ * 0.5)
-	var air_ := haze * Vector4(0.18 + 0.9 * hall, 0.18 + 0.9 * hall, 0.18 + 0.9 * hall, 1.0); RenderingServer.global_shader_parameter_set("haze", air_); RenderingServer.set_default_clear_color(Color(air_.x, air_.y, air_.z))
+	# (under the panels there's a mist, and it's them you see in it)
+	var cam: Vector3 = main.walker.position; var under_ := smoothstep(8.5, 1.0, cam.z) * (1.0 - smoothstep(0.0, 6.0, cam.y - 6.0)); var air_ := (haze * Vector4(0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 1.0)).lerp(Vector4(0.36, 0.425, 0.44, 0.0) * (0.12 + 0.95 * hall) + Vector4(0, 0, 0, 0.021), under_); RenderingServer.global_shader_parameter_set("haze", air_); RenderingServer.set_default_clear_color(Color(air_.x, air_.y, air_.z))
 var _lit_ := 0.0
 
 

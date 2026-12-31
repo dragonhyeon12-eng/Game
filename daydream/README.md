@@ -20,6 +20,8 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 | The High Wires | three wires down in the fog; whistle, and the birds answer from the way to go |
 | The Shopping District | three bulbs, eight lamps, a whole mall asleep |
 | 0:37 | the station, when there's hardly any of it left; three switches, and the last train |
+| *(and after the last train there's another, without its lights on)* | |
+| The Drowned Baths | the pools, with the lamps out; three chains, and what's under the water |
 
 Between rides there's the station. The first time it's full of people. After that there's nobody, and it keeps something of every place you've been: first small things, then grass where the floor was, then water, wires, shop fronts. "Choose a stop" in the menu goes straight to any of them.
 
@@ -59,6 +61,14 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**3.0, After the last train.** The third part of the line, openly dark. One stop so far.
+- After the last stop on the line the train leaves without you, as before. But now there's another one behind it, without its lights on. Somebody's left a torch on a seat; it's the only light you'll have.
+- The stops after that are ones you know, broken: dark, large, easy to get lost in. You still can't lose, there's nothing chasing you, and where you sat and grew flowers is still where you start again. If you're stuck, a thought comes, as everywhere.
+- The Drowned Baths: the pools, a long time after anybody changed the water. A round tiled tower somebody's drawn all over, a green hall with black windows, a hall whose ceiling is one sheet of lamps with a stone head standing in it up to its eyes, and grey towers of tile with their beams down. Three chains; each lets some of the water out, and the way on is under it.
+- Everything in them is modelled and lit the same way as the rest. The ending comes after the last dark stop now; its words are the same. In the menu, "Choose a stop" goes straight to any of them.
+- On the two lighter settings, plants a long way off sink into the ground a little at a time instead of being drawn: a third fewer things to draw in the last station.
+
 
 **2.3, Made by hand.** Everything that was a few plain shapes put together is a real model now, all the way down the line.
 - About 350 models, made in Blender one at a time, each with its own picture: colour, wear, dirt, rust, scratches, stitching, screws. A finer version of each one is worked out first, and what it has (bevels, dents, grain, folds, rivets) is put into the picture of the one you see.
