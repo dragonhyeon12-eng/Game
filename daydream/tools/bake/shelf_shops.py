@@ -231,10 +231,10 @@ def gift_box():
 @model("shops", 210, 0.010, "y")
 def paper_bag():
     """0.27 by 0.35 by 0.12, string handles; tint it."""
-    P = paper((0.94, 0.92, 0.88), rough=0.7, age=0.5); K = 8 if now.hi else 2; T = np.linspace(-1, 1, K + 1)[:-1]; edge = [(t, -1.0) for t in T] + [(1.0, t) for t in T] + [(-t, 1.0) for t in T] + [(-1.0, -t) for t in T]; W = wob(6, 0.13, 0.010); f = lambda Q: Q + (W(Q) - Q) * np.clip(Q[:, 1:2] / 0.10, 0, 1) - np.array([1, 0, 0]) * np.sign(Q[:, :1]) * 0.018 * np.clip((Q[:, 1:2] - 0.10) / 0.25, 0, 1) * (1 - np.clip(np.abs(Q[:, 2:]) / 0.058, 0, 1)) * (np.abs(Q[:, :1]) > 0.12)
-    rings([[(x * (0.135 - o), y, z * (0.059 - o)) for x, z in edge][::-1] for y, o in [(y, 0.0) for y in np.linspace(0, 0.35, 15 if now.hi else 4)] + [(0.3502, 0.003)] + [(y, 0.003) for y in np.linspace(0.34, 0.06, 8 if now.hi else 2)]], P, smooth=60, puff=f)
+    P = paper((0.94, 0.92, 0.88), rough=0.7, age=0.5); K = 8 if now.hi else 4; T = np.linspace(-1, 1, K + 1)[:-1]; edge = [(t, -1.0) for t in T] + [(1.0, t) for t in T] + [(-t, 1.0) for t in T] + [(-1.0, -t) for t in T]; W = wob(6, 0.13, 0.006); f = lambda Q: Q + (W(Q) - Q) * np.clip(Q[:, 1:2] / 0.10, 0, 1) - np.array([1, 0, 0]) * np.sign(Q[:, :1]) * 0.018 * np.clip((Q[:, 1:2] - 0.10) / 0.25, 0, 1) * (1 - np.clip(np.abs(Q[:, 2:]) / 0.058, 0, 1)) * (np.abs(Q[:, :1]) > 0.12)
+    rings([[(x * (0.135 - o), y, z * (0.059 - o)) for x, z in edge][::-1] for y, o in [(y, 0.0) for y in np.linspace(0, 0.35, 15 if now.hi else 6)] + [(0.3502, 0.003)] + [(y, 0.003) for y in np.linspace(0.34, 0.06, 8 if now.hi else 2)]], P, smooth=60, puff=f)
     for s in (-1, 1): tube(spline([(-0.055, 0.315, s * 0.060), (-0.052, 0.40, s * 0.062), (-0.020, 0.455, s * 0.050), (0.020, 0.455, s * 0.048), (0.052, 0.40, s * 0.062), (0.055, 0.315, s * 0.060)], 20), 0.0032, cloth((0.80, 0.70, 0.56), 0.1), low=4)
-    if now.hi: o = plate(ring(0, 0.165, 0.062, 30), (0.0600, 0.0608), print_(art("sun_print", (0.94, 0.92, 0.88), (0.90, 0.56, 0.42), (0.40, 0.30, 0.30)), 0.150, 0.150, rough=0.7), bev=0.0001); flat(o, (0, 0.165, 0))
+    if now.hi: o = sheet(lambda u, v: tuple((f(np.stack([(u.ravel() - 0.5) * 0.140, 0.065 + v.ravel() * 0.200, u.ravel() * 0 + 0.059], 1)) + (0, 0, 0.0007)).T.reshape(3, *u.shape)), 16, 24, print_(art("sun_card", (0.94, 0.92, 0.88), (0.90, 0.56, 0.42), (0.40, 0.30, 0.30)), 0.140, 0.200, rough=0.7)); flat(o, (0, 0.165, 0))
 
 
 @model("shops", 190, 0.012, "")
@@ -273,7 +273,7 @@ def note_b(): note_(0.30, 0.21, ("LOST: one hour", "last seen just before one", 
 
 @model("shops", 220, 0.008, "z")
 def note_c():
-    w, h = 0.42, 0.60; o = sheet(lambda u, v: ((u - 0.5) * w, (v - 0.5) * h, 0.0015 + 0.022 * np.maximum(0, (u - 0.7) / 0.3) ** 2 * np.maximum(0, (v - 0.6) / 0.4) + 0.0012 * np.sin(u * 8) * np.sin(v * 9)), 24, 30, print_(art("sun_print", (0.93, 0.78, 0.72), (0.96, 0.60, 0.36), (0.98, 0.94, 0.86)), w, h, rough=0.7), solid=0.0004 if now.hi else 0, low=(4, 4)); flat(o); [box((sx * w * 0.47, sy * h * 0.47, 0.0024), (0.055, 0.020, 0.0004), plastic((0.84, 0.78, 0.62), 0.25), 0, tilt=(0, 0, -sx * sy * 0.7)) for sx in (-1, 1) for sy in (-1, 1) if now.hi and (sx, sy) != (1, 1)]
+    w, h = 0.42, 0.60; o = sheet(lambda u, v: ((u - 0.5) * w, (v - 0.5) * h, 0.0015 + 0.022 * np.maximum(0, (u - 0.7) / 0.3) ** 2 * np.maximum(0, (v - 0.6) / 0.4) + 0.0012 * np.sin(u * 8) * np.sin(v * 9)), 24, 30, print_(art("sun_card", (0.93, 0.78, 0.72), (0.96, 0.60, 0.36), (0.98, 0.94, 0.86)), w, h, rough=0.7), solid=0.0004 if now.hi else 0, low=(4, 4)); flat(o); [box((sx * w * 0.47, sy * h * 0.47, 0.0024), (0.055, 0.020, 0.0004), plastic((0.84, 0.78, 0.62), 0.25), 0, tilt=(0, 0, -sx * sy * 0.7)) for sx in (-1, 1) for sy in (-1, 1) if now.hi and (sx, sy) != (1, 1)]
 
 
 @model("shops", 160, 0.012, "")

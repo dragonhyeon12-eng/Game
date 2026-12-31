@@ -1,4 +1,4 @@
-"""Models: what's in the first seven stops and on the train that takes you there."""
+"""Models: what's in the first seven stops."""
 from model import *
 from prints import art
 YELLOW = (0.93, 0.70, 0.24)
@@ -16,13 +16,16 @@ def yellow_door():
     plate(rrect(0, 1.0, 0.98, 1.98, 0.012, 2), (-0.024, 0.024), Y, holes=[W], bev=0.003)
     for s in (1, -1):
         with at((0, 0, 0), 0 if s > 0 else math.pi):
-            moulding(rrect(0, 1.38, 0.545, 0.965, 0.222, 8), B, 0.034, 0.012); tube([(x, y, 0.0225) for x, y in rrect(0, 1.38, 0.497, 0.917, 0.198, 8)], 0.0055, R_, closed=True, low=4)
+            moulding([(a, b, 0.0235) for a, b in rrect(0, 1.38, 0.545, 0.965, 0.222, 8)], B, 0.034, 0.012); tube([(x, y, 0.0225) for x, y in rrect(0, 1.38, 0.497, 0.917, 0.198, 8)], 0.0055, R_, closed=True, low=4)
             for x in (-0.215, 0.215): moulding([(a, b, 0.0235) for a, b in rrect(x, 0.565, 0.34, 0.50, 0.004, 2)], Y, 0.030, 0.013); plate(rrect(x, 0.565, 0.235, 0.395, 0.004, 2), (0.0235, 0.0305), Y, bev=0.006)
             plate(rrect(0, 0.140, 0.86, 0.205, 0.004, 2), (0.0238, 0.0252), B, bev=0.0006); plate(rrect(0.385 * s, 0.965, 0.070, 0.270, 0.012, 3), (0.0238, 0.0268), B, bev=0.001)
             lathe([(0, 0.024), (0.006, 0.023), (0.010, 0.011), (0.034, 0.010), (0.040, 0.020), (0.052, 0.029), (0.066, 0.028), (0.074, 0.016), (0.076, 0)], B, (0.385 * s, 0.985, 0.0262), (0, 0, 1), low=14)
             with fine():
                 [screw((x, y, 0.0254), (0, 0, 1), 0.0045, B) for x in (-0.415, 0, 0.415) for y in (0.052, 0.228)]; hole((0.385 * s, 0.892, 0.0270), (0, 0, 1), 0.0055); box((0.385 * s, 0.880, 0.0268), (0.005, 0.020, 0.0014), hole_m()); [screw((math.cos(a) * 0.262 + 0, 1.38 + math.sin(a) * 0.30 + (0.175 if math.sin(a) > 0 else -0.175), 0.0345), (0, 0, 1), 0.0032, B) for a in np.arange(12) * TAU / 12 + 0.26 if abs(math.cos(a)) > 0.9]
     for y in (0.24, 1.0, 1.76): rod((-0.494, y - 0.055, 0.020), (-0.494, y + 0.055, 0.020), 0.0085, B, low=6); box((-0.4915, y, 0.0), (0.004, 0.105, 0.040), B, 0.001)
+
+
+def ink(): return plastic((0.30, 0.27, 0.25), 0.9, dust=0, grime=0, scuff=0)
 
 
 def hole_m(): return plastic((0.03, 0.03, 0.03), 0.9, dust=0)
@@ -37,166 +40,6 @@ def door_frame():
     for s in (-1, 1): box((s * 0.4900, 0.998, -0.034), (0.011, 1.985, 0.016), W, 0.002)
     box((0, 1.9895, -0.034), (0.99, 0.011, 0.016), W, 0.002); box((0, 0.006, 0), (0.99, 0.012, 0.13), metal("brass", grime=0.9), 0.004)
     with fine(): [box((s * 0.4952, y, 0.012), (0.004, 0.11, 0.05), metal("brass"), 0.001) for s, y in ((-1, 0.24), (-1, 1.0), (-1, 1.76), (1, 0.985))]
-
-
-@model("dream", 190, 0.020, "")
-def porch_hood():
-    """A small roof over a door, on two brackets: against a wall at z = 0; its brackets' feet are at y = 0. 1.70 wide, 0.66 out."""
-    W = painted_wood((0.95, 0.94, 0.92), wear=0.6, grime=0.8, crack=0.6); S_ = [wood(c, varnish=0.0, wear=0.7, grey=0.7, grime=0.8) for c in ((0.60, 0.60, 0.64), (0.68, 0.68, 0.71), (0.54, 0.55, 0.60))]; tilt = 0.38; c, s_ = math.cos(tilt), math.sin(tilt); on = lambda u, h: (0.60 - u * s_ + h * c, u * c + h * s_)          # u: down the slope; h: off it
-    y, z = on(0.34, -0.018); box((0, y, z), (1.60, 0.022, 0.68), W, 0.003, tilt=(tilt, 0, 0), cuts=4)
-    for i in range(4):
-        n = 11; x = -0.83; u = 0.10 + i * 0.165
-        if now.hi:
-            while x < 0.82: w = min(r(0.11, 0.19), 0.84 - x); y, z = on(u + jit(0.004), 0.006 + jit(0.001)); box((x + w / 2, y, z), (w - 0.005, 0.012, 0.215), S_[int(r(0, 3))], 0.002, tilt=(tilt - 0.045, 0, 0)); x += w
-        else: y, z = on(u, 0.006); box((0.0, y, z), (1.66, 0.012, 0.215), S_[1], 0, tilt=(tilt - 0.045, 0, 0))
-    y, z = on(0.690, -0.022); box((0, y, z), (1.64, 0.075, 0.020), W, 0.003, tilt=(tilt * 0.0, 0, 0), cuts=4); box((0, 0.615, 0.012), (1.66, 0.05, 0.024), metal("dull", grime=0.8), 0.003)
-    for s in (-1, 1):
-        x = s * 0.66; box((x, 0.250, 0.028), (0.062, 0.50, 0.056), W, 0.006, cuts=2); y, z = on(0.33, -0.060); box((x, y, z), (0.056, 0.060, 0.60), W, 0.005, tilt=(tilt, 0, 0)); sweep([(-0.024, -0.022), (0.024, -0.022), (0.024, 0.022), (-0.024, 0.022)], spline([(x, 0.045, 0.050), (x, 0.10, 0.20), (x, 0.215, 0.345), (x, 0.335, 0.430)], 14 if now.hi else 5), W, up=(1, 0, 0), smooth=40); [bolt((x, k, 0.056), (0, 0, 1), 0.007, metal("dull", rust=0.5), low=False) for k in (0.06, 0.44)]
-
-
-@model("dream", 210, 0.018, "y")
-def stone_steps():
-    """Two, worn in the middle: against a wall at z = 0. The top one's 0.20 high."""
-    S = stone((0.76, 0.73, 0.71), grime=0.7, moss=0.35, dust=0.2, veins=0.2, spots=0.6)
-    for y, z, w, k in ((0.10, 0.35, 1.70, 1), (-0.03, 0.70, 1.92, 2)):
-        W = wob(k + 20, 0.35, 0.010); box((0, y - 0.05, z - 0.01), (w, 0.30, 0.44), S, 0.020, cuts=10, segs=4, puff=lambda Q, W=W, z=z: W(Q) - np.array([0, 1, 0]) * 0.016 * np.exp(-(Q[:, :1] / 0.36) ** 2) * (Q[:, 1:2] > 0) * np.clip((Q[:, 2:] - z + 0.25) / 0.45, 0, 1))
-
-
-@model("dream", 230, 0.016, "")
-def window_box():
-    """1.20 long: planks, two brackets, and earth. Against a wall at z = 0; its rim's at y = 0."""
-    W = wood((0.62, 0.44, 0.29), varnish=0.1, wear=0.8, grey=0.35, grime=0.8); M = iron(rust=0.4)
-    for y in (-0.045, -0.140): box((0, y, 0.255), (1.20, 0.090, 0.018), W, 0.004, cuts=4, puff=wob(3, 0.3, 0.003))
-    for s in (-1, 1): box((s * 0.591, -0.093, 0.140), (0.018, 0.184, 0.212), W, 0.004)
-    box((0, -0.093, 0.026), (1.16, 0.184, 0.016), W, 0.003); box((0, -0.178, 0.140), (1.16, 0.016, 0.21), W, 0.003); box((0, -0.040, 0.140), (1.16, 0.02, 0.21), stone((0.22, 0.16, 0.12), 1.0, spots=1.0, grain=1.0), 0.0, cuts=14, puff=wob(9, 0.07, 0.014), faces="Y")
-    for s in (-1, 1): sweep([(-0.014, -0.003), (0.014, -0.003), (0.014, 0.003), (-0.014, 0.003)], curve([(s * 0.42, -0.36, 0.005), (s * 0.42, -0.192, 0.006), (s * 0.42, -0.192, 0.262)], 0.012, 3), M, up=(1, 0, 0)); rod((s * 0.42, -0.33, 0.012), (s * 0.42, -0.197, 0.225), 0.0055, M, low=5)
-    with fine(): [screw((s * 0.565, y + d, 0.2642), (0, 0, 1), 0.0045, M) for s in (-1, 1) for y in (-0.045, -0.140) for d in (-0.02, 0.02)]
-
-
-@model("dream", 300, 0.010, "", angle=120)
-def geraniums():
-    """What grows in that: 1.1 long, 0.3 high."""
-    G = [cloth(c, 0.3, rough=0.62, grime=0.2, second=(0.40, 0.52, 0.24), worn=0.0) for c in ((0.24, 0.40, 0.15), (0.30, 0.47, 0.18), (0.20, 0.34, 0.14))]; P = [cloth(c, 0.2, rough=0.7, grime=0.05, worn=0.0) for c in ((0.95, 0.52, 0.62), (0.97, 0.70, 0.76), (0.88, 0.32, 0.42))]; q = np.random.default_rng(5)
-    def leaf(c, size, turn, lean, m):          # (round, a notch where its stalk is, its edge scalloped)
-        k = 14 if now.hi else 7
-        def f(u, v): a = (u - 0.5) * (TAU - 0.7); e = size * (1 + 0.07 * np.cos(a * 7)) * v; return np.sin(a) * e, 0.22 * e * v + 0.10 * size * np.cos(a * 3.5) * v ** 2, np.cos(a) * e
-        with at(c, turn, (lean, 0)): sheet(f, k, 3 if now.hi else 1, m, solid=0.0, low=(7, 1), two=True)
-    for i in range(46):
-        x = q.uniform(-0.54, 0.54); h = q.uniform(0.02, 0.20); out = q.uniform(-0.09, 0.10) + 0.05 * (h < 0.08); leaf((x, h, 0.14 + out), q.uniform(0.030, 0.052), q.uniform(0, 6.28) if out < 0.02 else q.normal(0, 0.7), q.uniform(0.1, 0.9), G[i % 3])
-    for i in range(13):
-        x = -0.52 + i * 0.087 + q.normal(0, 0.015); h = q.uniform(0.16, 0.29); z = 0.14 + q.uniform(-0.05, 0.11); m = P[[0, 0, 1, 0, 2][i % 5]]; tube(spline([(x + q.normal(0, 0.02), -0.03, 0.14), (x + q.normal(0, 0.01), h * 0.5, 0.14 + (z - 0.14) * 0.4), (x, h, z)], 8 if now.hi else 3), 0.0028, G[1], n=6, low=3)
-        if now.hi:
-            for j in range(22):
-                d = unit(q.normal(0, 1, 3) + [0, 0.45, 0.25]); a = q.uniform(0, 6.28); c = np.array((x, h + 0.012, z)) + d * 0.030; t = unit(np.cross(d, [0.3, 0.2, 1.0])); b = np.cross(d, t)
-                for k in range(5): e = a + k * TAU / 5; w = t * math.cos(e) + b * math.sin(e); lump(c + w * 0.0068 + d * 0.002, (0.0125, 0.006, 0.0125), m, 1, 0.0, n=1, smooth=180)
-        else: lump((x, h + 0.012, z), (0.078, 0.070, 0.078), m, i, 0.25, n=1, smooth=180)
-
-
-@model("dream", 200, 0.014, "")
-def garden_bench():
-    """1.50 long, cast ends, oak slats; its front's +z."""
-    W = wood((0.60, 0.43, 0.28), varnish=0.15, wear=0.8, grey=0.35, grime=0.7); I = iron((0.16, 0.20, 0.18), wear=0.6, rust=0.3)
-    for i in range(4): z = 0.200 - i * 0.108; box((0, 0.452 - 0.020 * i + 0.018 * (i == 3), z), (1.50, 0.026, 0.094), W, 0.007, cuts=6, tilt=(0.05 * i, 0, 0), puff=wob(i + 4, 0.4, 0.003))
-    for i in range(3): k = i * 0.125; box((0, 0.575 + k, -0.205 - k * 0.24), (1.50, 0.098, 0.024), W, 0.007, cuts=6, tilt=(-0.23, 0, 0), puff=wob(i + 14, 0.4, 0.003))
-    F = [(-0.022, -0.012), (0.022, -0.012), (0.022, 0.012), (-0.022, 0.012)]; n = 16 if now.hi else 6
-    for s in (-1, 1):
-        x = s * 0.62; sweep(F, spline([(x, 0.0, 0.250), (x, 0.13, 0.205), (x, 0.32, 0.225), (x, 0.428, 0.255)], n), I, up=(1, 0, 0)); sweep(F, spline([(x, 0.0, -0.285), (x, 0.14, -0.200), (x, 0.36, -0.195), (x, 0.60, -0.232), (x, 0.885, -0.300)], n + 2), I, up=(1, 0, 0)); sweep(F, [(x, 0.432, 0.250), (x, 0.375, -0.195)], I, up=(1, 0, 0)); sweep(F, spline([(x, 0.425, 0.235), (x, 0.56, 0.225), (x, 0.635, 0.170), (x, 0.640, 0.0), (x, 0.655, -0.235)], n), I, up=(1, 0, 0)); sweep([(-0.012, -0.007), (0.012, -0.007), (0.012, 0.007), (-0.012, 0.007)], spline([(x, 0.13, 0.205), (x, 0.225, 0.08), (x, 0.235, -0.07), (x, 0.14, -0.200)], n), I, up=(1, 0, 0)); [box((x, 0.006, z), (0.07, 0.012, 0.06), I, 0.004) for z in (0.252, -0.287)]
-        with fine(): [bolt((x, 0.4665 - 0.020 * i + 0.018 * (i == 3), 0.200 - i * 0.108), (0, 1, 0), 0.007, metal("dull", rust=0.4)) for i in range(4)]; [bolt((x, 0.578 + i * 0.125, -0.190 - i * 0.030), (0, 0.23, 1), 0.007, metal("dull", rust=0.4)) for i in range(3)]
-
-
-@model("dream", 210, 0.014, "")
-def picket_post():
-    """For a garden gate that's gone: 1.06 high."""
-    W = painted_wood((0.95, 0.94, 0.91), wear=0.8, grime=0.9, crack=0.8); box((0, 0.46, 0), (0.110, 0.98, 0.110), W, 0.008, cuts=6, puff=wob(3, 0.25, 0.005)); box((0, 0.962, 0), (0.150, 0.030, 0.150), W, 0.008); box((0, 0.990, 0), (0.118, 0.028, 0.118), W, 0.006, taper=(0.5, 0.5)); box((0, 0.10, 0), (0.128, 0.20, 0.128), W, 0.006)
-    with fine(): [rod((s * 0.055, y, 0.0), (s * 0.063, y, 0.0), 0.006, metal("dull", rust=0.8)) for s in (-1, 1) for y in (0.25, 0.62)]
-
-
-@model("dream", 210, 0.014, "")
-def pickets():
-    """1.44 of a low fence, along x: four, on two rails."""
-    W = painted_wood((0.95, 0.94, 0.91), wear=0.8, grime=0.9, crack=0.8); [box((0, y, -0.026), (1.44, 0.062, 0.030), W, 0.004, cuts=5, puff=wob(k, 0.5, 0.004)) for k, y in ((3, 0.25), (5, 0.62))]
-    for i in range(4):
-        x = -0.54 + i * 0.36; h = 0.80 + 0.02 * math.sin(i * 2.6 + 1); lean = [0.012, -0.018, 0.006, 0.028][i]; f = wob(i + 9, 0.3, 0.004); o = None
-        with at((x, 0, 0), 0.0, (0, lean)): plate([(-0.036, -0.04), (0.036, -0.04), (0.036, h), (0.020, h + 0.035), (0, h + 0.072), (-0.020, h + 0.035), (-0.036, h)], (-0.011, 0.012), W, bev=0.003)
-        with fine(): [screw((x + d, y, 0.0125), (0, 0, 1), 0.0042, metal("dull", rust=0.9)) for y in (0.245, 0.615) for d in (-0.012, 0.014)]
-
-
-@model("dream", 300, 0.012, "y")
-def trunk():
-    """Somebody means to come back for it: 0.88 by 0.46 by 0.45. Canvas, ribs of ash, brass corners. Its front's +z."""
-    C = leather((0.40, 0.27, 0.17), wear=0.8, crease=0.4); T = leather((0.26, 0.14, 0.08), wear=0.9); W = wood((0.64, 0.47, 0.29), varnish=0.4, wear=0.8); B = metal("brass", grime=1.0, rust=0.1); w, h, d = 0.86, 0.44, 0.44
-    with at((0, h / 2 + 0.014, 0)):
-        box((0, -0.055, 0), (w, h - 0.115, d), C, 0.012, cuts=6, puff=wob(3, 0.4, 0.004)); box((0, h / 2 - 0.054, 0), (w + 0.004, 0.104, d + 0.004), C, 0.018, cuts=6, segs=4, puff=wob(7, 0.4, 0.004)); box((0, 0.1085, 0), (w + 0.006, 0.010, d + 0.006), T, 0.003)
-        for x in (-0.31, 0.0, 0.31): sweep([(-0.005, -0.020), (0.005, -0.020), (0.005, 0.020), (-0.005, 0.020)], [(x, y, z) for z, y in rrect(0, 0, d + 0.012, h + 0.012, 0.022, 4)], W, up=(1, 0, 0), closed=True, smooth=45); [rivets((x, -h / 2 + 0.04, s * (d / 2 + 0.0112)), (x, h / 2 - 0.04, s * (d / 2 + 0.0112)), 6, (0, 0, s), 0.0045, B) for s in (-1, 1)]
-        for y in (0.092, 0.126): sweep([(-0.003, -0.009), (0.003, -0.009), (0.003, 0.009), (-0.003, 0.009)], [(x, y, z) for x, z in rrect(0, 0, w + 0.008, d + 0.008, 0.014, 3)][::-1], B, up=(0, 1, 0), closed=True)
-        for x in (-1, 1):
-            for y in (-1, 1):
-                for z in (-1, 1): box((x * (w / 2 - 0.022), y * (h / 2 - 0.022), z * (d / 2 - 0.022)), (0.062, 0.062, 0.062), B, 0.016, segs=4); rivets((x * (w / 2 - 0.004), y * (h / 2 - 0.040), z * (d / 2 + 0.0092)), (x * (w / 2 - 0.040), y * (h / 2 - 0.004), z * (d / 2 + 0.0092)), 2, (0, 0, z), 0.0032, B)
-        plate(rrect(0.0, 0.100, 0.110, 0.130, 0.014, 4), (d / 2 + 0.004, d / 2 + 0.016), B, bev=0.003); box((0.0, 0.128, d / 2 + 0.020), (0.045, 0.066, 0.012), B, 0.004)
-        for x in (-0.20, 0.20): box((x, 0.108, d / 2 + 0.012), (0.044, 0.086, 0.016), B, 0.004); rod((x - 0.017, 0.140, d / 2 + 0.020), (x + 0.017, 0.140, d / 2 + 0.020), 0.006, B, low=6)
-        with fine(): hole((0.0, 0.075, d / 2 + 0.0165), (0, 0, 1), 0.006); box((-0.155, -0.085, d / 2 + 0.0008), (0.15, 0.10, 0.0012), paper((0.86, 0.80, 0.62), age=0.8), 0.0002, tilt=(0, 0, -0.09)); words("NOT WANTED", 0.0135, paint((0.55, 0.16, 0.14), wear=0.3), (-0.155, -0.068, d / 2 + 0.0017)); words("ON THE VOYAGE", 0.0105, paint((0.2, 0.2, 0.22), wear=0.3), (-0.155, -0.100, d / 2 + 0.0017)); words("0:37", 0.070, paint((0.88, 0.84, 0.74), wear=0.8), (0.155, -0.090, d / 2 + 0.001))
-        for s in (-1, 1): tube(spline([(s * (w / 2 + 0.006), 0.012, -0.085), (s * (w / 2 + 0.030), -0.002, -0.070), (s * (w / 2 + 0.036), -0.012, 0.0), (s * (w / 2 + 0.030), -0.002, 0.070), (s * (w / 2 + 0.006), 0.012, 0.085)], 16), [0.009, 0.012, 0.014, 0.012, 0.009], T, low=6); [box((s * (w / 2 + 0.005), 0.012, z), (0.012, 0.05, 0.034), B, 0.004) for z in (-0.088, 0.088)]
-
-
-@model("dream", 330, 0.010, "y")
-def hat_box():
-    """Round, striped, a ribbon round it; 0.32 across, 0.16 high."""
-    C = cloth((0.93, 0.89, 0.80), 0.4, grime=0.5, second=(0.66, 0.74, 0.72), how="stripes", worn=0.1); R_ = cloth((0.66, 0.34, 0.32), 0.7, grime=0.3); lathe([(0, 0), (0, 0.150), (0.003, 0.152), (0.114, 0.152), (0.114, 0.0)], C, low=20, smooth=30); lathe([(0.112, 0.0), (0.112, 0.156), (0.152, 0.157), (0.156, 0.154), (0.157, 0)], C, low=20, smooth=30); lathe([(0.112, 0.1565), (0.110, 0.1585), (0.114, 0.1590), (0.116, 0.1565)], R_, low=20)
-    for a in (0.5, 0.5 + math.pi / 2):
-        c, s = math.cos(a), math.sin(a); sweep([(-0.011, -0.0008), (0.011, -0.0008), (0.011, 0.0012), (-0.011, 0.0012)], curve([(c * 0.1535, 0.002, s * 0.1535), (c * 0.1590, 0.110, s * 0.1590), (c * 0.1590, 0.1585, s * 0.1590), (-c * 0.1590, 0.1585, -s * 0.1590), (-c * 0.1590, 0.110, -s * 0.1590), (-c * 0.1535, 0.002, -s * 0.1535)], 0.006, 3), R_, up=(-s, 0, c), smooth=50)
-    for k, a in enumerate((0.2, 2.9, 1.3, 4.3)): e = (math.cos(a), math.sin(a)); long = 0.075 if k < 2 else 0.085; h = 0.032 if k < 2 else 0.004; sweep([(-0.010, -0.0008), (0.010, -0.0008), (0.010, 0.0008), (-0.010, 0.0008)], spline([(0, 0.161, 0), (e[0] * long * 0.5, 0.163 + h, e[1] * long * 0.5), (e[0] * long, 0.164 + h * 0.5, e[1] * long)] + ([(e[0] * long * 0.6, 0.161, e[1] * long * 0.6), (0, 0.162, 0)] if k < 2 else []), 14 if now.hi else 6), R_, up=(-e[1], 0, e[0]), smooth=60)
-    lump((0, 0.166, 0), (0.026, 0.016, 0.024), R_, 2, 0.1, n=3)
-
-
-@model("dream", 420, 0.008, "y")
-def book_open():
-    """Left open on its back; 0.28 by 0.20."""
-    P = paper((0.94, 0.90, 0.80), age=0.7); C = cloth((0.36, 0.22, 0.24), 0.6, grime=0.5); n = 24 if now.hi else 6
-    for s in (-1, 1):
-        up = lambda t: 0.007 + 0.019 * np.sin(np.clip(t, 0, 1) * math.pi * 0.62 + 0.75) * (1 - np.clip(t - 0.55, 0, 1) * 0.9) - 0.016 * np.exp(-t * 14); rings([[(s * (0.002 + 0.130 * (i / n)), y, z) for y, z in ((0.0055, 0.093), (0.0055, -0.093), (float(up(i / n)), -0.093), (float(up(i / n)), 0.093))][:: s] for i in range(n + 1)], P, smooth=40); box((s * 0.0705, 0.0030, 0), (0.139, 0.0045, 0.200), C, 0.0015)
-        if now.hi:
-            for k in range(20):          # its lines
-                z = -0.074 + k * 0.0076; w = 0.108 if k % 6 != 5 else r(0.04, 0.09); T_ = np.linspace(0.016, 0.016 + w, 14); sheet(lambda u, v, z=z, w=w: (s * (0.012 + u * w) if s > 0 else -(0.012 + 0.108 - u * w), up((0.012 + u * w if s > 0 else 0.012 + 0.108 - u * w) / 0.130) + 0.0005, z + (0.5 - v) * 0.0019), 16, 1, ink(), two=False)
-    box((0, 0.0025, 0), (0.016, 0.004, 0.200), C, 0.001); sweep([(-0.0035, -0.0003), (0.0035, -0.0003), (0.0035, 0.0003), (-0.0035, 0.0003)], spline([(0.004, 0.012, -0.095), (0.006, 0.020, 0.0), (0.012, 0.016, 0.085), (0.022, 0.003, 0.118), (0.034, 0.001, 0.140)], 14 if now.hi else 6), cloth((0.70, 0.20, 0.18), 0.5), up=(0, 1, 0))
-
-
-def ink(): return plastic((0.30, 0.27, 0.25), 0.9, dust=0, grime=0, scuff=0)
-
-
-@model("dream", 260, 0.012, "y", angle=100)
-def scarf():
-    """Wool, folded over twice and left; 0.22 by 0.34, tassels."""
-    C = cloth((0.86, 0.80, 0.68), 1.6, grime=0.3, second=(0.60, 0.30, 0.28), how="stripes", worn=0.3)
-    for i, (w, d, x, z, t) in enumerate(((0.21, 0.32, 0, 0, 0.0), (0.205, 0.29, 0.004, 0.010, 0.05), (0.195, 0.25, -0.006, 0.016, -0.06))): cushion((x, 0.014 + i * 0.022, z), (w, 0.028, d), C, 0.35, turn=t, n=16, low=5, sag=wob(i + 3, 0.10, 0.007))
-    if now.hi:
-        for i in range(26): x = -0.09 + i * 0.0072; tube(spline([(x, 0.060, 0.135), (x + jit(0.004), 0.050, 0.156), (x + jit(0.008), 0.020, 0.170 + jit(0.006)), (x + jit(0.010), 0.004, 0.196 + jit(0.008))], 8), [0.0030, 0.0032, 0.0028, 0.0020], cloth(((0.86, 0.80, 0.68), (0.60, 0.30, 0.28))[i // 4 % 2], 0.5), n=6)
-    else: sheet(lambda u, v: (-0.092 + u * 0.185, 0.004 + 0.058 * v ** 0.6, 0.198 - 0.062 * v ** 1.5), 4, 3, C, two=True, low=(3, 2))
-
-
-@model("dream", 300, 0.010, "")
-def umbrella_shut():
-    """Rolled, on its point, its handle up: 0.86 high. It leans where it's put."""
-    C = cloth((0.20, 0.34, 0.31), 0.4, rough=0.6, grime=0.4); M = metal("steel", grime=0.6); W = wood((0.50, 0.32, 0.18), varnish=0.8); n = 80 if now.hi else 10; Y = np.linspace(0.085, 0.60, 26 if now.hi else 6); fat = lambda y: 0.010 + 0.024 * math.sin(min((y - 0.085) / 0.38, 1) * math.pi * 0.56) ** 0.8 if y < 0.465 else 0.0337 - (y - 0.465) * 0.10
-    rings([[(math.cos(a) * q, y, -math.sin(a) * q) for a in np.arange(n) / n * TAU for q in [fat(y) * (1 + (0.16 * abs(math.sin(a * 4 + y * 9)) - 0.06 if now.hi else 0))]] for y in Y], C, smooth=60); rod((0, 0.0, 0), (0, 0.105, 0), 0.0045, M, low=5); lathe([(0, 0.0025), (0.02, 0.005), (0.03, 0.004)], M, low=6); rod((0, 0.59, 0), (0, 0.70, 0), 0.0055, M, low=6)
-    tube(curve([(0, 0.66, 0), (0, 0.845, 0), (0.075, 0.845, 0), (0.075, 0.775, 0)], 0.036, 6 if now.hi else 3), 0.0105, W, low=7); lathe([(0, 0.013), (0.022, 0.013)], metal("brass"), (0, 0.655, 0), low=8); sweep([(-0.009, -0.0008), (0.009, -0.0008), (0.009, 0.0008), (-0.009, 0.0008)], [(math.cos(a) * 0.0385, 0.40 + 0.012 * math.sin(a), -math.sin(a) * 0.0385) for a in np.linspace(0, TAU, 25 if now.hi else 11)[:-1]], C, up=(0, 1, 0), closed=True); rod((0.035, 0.400, 0.016), (0.041, 0.400, 0.019), 0.006, M, low=6)
-
-
-@model("dream", 420, 0.010, "z")
-def alarm_box():
-    """Break the glass and pull. 0.13 by 0.20, on a wall at z = 0."""
-    R_ = paint((0.76, 0.13, 0.11), wear=0.5, chips=0.4); M = metal("steel", grime=0.5); box((0, 0, 0.014), (0.130, 0.200, 0.028), R_, 0.007); plate(rrect(0, 0.006, 0.122, 0.176, 0.008, 3), (0.026, 0.040), R_, holes=[rrect(0, 0.012, 0.092, 0.118, 0.006, 3)], bev=0.003); box((0, 0.012, 0.0285), (0.092, 0.118, 0.002), plastic((0.92, 0.90, 0.86), 0.5), 0)
-    tube([(-0.026, 0.030, 0.029), (-0.026, 0.030, 0.050), (0.026, 0.030, 0.050), (0.026, 0.030, 0.029)], 0.0055, R_, bend=0.008, low=6); rod((0, 0.030, 0.050), (0, -0.018, 0.047), 0.0045, M, low=5)
-    with fine(): words("EMERGENCY", 0.0125, paint((0.96, 0.94, 0.90), wear=0.2), (0, 0.083, 0.0402)); words("PULL", 0.0115, paint((0.76, 0.13, 0.11), wear=0.2), (0, -0.036, 0.0296)); words("(only if you mean it)", 0.0062, ink(), (0, -0.045, 0.0296)); [screw((x, y, 0.0402), (0, 0, 1), 0.0036) for x in (-0.052, 0.052) for y in (-0.072, -0.072)]
-    tube(spline([(0.046, -0.078, 0.036), (0.056, -0.12, 0.030), (0.040, -0.142, 0.022), (0.022, -0.116, 0.032)], 12), 0.0012, M, low=3); rod((0.022, -0.128, 0.032), (0.022, -0.086, 0.040), 0.0040, M, low=5); lump((0.022, -0.082, 0.041), (0.014, 0.012, 0.014), M, 1, 0, n=2)
-
-
-@model("dream", 420, 0.010, "z")
-def talk_box():
-    """To talk to the driver. 0.11 by 0.17, on a wall at z = 0."""
-    M = metal("steel", grime=0.6); box((0, 0, 0.014), (0.110, 0.170, 0.028), M, 0.006)
-    for i in range(5): box((0, 0.052 - i * 0.0115, 0.0284), (0.062, 0.0046, 0.0012), hole_m(), 0)
-    lathe([(0, 0.0195), (0.004, 0.019), (0.005, 0.0150)], metal("dull"), (0, -0.038, 0.028), (0, 0, 1), low=14); lathe([(0, 0.0140), (0.006, 0.0135), (0.008, 0.010), (0.0085, 0)], plastic((0.24, 0.62, 0.42), 0.25), (0, -0.038, 0.030), (0, 0, 1), low=12); lathe([(0, 0.004), (0.002, 0.003), (0.003, 0)], plastic((0.90, 0.66, 0.24), 0.2), (0.040, -0.012, 0.028), (0, 0, 1), low=7)
-    with fine(): words("TALK TO", 0.0085, ink(), (0, -0.004, 0.0283)); words("THE DRIVER", 0.0085, ink(), (0, -0.0145, 0.0283)); words("he may be asleep", 0.0060, ink(), (0, -0.068, 0.0283)); [screw((x, y, 0.0282), (0, 0, 1), 0.0036) for x in (-0.046, 0.046) for y in (-0.076, 0.076)]
 
 
 @model("dream", 175, 0.016, "y")
@@ -316,11 +159,3 @@ def tea_table():
     W = wood((0.58, 0.40, 0.26), varnish=0.45, wear=0.6); lathe([(0.412, 0), (0.412, 0.255), (0.420, 0.270), (0.438, 0.276), (0.446, 0.272), (0.447, 0.258), (0.4425, 0.254), (0.4425, 0)], W, low=26, smooth=40)
     for k in range(3): t = TAU * k / 3 + 0.5; c, s = math.cos(t), math.sin(t); rod((c * 0.12, 0.418, s * 0.12), (c * 0.24, 0.0, s * 0.24), 0.0165, W, 0.0115, low=8); u = t + TAU / 3; rod((c * 0.180, 0.21, s * 0.180), (math.cos(u) * 0.180, 0.21, math.sin(u) * 0.180), 0.0075, W, low=6)
     lathe([(0.398, 0.0), (0.398, 0.150), (0.414, 0.155)], W, low=12)
-
-
-@model("dream", 170, 0.020, "")
-def pipe_mouth():
-    """The end of a big old pipe, in a wall at x = 0, looking along +x: 1.15 across inside, eight bolts, bars hinged open."""
-    I = iron((0.30, 0.22, 0.18), wear=0.3, rust=0.9, grime=0.7); lathe([(-0.10, 0.575), (0.055, 0.575), (0.062, 0.582), (0.062, 0.628), (0.050, 0.640), (0.020, 0.642), (0.014, 0.706), (0.0, 0.712)], I, d=(1, 0, 0), low=36, smooth=35, puff=wob(3, 0.3, 0.004))
-    for a in np.arange(10) * TAU / 10 + 0.3: bolt((0.0145, math.cos(a) * 0.674, math.sin(a) * 0.674), (1, 0, 0), 0.020, metal("dull", rust=0.9), low=False)
-    if now.hi: [box((0.0635, math.cos(a) * 0.604, math.sin(a) * 0.604), (0.002, 0.010, 0.03), I, 0.001, tilt=(-a, 0, 0)) for a in np.linspace(0, TAU, 40)[:-1]]

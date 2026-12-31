@@ -1,6 +1,6 @@
 """How each picture and sound goes into the game: baked pictures as small lossy ones with mip levels, light maps as plain images.
 Run after new files have been imported once, then import again."""
-import glob, re, os
+import glob, re, os, struct
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 n = 0
 for f in glob.glob("places/*.png"):
@@ -13,7 +13,9 @@ for f in glob.glob("places/*.png"):
     s = old = open(i).read(); q = 0.92 if b in ("ripples.png", "relief.png") else (0.80 if "pano" in b else 0.98 if "_light" in b else 0.90 if "_lean" in b or "_shade" in b or "_relief" in b or b == "leaves.png" else 0.86)
     s = re.sub(r"compress/mode=\d", "compress/mode=%d" % (0 if b == "ripples.png" else 1), s); s = re.sub(r"compress/lossy_quality=[\d.]+", "compress/lossy_quality=%s" % q, s)
     s = re.sub(r"mipmaps/generate=\w+", "mipmaps/generate=%s" % ("false" if b in ("sky_sea.png", "gobo.png") or b.endswith(("_light.png", "_lean.png", "_light2.png", "_light3.png", "_shade.png")) else "true"), s); s = s.replace("detect_3d/compress_to=1", "detect_3d/compress_to=0")
-    if b.startswith("m_"): s = s.replace("process/fix_alpha_border=true", "process/fix_alpha_border=false")
+    if b.startswith("m_"):
+        s = s.replace("process/fix_alpha_border=true", "process/fix_alpha_border=false")
+        if "_relief" in b: s = re.sub(r"process/size_limit=\d+", "process/size_limit=%d" % (max(struct.unpack(">II", open(f, "rb").read(24)[16:24])) // 2), s)          # (which way things slope can be coarser than what colour they are, and takes a quarter of the memory)
     if s != old: open(i, "w").write(s); n += 1
 for f in glob.glob("places/*.glb"):
     i = f + ".import"

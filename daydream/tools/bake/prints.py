@@ -41,7 +41,7 @@ STOPS = ["The House on the Hill", "The Wires", "The White Baths", "The Terrace",
 
 
 def line_map():
-    im = Image.new("RGB", (1480, 520), c8((0.96, 0.955, 0.93))); d = ImageDraw.Draw(im); k = (0.20, 0.20, 0.23); d.rectangle((0, 0, 1480, 74), fill=c8((0.95, 0.76, 0.30))); text(d, (30, 13), "SOLAS LINE", "black", 40, k); text(d, (1450, 20), "every stop, in order", "sans", 26, k, "ra")
+    im = Image.new("RGB", (1480, 520), c8((0.96, 0.955, 0.93))); d = ImageDraw.Draw(im); k = (0.20, 0.20, 0.23); d.rectangle((0, 0, 1480, 88), fill=c8((0.95, 0.76, 0.30))); text(d, (44, 26), "SOLAS LINE", "black", 40, k); text(d, (1436, 34), "every stop, in order", "sans", 26, k, "ra")
     P = [(80 + i * 120, 262 + int(52 * math.sin(i * 0.9 + 0.4))) for i in range(12)]; q = []
     for a, b in zip(P, P[1:]): q += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * (t * t * (3 - 2 * t))) for t in np.linspace(0, 1, 16)]
     d.line(q, fill=c8((0.38, 0.62, 0.65)), width=20, joint="curve")
@@ -140,6 +140,14 @@ def rug_print():
     for x in range(150, w - 140, 46):
         for y in (158, h - 158, 205, h - 205): d.ellipse((x - 6, y - 6, x + 6, y + 6), fill=c8(C)); d.line((x - 13, y, x + 13, y), fill=c8(G), width=3); d.line((x, y - 13, x, y + 13), fill=c8(G), width=3)
     a = np.asarray(im, float) / 255; a *= 1 + r.normal(0, 0.05, (h // 4, 1, 1)).repeat(4, 0) * 0.8; a = a[:, :] * (1 + r.normal(0, 0.05, (h, w, 1))); return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+
+
+def sun_card(back, sun, line):
+    """The same, on something shorter."""
+    im = Image.new("RGB", (630, 900), c8(back)); d = ImageDraw.Draw(im); d.rectangle((0, 90, 630, 236), fill=c8(line)); text(d, (315, 112), "SOLAS", "black", 104, back, "ma"); d.ellipse((195, 320, 435, 560), fill=c8(sun))
+    for i in range(6): y = 456 + i * 19; d.rectangle((170, y, 460, y + 5 + i * 1.5), fill=c8(back))
+    for i in range(3): d.rectangle((90, 610 + i * 26, 540, 619 + i * 26), fill=c8(line))
+    text(d, (315, 712), "open", "ital", 66, line, "ma"); text(d, (315, 800), "until the light goes", "ital", 36, line, "ma"); return im
 
 
 def sun_print(back, sun, line):

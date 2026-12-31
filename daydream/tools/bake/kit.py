@@ -307,12 +307,33 @@ def _in_the_way():
     L = Light.__new__(Light); L.bpy = bpy; L.scene = bpy.context.scene; L.mats = {}; L.size = 64; L.main = None; L.rest, L.lamps, L.alone = [], [], []; L.parts = [(None, [])]; o = st.in_the_way(L, "models", STOOD); o["group"] = "models"; d = st.dots(L, "dots", STOOD); d[0]["group"] = "models"; L.specks = [d]; L.standing = [STOOD]; _specks.append(L)
 
 
+def _buried(L):
+    """How much of what each point of the models sees is the back of something: it's inside a wall, or under the ground."""
+    import stand as st
+    c = L.scene; w = c.world; c.world = None; off = [o for o in bpy.data.objects if not o.hide_render and (o.type == "LIGHT" or o.get("group") == "ghost")]; was = []
+    for o in off: o.hide_render = True
+    for m in bpy.data.materials:
+        nt = m.node_tree; b = next((q for q in nt.nodes if q.type == "BSDF_PRINCIPLED"), None) if nt else None
+        if b is None: continue
+        e, k = b.inputs["Emission Strength"], b.inputs["Emission Color"]; was.append((nt, b, e.default_value, tuple(k.default_value), [l.from_socket for l in e.links], [l.from_socket for l in k.links]))
+        for q in (e, k):
+            for l in list(q.links): nt.links.remove(l)
+        n = nt.nodes.new("ShaderNodeNewGeometry"); n.name = "BURIED"; k.default_value = (1, 1, 1, 1); nt.links.new(n.outputs["Backfacing"], e)
+    y = c.cycles.diffuse_bounces, c.cycles.max_bounces; c.cycles.diffuse_bounces = c.cycles.max_bounces = 1; a = st.bake(L, 24)[..., 0]; c.cycles.diffuse_bounces, c.cycles.max_bounces = y; c.world = w
+    for nt, b, e, k, el, kl in was:
+        nt.nodes.remove(nt.nodes["BURIED"]); b.inputs["Emission Strength"].default_value = e; b.inputs["Emission Color"].default_value = k
+        for f in el: nt.links.new(f, b.inputs["Emission Strength"])
+        for f in kl: nt.links.new(f, b.inputs["Emission Color"])
+    for o in off: o.hide_render = False
+    return a
+
+
 def light_models(place, exposure=1.0, samples=160, more=False):
     """What `stand` put here: how light each of their points is, as this place's pictures would have it. `more`: there's an evening to come; it's all written after that."""
     if not STOOD: return
     if SURF: return
     import stand as st
-    _in_the_way(); L = _specks[0]; c = L.scene.cycles; was = c.use_denoising; c.use_denoising = False; size, a = st.worked(L, STOOD, {"dots": samples}); c.use_denoising = was
+    _in_the_way(); L = _specks[0]; c = L.scene.cycles; was = c.use_denoising; c.use_denoising = False; L.buried = lambda dots=True: _buried(L); size, a = st.worked(L, STOOD, {"dots": samples}); c.use_denoising = was
     tint = np.concatenate([st.shelf()[n].col * t for n, _, t, _ in STOOD]); lin = np.where(tint <= 0.04045, tint / 12.92, ((np.maximum(tint, 0) + 0.055) / 1.055) ** 2.4); grey = np.maximum(lin @ [0.2126, 0.7152, 0.0722], 0.06)[:, None]          # (the game's own shoulder, undone: it does it again)
     y = np.clip(tone(a[:, :3] * grey, exposure), 0, 0.995) ** 2.2; b = 1 - 0.55 * y; x = (-b + np.sqrt(b * b + 4 * y / 9)) * 4.5; e = np.concatenate([x / grey, a[:, 3:5]], 1); _lit.setdefault(place, []).append(e)
     if more: return

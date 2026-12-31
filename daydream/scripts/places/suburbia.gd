@@ -27,7 +27,7 @@ var _swung := -9.0
 
 
 func home_of(c: Vector2i) -> Vector3: return Vector3(10.0 + 20.0 * c.x, 0, -13.0 - 26.0 * c.y)
-func stack(c: Vector2i) -> Vector3: return home_of(c) + Vector3(1.6, 6.45, -0.9)          # the top of its chimney
+func stack(c: Vector2i) -> Vector3: return home_of(c) + Vector3(1.6, 6.03, -0.9)          # its chimney, a hand below the top
 
 
 func build() -> void:
@@ -217,7 +217,7 @@ func _lay() -> void:
 	var runs := []; var s := [stack(KNOTS[0]), stack(KNOTS[1]), stack(OUT)]; var h := home_of(OUT)
 	var way := [[Vector3(-6.3, 1.3, -4.2), Vector3(1.6, 2.0, -7.0), Vector3(18.0, 1.35, -9.0), Vector3(22.0, 1.35, -9.4), Vector3(38.0, 1.40, -8.4), Vector3(42.0, 1.40, -8.0), Vector3(57.8, 1.5, -11.0), Vector3(64.0, 3.35, s[0].z), s[0]],
 		[s[0], Vector3(74.4, 2.9, -13.8), Vector3(79.0, 1.6, -20.0), Vector3(82.0, 2.2, -20.4), Vector3(s[1].x, 2.0, -30.5), Vector3(s[1].x, 3.4, -36.0), s[1]],
-		[s[1], Vector3(95.2, 2.8, -40.4), Vector3(98.0, 1.5, -48.0), Vector3(118.1, 2.1, -46.15), Vector3(141.9, 2.1, -57.86), Vector3(157.85, 1.26, -58.4), Vector3(157.85, 1.26, -62.2), Vector3(157.85, 1.26, -68.2), Vector3(157.85, 1.26, -72.2), h + Vector3(1.6, 4.62, -3.14), h + Vector3(1.6, 6.44, -1.36), s[2]]]
+		[s[1], Vector3(95.2, 2.8, -40.4), Vector3(98.0, 1.5, -48.0), Vector3(118.1, 2.1, -46.15), Vector3(141.9, 2.1, -57.86), Vector3(157.85, 1.26, -58.4), Vector3(157.85, 1.26, -62.2), Vector3(157.85, 1.26, -68.2), Vector3(157.85, 1.26, -72.2), h + Vector3(1.6, 4.62, -3.14), h + Vector3(1.6, 6.03, -1.27), s[2]]]
 	for i in range(free, 3): runs.append([PackedVector3Array(way[i]), 0.16, 0.35])
 	for i in range(free, 3): runs.append([_round(s[i] - Vector3(0, 0.03, 0), 0.362, 3), 0.0, 0.0])          # (three times round the chimney)
 	_string.lay(runs, 8)
@@ -225,7 +225,7 @@ func _lay() -> void:
 	var post := Vector3(0.80, 0, 3.38); var hold := Vector3(0.40, 1.12, 2.80); var round := PackedVector3Array(); var bow := PackedVector3Array(); var ends := []
 	for i in 53: var a := -0.6 - i * TAU / 16.0; round.append(h + post + Vector3(cos(a), 0, sin(a)) * (0.050 / maxf(absf(cos(a)), absf(sin(a))) * 0.7 + 0.022) + Vector3(0, 1.60 - i * 0.0042 - 0.012 * sin(i * 0.31), 0))
 	if free < 3:
-		runs = [[PackedVector3Array([h + Vector3(1.6, 6.58, -0.72), h + Vector3(1.6, 6.42, -0.44)]), 0.0, 0.0], [PackedVector3Array([h + Vector3(1.6, 6.42, -0.44), h + Vector3(1.6, 4.60, 3.13)]), 0.03, 0.4], [PackedVector3Array([h + Vector3(1.6, 4.60, 3.13), h + Vector3(1.0, 2.52, 3.47)]), 0.0, 0.3], [PackedVector3Array([h + Vector3(1.0, 2.52, 3.47), round[0]]), 0.0, 0.2], [round, 0.0, 0.0], [PackedVector3Array([round[-1], h + hold]), 0.02, 0.2]]
+		runs = [[PackedVector3Array([h + Vector3(1.6, 6.00, -0.536), h + Vector3(1.6, 4.60, 3.13)]), 0.03, 0.4], [PackedVector3Array([h + Vector3(1.6, 4.60, 3.13), h + Vector3(1.0, 2.52, 3.47)]), 0.0, 0.3], [PackedVector3Array([h + Vector3(1.0, 2.52, 3.47), round[0]]), 0.0, 0.2], [round, 0.0, 0.0], [PackedVector3Array([round[-1], h + hold]), 0.02, 0.2]]
 		for i in 25: var a := TAU * i / 24.0; var k := 1.0 / (1.0 + sin(a) * sin(a)); bow.append(h + hold + Vector3(cos(a) * 0.135 * k, sin(a) * cos(a) * 0.12 * k - absf(cos(a)) * 0.030, 0.018 + 0.016 * sin(a)))
 		for q in [[-0.05, -0.24], [0.06, -0.31]]: ends.append([PackedVector3Array([h + hold + Vector3(0, 0, 0.02), h + hold + Vector3(q[0] * 0.6, q[1] * 0.4, 0.03), h + hold + Vector3(q[0], q[1], 0.012)]), 0.0, 0.4])
 		runs.append([bow, 0.0, 0.0])
