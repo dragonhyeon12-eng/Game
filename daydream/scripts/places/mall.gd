@@ -239,6 +239,7 @@ func _stairs() -> void:
 
 func _unbolt(now := false) -> void:
 	_bolted = false; _bolt.get_meta("bar").collision_layer = 0
+	moves(_bolt, Vector3(1.2, 2.1, 0.08), Vector3(0.6, 1.05, 0))
 	if now: _bolt.rotation.y = 1.7; return
 	note("bolted", false); main.sound.play("click", -5.0); create_tween().tween_property(_bolt, "rotation:y", 1.7, 1.4).set_trans(Tween.TRANS_SINE).set_delay(0.3)
 

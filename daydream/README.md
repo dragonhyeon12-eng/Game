@@ -49,6 +49,7 @@ python tools/bake/plan.py tiles train pool terrace cloud baths arches
 python tools/sound/music.py             # needs ffmpeg
 godot --headless --path . --import; python tools/imports.py; godot --headless --path . --import
 godot --headless --path . -s res://tools/ride.gd        # plays it from start to end
+godot --headless --path . -s res://tools/walls.gd -- complex,8:panel=true mall,10      # can anything you see be walked through? (and with `mend`: write what's missing to places/*_hard.bin)
 godot --headless --path . -s res://tools/legs.gd        # running, jumping, holes, diving, and the kite and the house
 godot --headless --fixed-fps 60 --path . -s res://tools/line.gd -- suburbia complex highwires mall last station   # walks each of the later maps from one end to the other
 godot --headless --path . -s res://tools/nudge.gd       # stands about not finding what to do, and checks the nudges come
@@ -58,6 +59,11 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**2.2.1, Solid.** Nothing you can see can be walked through any more.
+- The train is solid, moving or standing, on every platform. Its doorways are only open when its doors are.
+- The Pool Complex: the loose panel stays solid after you've pushed it aside, and so do the steps under the water, the boat, and anything you swim into. The hidden room at the bottom of the last pool had a grey sheet across its door that you could swim through, and no floor; it's open now, and has its floor back.
+- Doors that have swung open, cabinets, phones, benches, trolleys, letter boxes and some 1,500 other small things in all the places are solid too.
 
 **2.2, The right house, and a real sea.** Four things that got in the way, and the water.
 - Eternal Suburbia: the red string goes all the way to the house with the yellow door now, over its roof, round the porch and on to the door handle in a bow. It used to stop two houses short. That house has yellow shutters, a yellow letter box and the only flower beds in the street, and the kite flies over it from the start, so you can see where you're going from the station.

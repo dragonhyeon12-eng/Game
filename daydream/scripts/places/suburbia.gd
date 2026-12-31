@@ -155,7 +155,7 @@ func _exit() -> void:
 	for s in [-1, 1]: b.span(Vector3(s * 1.0, -3.2, -8.6), Vector3(s * 1.2, 0.0, 1.4), wall, Blocks.TILE); b.span(Vector3(s * 1.0, 0.16, -2.6), Vector3(s * 1.06, 1.05, 1.0), Color(0.97, 0.96, 0.94), Blocks.PLAIN)
 	b.span(Vector3(-1.0, -3.2, -8.6), Vector3(1.0, -3.0, -2.6), Color(0.84, 0.81, 0.76), Blocks.SLAB); b.span(Vector3(-1.0, -0.5, -8.6), Vector3(1.0, -0.3, -2.6), wall, Blocks.PLAIN, false); b.span(Vector3(-1.0, -0.3, -2.75), Vector3(1.0, 0.16, -2.6), wall, Blocks.PLAIN); b.span(Vector3(-1.0, -3.0, -8.7), Vector3(1.0, -0.5, -8.6), Color(1.0, 0.98, 0.92), Blocks.LIT)
 	b.here = was
-	_leaf = part(func(q: Blocks): _door(q, Vector3(0.52, 0, 0), YELLOW)); _leaf.position = p + Vector3(-0.52, 0, 2.66)
+	_leaf = part(func(q: Blocks): _door(q, Vector3(0.52, 0, 0), YELLOW)); _leaf.position = p + Vector3(-0.52, 0, 2.66); moves(_leaf, Vector3(1.0, 2.1, 0.07), Vector3(0.52, 1.05, 0))
 	var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.2, 2.2, 0.2); c.shape = sh; bar.add_child(c); bar.position = p + Vector3(0, 1.2, 2.64); add_child(bar); _leaf.set_meta("bar", bar)
 	_glow = glow(p + Vector3(0, 1.3, 2.9), 0.01, Vector3(1.0, 0.86, 0.55), 0.45)
 
@@ -185,7 +185,7 @@ func _tea() -> void:
 	b.box(Vector3(-2.7, 0.62, -2.1), Vector3(1.2, 0.92, 0.7), Color(0.60, 0.72, 0.72), Blocks.BOARD); b.post(Vector3(-2.7, 1.08, -2.1), Vector3(-2.7, 1.30, -2.1), 0.09, Color(0.98, 0.97, 0.95), Blocks.PLAIN, 12, 0.12)
 	b.here = was
 	var t := prop("pot"); t.position = p + Vector3(0.02, 0.886, -0.72); t.rotation.y = 0.5
-	var g := part(func(q: Blocks): _door(q, Vector3(0.52, 0, 0), Color(0.96, 0.95, 0.93))); g.position = p + Vector3(-0.52, 0, 2.66); g.rotation.y = 1.9
+	var g := part(func(q: Blocks): _door(q, Vector3(0.52, 0, 0), Color(0.96, 0.95, 0.93))); g.position = p + Vector3(-0.52, 0, 2.66); g.rotation.y = 1.9; moves(g, Vector3(1.0, 2.1, 0.07), Vector3(0.52, 1.05, 0))
 	seat(p + Vector3(-1.13, 1.32, -0.6), -PI * 0.5, p + Vector3(-1.0, 0.18, 0.3), 1.4, -0.12); sow([[p + Vector3(-2.7, 1.20, -2.1), Vector2(0.05, 0.05)]], 900.0, 1.0, 4, 0.9)
 
 

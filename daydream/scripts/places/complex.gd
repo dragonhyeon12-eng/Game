@@ -16,7 +16,9 @@ var _level := [-3.3, -3.3, -4.5]
 var _ponds: Array = []
 var _wheels: Array = []                 # {n, i: which hall, turn}
 var _panel: Node3D
-var _stop: StaticBody3D
+var _stop: AnimatableBody3D
+var _shoved := false
+var _hull: AnimatableBody3D             # the boat, while you're not in it
 var _boat: MeshInstance3D
 var _sail := -1.0                       # how far along
 var _path := Curve3D.new()
@@ -74,13 +76,13 @@ func _changing() -> void:
 	for i in 5: var x := -6.4 + i * 0.95; b.box(Vector3(x, 1.75, 4.96), Vector3(0.05, 0.05, 0.12), Color(0.7, 0.72, 0.72), Blocks.METAL, 0.0, false); if i % 2 == 0: b.box(Vector3(x, 1.36, 4.93), Vector3(0.34, 0.72, 0.07), [Color(0.98, 0.98, 0.97), Color(0.80, 0.90, 0.92), Color(0.98, 0.88, 0.84)][i / 2], Blocks.PLAIN, 0.0, false)
 	# the bit of wall that isn't stuck down
 	_panel = part(func(p: Blocks): p.box(Vector3(0, 1.05, 0), Vector3(1.18, 2.08, 0.14), Color(0.90, 0.93, 0.92), Blocks.TILE, 0.0, false); p.box(Vector3(0, 1.2, 0.075), Vector3(1.18, 0.2, 0.02), TEAL, Blocks.TILE, 0.0, false)); _panel.position = Vector3(-4.6, 0, -5.06); _panel.rotation = Vector3(0, 0.05, 0.015)
-	_stop = StaticBody3D.new(); var c2 := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.3, 2.2, 0.2); c2.shape = sh; _stop.add_child(c2); _stop.position = Vector3(-4.6, 1.1, -5.1); add_child(_stop)
+	_stop = moves(_panel, Vector3(1.20, 2.2, 0.16), Vector3(0, 1.1, 0))
 	if noted("panel", false): _shove(true)
-	spot(Vector3(-4.6, 1.2, -5.0), 2.0, "panel", _shove, func(): return _stop.collision_layer != 0)
+	spot(Vector3(-4.6, 1.2, -5.0), 2.0, "panel", _shove, func(): return not _shoved)
 
 
 func _shove(now := false) -> void:
-	_stop.collision_layer = 0; note("panel", true); var to := Vector3(-3.55, 0, -5.42)
+	note("panel", true); var to := Vector3(-3.55, 0, -5.42); _shoved = true
 	if now: _panel.position = to; _panel.rotation = Vector3.ZERO; return
 	main.sound.play("tiles", -7.0); main.ui.say("complex_1", 0.5); var w := create_tween(); w.tween_property(_panel, "position", Vector3(-4.6, 0, -5.42), 0.9).set_trans(Tween.TRANS_SINE); w.parallel().tween_property(_panel, "rotation", Vector3.ZERO, 0.9); w.tween_property(_panel, "position", to, 1.2).set_trans(Tween.TRANS_SINE)
 
@@ -259,12 +261,13 @@ func _reef(wet: Dictionary) -> Array:
 const SEAT := Vector3(0.34, 1.43, 0.0)
 func _boat_in(now := false) -> void:
 	if _boat == null: _boat = prop("skiff", Vector3.ONE, Vector3.ONE, "skiff"); _boat.position = Vector3(87.5, _level[2], -3.0); _boat.visible = now; _candle = glow(Vector3.ZERO, 0.5, Vector3(1.0, 0.78, 0.42), 0.55, 1.0); _candle.reparent(_boat); _candle.position = Vector3(1.02, 0.42, 0.0)
+	if _hull == null: _hull = moves(_boat, Vector3(2.6, 1.1, 1.1), Vector3(0, 0.25, 0))
 	if now: _boat.position = _path.get_point_position(0)
 
 
 ## In you get, and it goes.
 func _aboard() -> void:
-	main.sound.play("paper", -6.0); var w: Walker = main.walker; w.in_water = false; var eye := w.cam.global_position; w.sit({"eye": _boat.to_global(SEAT), "yaw": -PI * 0.5, "pitch": -0.04, "stand": Vector3(66.0, 0.03, 1.2), "foot": Vector3(66.0, 0.03, 1.2)}); w.held = true; w.position = _boat.position; w.cam.position = eye - w.position; main.breath = -1e9; _sail = 0.0; main.ui.say("complex_5", 1.5); main.ui.say("complex_6", 16.0)
+	main.sound.play("paper", -6.0); var w: Walker = main.walker; w.in_water = false; _hull.collision_layer = 0; var eye := w.cam.global_position; w.sit({"eye": _boat.to_global(SEAT), "yaw": -PI * 0.5, "pitch": -0.04, "stand": Vector3(66.0, 0.03, 1.2), "foot": Vector3(66.0, 0.03, 1.2)}); w.held = true; w.position = _boat.position; w.cam.position = eye - w.position; main.breath = -1e9; _sail = 0.0; main.ui.say("complex_5", 1.5); main.ui.say("complex_6", 16.0)
 
 
 func tick(delta: float) -> void:
@@ -322,12 +325,17 @@ func carry(w: Walker, delta: float) -> bool:
 	if p.z < -Z + 0.3: if room or (i == 2 and p.z < -Z - 0.1): p.z = maxf(p.z, -Z - 4.4); p.x = clampf(p.x, X0[2] + 14.5, X0[2] + 17.5) if p.z < -Z - 0.1 else p.x; p.y = minf(p.y, DEEP[2] + 0.42)
 	else: p.z = -Z + 0.3
 	p.z = minf(p.z, Z - 0.3)
-	if p.x < X0[i] + 4.1 or p.x > X1[i] - 0.1:                                       # out on to the side, if the water's high enough; otherwise it's a wall
-		var deck: bool = p.x < X0[i] + 4.1 or i < 2
-		if deck and top > -0.62: w.in_water = false; w.sink = 0.0; w.cam.position.y += p.y - 0.02; p.y = 0.02; p.x += -0.25 if p.x < X0[i] + 4.1 else 0.25; main.sound.play("drip", -12.0); w.position = p; return true
-		p.x = clampf(p.x, X0[i] + 4.3, X1[i] - 0.3)
+	if p.x < X0[i] + 4.33 or p.x > X1[i] - 0.33:                                       # out on to the side, if the water's high enough; otherwise it's a wall
+		var deck: bool = p.x < X0[i] + 4.33 or i < 2
+		if deck and top > -0.62: w.in_water = false; w.sink = 0.0; w.cam.position.y += p.y - 0.02; p.y = 0.02; p.x = X0[i] + 3.8 if p.x < X0[i] + 4.33 else X1[i] + 0.2; main.sound.play("drip", -12.0); w.position = p; return true
+		p.x = clampf(p.x, X0[i] + 4.33, X1[i] - 0.33)
 	if top - low < 1.22: w.in_water = false; w.sink = 0.0; p.y = maxf(p.y, low + 0.02)
-	w.position = p
+	var go := Vector3(p.x - w.position.x, 0, p.z - w.position.z); w.position.y = p.y
+	for k in 3:                          # (what's in the way in the water's in the way)
+		if go.length() < 0.0005: break
+		var bump := w.move_and_collide(go); if bump == null: break
+		var n := bump.get_normal(); go = bump.get_remainder().slide(Vector3(n.x, 0, n.z).normalized() if Vector2(n.x, n.z).length() > 0.05 else n); go.y = 0.0
+	w.position.y = p.y; p = w.position
 	if p.z < -Z - 1.0 and not has_meta("found"): set_meta("found", true); main.ui.say("complex_secret"); for k in 4: main.sound.note(k * 2 + 1, "bell", -14.0)
 	return true
 
@@ -340,7 +348,7 @@ func next() -> Array:
 	if _sail >= 0.0 or _moving > 0.0: return []
 	if finished: return ["n_boat9", _boat.position + Vector3(0, 0.8, 0)] if main.walker.position.x > 63.0 else ["n_low", Vector3(49.2, DEEP[1] + 1.2, Z)]
 	var x: float = main.walker.position.x; var behind: bool = main.walker.position.z < -7.2
-	if _stop.collision_layer != 0: return ["n_panel", Vector3(-4.6, 1.2, -5.0)]
+	if not _shoved: return ["n_panel", Vector3(-4.6, 1.2, -5.0)]
 	if water == 0: return ["n_wheel", Vector3(10.0, 1.25, -10.0)]
 	if water == 1: return ["n_wheel", Vector3(24.0, 1.25, -10.0)] if x > 20.0 else ["n_ledge", Vector3(22.0, 1.2, 0)]
 	if x > 52.0 or (behind and x > 50.0): return ["n_wheel", Vector3(56.0, 1.25, -10.0)]

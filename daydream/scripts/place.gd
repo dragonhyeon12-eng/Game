@@ -65,8 +65,16 @@ func setup() -> void:
 	build()
 	RenderingServer.global_shader_parameter_set("haze", haze); RenderingServer.global_shader_parameter_set("dusk", dusk); RenderingServer.global_shader_parameter_set("cloudy", cloudy); RenderingServer.global_shader_parameter_set("sunny", sunny)
 	if not motes.is_empty(): _motes()
-	share(self); like()
+	share(self); like(); _harden(call("made_as") if has_method("made_as") else id)
 	for b in Keep.beds.get(id, []): garden.ring(Vector3(b[0], b[1], b[2]), 0.25, 0.7 + 0.42 * float(b[3]), int(26 * float(b[3])), true, bed)
+
+
+## Small things that would otherwise be walked through (tools/walls.gd finds them): boxes, [x0, y0, z0, x1, y1, z1].
+func _harden(n: String) -> void:
+	var file := "res://places/%s_hard.bin" % n
+	if not FileAccess.file_exists(file): return
+	var body := StaticBody3D.new(); add_child(body)
+	for q in JSON.parse_string(FileAccess.get_file_as_string(file)): var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(q[3] - q[0], q[4] - q[1], q[5] - q[2]); c.shape = s; c.position = Vector3(q[3] + q[0], q[4] + q[1], q[5] + q[2]) * 0.5; body.add_child(c)
 
 
 ## What there is to do next, for somebody who hasn't found it: [its name in Words (`name`_a: a passing thought, `name`_b: a plainer one), where it is or null].

@@ -16,6 +16,7 @@ var train: Node3D                       # {the train itself}
 var _leaf: Array = []                   # its doors: two halves
 var _gate: Array = []                   # and the ones on the platform
 var _gates: StaticBody3D
+var _ways: AnimatableBody3D            # what stops you at the train's doors while they're shut
 var _hands: Array = []
 var _boards: Array = []
 var open_ := 0.0
@@ -192,13 +193,24 @@ func carriages(track: float, side: float) -> Node3D:
 		gb.done(g, coat); _leaf.append(g)
 	var shut := Blocks.new(); shut.cell = 0.0; shut.solid = false
 	for d in DOORS: shut.box(Vector3(d, 1.0, -side * 1.40), Vector3(1.30, 2.0, 0.05), Color(0.95, 0.74, 0.28), Blocks.PLAIN, 0.0, false)
-	shut.done(t, coat); Blocks.back(was, 4); return root
+	shut.done(t, coat); Blocks.back(was, 4); _hard(t); return root
+
+
+## You can't walk through it, standing or moving: its sides, its ends, and what's under it. The doorways are by themselves.
+func _hard(t: Node3D) -> void:
+	var body := AnimatableBody3D.new(); _ways = AnimatableBody3D.new(); for q in [body, _ways]: q.sync_to_physics = false; t.add_child(q)
+	var add := func(to: Node, a: Vector3, e: Vector3) -> void: var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = e - a; c.shape = s; c.position = (a + e) * 0.5; to.add_child(c)
+	var l := PITCH * 1.5; var x := -l; add.call(body, Vector3(-l, -1.15, -1.44), Vector3(l, 0.0, 1.44)); add.call(body, Vector3(-l, 0.0, -1.48), Vector3(l, 2.9, -1.30)); add.call(body, Vector3(-l, 2.3, -1.3), Vector3(l, 2.9, 1.48))
+	for i in DOORS.size() + 1: var to: float = DOORS[i] - 0.66 if i < DOORS.size() else l; add.call(body, Vector3(x, 0.0, 1.30), Vector3(to, 2.3, 1.48)); x = DOORS[i] + 0.66 if i < DOORS.size() else l
+	for s in [-1, 1]: add.call(body, Vector3(s * l - 0.1, -1.0, -1.44), Vector3(s * l + 0.1, 2.6, 1.44))
+	for d in DOORS: add.call(_ways, Vector3(d - 0.66, 0.0, 1.32), Vector3(d + 0.66, 2.3, 1.46))
 
 
 ## 0: shut, 1: open. The train's doors, and the gates in front of them.
 func doors(k: float, gates := true) -> void:
 	open_ = k; var e := smoothstep(0.0, 1.0, k)
 	for i in 2: _leaf[i].position.x = (-1 if i == 0 else 1) * e * 0.60
+	_ways.collision_layer = 0 if k > 0.6 and gates else 1          # (without gates it isn't for you)
 	if gates and not _gate.is_empty():
 		for i in 2: _gate[i].position.x = (-1 if i == 0 else 1) * e * 0.68
 		_gates.collision_layer = 0 if k > 0.6 else 1

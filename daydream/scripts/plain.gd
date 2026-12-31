@@ -135,6 +135,11 @@ func part(make: Callable, hard := false, to: Node = null) -> Node3D:
 	var g := Node3D.new(); (to if to else self).add_child(g); var p := Blocks.new(); p.cell = 0.0; p.solid = hard; make.call(p); p.done(g, clean); return g
 
 
+## Something hard that goes where `n` goes.
+func moves(n: Node3D, size: Vector3, at: Vector3) -> AnimatableBody3D:
+	var a := AnimatableBody3D.new(); a.sync_to_physics = false; var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = size; c.shape = s; c.position = at; a.add_child(c); n.add_child(a); return a
+
+
 ## A flat bit of floor at `y`.
 func flat(x0: float, x1: float, za: float, zb: float, y: float, c: Color, kind: int) -> void:
 	var a := minf(za, zb); var e := maxf(za, zb); b.quad(Vector3(x0, y, e), Vector3(x1, y, e), Vector3(x1, y, a), Vector3(x0, y, a), c, kind, 1.0, 1.0, [Vector2(x0, e), Vector2(x1, e), Vector2(x1, a), Vector2(x0, a)])

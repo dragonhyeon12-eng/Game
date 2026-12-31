@@ -154,6 +154,8 @@ func stairs(a: Vector3, b: Vector3, wide: float, col: Color, kind := PLAIN, rise
 	for i in n:
 		var y := up * (i + 1) / n; var h := up / n; var low := 0.0 if under else maxf(0.0, y - h - 0.12)
 		box(Vector3(0, (y + low) * 0.5, deep * (i + 0.5)), Vector3(wide, y - low, deep), col.darkened(0.04 * (i % 2)), kind, 0.0, false, "xXYzZ" if i == n - 1 or not under else "xXYz")
+	if under and solid:                  # (and from the side they're not hollow)
+		var c := ConvexPolygonShape3D.new(); var w := wide * 0.5 - 0.01; var run := flat.length(); c.points = PackedVector3Array([Vector3(-w, 0, 0.05), Vector3(w, 0, 0.05), Vector3(-w, 0, run), Vector3(w, 0, run), Vector3(-w, up - 0.03, run), Vector3(w, up - 0.03, run)]); _shapes.append([c, here])
 	here = was; ramp(a, b, wide)
 
 
