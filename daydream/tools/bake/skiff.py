@@ -71,6 +71,12 @@ def build():
     sky((0.90, 0.95, 1.0), (0.93, 0.97, 1.0), (0.70, 0.82, 0.84), 0.92); sun((-0.35, -0.85, -0.38), 1.7, (1.0, 0.97, 0.90), 9.0)
 
 
+def clean(path):
+    """Inside the folds, where nobody can see, it's black; from far off that would bleed out along the edges. There, the nearest paper goes on instead."""
+    from PIL import Image; from scipy.ndimage import distance_transform_edt, binary_dilation
+    p = np.asarray(Image.open(path).convert("RGB")); dark = binary_dilation(p.mean(-1) < 118, iterations=3); i = distance_transform_edt(dark, return_distances=False, return_indices=True); Image.fromarray(p[i[0], i[1]]).save(path, optimize=True)
+
+
 if __name__ == "__main__":
     reset("skiff", 48); build()
     for o in list(bpy.data.objects):
@@ -78,4 +84,4 @@ if __name__ == "__main__":
         for md in list(o.modifiers): bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=md.name)
         if "angle" in o: shade(o, o["angle"])
     if "look" in sys.argv: p = sys.argv[-1]; look(p, (3.4, 2.4, 3.0), (0, 0.4, 0), 42, (900, 620), 1.0, 24); look(p.replace(".png", "_in.png"), (0.34, 1.42, 0), (1.6, 0.85, 0), 90, (900, 620), 1.0, 24)
-    else: a = join("skiff"); unwrap(a, 0.004); bake(a, 2048, OUT + "/prop_skiff.png", samples=24); print(len(a.data.polygons), "faces"); export("skiff", ["skiff"])
+    else: a = join("skiff"); unwrap(a, 0.004); bake(a, 2048, OUT + "/prop_skiff.png", samples=24); clean(OUT + "/prop_skiff.png"); print(len(a.data.polygons), "faces"); export("skiff", ["skiff"])
