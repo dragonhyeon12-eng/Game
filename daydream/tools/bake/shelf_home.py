@@ -118,9 +118,8 @@ def chimney():
             y = 0.036 + i * 0.075; o = 0.1125 if i % 2 else 0.0
             for f in range(4):
                 with at((0, 0, 0), f * math.pi / 2):
-                    x = -q + o          # (where a course begins half a brick in, the end of the side next to it fills the corner)
-                    if o: box((-q + 0.0515, y, q - 0.0515), (0.103, 0.065, 0.103), B[int(r(0, 3))], 0.005)
-                    while x < q - 0.06: w = min(0.215, q - x); box((x + w / 2, y + jit(0.0008), q - 0.05 + jit(0.0016)), (w, 0.065, 0.100), B[int(r(0, 3))], 0.005); x += 0.225
+                    x = -q + o; end = q if o else q - 0.111          # (the end of one side fills the next one's corner, one course by turns)
+                    while x < end - 0.05: w = min(0.215, end - x); box((x + w / 2, y + jit(0.0008), q - 0.05 + jit(0.0016)), (w, 0.065, 0.100), B[int(r(0, 3))], 0.005); x += 0.225
     box((0, h - 0.10, 0), (q * 2 + 0.05, 0.065, q * 2 + 0.05), B[0], 0.006); box((0, h - 0.03, 0), (q * 2 + 0.11, 0.075, q * 2 + 0.11), M, 0.010, cuts=4, puff=wob(3, 0.3, 0.006)); lathe([(0, 0.21), (0.05, 0.16), (0.07, 0.13)], M, (0, h, 0), low=12)
     lathe([(0, 0.135), (0.05, 0.135), (0.07, 0.115), (0.24, 0.105), (0.26, 0.125), (0.31, 0.130), (0.33, 0.115), (0.33, 0.092), (0.05, 0.085), (0.04, 0)], clay((0.66, 0.36, 0.26)), (0, h + 0.02, 0), low=14, smooth=40)
     L_ = metal("dull", rough=0.6, dust=0.6); s = (5.55 - 2.95) / 3.5

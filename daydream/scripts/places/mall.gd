@@ -77,7 +77,7 @@ func _roof() -> void:
 						else: b.tri(o + e, p + e, q + e, warm)
 		b.here = Transform3D.IDENTITY
 	for x in [-9.0, 9.0]: b.box(Vector3(x, ROOF + 0.35, 34.0), Vector3(1.6, 0.7, 5.0), CREAM, Blocks.PLAIN); sow([[Vector3(x, ROOF + 0.67, 34.0), Vector2(0.7, 2.4)]], 34.0, 0.5, int(x) + 20, 1.1)
-	b.box(Vector3(-5.6, ROOF + 0.44, 40.6), Vector3(2.0, 0.08, 0.5), Color(0.80, 0.60, 0.42), Blocks.BOARD); for x in [-6.4, -4.8]: b.box(Vector3(x, ROOF + 0.2, 40.6), Vector3(0.1, 0.40, 0.42), CREAM, Blocks.PLAIN, 0.0, false)
+	b.put("mall_bench", Vector3(-5.6, ROOF, 40.6)); b.bar(Vector3(-6.55, ROOF, 40.34), Vector3(-4.65, ROOF + 0.49, 40.86))
 	seat(Vector3(-5.6, ROOF + 1.16, 40.6), 0.25, Vector3(-5.6, ROOF + 0.02, 39.7), 1.6, 0.06)
 	# the glass, or where it was: only the frame of it, and all that evening
 	var bone := Color(0.97, 0.94, 0.92); var ridge := 20.6; var eave := 15.0
@@ -208,22 +208,21 @@ func _escalator(top: Vector3, foot: Vector3) -> void:
 	b.ramp(foot, top, 2.0); b.here = keep
 	var m := part(func(p: Blocks):
 		for i in range(-1, n + 1):
-			var y := top.y - rise * (i + 1); var z := top.z + s * deep * (i + 0.5); p.box(Vector3(top.x, y - 0.16, z), Vector3(2.0, 0.32, deep), steel.darkened(0.06 * (i & 1)), Blocks.METAL, 0.0, false, "YZz"); p.box(Vector3(top.x, y + 0.002, z + s * deep * 0.46), Vector3(2.0, 0.006, 0.03), YELLOW, Blocks.PLAIN, 0.0, false, "Y"))
+			var y := top.y - rise * (i + 1); var z := top.z + s * deep * (i + 0.5); p.put("tread", Vector3(top.x, y, z), 0.0 if s > 0 else PI, Color.WHITE.darkened(0.05 * (i & 1))))
 	_steps.append({"n": m, "d": Vector3(0, -rise, s * deep), "x": top.x, "z0": minf(top.z, foot.z), "z1": maxf(top.z, foot.z), "y0": foot.y, "y1": top.y, "s": s, "go": 0.0, "t": 0.0})
-	for q in [[top, -1.0], [foot, 1.0]]: b.box(q[0] + Vector3(0, 0.006, q[1] * s * 0.55), Vector3(2.0, 0.012, 1.1), steel.darkened(0.12), Blocks.METAL, 0.0, false, "YxXzZ")
 
 
 ## A roller shutter that can move. From `a` to `e` on a floor, `high`.
 func _roller(name_: String, a: Vector3, e: Vector3, high: float) -> void:
 	var long := a.distance_to(e); var turn := atan2(-(e.z - a.z), e.x - a.x); var n := part(func(p: Blocks): p.span(Vector3(0, 0, -0.03), Vector3(long, high, 0.03), Color(0.80, 0.78, 0.78), Blocks.PLANK, false); p.span(Vector3(0, 0, -0.05), Vector3(long, 0.12, 0.05), YELLOW, Blocks.METAL, false))
 	n.position = a; n.rotation.y = turn; var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(long, high + 1.0, 0.16); c.shape = sh; bar.add_child(c); bar.position = (a + e) * 0.5 + Vector3(0, (high + 1.0) * 0.5, 0); bar.rotation.y = turn; add_child(bar)
-	b.here = Transform3D(Basis(Vector3.UP, turn), a); b.box(Vector3(long * 0.5, high + 0.16, 0), Vector3(long + 0.2, 0.36, 0.34), CREAM, Blocks.PLAIN, 0.0, false); for x in [-0.05, long + 0.05]: b.box(Vector3(x, (high + 0.3) * 0.5, 0), Vector3(0.12, high + 0.3, 0.18), CREAM, Blocks.PLAIN, 0.0, false)
+	b.here = Transform3D(Basis(Vector3.UP, turn), a); b.put("shutter_box", Vector3(long * 0.5, high + 0.15, 0), 0.0, Color.WHITE, Vector2.ZERO, Vector3((long + 0.24) / 5.42, 1.7, 1.15)); b.put("shutter_box", Vector3(long * 0.5, high + 0.15, 0), PI, Color.WHITE, Vector2.ZERO, Vector3((long + 0.24) / 5.42, 1.7, 1.15)); for x in [-0.03, long + 0.03]: b.put("shutter_rail", Vector3(x, 0, 0), 0.0 if x < 0.0 else PI, Color.WHITE, Vector2.ZERO, Vector3(1.3, (high + 0.05) / 3.24, 1.5))
 	b.here = Transform3D.IDENTITY; _shut[name_] = {"n": n, "k": 0.0, "to": 0.0, "bar": bar, "high": high, "y": a.y}
 
 
 func _stairs() -> void:
 	var stone := Color(0.92, 0.84, 0.78); b.stairs(Vector3(0, F[2], 17.6), Vector3(0, ROOF, L), 3.0, stone, Blocks.SLAB)          # from the arch
-	for s in [-1, 1]: b.post(Vector3(s * 1.5, F[2] + 1.0, 17.6), Vector3(s * 1.5, ROOF + 1.0, L), 0.04, Color(0.80, 0.66, 0.52), Blocks.METAL, 8); for k in 6: var p := Vector3(s * 1.5, F[2], 17.6).lerp(Vector3(s * 1.5, ROOF, L), k / 5.0); b.post(p, p + Vector3(0, 1.0, 0), 0.025, Color(0.80, 0.66, 0.52), Blocks.METAL, 6); b.bar(Vector3(s * 1.55 - 0.05, F[2], 17.8), Vector3(s * 1.55 + 0.05, ROOF + 3.0, L))
+	for s in [-1, 1]: b.post(Vector3(s * 1.5, F[2] + 1.0, 17.6), Vector3(s * 1.5, ROOF + 1.0, L), 0.04, Color(0.80, 0.66, 0.52), Blocks.METAL, 8); for k in 6: var p := Vector3(s * 1.5, F[2], 17.6).lerp(Vector3(s * 1.5, ROOF, L), k / 5.0); b.put("baluster", p, k * 1.3); b.bar(Vector3(s * 1.55 - 0.05, F[2], 17.8), Vector3(s * 1.55 + 0.05, ROOF + 3.0, L))
 	_escalator(Vector3(-4.4, F[2], HOLE.y), Vector3(-4.4, F[1], 6.4)); _escalator(Vector3(4.4, F[1], -HOLE.y), Vector3(4.4, F[0], -6.4))
 	_roller("first", Vector3(-5.6, F[2], HOLE.y + 0.1), Vector3(-3.2, F[2], HOLE.y + 0.1), 2.6); _roller("second", Vector3(3.2, F[1], -HOLE.y - 0.1), Vector3(5.6, F[1], -HOLE.y - 0.1), 2.6); _roller("across", Vector3(-W, F[1], -9.0), Vector3(-HOLE.x, F[1], -9.0), 3.0)
 	b.span(Vector3(-W, F[1] + 3.3, -9.17), Vector3(-HOLE.x, F[2] - 0.4, -8.83), CREAM, Blocks.PLAIN, false)
@@ -231,10 +230,10 @@ func _stairs() -> void:
 	b.stairs(Vector3(10.9, F[1], 25.4), Vector3(10.9, F[2], 16.9), 2.2, stone, Blocks.SLAB); b.span(Vector3(9.5, F[2], 16.9), Vector3(9.8, F[2] + 3.0, L), CREAM, Blocks.PLAIN); b.wall(Vector3(9.5, 0, 16.8), Vector3(W, 0, 16.8), F[2], F[2] + 3.0, 0.2, CREAM, Blocks.PLAIN, [[0.8, 2.0, F[2], F[2] + 2.1]]); b.span(Vector3(9.5, F[2] + 3.0, 16.7), Vector3(W, F[2] + 3.12, L), CREAM, Blocks.PLAIN, false)
 	b.span(Vector3(9.6, F[1], 16.7), Vector3(9.8, F[2] - 0.4, 24.0), CREAM, Blocks.PLAIN); b.span(Vector3(9.8, F[1], 16.6), Vector3(W, F[2] - 0.4, 16.8), CREAM, Blocks.PLAIN)
 	for q in STAFF: b.lump(q - Vector3(0.05, 0, 0), Vector3(0.07, 0.10, 0.17), Color(1.0, 0.95, 0.84), Blocks.LIT, 0.0, 8, 14); glow(q - Vector3(0.12, 0, 0), 1.5, Vector3(1.0, 0.88, 0.70), 0.20)
-	_bolt = part(func(p: Blocks): p.box(Vector3(0.6, 1.05, 0), Vector3(1.2, 2.1, 0.07), SAGE, Blocks.PLAIN, 0.0, false); p.box(Vector3(1.0, 1.05, 0.06), Vector3(0.40, 0.07, 0.05), Color(0.44, 0.44, 0.48), Blocks.METAL, 0.0, false); p.box(Vector3(1.0, 1.05, -0.06), Vector3(0.05, 0.20, 0.05), Color(0.80, 0.66, 0.44), Blocks.METAL, 0.0, false)); _bolt.position = Vector3(10.3, F[2], 16.8); var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.2, 2.3, 0.2); c.shape = sh; bar.add_child(c); bar.position = Vector3(10.9, F[2] + 1.15, 16.8); add_child(bar); _bolt.set_meta("bar", bar)
+	_bolt = part(func(p: Blocks): p.put("back_door")); _bolt.position = Vector3(10.3, F[2], 16.8); var bar := StaticBody3D.new(); var c := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(1.2, 2.3, 0.2); c.shape = sh; bar.add_child(c); bar.position = Vector3(10.9, F[2] + 1.15, 16.8); add_child(bar); _bolt.set_meta("bar", bar)
 	if not _bolted: _unbolt(true)
 	spot(Vector3(10.9, F[2] + 1.1, 16.95), 2.3, "unbolt", _unbolt, func(): return _bolted and main.walker.position.z > 16.8)
-	b.box(Vector3(9.55, F[1] + 2.6, 25.0), Vector3(0.08, 0.5, 1.4), SAGE, Blocks.PLAIN, 0.0, false); b.box(Vector3(9.5, F[1] + 2.6, 25.0), Vector3(0.02, 0.10, 0.7), Color(1, 1, 1), Blocks.LIT, 0.0, false); b.box(Vector3(9.5, F[1] + 2.68, 24.72), Vector3(0.02, 0.09, 0.26), Color(1, 1, 1), Blocks.LIT, 0.0, false, "xXyYzZ", Vector3(0.75, 0, 0)); b.box(Vector3(9.5, F[1] + 2.52, 24.72), Vector3(0.02, 0.09, 0.26), Color(1, 1, 1), Blocks.LIT, 0.0, false, "xXyYzZ", Vector3(-0.75, 0, 0))
+	b.put("sign_case", Vector3(9.6, F[1] + 2.6, 25.0), -PI * 0.5, SAGE, Vector2.ZERO, Vector3(1.4 / 2.6, 0.5 / 0.62, 1.2)); b.box(Vector3(9.5, F[1] + 2.6, 25.0), Vector3(0.02, 0.10, 0.7), Color(1, 1, 1), Blocks.LIT, 0.0, false); b.box(Vector3(9.5, F[1] + 2.68, 24.72), Vector3(0.02, 0.09, 0.26), Color(1, 1, 1), Blocks.LIT, 0.0, false, "xXyYzZ", Vector3(0.75, 0, 0)); b.box(Vector3(9.5, F[1] + 2.52, 24.72), Vector3(0.02, 0.09, 0.26), Color(1, 1, 1), Blocks.LIT, 0.0, false, "xXyYzZ", Vector3(-0.75, 0, 0))
 
 
 func _unbolt(now := false) -> void:
@@ -247,11 +246,13 @@ func _unbolt(now := false) -> void:
 func _lift() -> void:
 	var steel := Color(0.80, 0.78, 0.76); var x0 := -W - 3.4; var c := Color(0.78, 0.72, 0.70)
 	b.span(Vector3(x0 - 0.2, PARK, -1.9), Vector3(x0, 5, 1.9), c, Blocks.PLAIN); for s in [-1, 1]: b.span(Vector3(x0, PARK, s * 1.9 - (0.2 if s > 0 else 0.0)), Vector3(-W, 5, s * 1.9 + (0.0 if s > 0 else 0.2)), c, Blocks.PLAIN)
-	b.wall(Vector3(-W - 0.15, 0, 3.0), Vector3(-W - 0.15, 0, -3.0), 0.0, 4.6, 0.3, CREAM, Blocks.PLAIN, [[1.6, 4.4, 0.0, 2.7]]); for s in [-1, 1]: b.box(Vector3(-W + 0.03, 1.38, s * 1.5), Vector3(0.10, 2.76, 0.2), YELLOW, Blocks.METAL, 0.0, false)
-	b.box(Vector3(-W + 0.03, 2.82, 0), Vector3(0.10, 0.2, 3.2), YELLOW, Blocks.METAL, 0.0, false); b.box(Vector3(-W + 0.06, 3.5, 0), Vector3(0.10, 0.7, 2.2), Color(1.0, 0.97, 0.92), Blocks.PLAIN, 0.0, false); label(Vector3(-W + 0.12, 3.5, 0), PI * 0.5, "", 0.46, Color(0.36, 0.24, 0.30), 1.9, "s_lift"); b.box(Vector3(-W + 0.05, 1.5, -2.25), Vector3(0.12, 1.5, 0.62), SAGE, Blocks.PLAIN, 0.0, false)
+	b.wall(Vector3(-W - 0.15, 0, 3.0), Vector3(-W - 0.15, 0, -3.0), 0.0, 4.6, 0.3, CREAM, Blocks.PLAIN, [[1.6, 4.4, 0.0, 2.7]]); b.put("doorway", Vector3(-W, 0, 0), PI * 0.5)
+	b.put("lift_dial", Vector3(-W + 0.116, 2.82, 0), PI * 0.5); b.put("sign_case", Vector3(-W, 3.5, 0), PI * 0.5, Color(1.0, 0.98, 0.94), Vector2.ZERO, Vector3(2.2 / 2.6, 0.7 / 0.62, 1.0)); label(Vector3(-W + 0.078, 3.5, 0), PI * 0.5, "", 0.46, Color(0.36, 0.24, 0.30), 1.9, "s_lift"); b.put("bulb_panel", Vector3(-W, 1.48, -2.25), PI * 0.5)
 	_car = part(func(p: Blocks):
-		p.span(Vector3(x0 + 0.08, -0.12, -1.6), Vector3(-W - 0.02, 0.0, 1.6), Color(0.62, 0.54, 0.52), Blocks.SLAB, false); p.span(Vector3(x0 + 0.08, 0, -1.6), Vector3(x0 + 0.14, 2.6, 1.6), steel, Blocks.METAL, false); p.span(Vector3(x0 + 0.08, 2.6, -1.6), Vector3(-W - 0.02, 2.7, 1.6), steel, Blocks.METAL, false); for s in [-1, 1]: p.span(Vector3(x0 + 0.08, 0, s * 1.6 - 0.03), Vector3(-W - 0.02, 2.6, s * 1.6 + 0.03), steel, Blocks.METAL, false); p.span(Vector3(x0 + 0.3, 0.9, s * 1.52 - 0.03), Vector3(-W - 0.3, 0.98, s * 1.52 + 0.03), Color(0.80, 0.66, 0.52), Blocks.METAL, false)
-		p.box(Vector3(x0 + 1.6, 2.585, 0), Vector3(1.8, 0.03, 1.8), Color(1.0, 0.95, 0.84), Blocks.LIT, 0.0, false))
+		p.span(Vector3(x0 + 0.08, -0.12, -1.6), Vector3(-W - 0.02, 0.0, 1.6), Color(0.62, 0.54, 0.52), Blocks.SLAB, false); p.span(Vector3(x0 + 0.08, 0, -1.6), Vector3(x0 + 0.14, 2.6, 1.6), steel, Blocks.METAL, false); p.span(Vector3(x0 + 0.08, 2.6, -1.6), Vector3(-W - 0.02, 2.7, 1.6), steel, Blocks.METAL, false); for s in [-1, 1]: p.span(Vector3(x0 + 0.08, 0, s * 1.6 - 0.03), Vector3(-W - 0.02, 2.6, s * 1.6 + 0.03), steel, Blocks.METAL, false); for k in 3: p.put("lift_wall", Vector3(x0 + 0.68 + 1.08 * k, 0, s * 1.57), 0.0 if s < 0 else PI, Color.WHITE, Vector2.ZERO, Vector3(1.018, 1, 1))
+		for k in 3: p.put("lift_wall", Vector3(x0 + 0.14, 0, (k - 1) * 1.05), PI * 0.5, Color.WHITE, Vector2.ZERO, Vector3(0.99, 1, 1))
+		p.put("lift_buttons", Vector3(-W - 0.36, 1.45, -1.545)); p.put("lift_top", Vector3(x0 + 1.70, 2.6, 0))
+		p.box(Vector3(x0 + 1.70, 2.565, 0), Vector3(1.84, 0.03, 1.84), Color(1.0, 0.95, 0.84), Blocks.LIT, 0.0, false))
 	b.bar(Vector3(x0, -0.4, -1.8), Vector3(x0 + 0.1, 3, 1.8)); var fl := StaticBody3D.new(); var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(3.6, 0.3, 3.6); cs.shape = sh; fl.add_child(cs); fl.position = Vector3(-W - 1.8, -0.15, 0); add_child(fl); _car.set_meta("floor", fl)
 	spot(Vector3(-W - 1.7, 1.2, 0), 1.9, "lift", _descend, func(): return inside >= 3 and _going < 0.0 and main.walker.position.y > -1.0)
 
@@ -282,8 +283,8 @@ func _park() -> void:
 	for x in [-8.0, 0.0, 8.0, 16.0]: for z in [-2.2, 2.2]: b.box(Vector3(x, -0.72, z), Vector3(2.4, 0.06, 0.22), Color(1.0, 0.95, 0.88), Blocks.LIT, 0.0, false)
 	for i in 5: b.box(Vector3(-6.0 + i * 6.0, PARK + 0.008, 0), Vector3(1.8, 0.012, 0.16), Color(0.98, 0.90, 0.60), Blocks.PLAIN, 0.0, false, "Y"); for e in [-1, 1]: b.box(Vector3(-5.4 + i * 6.0, PARK + 0.008, e * 0.26), Vector3(0.8, 0.012, 0.15), Color(0.98, 0.90, 0.60), Blocks.PLAIN, e * 0.75, false, "Y")
 	# the way out: yellow
-	for e in [-5.1, -2.9]: b.box(Vector3(x1 - 0.02, PARK + 1.2, e), Vector3(0.14, 2.5, 0.2), YELLOW, Blocks.PLAIN, 0.0, false)
-	b.box(Vector3(x1 - 0.02, PARK + 2.5, -4.0), Vector3(0.14, 0.2, 2.4), YELLOW, Blocks.PLAIN, 0.0, false); b.box(Vector3(x1 - 0.03, PARK + 3.1, -4.0), Vector3(0.08, 0.62, 2.6), Color(0.24, 0.46, 0.38), Blocks.PLAIN, 0.0, false); label(Vector3(x1 - 0.08, PARK + 3.1, -4.0), -PI * 0.5, "", 0.40, Color(0.99, 0.99, 0.97), 2.3, "s_out")
+	b.put("doorway", Vector3(x1, PARK, -4.0), -PI * 0.5, Color.WHITE, Vector2.ZERO, Vector3(1.1 / 1.5, 2.5 / 2.82, 1.0)); b.put("sign_case", Vector3(x1, PARK + 3.1, -4.0), -PI * 0.5, Color(0.26, 0.50, 0.41))
+	label(Vector3(x1 - 0.078, PARK + 3.1, -4.0), -PI * 0.5, "", 0.40, Color(0.99, 0.99, 0.97), 2.3, "s_out")
 	for e in [-1, 1]: b.span(Vector3(x1 + 0.3, PARK, -4.0 + e * 1.2 - 0.1), Vector3(x1 + 6.0, PARK + 2.6, -4.0 + e * 1.2 + 0.1), CREAM, Blocks.TILE)
 	b.span(Vector3(x1 + 0.3, PARK + 2.5, -5.2), Vector3(x1 + 6.0, PARK + 2.7, -2.8), CREAM, Blocks.PLAIN, false); b.box(Vector3(x1 + 6.0, PARK + 1.3, -4.0), Vector3(0.1, 2.6, 2.4), Color(1.0, 0.98, 0.93), Blocks.LIT, 0.0, false); b.bar(Vector3(x1 + 5.8, PARK, -5.2), Vector3(x1 + 6.0, PARK + 3, -2.8)); _glow = glow(Vector3(x1 - 0.4, PARK + 1.3, -4.0), 0.01, Vector3(1.0, 0.86, 0.55), 0.5)
 
@@ -298,7 +299,7 @@ func _sockets() -> void:
 		var p: Vector3 = AT[i]; b.post(p, p + Vector3(0, 0.06, 0), 0.20, Color(0.44, 0.40, 0.44), Blocks.METAL, 14); b.post(p, p + Vector3(0, 1.36, 0), 0.035, Color(0.44, 0.40, 0.44), Blocks.METAL, 8); b.post(p + Vector3(0, 1.34, 0), p + Vector3(0, 1.42, 0), 0.06, YELLOW, Blocks.METAL, 10, 0.10); b.bar(p - Vector3(0.12, 0, 0.12), p + Vector3(0.12, 1.4, 0.12))
 		_lamps.append(_place_for(p + Vector3(0, 1.55, 0))); var at := p + Vector3(0, 1.45, 0)
 		spot(at, 2.2, "bulb_in", func(): _put(i), func(): return not lit[i] and hand > 0); spot(at, 2.2, "bulb_out", func(): _take(i), func(): return lit[i])
-	for i in 3: var p := Vector3(-W + 0.14, 1.02 + i * 0.46, -2.25); b.box(p + Vector3(-0.02, 0, 0), Vector3(0.06, 0.36, 0.36), Color(0.44, 0.40, 0.44), Blocks.PLAIN, 0.0, false); _lamps.append(_place_for(p + Vector3(0.10, 0, 0)))
+	for i in 3: var p := Vector3(-W + 0.14, 1.02 + i * 0.46, -2.25); _lamps.append(_place_for(p + Vector3(0.10, 0, 0)))
 	var q := Vector3(-W + 0.2, 1.4, -2.25); spot(q, 2.1, "bulb_in", func(): inside += 1; hand -= 1; _changed(4 + inside), func(): return hand > 0 and inside < 3); spot(q, 2.1, "bulb_out", func(): inside -= 1; hand += 1; _changed(5 + inside), func(): return hand == 0 and inside > 0 and inside < 3)
 
 
