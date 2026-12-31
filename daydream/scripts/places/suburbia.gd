@@ -151,6 +151,9 @@ const YELLOW := Color(0.96, 0.76, 0.28)
 ## Papered walls and a floor.
 func _inside(hole := false) -> void:
 	var paper := Color(0.97, 0.90, 0.84); var y0 := 0.16
+	if hole:                               # (something dark under the joints of the boards, and not nothing)
+		for q in [[-3.38, -1.0, -2.58, 2.58], [1.0, 3.38, -2.58, 2.58], [-1.0, 1.0, 1.44, 2.58]]:
+			var pm := PlaneMesh.new(); pm.size = Vector2(q[1] - q[0], q[3] - q[2]); var mi := MeshInstance3D.new(); mi.mesh = pm; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.30, 0.19, 0.12); mi.material_override = m; add_child(mi); mi.transform = b.here * Transform3D(Basis.IDENTITY, Vector3((q[0] + q[1]) * 0.5, y0 - 0.012, (q[2] + q[3]) * 0.5))
 	if hole: for q in [[-3.38, -1.0, -2.58, 2.58], [1.0, 3.38, -2.58, 2.58], [-1.0, 1.0, 1.4, 2.58]]: b.span(Vector3(q[0], 0.0, q[2]), Vector3(q[1], y0, q[3]), Color(0.80, 0.62, 0.44), Blocks.BOARD, true, "YzZxX")
 	else: b.span(Vector3(-3.38, 0.0, -2.58), Vector3(3.38, y0, 2.58), Color(0.80, 0.62, 0.44), Blocks.BOARD, true, "Y")
 	b.quad(Vector3(-3.38, y0, -2.57), Vector3(3.38, y0, -2.57), Vector3(3.38, 2.9, -2.57), Vector3(-3.38, 2.9, -2.57), paper); b.quad(Vector3(-3.37, y0, 2.57), Vector3(-3.37, y0, -2.57), Vector3(-3.37, 2.9, -2.57), Vector3(-3.37, 2.9, 2.57), paper); b.quad(Vector3(3.37, y0, -2.57), Vector3(3.37, y0, 2.57), Vector3(3.37, 2.9, 2.57), Vector3(3.37, 2.9, -2.57), paper)
