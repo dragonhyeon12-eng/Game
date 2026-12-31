@@ -71,7 +71,7 @@ func begin() -> void:
 	if not Keep.rode: main.ui.say("train_0", 3.0)
 	elif Keep.unlisted(): main.ui.say("train_7", 3.0)
 	elif n == "": main.ui.say("end_5", 3.0)
-	elif n in Keep.NIGHT: main.ui.say("night_%d" % mini(Keep.NIGHT.find(n), 1), 2.0)
+	elif n in Keep.NIGHT: main.ui.say("night_2" if n == "late" else "night_%d" % mini(Keep.NIGHT.find(n), 1), 2.0)
 	elif n in Keep.DEEP: main.ui.say("to_" + n, 3.0)
 	else: main.ui.say("train_%d" % maxi(Keep.STOPS.find(n), 1), 3.0)
 

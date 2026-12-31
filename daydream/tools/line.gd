@@ -1,6 +1,6 @@
 extends SceneTree
 ## Somebody small walks each of the maps after the seventh stop, on foot, from where the train leaves them to the way out:
-## godot --headless --fixed-fps 60 --path daydream -s res://tools/line.gd -- station | suburbia | complex | highwires | mall | last
+## godot --headless --fixed-fps 60 --path daydream -s res://tools/line.gd -- station | suburbia | complex | highwires | mall | last | night (with DARK=1: drowned | nobody | lines | closing | late)
 var m; var w: Walker; var bad := 0; var trail := []          # (where it's been, for holes.gd: TRAIL=<file>)
 func ok(what: String, yes: bool) -> void:
 	print("  ok    " if yes else "  WRONG ", what)
@@ -158,6 +158,17 @@ func _lines(all: Array) -> void:
 	await walk(out); await walk([[-12, -30.0], [-12, -34.0], [-12, -38.6]]); ok("up and out (%.2f)" % w.position.y, absf(w.position.y) < 0.2)
 	await walk([[-14.0, -42.6], [-15.2, -46.8], [-12.6, -49.6], [-9.4, -51.5], [-6.0, -51.5], [-2.0, -51.6], [0.8, -52.0]]); ok("up on the roof of it (%.2f)" % w.position.y, w.position.y > 3.4); await walk([[7.4, -52.5]]); await use("throw"); await thrown.call(3); ok("done", "lines" in Keep.done); ok("nothing comes by", await until(func(): return p._passing > 22.0, 30.0))
 	await walk([[8.0, -50.4], [12.0, -51.0], [24.0, -50.5], [30.0, -48.6], [30.0, -56.0], [31.5, -62.0], [34.0, -68.0]]); ok("over the rails (%.2f)" % w.position.y, w.position.z < -67.0); await use("crawl"); ok("and out", await until(func(): return m.place.id == "train" or m.busy, 10.0))
+
+
+## After the last train on the map: dark trains, the same stops again but broken, and only then the end.
+func _night(all: Array) -> void:
+	await go("last", all + Keep.DEEP.slice(0, 4)); m.visited("last"); var on := func() -> bool: return m.place.id == "train" and not m.busy
+	if Keep.NIGHT.is_empty(): m.home(); ok("the end, once", await until(func(): return Keep.ended and on.call(), 90.0)); return
+	for i in Keep.NIGHT.size():
+		var to: String = Keep.NIGHT[i]; m.home(); ok("a train, and it's not the end", await until(on, 12.0) and not Keep.ended); await secs(0.4); ok("dark (to %s)" % to, m.place.night and m.place.dark > 0.5 and Keep.next_stop() == to)
+		if i == 0: ok("no lamp yet", m.place.lamp <= 0.0); m.place._take()
+		ok("a lamp in your hand", m.place.lamp > 0.9); m.place._off(); ok("off at %s" % to, await until(func(): return m.place.id == to and not m.busy, 12.0)); ok("and it's dark there (%.2f, %.2f)" % [m.place.haze.x, m.place.lamp], m.place.haze.x < 0.15 and m.place.lamp > 0.4); await secs(0.3); m.visited(to)
+	m.home(); ok("the end, once", await until(func(): return Keep.ended and on.call(), 120.0)); ok("and then it's day", not m.place.night and m.place.dark <= 0.0 and Keep.next_stop() == "")
 
 
 ## 16: up from the cars, from one loudspeaker to the next, to whatever's playing.
