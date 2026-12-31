@@ -14,6 +14,12 @@ global uniform mat4 street_b;
 global uniform float streets;
 global uniform vec3 street_tint;  // what colour they are
 global uniform vec4 bolt;         // lightning (the third dark map): where from; w: how bright, just now
+global uniform vec4 passing;      // a train going by (the last dark map): its lit windows, from x to x, how high up and along which z
+// How much of what that whole line would light here, if it were lit from end to end, comes from the bit of it with the train on.
+float by_train(vec3 at) {
+	vec2 way = passing.w > -4.0 ? vec2(-56.0, 30.0) : vec2(22.0, 150.0); vec2 o = vec2(passing.z - at.y, passing.w - at.z); float h = max(dot(o, o), 0.6);
+	vec4 u = vec4(passing.xy, way) - at.x; u /= sqrt(h + u * u); return clamp((min(u.y, u.w) - max(u.x, u.z)) / max(u.w - u.z, 0.02), 0.0, 1.0);
+}
 #define SODIUM street_tint
 // The night sky, with whatever it's doing.
 vec3 night_sky(vec3 n) { return vec3(0.010, 0.013, 0.018) + vec3(0.62, 0.74, 1.0) * (bolt.w * (0.10 + 0.55 * max(dot(n, bolt.xyz), 0.0))); }

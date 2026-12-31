@@ -40,6 +40,7 @@ uniform float moss_from = 0.0;                         // (counted from here)
 uniform float lost = 0.0;                              // how many of its tiles have come off
 uniform float vary = 1.0;                              // tiles and slabs: how different one is from the next
 uniform float damp = 0.0;                              // floors: how much of them is wet
+uniform float trains = 0.0;                            // the third of its lamps is a train going by
 uniform int lamps = 0;
 uniform vec4 lamp_at[8];                               // where, and how far it reaches
 uniform vec4 lamp_c[8];                                // what colour, and how bright now
@@ -118,7 +119,7 @@ void fragment() {
 			for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float r = length(o), a = clamp(1.0 - r / lamp_at[i].w, 0.0, 1.0); fall += lamp_c[i].rgb * lamp_c[i].a * a * a * (0.45 + 0.55 * max(dot(nn, o / max(r, 0.01)), 0.0)); }
 		}
 		fall = by_street(fall, at, nn, many);
-		if (lit > 0.5 && (on2 != vec4(0.0) || on3 != vec4(0.0))) { vec4 a = texture(light2, UV2), b = texture(light3, UV2); fall += on_c * (1.0 - dyed) * (dot(a * a, on2) + dot(b * b, on3)) * 4.0; if (dyed > 0.5) { a *= a * on2 * 4.0; b *= b * on3 * 4.0; fall += dyes[0] * a.r + dyes[1] * a.g + dyes[2] * a.b + dyes[3] * b.r + dyes[4] * b.g + dyes[5] * b.b; } }
+		if (lit > 0.5 && (on2 != vec4(0.0) || on3 != vec4(0.0))) { vec4 a = texture(light2, UV2), b = texture(light3, UV2); if (trains > 0.5) { a.b *= sqrt(by_train(at)); } fall += on_c * (1.0 - dyed) * (dot(a * a, on2) + dot(b * b, on3)) * 4.0; if (dyed > 0.5) { a *= a * on2 * 4.0; b *= b * on3 * 4.0; fall += dyes[0] * a.r + dyes[1] * a.g + dyes[2] * a.b + dyes[3] * b.r + dyes[4] * b.g + dyes[5] * b.b; } }
 		if (shaft.r > 0.0 && !out_) { fall += shaft * through(at) * max(dot(nn, the_sun()), 0.0); }
 		fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
 		if (!out_ && lit > 0.5) { float living = smoothstep(0.35, 0.75, 1.0 - base.b / max(base.g, 0.001)) * step(base.r, base.g * 1.12); fall /= 1.0 + max(dot(fall, vec3(0.33)) - 1.2, 0.0) * 0.30 * living; base = mix(base, vec3(dot(base, vec3(0.30, 0.59, 0.11))) * vec3(1.04, 1.0, 0.70), 0.16 * living * smoothstep(0.8, 2.0, fall.g)); }          // (moss in the sun)

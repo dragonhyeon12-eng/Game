@@ -161,6 +161,17 @@ func _lines(all: Array) -> void:
 
 
 ## 16: up from the cars, from one loudspeaker to the next, to whatever's playing.
+func _late(all: Array) -> void:
+	await go("late", all + Keep.DEEP + ["drowned", "nobody", "lines", "closing"]); var p = m.place; var off := func(n: int) -> void: ok("that's %d" % n, await until(func(): return p.stage == n and p._after < 0.0, 30.0))
+	await walk([[-16.0, 3.4], [-20.6, 2.4]]); await use("late_points"); await off.call(1); await walk([[-10.0, 3.0], [6.0, 2.6], [17.8, 1.8], [19.6, 1.7], [21.2, 1.7], [21.7, -0.6], [21.7, -1.8]]); ok("down on the rails (%.2f)" % w.position.y, absf(w.position.y + 1.15) < 0.12)
+	await walk([[24.0, -1.8], [40.0, -1.9], [60.0, -1.8], [68.6, -1.8]]); ok("out of the tunnel", w.position.x > 68.0); await walk([[70.6, -1.75], [77.0, -1.8], [84.6, -1.9], [86.6, -2.0], [93.0, -0.4], [99.6, 1.2], [102.0, 2.2]]); ok("down through the train (%.2f)" % w.position.y, absf(w.position.y + 12.0) < 0.12)
+	await walk([[102.4, 10.0], [102.2, 20.0], [100.0, 20.0], [94.2, 20.0], [92.4, 20.0], [90.2, 19.9]]); ok("in the signal box (%.2f)" % w.position.y, absf(w.position.y + 6.4) < 0.1); await use("late_pull"); await off.call(2)
+	await walk([[92.4, 20.0], [94.2, 20.0], [101.0, 20.0], [103.4, 10.0], [104.0, 3.4], [109.0, 3.4], [116.0, 4.0], [119.6, 4.0], [126.0, 4.0], [131.6, 4.0], [133.6, 4.6]]); ok("up the carriage (%.2f)" % w.position.y, absf(w.position.y + 4.0) < 0.12)
+	await walk([[136.4, 7.0], [138.4, 10.0], [141.2, 10.0], [145.0, 8.0], [145.2, 1.0], [144.8, -1.6]]); ok("behind the clock", w.position.x > 141.0); await use("late_turn"); await off.call(3)
+	await walk([[145.4, 2.0], [146.4, 5.6], [148.2, 6.0], [150.0, 6.0], [160.6, 6.0], [163.0, 4.4]]); ok("on the last platform (%.2f)" % w.position.y, absf(w.position.y + 12.0) < 0.1); await walk([[175.0, 2.4], [184.0, 2.0], [184.0, -0.4], [184.4, -1.4], [186.0, -1.5]]); ok("on the train", w.position.z < -0.8)
+	await use("sit"); ok("done", await until(func(): return "late" in Keep.done, 14.0)); ok("and that's all", await until(func(): return m.busy or m.place.id == "train", 10.0))
+
+
 func _closing(all: Array) -> void:
 	await go("closing", all + Keep.DEEP + ["drowned", "nobody", "lines"]); var p = m.place; var off := func(n: int) -> void: ok("one less", await until(func(): return p.stage == n and p._after < 0.0, 16.0))
 	await walk([[-16.0, 6.0], [-14.0, 6.2], [0, 6.2], [16, 5.8], [27.0, 6.0], [31.0, 6.4]]); ok("at the foot of the ramp (%.2f)" % w.position.y, w.position.y < -4.6)

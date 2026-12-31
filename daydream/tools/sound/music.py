@@ -309,7 +309,21 @@ def closing():
     y = x + far * 0.4 + echo(far, 1.4, 0.5, 4, 1200) * 0.5 + reverb(x * 0.3 + far, 9.0, 1500, 19) * 1.5; return master(tape(y, 0.0075, 0.0011), -21.5, 3400)
 
 
-SONGS = {"music_closing": closing, "music_lines": lines, "music_nobody": nobody, "music_drowned": drowned, "music_baths": baths, "music_arches": arches, "music_theme": theme, "music_hill": hill, "music_verge": verge, "music_pool": pool, "music_terrace": terrace, "music_cloud": cloud}
+def late():
+    """The theme, on the horns of trains that are a very long way off and going the other way: each note sinks as it leaves. Under it the hall, and one chord that's always about to come home."""
+    s = 96.0; n = int(s * SR); x = np.zeros((n, 2)); far = np.zeros((n, 2)); q = np.arange(n) / SR
+    for i, c in enumerate(([0, 7, 14, 16], [-5, 2, 11, 14], [-3, 4, 7, 12], [-7, 0, 9, 11], [-5, 2, 7, 13], [0, 7, 11, 13])): put(x, pad([ROOT - 24 + v for v in c], 14.0, 340, 6.0, 7.0), i * 16.0, 0.76); put(x, pan(bass(ROOT - 36 + max(c[0], -8) + (12 if c[0] < -4 else 0), 12.0), 0), i * 16.0, 0.16)
+    def horn_(m, d, g):                      # three reeds and a lot of air, passing
+        k = int((d + 3.0) * SR); t = np.arange(k) / SR; bend = 1 + 0.018 - 0.036 / (1 + np.exp(-(t - d * 0.62) / 0.5)); y = np.zeros(k)
+        for v, a in ((0, 1.0), (4, 0.6), (7, 0.7)): p_ = 2 * np.pi * np.cumsum(hz(m + v) * bend * (1 + 0.0012 * np.sin(2 * np.pi * 5.1 * t + v))) / SR; y += sum(np.sin(h * p_ + h * v) / h ** 1.15 for h in range(1, 8)) * a * 0.30
+        return lp(y, 1150, 1) * np.clip(t / 0.35, 0, 1) ** 1.5 * np.clip((d + 3.0 - t) / 3.0, 0, 1) ** 2 * g
+    at = 6.0
+    for k, (i, d) in enumerate(zip(TUNE + [4, 3, 1, 0], (3.6, 3.6, 5.2, 2.2, 3.8, 3.8, 4.4, 9.0, 4.0, 4.4, 5.2, 9.0))): m = ROOT - 12 + PENTA[i]; put(far, pan(horn_(m, d, 1.0), 0.75 * np.sin(k * 1.9)), at, 0.052); at += d * 1.26
+    for k in range(7): f = round(hz(ROOT + (12, 19, 11, 14, 7, 16, 12)[k]) * s) / s; e = np.exp(-(((q - 8 - k * 13.0) / 4.4) ** 2)); far += pan(np.sin(2 * np.pi * f * q + 0.8 * np.sin(2 * np.pi * round(4.9 * s) / s * q)) * e, (-1) ** k * 0.8) * 0.010
+    y = x + far * 0.4 + echo(far, 1.8, 0.55, 4, 1200) * 0.6 + reverb(x * 0.3 + far, 13.0, 1500, 23) * 1.7; return master(tape(y, 0.0055, 0.0011), -21.0, 3600)
+
+
+SONGS = {"music_late": late, "music_closing": closing, "music_lines": lines, "music_nobody": nobody, "music_drowned": drowned, "music_baths": baths, "music_arches": arches, "music_theme": theme, "music_hill": hill, "music_verge": verge, "music_pool": pool, "music_terrace": terrace, "music_cloud": cloud}
 
 
 # ---------------------------------------------------------------- air: ten or so seconds of each place, that join up
@@ -374,6 +388,11 @@ def air(name):
         return x + y * 0.007
     if name == "mall":                        # the building's own breath: air, a fountain that isn't there, a lamp
         s = 24; q = np.arange(int(s * SR)) / SR; f0 = round(120 * s) / s; h = np.sin(2 * np.pi * f0 * q) * 0.5 + np.sin(4 * np.pi * f0 * q) * 0.2; x = loopnoise(s, 80, 420, 0.6, 71) * 0.040 + np.stack([h, np.roll(h, 91)], 1) * 0.004 + loopnoise(s, 1200, 4200, 0.4, 72) * swell(s, (2, 5), 0.5, 72) * 0.005; return x + reverb(x * 0.4, 3.4, 2000) * 0.6
+    if name == "late":                        # a hall you could lose a street in: air going through it from one tunnel to the other, grit coming down, and trains on lines that aren't on the map
+        s = 28; q = np.arange(int(s * SR)) / SR; x = loopnoise(s, 45, 210, 0.9, 71) * swell(s, (1, 2, 3), 0.35, 71) * 0.075 + loopnoise(s, 300, 1100, 0.6, 72) * swell(s, (2, 3, 5), 0.1, 72) ** 2 * 0.020; r = np.random.default_rng(38)
+        far = loopnoise(s, 60, 420, 0.7, 73) * (np.exp(-(((q - 9.5) / 2.6) ** 2)) * (0.7 + 0.3 * np.sin(2 * np.pi * 3.0 * q)))[:, None] * 0.10; g = np.zeros((len(q), 2))
+        for k in range(26): i = int(r.uniform(0.5, s - 2.5) * SR); t = np.arange(int(0.05 * SR)) / SR; d = np.sin(2 * np.pi * r.uniform(1500, 4200) * t) * np.exp(-t / r.uniform(0.003, 0.010)) * r.uniform(0.2, 1.0); g[i:i + len(d)] += pan(d, r.uniform(-0.9, 0.9)) * 0.05
+        w = reverb(far + g, 7.0, 1500, 5); w[: len(w) // 40] *= np.linspace(0, 1, len(w) // 40)[:, None]; return x + far * 0.4 + g * 0.5 + w[: len(q)] * 0.9
     if name == "closing":                     # the same building, with nobody paying for it: one fan still going round, badly; water in the ceiling; something settling on another floor
         s = 34; q = np.arange(int(s * SR)) / SR; r = np.random.default_rng(101); w = np.zeros((len(q), 2)); f0 = round(100 * s) / s; h = sum(np.sin(2 * np.pi * f0 * k * q + k) / k ** 1.3 for k in (1, 2, 3, 5)); x = loopnoise(s, 34, 150, 0.7, 101) * swell(s, (2, 3, 5), 0.35, 101) * 0.075 + loopnoise(s, 240, 900, 0.6, 102) * swell(s, (3, 7), 0.2, 102) * 0.012 + np.stack([lp(h, 900, 1), np.roll(lp(h, 700, 1), 83)], 1) * 0.0024 * swell(s, (5, 11), 0.5, 103)
         for i in range(22): d = np.arange(int(0.5 * SR)) / SR; put(w, pan(lp(r.normal(size=len(d)), 420, 1) * np.sin(np.pi * d / 0.5) ** 2 + 0.5 * np.sin(2 * np.pi * 310 * d) * np.exp(-np.abs(d - 0.21) / 0.012), -0.7), i * s / 22, 0.012)          # the fan
@@ -480,6 +499,38 @@ def small(name):
                 for d, g in ((0, 1.0), (0.14 / max(v[i], 0.25) * 0.4, 0.7)): q = t(0.13); h = (lp(r.normal(size=len(q)), 500, 2) * 1.4 + np.sin(2 * np.pi * 70 * q)) * np.exp(-q / 0.035) * g * 0.7; j = i + int(d * SR); m = min(len(h), len(y) - j); y[j:j + max(m, 0)] += h[:max(m, 0)]
         if name == "train_in": e = np.exp(-((u - 0.90) / 0.055) ** 2); y += lp(np.sin(2 * np.pi * np.cumsum(1450 - 260 * u + 12 * np.sin(2 * np.pi * 23 * x)) / SR), 2200) * e * 0.05 + hp(lp(r.normal(size=len(x)), 4200, 1), 900, 1) * np.where(u > 0.965, np.exp(-(u - 0.965) * s / 0.10), 0) * 0.30
         return tail(y * near, 2.4, 0.45, 1700) * 0.44
+    if name == "express":                     # one that isn't stopping: here at four and a half seconds, by for two, gone
+        s = 11.0; x = t(s); near = 1 / (1 + ((np.abs(x - 5.4) - 1.0).clip(0) * 1.15) ** 2); f = 1 + 0.10 * (1 - 2 / (1 + np.exp(-(x - 5.4) / 0.35))); y = lp(r.normal(size=len(x)), 190, 2) * 3.2 * near + hp(lp(r.normal(size=len(x)), 2600, 1), 380, 1) * near ** 1.6 * 0.85
+        for h, a in ((112, 0.30), (225, 0.16), (612, 0.10), (1230, 0.045)): y += np.sin(2 * np.pi * np.cumsum(h * f) / SR + 0.6 * np.sin(2 * np.pi * 21 * x)) * near ** 1.2 * a
+        for k in range(26):                  # its wheels, over the joints: two and two
+            for o in (0.0, 0.085): a = 3.4 + k * 0.166 + o; i = int(a * SR); q = t(0.09); y[i:i + len(q)] += (np.sin(2 * np.pi * 88 * q) * np.exp(-q / 0.02) + hp(r.normal(size=len(q)), 900, 1) * np.exp(-q / 0.006) * 0.5) * near[i] * 0.9
+        return tail(np.tanh(y * 0.9) * np.clip(x / 1.2, 0, 1) * np.clip((s - x) / 2.0, 0, 1), 4.0, 0.5, 1600) * 0.50
+    if name == "rails":                       # you hear it in the rails first
+        s = 3.4; x = t(s); u = x / s; y = sum(np.sin(2 * np.pi * np.cumsum(h * (1 + 0.012 * np.sin(2 * np.pi * (5 + k) * x) + 0.05 * u)) / SR + k) * a * (0.5 + 0.5 * np.sin(2 * np.pi * (1.3 + 0.7 * k) * x + k)) for k, (h, a) in enumerate(((640, 0.5), (1287, 0.35), (1933, 0.30), (2720, 0.18), (3611, 0.10)))) + hp(r.normal(size=len(x)), 2600, 1) * 0.10
+        return tail(y * u ** 2.2 * np.clip((s - x) / 0.4, 0, 1), 2.6, 0.5, 3600) * 0.22
+    if name in ("smash", "wreck"):            # a brick wall, all at once; twenty tons of carriage
+        big = name == "wreck"; s = 5.5 if big else 3.6; x = t(s); y = lp(r.normal(size=len(x)), 160 if big else 260, 2) * np.exp(-x / (0.55 if big else 0.28)) * 4.0 + np.sin(2 * np.pi * (34 * x + 3.0 * (1 - np.exp(-x / 0.05)))) * np.exp(-x / 0.5) * 1.4 + hp(r.normal(size=len(x)), 500, 1) * np.exp(-x / 0.10) * 1.2
+        for k in range(46 if big else 90):
+            a = abs(r.normal(0, 0.75 if big else 0.55)) + 0.02; i = int(min(a, s - 0.6) * SR); q = t(0.5 if big else 0.09); g = r.uniform(0.15, 0.9) * np.exp(-a / 0.9)
+            if big: m = r.uniform(150, 900); d = sum(np.sin(2 * np.pi * m * h * q + h) * np.exp(-q / (0.16 / h ** 0.5)) / h for h in (1, 1.47, 2.09, 2.76, 3.9)) * 0.55
+            else: d = lp(r.normal(size=len(q)), r.uniform(900, 3200), 1) * np.exp(-q / r.uniform(0.006, 0.02)) * 1.8 + np.sin(2 * np.pi * r.uniform(300, 900) * q) * np.exp(-q / 0.012)
+            y[i:i + len(q)] += (d * g)[: len(y) - i]
+        if big: f = 210 * np.exp(-x / 2.4) + 9 * np.sin(2 * np.pi * 11 * x); y += np.tanh(np.sin(2 * np.pi * np.cumsum(f) / SR) * 2.0) * np.exp(-((x - 0.9) / 0.7) ** 2) * 0.28          # (metal, going on for a while)
+        return tail(np.tanh(y * 0.8) * np.clip(x / 0.002, 0, 1), 6.0 if big else 3.5, 0.7, 1300 if big else 2000) * 0.60
+    if name == "strike":                      # the big one, once, for the whole hall; and then all the little ones
+        s = 7.0; x = t(s); f = hz(ROOT - 12); y = sum(np.sin(2 * np.pi * f * h * x + h) * np.exp(-x / d) * a for h, d, a in ((0.5, 3.6, 0.6), (1, 2.8, 1.0), (1.19, 2.0, 0.55), (1.5, 1.6, 0.4), (2.0, 1.4, 0.5), (2.74, 0.8, 0.3), (4.07, 0.4, 0.2))) + hp(r.normal(size=len(x)), 700, 1) * np.exp(-x / 0.006) * 0.8
+        for k in range(14): i = int((1.4 + abs(r.normal(0, 0.9))) * SR); c = bell(ROOT + 12 + [0, 4, 7, 12, 16][k % 5], 1.8) * r.uniform(0.10, 0.30); y[i:i + len(c)] += c[: len(y) - i]
+        return tail(y * np.clip((s - x) / 2.0, 0, 1), 6.0, 0.6, 2600) * 0.34
+    if name == "ajar":                        # a door that can't shut: its chime, the air, the leaves coming together on something, and again. It goes round
+        s = 5.2; x = t(s); y = np.zeros(len(x))
+        for a, m, g in ((0.10, 7, 1.0), (0.52, 3, 0.9), (0.94, 7, 0.55)): i = int(a * SR); q = t(0.9); f = hz(ROOT + 12 + m) * (1 - 0.018 * np.sin(2 * np.pi * 3.1 * q)); y[i:i + len(q)] += (np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.25 * np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR))) * np.exp(-q / 0.28) * np.clip(q / 0.004, 0, 1) * g * 0.26
+        e = np.clip((x - 1.7) / 0.1, 0, 1) * np.exp(-np.clip(x - 1.7, 0, None) / 0.35); y += hp(r.normal(size=len(x)), 1800, 1) * e * 0.16 + lp(hp(r.normal(size=len(x)), 200, 1), 900, 1) * np.where((x > 1.9) & (x < 2.75), 1.0, 0) * 0.35
+        for a, g in ((2.75, 1.0), (2.93, 0.4), (3.9, 0.55)): i = int(a * SR); q = t(0.3); y[i:i + len(q)] += (np.sin(2 * np.pi * 95 * q) * np.exp(-q / 0.05) * 1.0 + hp(r.normal(size=len(q)), 600, 1) * np.exp(-q / 0.012) * 0.6) * g
+        w = reverb(np.stack([y, y], 1), 3.0, 1700, 3); k = len(y); w = np.concatenate([w, np.zeros((max(0, 2 * k - len(w)), 2))])[: 2 * k]; return (np.stack([y, y], 1) + (w[:k] + w[k:]) * 0.5) * 0.45
+    if name == "bigtick":                     # a wheel as tall as a door, let go one tooth at a time. It goes round
+        s = 4.0; x = t(s); y = np.zeros(len(x))
+        for k in range(4): i = int((0.02 + k) * SR); q = t(0.7); hi = 1.0 if k % 2 == 0 else 0.84; y[i:i + len(q)] += (np.sin(2 * np.pi * 128 * hi * q) * np.exp(-q / 0.07) + 0.6 * np.sin(2 * np.pi * 407 * hi * q) * np.exp(-q / 0.03) + 0.25 * np.sin(2 * np.pi * 1630 * hi * q) * np.exp(-q / 0.012) + r.normal(size=len(q)) * np.exp(-q / 0.0025) * 0.7)[: len(y) - i]
+        w = reverb(np.stack([y, y], 1), 4.5, 1500, 4); k = len(y); w = np.concatenate([w, np.zeros((max(0, 2 * k - len(w)), 2))])[: 2 * k]; return (np.stack([y, y], 1) + (w[:k] + w[k:]) * 0.6) * 0.40
     if name == "chain":                       # taken hold of, pulled, and something at the other end gives
         x = t(1.9); y = np.zeros(len(x))
         for k in range(26): a = 0.03 + 0.55 * (k / 26) ** 0.8 + r.random() * 0.03 + (0.35 if k > 17 else 0); q = t(0.16); g = sum(np.sin(2 * np.pi * f * q) * np.exp(-q / d) * h for f, d, h in ((r.uniform(1500, 2300), 0.016, 0.5), (r.uniform(2900, 4300), 0.010, 0.4), (r.uniform(500, 800), 0.022, 0.35))) + r.normal(size=len(q)) * np.exp(-q / 0.002) * 0.3; i = int(a * SR); y[i:i + len(g)] += g[: len(y) - i] * r.uniform(0.15, 0.5)
@@ -566,9 +617,9 @@ def small(name):
 
 
 STEPS = ["step_%s%d" % (u, k) for u in ("grass", "stone", "tile", "water", "wood") for k in range(1, 5)]
-SMALL = STEPS + ["pa", "record", "scratch", "escalator", "wire", "zap", "lever", "thunder1", "thunder2", "thunder3", "hum", "bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea",
+SMALL = STEPS + ["express", "rails", "smash", "wreck", "strike", "ajar", "bigtick", "pa", "record", "scratch", "escalator", "wire", "zap", "lever", "thunder1", "thunder2", "thunder3", "hum", "bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea",
     "chirp_l", "chirp_r", "click", "vane", "crank", "valve", "rush", "shutter", "tiles", "doors", "train_in", "train_out", "wagon", "chain", "drain", "gate", "lamp_out", "thump", "groan", "drip_far", "locked", "phone_ring", "receiver", "line", "pips", "clocks", "windows", "creak"]
-AIR = ["baths", "eve", "wind", "summer", "sea", "shore", "high", "train", "station", "crowd", "fog", "mall", "drowned", "nobody", "lines", "closing"]
+AIR = ["baths", "eve", "wind", "summer", "sea", "shore", "high", "train", "station", "crowd", "fog", "mall", "drowned", "nobody", "lines", "closing", "late"]
 
 if __name__ == "__main__":
     want = sys.argv[1:] or list(SONGS) + ["air_" + a for a in AIR] + SMALL

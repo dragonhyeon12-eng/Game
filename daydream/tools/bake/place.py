@@ -247,11 +247,12 @@ def flat(b, how, name, size):
 
 def lamp_on(q):
     import bpy; made = []
-    for p, wide, power in q if type(q) is list else [q]:
+    for p, wide, power, *way in q if type(q) is list else [q]:
         d = bpy.data.lights.new("one", "AREA" if type(wide) is tuple else "POINT"); d.energy = power * math.pi
         if type(wide) is tuple: d.shape = "RECTANGLE"; d.size, d.size_y = wide
         else: d.shadow_soft_size = wide
         o = bpy.data.objects.new("one", d); bpy.context.collection.objects.link(o); o.location = (p[0], -p[2], p[1]); made.append(o)
+        if way: from mathutils import Vector; w = way[0]; o.rotation_euler = Vector((w[0], -w[2], w[1])).to_track_quat("-Z", "Y").to_euler()          # (it shines that way, not down)
     return made
 
 
@@ -260,12 +261,7 @@ def lamps(L, how, ids2, bad2, name):
     import bpy; t = time.time(); hs = len(ids2); L.size = hs; out = np.zeros((hs, hs, 6)); world, L.scene.world = L.scene.world, None; off = [o for o in bpy.data.objects if o.type == "LIGHT"] + L.lamps
     for o in off: o.hide_render = True
     for i, q in enumerate(how["lamps"]):
-        made = []
-        for p, wide, power in q if type(q) is list else [q]:
-            d = bpy.data.lights.new("one", "AREA" if type(wide) is tuple else "POINT"); d.energy = power * math.pi
-            if type(wide) is tuple: d.shape = "RECTANGLE"; d.size, d.size_y = wide
-            else: d.shadow_soft_size = wide
-            o = bpy.data.objects.new("one", d); bpy.context.collection.objects.link(o); o.location = (p[0], -p[2], p[1]); made.append(o)
+        made = lamp_on(q)
         A, B = (mend(L.bake(10, seed=20 + k), bad2, ids2) for k in (0, 1)); out[..., i] = sift(A, B, ids2).mean(-1); [bpy.data.objects.remove(o) for o in made]
     L.scene.world = world
     for o in off: o.hide_render = False
@@ -335,7 +331,7 @@ def photograph(L, how, path):
     png(path, out[0] if len(out) == 1 else np.concatenate([np.concatenate(out[i:i + 2], 1) for i in range(0, len(out), 2)]))
 
 
-import suburb, complex_, wires, mall, last, drowned_, nobody_, lines_, closing_          # (the other places)
+import suburb, complex_, wires, mall, last, drowned_, nobody_, lines_, closing_, late_          # (the other places)
 
 
 if __name__ == "__main__":

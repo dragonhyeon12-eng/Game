@@ -7,7 +7,7 @@ static var STOPS := ["hill", "verge", "baths", "terrace", "pool", "arches", "clo
 
 const DEEP := ["suburbia", "complex", "highwires", "mall", "last"]          # the ones that aren't on the map
 const LIT := []          # which of those are finished; the others only open with DARK=1 in the environment, to work on them
-static var NIGHT := ["drowned", "nobody", "lines", "closing"].filter(func(s): return s in LIT or OS.has_environment("DARK") or OS.has_environment("PLAIN"))          # and the same ones again, after the last train: dark, and broken
+static var NIGHT := ["drowned", "nobody", "lines", "closing", "late"].filter(func(s): return s in LIT or OS.has_environment("DARK") or OS.has_environment("PLAIN"))          # and the same ones again, after the last train: dark, and broken
 static var rode := false                # you've been on the train (until you have, there are people)
 static var past := false                # you've got off where there isn't a stop
 static var at := ""                     # the last place you finished
