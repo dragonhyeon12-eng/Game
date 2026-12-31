@@ -158,6 +158,6 @@ void fragment() {
 			c = mix(c, seen * mix(1.0, go_by, 0.55) * mix(vec3(1.0), c / max(max(c.r, max(c.g, c.b)), 0.05) * 1.15, m.g), 0.72 * sqrt(m.g) * shiny);
 		}
 	}
-	c = with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at);
+	c = in_dark(c, at, normalize(facing)); c = with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at);
 	ALBEDO = to_out(min(c, vec3(1.0)));
 }

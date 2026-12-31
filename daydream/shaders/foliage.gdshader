@@ -41,6 +41,7 @@ void fragment() {
 	else {
 		float d = clamp(dot(nn, s) * 0.62 + 0.38, 0.0, 1.0); float o2 = open * open; fall = to_light(above) * (0.30 + 0.70 * open) * (0.62 + 0.38 * nn.y) * open + to_light(key) * 5.0 * d * o2 * (0.55 + 0.45 * open); fall += to_light(key) * vec3(4.4, 4.8, 2.2) * lit_up * o2;
 	}
+	fall += torchlit(at, nn) * (0.35 + 0.65 * open);
 	if (shaft.r > 0.0) { fall += shaft * through(at) * (0.25 + 0.75 * open) * 0.7; }
 	fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
 	float sun_ = dot(fall, vec3(0.33)); fall /= 1.0 + max(sun_ - 1.2, 0.0) * 0.34;          // (a leaf in the sun stays a leaf, not a light)

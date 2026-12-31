@@ -24,5 +24,5 @@ void fragment() {
 	vec3 m = normalize(a * n.x + s * n.y + up * sqrt(max(1.0 - dot(n, n), 0.02)));
 	float k = 0.92 + 0.08 * sin(UV2.x * 2.3 + sin(UV2.x * 0.71) * 2.0);          // (a little paler here, where it's been handled)
 	vec3 light = mix(below, above, m.y * 0.5 + 0.5) + key * clamp(dot(m, normalize(to_key)) * 0.8 + 0.2, 0.0, 1.0);
-	ALBEDO = to_out(airy_to(colour * light * k * mix(q.b * 1.62, 1.0, far_ * 0.7), to_, dist));
+	ALBEDO = to_out(airy_to(in_dark(colour * light * k * mix(q.b * 1.62, 1.0, far_ * 0.7), CAMERA_POSITION_WORLD + to_, m), to_, dist));
 }

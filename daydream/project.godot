@@ -66,3 +66,11 @@ gone={
 "type": "float",
 "value": 0.0
 }
+torch={
+"type": "vec4",
+"value": Quaternion(0, 0, 0, 0)
+}
+torch_way={
+"type": "vec4",
+"value": Quaternion(0, 0, -1, 0)
+}

@@ -30,7 +30,7 @@ void vertex() {
 	tint = COLOR.rgb * mix(vec3(1.0), INSTANCE_CUSTOM.rgb, step(0.02, COLOR.a)) * mix(vec3(1.0), evening_tint, dusk);
 	if (COLOR.a > 0.02) { tint *= mix(open, 1.0, smoothstep(0.0, 0.85, up)); } else { tint *= mix(0.55, 1.0, up); }
 	if (COLOR.a > 0.02 && COLOR.a < 0.98) { tint *= vec3(0.92, 1.0, 0.70); float most = max(tint.r, tint.g); tint *= min(1.0, 0.70 / max(most, 0.01)) * 0.75 + 0.25; }          // (however bright it gets, grass stays green)
-	air = vec3(0.0);
+	air = vec3(0.0); tint = in_dark(tint, VERTEX, vec3(0.0, 0.5, 0.0) - normalize(VERTEX - torch.xyz) * 0.8);
 	if (beam.a > 0.0 && fine > 0.5) {
 		vec3 s = the_sun(), e = CAMERA_POSITION_WORLD; float k = 0.0;
 		k = in_sun_soft(mix(e, VERTEX, 0.33), s, 0.8) + in_sun_soft(mix(e, VERTEX, 0.72), s, 0.8); float shade = passing_trees(way_in(VERTEX, s).xy);

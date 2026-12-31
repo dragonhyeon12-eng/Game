@@ -15,6 +15,10 @@ uniform sampler2D light3 : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 on2 = vec4(0.0);                          // how much each is on
 uniform vec4 on3 = vec4(0.0);
 uniform vec3 on_c = vec3(1.0, 0.84, 0.60);
+uniform vec3 dyes[6];                                  // or each its own
+uniform float dyed = 0.0;
+uniform float grout = 0.0;                             // how black the lines between the tiles are, drawn so they stay sharp
+uniform float wavers = 0.0;                            // what's under water sways, seen from above it
 uniform sampler2D from_above : filter_linear, repeat_disable;   // out of doors: the light on the ground, from above
 uniform vec4 shade_at = vec4(0.0);
 uniform vec3 shade_out = vec3(1.0);                    // and where nobody's worked it out
@@ -47,6 +51,10 @@ void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); int k = int(tone.a * 32.0 + 0.5); vec3 nn = normalize(n);
 	if (k == 9) { ALBEDO = to_out(min(mix(tone.rgb, haze.rgb, (1.0 - exp(-dist * haze.a)) * 0.75), vec3(1.0))); }
 	else {
+		vec2 U = UV, tu = vec2(0.0);
+		if (wavers > 0.0 && at.y < pool[0].x && CAMERA_POSITION_WORLD.y > pool[0].x) {          // (long bends, and short ones on them)
+			vec2 p = at.xz + at.y * 0.4; float q = min(pool[0].x - at.y, 1.6) * wavers; tu = vec2(sin(p.y * 2.3 + TIME * 0.9 + 1.7 * sin(p.x * 1.1 + TIME * 0.31)) + 0.55 * sin(p.y * 5.9 - TIME * 1.3 + p.x * 1.9) + 0.30 * sin(p.x * 11.0 + p.y * 7.0 + TIME * 1.9), sin(p.x * 2.6 - TIME * 0.8 + 1.5 * sin(p.y * 0.9 - TIME * 0.27)) + 0.55 * sin(p.x * 6.7 + TIME * 1.1 - p.y * 2.3) + 0.30 * sin(p.y * 12.0 - p.x * 6.0 - TIME * 1.7)) * q; U += tu;
+		}
 		vec2 g = abs(nn.y) > 0.6 ? at.xz : abs(nn.x) > 0.6 ? at.zy : at.xy; vec4 far = texture(grain, g * 0.037 + 0.2), mid = texture(grain, g * 0.23);
 		vec3 paint = to_light(tone.rgb); Made m; float metal = 0.0; bool out_ = k == 6 || k == 12;
 		if (k == 12) {                                      // a whole town of the same street, from afar: lawns, roads and lanes, 20 m by 26
@@ -60,7 +68,8 @@ void fragment() {
 			paint *= mix(mix(vec3(1.0), flag.c, paved), tar.c, way); m.slope = mix(mix(m.slope, flag.slope, paved), tar.slope, way); m.open = mix(mix(m.open, flag.open, paved), tar.open, way); m.c = vec3(1.0); m.rough = mix(1.0, 0.86, way);
 		} else if (k == 6 || k == 15 || k == 16 || k == 17 || k == 7) { m = loose(k, k == 6 ? at.xz : UV, mid.b * 0.6 + far.r * 0.4); }
 		else if (k == 10) { m = Made(vec3(1.0), vec2(0.0), 0.04, 1.0, 1.0); }
-		else { m = layer(k, UV); }
+		else { m = layer(k, U); }
+		if (grout > 0.0 && k == 1) { vec2 w = max(fwidth(U), vec2(1e-5)), d = abs(fract(U / 0.2 + 0.5) - 0.5) * 0.2, h = max(vec2(0.0042), w * 0.75), l = (1.0 - smoothstep(h - w * 0.5, h + w * 0.8, d)) * 0.0042 / h; l = mix(l, vec2(0.042), clamp(w * 12.0 - 0.6, 0.0, 1.0)); m.c *= 1.0 - grout * max(l.x, l.y); }
 		if (vary < 1.0 && (k == 1 || k == 2)) { m.c = mix(vec3(1.0), m.c, vary); }
 		if (k == 6) { paint *= 0.72 + far.g * 0.34 + far.b * 0.26; paint = mix(paint, paint * vec3(1.18, 1.04, 0.62), smoothstep(0.45, 0.8, far.r) * 0.45); }          // (drier here, greener there)
 		if (k == 11) { float hue = max(tone.r, max(tone.g, tone.b)) - min(tone.r, min(tone.g, tone.b)); metal = (1.0 - smoothstep(0.06, 0.22, hue)) * m.paint * (1.0 - smoothstep(0.82, 0.90, max(tone.r, max(tone.g, tone.b)))); }          // bare steel; painted, if it has a colour
@@ -96,11 +105,17 @@ void fragment() {
 			float d = max(dot(nn, normalize(to_key)), 0.0); fall = to_light(mix(below, above, nn.y * 0.5 + 0.5) + key * d) * 1.12; side = vec2(0.25, 0.35);
 			for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float r = length(o), a = clamp(1.0 - r / lamp_at[i].w, 0.0, 1.0); fall += lamp_c[i].rgb * lamp_c[i].a * a * a * (0.45 + 0.55 * max(dot(nn, o / max(r, 0.01)), 0.0)); }
 		}
-		if (lit > 0.5 && (on2 != vec4(0.0) || on3 != vec4(0.0))) { vec4 a = texture(light2, UV2), b = texture(light3, UV2); fall += on_c * (dot(a * a, on2) + dot(b * b, on3)) * 4.0; }
+		if (lit > 0.5 && (on2 != vec4(0.0) || on3 != vec4(0.0))) { vec4 a = texture(light2, UV2), b = texture(light3, UV2); fall += on_c * (1.0 - dyed) * (dot(a * a, on2) + dot(b * b, on3)) * 4.0; if (dyed > 0.5) { a *= a * on2 * 4.0; b *= b * on3 * 4.0; fall += dyes[0] * a.r + dyes[1] * a.g + dyes[2] * a.b + dyes[3] * b.r + dyes[4] * b.g + dyes[5] * b.b; } }
 		if (shaft.r > 0.0 && !out_) { fall += shaft * through(at) * max(dot(nn, the_sun()), 0.0); }
 		fall *= bright; if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
 		if (!out_ && lit > 0.5) { float living = smoothstep(0.35, 0.75, 1.0 - base.b / max(base.g, 0.001)) * step(base.r, base.g * 1.12); fall /= 1.0 + max(dot(fall, vec3(0.33)) - 1.2, 0.0) * 0.30 * living; base = mix(base, vec3(dot(base, vec3(0.30, 0.59, 0.11))) * vec3(1.04, 1.0, 0.70), 0.16 * living * smoothstep(0.8, 2.0, fall.g)); }          // (moss in the sun)
-		vec2 slope = m.slope * edge; vec3 now = fall * max(1.0 + dot(slope, side), 0.15) * mix(1.0, m.open, edge * 0.9);
+		vec3 lamp = vec3(0.0); vec3 nt = nn;
+		if (torch.w > 0.0) {                                // the lamp in your hand: it comes from beside your eye, so it finds every joint and chip
+			vec3 px = dFdx(at), py = dFdy(at); vec2 ux = dFdx(UV), uy = dFdy(UV); vec3 T = px * uy.y - py * ux.y, B = py * ux.x - px * uy.x; float s = max(dot(T, T), dot(B, B)); if (s > 0.0) { s = 1.0 / sqrt(s); nt = normalize(nn + (T * m.slope.x + B * m.slope.y) * s * sign(ux.x * uy.y - uy.x * ux.y) * edge * 0.9); }
+			if (k == 1) { vec2 id = floor(U / 0.2); nt = normalize(nt + (vec3(hash1(id), hash1(id + 7.1), hash1(id + 3.3)) - 0.5) * 0.07); }          // (no two tiles lie quite alike)
+			lamp = torchlit(at, nt) * mix(1.0, m.open, 0.8);
+		}
+		vec2 slope = m.slope * edge; vec3 now = fall * max(1.0 + dot(slope, side), 0.15) * mix(1.0, m.open, edge * 0.9) + lamp;
 		// wet floor: darker, and a mirror where it's pooled
 		float rough = clamp(m.rough + (mid.r - 0.5) * 0.12, 0.05, 1.0); float wet = 0.0;
 		if (damp > 0.0 && nn.y > 0.7 && k != 6) { wet = smoothstep(0.62, 0.70, far.r * 0.55 + far.b * 0.35 + mid.b * 0.16 + (1.0 - m.open) * 0.2 + damp * 0.34 - 0.10); base *= 1.0 - 0.38 * wet; rough = mix(rough, 0.04, wet); slope *= 1.0 - wet; }
@@ -114,6 +129,7 @@ void fragment() {
 			vec3 past = max(max(room_min - at, at - room_max), vec3(0.0)); seen = mix(seen, min(to_light(haze.rgb), fall * 0.8), smoothstep(0.05, 0.6, max(past.x, max(past.y, past.z))) * (1.0 - 0.55 * metal));          // outside the room the picture was taken in, it isn't what's there
 			float l = dot(fall, vec3(0.3, 0.59, 0.11)); c += seen * f * smoothstep(0.0, 0.30, l + 0.02) * mix(1.0, m.open, 0.7) * smoothstep(0.86, 0.55, rough) * shine;
 		}
+		if (torch.w > 0.0 && rough < 0.9) { float e = 2.0 / max(rough * rough * rough * rough, 0.0006); c += TORCH * torch_glint(at, nt, min(e, 900.0), CAMERA_POSITION_WORLD) * (1.0 - rough) * mix(0.16, 0.9, max(metal, wet * 0.5)) * m.open; }
 		c = to_screen(c); c = watery(c, at, nn, v, dist, CAMERA_POSITION_WORLD);
 		ALBEDO = to_out(min(with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
 	}

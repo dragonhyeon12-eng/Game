@@ -29,5 +29,5 @@ void fragment() {
 		c = mix(c, seen_from(at, reflect(v, n), mix(4.5, 2.0, sheen)) * mix(vec3(1.0), vec3(0.95, 0.94, 0.91), metal), clamp(mix(f * sheen * 0.8, 0.72, metal), 0.0, 0.9));
 		c += beam.rgb * pow(max(dot(n, normalize(s - v)), 0.0), 90.0) * sheen * 0.7 * step(0.01, lit);
 	}
-	ALBEDO = to_out(min(with_beams(airy(c, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
+	ALBEDO = to_out(min(with_beams(airy(in_dark(c, at, n), dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
 }
