@@ -156,7 +156,7 @@ func tick(delta: float) -> void:
 		if _left > 2.5 and not has_meta("off"): set_meta("off", true); main.sound.play("train_out", -4.0)
 		if _left > 6.0 and not has_meta("said"): set_meta("said", true); main.ui.say("last_1")
 		if _mine.position.x < -120.0: _mine.position.x = -400.0; _left = 99.0
-	_power = move_toward(_power, 1.0 if done_ > 0 else 0.0, delta * 0.5); _tubes.visible = _power > 0.0 and (_power >= 1.0 or fmod(_t * 7.0, 1.0) < _power); for m: ShaderMaterial in [look, clean]: m.set_shader_parameter("on2", Vector4(_power if _tubes.visible else 0.0, 0, 0, 0))
+	_power = move_toward(_power, 1.0 if done_ > 0 else 0.0, delta * 0.5); _tubes.visible = _power > 0.0 and (_power >= 1.0 or fmod(_t * 7.0, 1.0) < _power); for m: ShaderMaterial in [look, clean]: Real.tell(m, "on2", Vector4(_power if _tubes.visible else 0.0, 0, 0, 0))
 	_arms[0].rotation.x = lerpf(_arms[0].rotation.x, PI if done_ > 0 else 0.0, 1.0 - exp(-delta * 6.0)); _arms[1].rotation.z = lerpf(_arms[1].rotation.z, -0.5 if done_ > 1 else 0.5, 1.0 - exp(-delta * 5.0)); _arms[2].scale.z = 0.4 if done_ > 2 else 1.0
 	for l in _lit: var red := done_ in [1, 2] and fmod(_t, 1.2) < 0.7; var green := done_ > 2; l[0].visible = red; l[1].visible = green; l[2].scale = Vector3.ONE * (0.9 if red else 0.01); l[3].scale = Vector3.ONE * (0.9 if green else 0.01)
 	if _roll >= 0.0:

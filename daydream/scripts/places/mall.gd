@@ -356,7 +356,7 @@ func tick(delta: float) -> void:
 	var at := []; var col := []
 	for i in 8:
 		var l: Dictionary = _lamps[i]; var on: bool = lit[i] if i < 5 else i - 5 < inside; l.k = move_toward(l.k, 1.0 if on else 0.0, delta * 1.6); l.n.material_override.albedo_color = Color(0.66, 0.60, 0.62).lerp(Color(1.0, 0.92, 0.66), l.k); l.g.scale = Vector3.ONE * (0.01 + 1.9 * l.k * (1.0 if i < 5 else 0.6)); at.append(Vector4(l.at.x, l.at.y, l.at.z, 5.5)); col.append(Vector4(0.42, 0.28, 0.12, l.k * (1.0 if i < 5 else 0.5)))
-	look.set_shader_parameter("on2", Vector4(_lamps[0].k, _lamps[1].k, _lamps[2].k, 0.0)); look.set_shader_parameter("on3", Vector4(_lamps[3].k, _lamps[4].k, (_lamps[5].k + _lamps[6].k + _lamps[7].k) / 3.0, 0.0)); look.set_shader_parameter("lamps", 8); look.set_shader_parameter("lamp_at", at); look.set_shader_parameter("lamp_c", col)
+	Real.tell(look, "on2", Vector4(_lamps[0].k, _lamps[1].k, _lamps[2].k, 0.0)); Real.tell(look, "on3", Vector4(_lamps[3].k, _lamps[4].k, (_lamps[5].k + _lamps[6].k + _lamps[7].k) / 3.0, 0.0)); Real.tell(look, "lamps", 8); Real.tell(look, "lamp_at", at); Real.tell(look, "lamp_c", col)
 	for i in 3: _held[i].visible = i < hand; _held[i].position.y = -0.20 - 0.010 * (i % 2) + sin(_t * 1.6 + i) * 0.002
 	for i in 2:
 		var e: Dictionary = _steps[i]; var on: bool = lit[0] if i == 0 else lit[3] or lit[4]; e.go = move_toward(e.go, 1.0 if on else 0.0, delta * 0.7); e.t = fposmod(e.t + delta * e.go * 1.5, 1.0); e.n.position = e.d * e.t

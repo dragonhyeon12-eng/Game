@@ -116,9 +116,7 @@ func _benches(s: int) -> Array: return [-19.0, -5.0, 2.0, 12.5] if s == 0 else [
 
 
 func _bench(p: Vector3, d: float) -> void:
-	for i in 3: b.box(p + Vector3(0, 0.44, d * (-0.17 + i * 0.15)), Vector3(2.1, 0.045, 0.13), Color(0.78, 0.60, 0.42), Blocks.BOARD, 0.0, false)
-	for i in 2: b.box(p + Vector3(0, 0.62 + i * 0.17, d * 0.30), Vector3(2.1, 0.13, 0.04), Color(0.78, 0.60, 0.42), Blocks.BOARD, 0.0, false)
-	for e in [-0.85, 0.85]: b.box(p + Vector3(e, 0.21, 0), Vector3(0.06, 0.42, 0.46), Color(0.40, 0.42, 0.44), Blocks.METAL, 0.0, false); b.box(p + Vector3(e, 0.64, d * 0.33), Vector3(0.06, 0.50, 0.04), Color(0.40, 0.42, 0.44), Blocks.METAL, 0.0, false)
+	b.put("bench", p, PI if d > 0 else 0.0)
 	b.bar(p + Vector3(-1.05, 0, -0.26), p + Vector3(1.05, 0.90, 0.36))
 	seat(p + Vector3(0.45, 1.14, -d * 0.02), 0.0 if d > 0 else PI, Vector3(p.x + 0.45, 0.02, p.z - d * 0.75), 1.5, -0.02)
 

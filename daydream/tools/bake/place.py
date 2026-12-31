@@ -118,10 +118,10 @@ def station(b, tape):
         with at(b, (-6.85 * s, 0.62, W), f): extinguisher(b)
         with at(b, (-1.6 * s, 1.78, W), f): line_map(b)
         with at(b, (10.3 * s, 1.35, W), f): phone(b)
-        with at(b, (14.62 * s, 1.30, W), f): cabinet(b, 0.55, 0.95, 0.20)
+        with at(b, (14.62 * s, 1.30, W), f): b.put("cabinet")
         with at(b, (15.14 * s, 1.48, W), f): cabinet(b, 0.32, 0.46, 0.14, (0.74, 0.75, 0.74), False)
         for k, x in enumerate((14.5, 14.62, 14.74, 15.14)): b.tube([(x * s, 1.7, W - s * 0.06), (x * s, T - 0.4 - 0.02 * k, W - s * 0.06)], 0.014, (0.72, 0.73, 0.73), METAL, 7); [b.box((x * s, y, W - s * 0.03), (0.06, 0.022, 0.065), OLD, METAL, r=0.0) for y in (2.3, 3.2)]
-        for i, x in enumerate((-16.4, 5.2, 16.2)): b.here = move((x * s, 0, Z(7.15)), rot(0, i * 1.3, 0.012 * (i - 1))); bin_(b); b.here = np.eye(4)
+        for i, x in enumerate((-16.4, 5.2, 16.2)): b.put("bin", (x * s, 0, Z(7.15)), i * 1.3, (0, 0.012 * (i - 1)))
         for i, x in enumerate((-22.6, -14.1, 0.6, 18.0)):          # drains
             x = x * s + 0.3; z = Z(2.05 + 0.9 * (i % 2)); b.box((x, 0.002, z), (0.36, 0.008, 0.36), STEEL, METAL, faces="xXYzZ", r=0.0); [b.box((x - 0.13 + k * 0.052, 0.0075, z), (0.020, 0.002, 0.28), (0.06, 0.06, 0.06), PLAIN, faces="Y", r=0.0) for k in range(6)]
         for i, x in enumerate(DOORS):              # where to wait
@@ -137,10 +137,10 @@ def station(b, tape):
         with at(b, (-H + 2.25 + i * 4.5, T - 0.44, z), 0.10, (0.0, 0.17)): b.box((0, 0.02, 0), (3.1, 0.12, 0.42), (0.90, 0.90, 0.90), PLAIN); b.box((0, -0.045, 0), (3.0, 0.02, 0.34), (0.60, 0.61, 0.62), PLAIN, faces="yxXzZ"); tubes(b)
         x = -H + 2.25 + i * 4.5; cable(b, [(x - 1.2, T, z), (x - 1.35, T - 0.62, z + 0.05)], 0.009, DARK, 0.05); cable(b, [(x - 0.8, T, z + 0.1), (x - 1.45, T - 0.60, z - 0.05)], 0.007, RED, 0.12)
     # left behind
-    b.here = move((9.25, 0, 6.95), rot(0, 0.7)); bucket(b); b.here = move((9.95, 0, 6.35), rot(0, 0.4)); wet_floor(b); b.here = move((3.35, 0, 7.05), rot(0, 0.12)); suitcase(b); b.here = move((-3.72, 0, 7.36), rot(0.16, 0.3)); umbrella(b); b.here = move((-19.45, 0.4635, 7.03), rot(0, 0.35)); paper(b); b.here = move((-18.35, 0.4635, 7.12)); cup(b); b.here = move((3.8, 0.4635, -15.0), rot(0, 2.6)); paper(b); b.here = np.eye(4)
+    b.here = move((9.25, 0, 6.95), rot(0, 0.7)); bucket(b); b.here = move((9.95, 0, 6.35), rot(0, 0.4)); wet_floor(b); b.put("suitcase", (3.35, 0, 7.05), math.pi + 0.12); b.here = move((-3.72, 0, 7.36), rot(0.16, 0.3)); umbrella(b); b.here = move((-19.45, 0.4635, 7.03), rot(0, 0.35)); paper(b); b.here = move((-18.35, 0.4635, 7.12)); cup(b); b.here = move((3.8, 0.4635, -15.0), rot(0, 2.6)); paper(b); b.here = np.eye(4)
     b.solid((9.05, 0, 6.75), (9.5, 1.0, 7.4)); b.solid((3.0, 0, 6.9), (3.7, 0.5, 7.3)); b.solid((9.75, 0, 6.2), (10.15, 0.6, 6.5))
     if w: rubble(b, w, H, r)
-    if trains(b): b.things = [t for t in b.things if t.name not in trains(b)]; b.boxes = [q for q in b.boxes if q[7] in b.things]
+    if trains(b): b.things = [t for t in b.things if t.name not in trains(b)]; b.boxes = [q for q in b.boxes if q[7] in b.things]; b.models = [q for q in b.models if q[3] in b.things]
     stand = [(x, y, z) for x in np.linspace(-26, 26, 27) for z in (0.7, 2.6, 4.6, 6.8) for y in (0.9, 1.75)] + [(-10.6 + x, 1.6 + k * 0.6, 7.6 + k * 1.03) for k in range(7) for x in (-1.3, 1.3)]
     return dict(size=2048, dens=18, glow=9.0, up=1.0, stand=stand, samples=32, tries=40, lit=lambda p: 0.22 if p.w * p.h > 9 and abs(p.N[0][2]) > 0.9 else (1.0 if p.col[0][0] > 0.9 else 0.5), sky=lambda L: sun(L, STATION_SUN, 4.0), eyes=[((0, 1.7, 3.0), (-27, 0, -15.6), (27, 4.5, 7.6))], look=((-14, 1.6, 6.0), (6, 1.4, -4.0)))
 
@@ -225,6 +225,7 @@ def glow(b, how):
 
 ONLY = "above" in sys.argv
 from calm import calm
+import stand
 from lend import lend, shut
 
 
@@ -239,6 +240,7 @@ def go(name, tape, quick=False, look=False):
     L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size); lent = lambda a: lend(shut(a, ids, b.things, size, light_uv, how["shut"]) if "shut" in how else a, ids, b.things, size, light_uv, (LIT, GLASS, SPRAY, PROBE))
     if look: return photograph(L, how, look)
     if "calm" in sys.argv: return print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(lent(np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32)), ids) * up, 0, 4) / 4)))          # (only that, again)
+    if "models" in sys.argv: how.setdefault("keep", tape); return stand.light(L, b, how, name)          # (only them)
     if ONLY: return ground(L, how, name)
     t = time.time(); hs = size // 2; ids2 = ids[::2, ::2] * (ids[::2, ::2] == ids[1::2, 1::2]); L.size = hs; bad2 = L.buried() > 0.30; bad = bad2.repeat(2, 0).repeat(2, 1); L.size = size; print("buried: %.1f%% of it, %.0f s" % (100 * (bad & (ids > 0)).sum() / max((ids > 0).sum(), 1), time.time() - t), flush=True); t = time.time()
     if "lean" in sys.argv: return which_way(L, np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32), ids, ids2, bad2, name)          # (only that, again)
@@ -250,6 +252,7 @@ def go(name, tape, quick=False, look=False):
     if "above" in how: ground(L, how, name)
     if "lamps" in how: lamps(L, how, ids2, bad2, name)
     for i, (eye, lo, hi) in enumerate(how["eyes"]): pano(L, "%s/%s_pano%d.png" % (OUT, name, i), eye, up)
+    how.setdefault("keep", tape); stand.light(L, b, how, name)
     print("%s: done in %.0f s" % (name, time.time() - t0), flush=True)
 
 

@@ -44,7 +44,7 @@ def grid(P, N, U, w, h, col, kind, k=1.0, S=None, flip=False):
 
 
 class Build:
-    def __init__(s, name): s.tiny = 0.0; s.where = lambda c: ""; s.hollow = lambda b: False; s.name, s.things, s.now, s.here, s.boxes, s.solids, s.k, s.rng = name, [], None, np.eye(4), [], [], 1.0, np.random.default_rng(5)
+    def __init__(s, name): s.tiny = 0.0; s.where = lambda c: ""; s.hollow = lambda b: False; s.models = []; s.name, s.things, s.now, s.here, s.boxes, s.solids, s.k, s.rng = name, [], None, np.eye(4), [], [], 1.0, np.random.default_rng(5)
 
     # -- reading what was written down
     def read(s, path, skip=None, paint=None):
@@ -54,9 +54,10 @@ class Build:
             s.thing(t["name"], [np.vstack([np.array(a).reshape(3, 4), [0, 0, 0, 1]]) for a in t["at"]], t["own"])
             for q in t["ops"]:
                 if skip and skip(t["name"], q): continue
-                if paint: q = [paint(x, q[i + 1]) if type(x) is list and len(x) >= 3 and i + 1 < len(q) and type(q[i + 1]) is int and i == {"box": 4, "quad": 6, "tri": 5, "post": 6, "lump": 4, "arch": 7}[q[0]] else x for i, x in enumerate(q)]
+                if paint and q[0] != "model": q = [paint(x, q[i + 1]) if type(x) is list and len(x) >= 3 and i + 1 < len(q) and type(q[i + 1]) is int and i == {"box": 4, "quad": 6, "tri": 5, "post": 6, "lump": 4, "arch": 7}[q[0]] else x for i, x in enumerate(q)]
                 s.here = np.vstack([np.array(q[1]).reshape(3, 4), [0, 0, 0, 1]])
-                if q[0] == "box": _, _, c, z, col, kind, turn, faces, tilt = q; s.box(c, z, col, kind, turn, faces, tilt)
+                if q[0] == "model": _, _, c, name, turn, tint, tilt, big = q; s.put(name, c, turn, tilt, big, tint)
+                elif q[0] == "box": _, _, c, z, col, kind, turn, faces, tilt = q; s.box(c, z, col, kind, turn, faces, tilt)
                 elif q[0] == "quad": _, _, a, b, c, d, col, kind, u = q; s.quad(a, b, c, d, col, kind, u or None, part=8.0 if kind not in (TOWN, GRASS) else 1e9)
                 elif q[0] == "tri": _, _, a, b, c, col, kind, u = q; s.tri(a, b, c, col, kind, u or None)
                 elif q[0] == "post": _, _, a, b, r, r2, col, kind, n, caps = q; s.post(a, b, r, col, kind, r2, caps)
@@ -66,6 +67,9 @@ class Build:
         s.now = max((t for t in s.things if not t.own), key=lambda t: len(t.patches)); return s
 
     def thing(s, name, at=None, own=False): t = Thing(name, at or [np.eye(4)], own); s.things.append(t); s.now = t; return t
+    def put(s, name, p=(0, 0, 0), turn=0.0, tilt=(0, 0), big=1.0, tint=(1, 1, 1), flip=""):
+        """A real model, off the shelf (tools/bake/shelf.py)."""
+        s.models.append([name, s.here @ move(p, rot(tilt[0], turn, tilt[1]) @ np.diag(np.broadcast_to(big, 3) * [-1 if a in flip else 1 for a in "xyz"])), tuple(tint), s.now])
     def solid(s, a, b): s.solids.append([float(v) for v in np.minimum(a, b)] + [float(v) for v in np.maximum(a, b)])
 
     def add(s, p):
@@ -287,7 +291,11 @@ class Light:
         s.mats = {}; off = {n for q in apart for n in q}; layers = sorted({t.layer for t in b.things} - {0}); off = type("", (), {"__contains__": lambda _, t: t.layer > 0 or t.name in names})(); names = {n for q in apart for n in q}; every = [(t, p) for t in b.things for p in t.patches]; pick = lambda f, w=None: [((w or {}).get(t.name, t.at[t.show]), p) for t, p in every if f(t, p)]; s.main = s.mesh("main", pick(lambda t, p: p.kind not in (LIT, GLASS) and t not in off and p.rect), True); s.lamp = s.mesh("lamps", pick(lambda t, p: p.kind == LIT and t not in off), False); s.mesh("unlit", pick(lambda t, p: p.kind not in (LIT, GLASS) and t not in off and not p.rect), False); s.parts = [(s.main, [])] if s.main else []; s.extra = []
         for i, q in enumerate(apart): s.parts.append((s.mesh("apart%d" % i, pick(lambda t, p: p.kind not in (LIT, GLASS) and t.name in q, q), True), [s.mesh("apart%d_lamps" % i, pick(lambda t, p: p.kind == LIT and t.name in q, q), False)]))
         for i in layers: s.parts.append((s.mesh("layer%d" % i, pick(lambda t, p: p.kind not in (LIT, GLASS) and t.layer == i and p.rect), True), [s.mesh("layer%d_lamps" % i, pick(lambda t, p: p.kind == LIT and t.layer == i), False), s.mesh("layer%d_unlit" % i, pick(lambda t, p: p.kind not in (LIT, GLASS) and t.layer == i and not p.rect), False)]))
-        s.lamps = [o for o in [s.lamp] + [q for _, l in s.parts for q in l] if o]
+        # models: in the way like everything else; and a speck by each of their points, to find out how light it is there
+        import stand; s.standing = [stand.pick(b.models, lambda t: t not in off)] + [stand.pick(b.models, lambda t, q=q: t.name in q) for q in apart] + [stand.pick(b.models, lambda t, i=i: t.layer == i) for i in layers]; s.parts = s.parts or [(None, [])]; spots = [None] + list(apart) + [None] * len(layers)
+        for (_, l), items, w in zip(s.parts, s.standing, spots): l.append(stand.in_the_way(s, "models", items, w))
+        s.specks = [stand.dots(s, "dots", items, w) for items, w in zip(s.standing, spots)]
+        s.lamps = [o for o in [s.lamp] + [q for _, l in s.parts for q in l if q and not q.name.startswith("models")] if o]
         if ctx: every2 = [(t.at[i], p) for t in ctx.things for i in range(len(t.at)) for p in t.patches]; s.mesh("around", [(a, p) for a, p in every2 if p.kind not in (LIT, GLASS, PROBE)], False); o = s.mesh("around_lamps", [(a, p) for a, p in every2 if p.kind == LIT], False); s.lamps += [o] if o else []
         s.alone = [o for o, _ in s.parts[len(s.parts) - len(layers):]] if layers else []; s.rest = [o for o in bpy.data.objects if o.name.startswith(("unlit", "lamps"))]
         for t in b.things:                   # the others of what there's many of: in the light's way, but the light on the first is everybody's
@@ -298,6 +306,12 @@ class Light:
                     if i == t.show: continue
                     q = o.copy(); bpy.context.collection.objects.link(q); s.rest.append(q); q.matrix_world = s.world(a)
                 bpy.data.objects.remove(o)
+                o = stand.in_the_way(s, t.name, [q for q in b.models if q[3] is t], False)
+                if o is None: continue
+                for i, a in enumerate(t.at):
+                    if i != t.show: q = o.copy(); bpy.context.collection.objects.link(q); s.rest.append(q); q.matrix_world = s.world(a)
+                bpy.data.objects.remove(o)
+        if ctx: stand.in_the_way(s, "around_models", [[n, t.at[t.show] @ m, c, t] for n, m, c, t in ctx.models], False)
         s.plain()
 
     @staticmethod
@@ -341,11 +355,11 @@ class Light:
 
     def coats(s): return [m for m in s.mats.values() if "LEAN" in m.node_tree.nodes]
 
-    def bake(s, samples=None, seed=0):
+    def bake(s, samples=None, seed=0, only=None):
         """How much light falls on every texel of the picture: white paint's colour."""
         bpy = s.bpy; c = s.scene; sum_ = np.zeros((s.size, s.size, 3), np.float32); keep = c.cycles.samples; c.cycles.samples = samples or keep; c.cycles.seed = seed; b = c.render.bake; b.margin = 0; b.use_clear = True
-        for main, with_ in s.parts:
-            if main is None: continue
+        for k, (main, with_) in enumerate(s.parts):
+            if main is None if only is None else k != only[0]: continue
             for o, l in s.parts:
                 for q in [o] + l:
                     if q: q.hide_render = o is not main if o is not s.main or main in s.alone else False
@@ -353,7 +367,7 @@ class Light:
             img = bpy.data.images.new("b", s.size, s.size, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
             for m in s.coats(): n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; n.name = "BAKE"; m.node_tree.nodes.active = n
             for o in bpy.context.selected_objects: o.select_set(False)
-            main.select_set(True); bpy.context.view_layer.objects.active = main; bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer="light")
+            (main if only is None else only[1]).select_set(True); bpy.context.view_layer.objects.active = main if only is None else only[1]; bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, uv_layer="light")
             a = np.empty(s.size * s.size * 4, np.float32); img.pixels.foreach_get(a)
             for m in s.coats(): m.node_tree.nodes.remove(m.node_tree.nodes["BAKE"])
             bpy.data.images.remove(img); sum_ += a.reshape(s.size, s.size, 4)[..., :3]          # (row 0 is v = 0)
@@ -373,7 +387,7 @@ class Light:
             for l in list(b.inputs["Normal"].links): nt.links.remove(l)
             if t: v = unit([t[0] * 0.5, t[1] * 0.5, 0.866]); n.inputs["Color"].default_value = (v[0] * 0.5 + 0.5, v[1] * 0.5 + 0.5, v[2] * 0.5 + 0.5, 1); nt.links.new(n.outputs[0], b.inputs["Normal"])
 
-    def buried(s):
+    def buried(s, dots=False):
         """How much of what each texel sees is the back of something: it's inside a wall, or under a floor."""
         bpy = s.bpy; c = s.scene; w = c.world; c.world = None; lamps = [o for o in bpy.data.objects if o.type == "LIGHT" or o in s.lamps]; add = []
         dim = [n for m in s.mats.values() for n in m.node_tree.nodes if n.type == "EMISSION"]; was = [(n, n.inputs[1].links[0].from_socket) for n in dim if n.inputs[1].links]
@@ -383,7 +397,7 @@ class Light:
         for m in bpy.data.materials:
             if "LEAN" not in m.node_tree.nodes: continue
             nt = m.node_tree; b = next(q for q in nt.nodes if q.type == "BSDF_PRINCIPLED"); g = nt.nodes.new("ShaderNodeNewGeometry"); b.inputs["Emission Color"].default_value = (1, 1, 1, 1); nt.links.new(g.outputs["Backfacing"], b.inputs["Emission Strength"]); add.append((nt, g, b))
-        k = c.cycles.diffuse_bounces, c.cycles.max_bounces; c.cycles.diffuse_bounces = c.cycles.max_bounces = 1; a = s.bake(24)[..., 0]; c.cycles.diffuse_bounces, c.cycles.max_bounces = k; c.world = w
+        k = c.cycles.diffuse_bounces, c.cycles.max_bounces; c.cycles.diffuse_bounces = c.cycles.max_bounces = 1; import stand; a = stand.bake(s, 24)[..., 0] if dots else s.bake(24)[..., 0]; c.cycles.diffuse_bounces, c.cycles.max_bounces = k; c.world = w
         for n, q in was: n.id_data.links.new(q, n.inputs[1])
         for o in lamps:
             if o.type == "LIGHT": o.hide_render = False

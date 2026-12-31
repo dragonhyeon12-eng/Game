@@ -32,7 +32,7 @@ func _op(what: Array) -> bool:
 
 
 static func open(place: String) -> void:
-	made = {}; count = {}; sum = 0; wrong = ""
+	made = {}; count = {}; sum = 0; wrong = ""; Real._coats.clear()
 	if tape == null and ResourceLoader.exists("res://places/%s_light.png" % place): made = Real.read(place)
 
 
@@ -65,7 +65,7 @@ func _real(n: String, to: Node, mat: Material) -> Array:
 static func if_part(n: Node, m: Mesh) -> void: if m.has_meta("part"): n.add_to_group("part_" + m.get_meta("part"))
 
 
-static func _coat(m: Mesh, mat: Material) -> Material: return glass if m.has_meta("glass") else leaves if m.has_meta("leaves") else mat
+static func _coat(m: Mesh, mat: Material) -> Material: return glass if m.has_meta("glass") else leaves if m.has_meta("leaves") else Real.coat(m.get_meta("model"), mat) if m.has_meta("model") else mat
 
 
 func _bit(at: Vector3) -> Dictionary:
@@ -108,6 +108,10 @@ func box(c: Vector3, s: Vector3, col: Color, kind := PLAIN, turn := 0.0, hard :=
 	if "Y" in faces: quad(Vector3(-h.x, h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z), col, kind, 1.0, 1.0, [Vector2(x0, z1), Vector2(x1, z1), Vector2(x1, z0), Vector2(x0, z0)], m)
 	if "y" in faces: quad(Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, -h.y, h.z), Vector3(-h.x, -h.y, h.z), col, kind, 1.0, 1.0, [Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)], m)
 	_quiet -= 1; here = was
+
+
+## A real model (tools/bake/shelf_*.py). It's put there, and lit, when the place is made for real; it can't be walked into unless there's a bar() too.
+func put(name: String, at := Vector3.ZERO, turn := 0.0, tint := Color.WHITE, tilt := Vector2.ZERO, big := Vector3.ONE) -> void: _op(["model", here, at, name, turn, tint, tilt, big])
 
 
 ## From one corner to the opposite one.
@@ -233,7 +237,7 @@ static func many(to: Node, m: Mesh, at: Array, mat: Material, tints := [], near 
 	for one: Mesh in all:
 		for k in bits:
 			var l: Array = bits[k]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = one; mm.instance_count = l.size()
-			for i in l.size(): mm.set_instance_transform(i, at[l[i]]); mm.set_instance_color(i, tints[l[i]] if l[i] < tints.size() else Color.WHITE)
+			for i in l.size(): mm.set_instance_transform(i, at[l[i]]); mm.set_instance_color(i, tints[l[i]] if l[i] < tints.size() and not one.has_meta("model") else Color.WHITE)
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _coat(one, mat); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.visibility_range_end = minf(near if near > 0.0 else 1e6, one.get_meta("near", 1e6)) if near > 0.0 or one.has_meta("near") else 0.0; mi.visibility_range_begin = from; root.add_child(mi)
 	return root
 
