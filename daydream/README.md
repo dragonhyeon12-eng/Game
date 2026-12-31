@@ -61,16 +61,18 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 ## Update log
 
 **2.3, Made by hand.** Everything that was a few plain shapes put together is a real model now, all the way down the line.
-- About 340 models, made in Blender one at a time, each with its own picture: colour, wear, dirt, rust, scratches, stitching, screws. A finer version of each one is worked out first, and what it has (bevels, dents, grain, folds, rivets) is put into the picture of the one you see.
+- About 350 models, made in Blender one at a time, each with its own picture: colour, wear, dirt, rust, scratches, stitching, screws. A finer version of each one is worked out first, and what it has (bevels, dents, grain, folds, rivets) is put into the picture of the one you see.
 - The station and the train at the platform: the train's front, doors, windows and roof, the gates, the clock, signs, benches, vending machines, cabinets, hoses, phones, the tunnel, the track, and what's lying about.
 - Your carriage: cases, a trunk, a hat box and a bag that somebody's left, a book, a scarf, an umbrella, alarm boxes.
 - Eternal Suburbia: windows, doors, porches, shutters, chimneys, gutters, letter boxes, and the houses inside: tables, chairs, sofas, cabinets, bookcases, pictures, lamps, curtains.
 - The red string is spun from three strands now, with fluff on it, and it goes round the chimneys it's caught on. Cables and wires are twisted too.
 - The Pool Complex: corners, edges and frames round every wall and door, lockers, benches, radiators, valves and pipes, and the glass corridor's steel ribs and sills.
 - The High Wires, the Shopping District and the last station: poles, winches, a boxcar; every shop, its shelves and what's on them, the lift and the moving stairs; gates, signals and wagons.
-- The first seven stops: the yellow doors, the house on the hill, its letter box and fence, the loungers, the cupboard with the boats, the green chair, the radiators.
+- The first seven stops: the yellow doors, the house on the hill, its letter box and fence, the loungers, the cupboard with the boats, the green chair, the radiators. The tree on the terrace is a cherry now, with a trunk that forks and forks again, and double blossom on its twigs; and what's planted behind the arches has real leaves.
+- The bulbs you carry round the Shopping District are bulbs, with a screw at the end, and there are iron stands and a board in the lift's wall to put them in.
 - Stones, bricks, broken tiles and rubble: chipped, layered, some with moss, no two faces alike.
 - Light falls on every one of them where it stands, worked out by Cycles like the rest.
+- Two garden ornaments and the seats in your train could still be walked through. Not any more.
 
 **2.2.1, Solid.** Nothing you can see can be walked through any more.
 - The train is solid, moving or standing, on every platform. Its doorways are only open when its doors are.
