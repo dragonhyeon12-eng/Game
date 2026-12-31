@@ -200,4 +200,5 @@ if __name__ == "__main__":
     rows = -(-len(ALL) // ACROSS); A = np.full((rows * N, ACROSS * N, 4), 0.5); B = np.full((rows * N, ACROSS * N, 4), 0.5); B[..., 2:] = 1
     for k, f in enumerate(ALL):
         if f: j, i = divmod(k, ACROSS); a, b = done[f.__name__]; A[j * N:(j + 1) * N, i * N:(i + 1) * N] = a; B[j * N:(j + 1) * N, i * N:(i + 1) * N] = b
+    A[..., 3] = np.round(A[..., 3] * 31) / 31; B[..., 3] = np.round(B[..., 3] * 31) / 31          # (kept exactly by the format, noise and all: 32 steps are plenty)
     for n, q in (("stuff", A), ("stuff_relief", B)): Image.fromarray((q * 255 + 0.5).astype(np.uint8), "RGBA").save("%s/%s.png" % (OUT, n), optimize=False); print(n, q.shape, os.path.getsize("%s/%s.png" % (OUT, n)) // 1024, "KB")

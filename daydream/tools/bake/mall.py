@@ -41,6 +41,7 @@ def counter(b, p, wide, high, seed=1):
 def front(b, how, name, c, i, low, y):
     """Six metres of shop front. z is out."""
     r = np.random.default_rng(100 + i)
+    for x in (-1, 1): b.span((min(x * 2.92, x * 3.0), 0, -0.22), (max(x * 2.92, x * 3.0), 4.6, 0.085), CREAM, PLAIN, faces="zZY")          # (no light comes between one shop and the next)
     for x in (-2.85, 2.85): b.put("pier", (x, 0, 0)); b.put("shutter_rail", (x * 0.945, 0, -0.035), 0.0 if x < 0 else math.pi)
     b.span((-2.71, 3.32, -0.14), (2.71, 4.52, 0.0), c, BOARD if i % 3 == 0 else PLAIN); b.span((-2.71, 4.50, -0.14), (2.71, 4.60, 0.10), CREAM, PLAIN); b.span((-2.71, 4.44, -0.04), (2.71, 4.50, 0.06), mix(CREAM, 0.97), PLAIN)
     b.box((0, 3.88, 0.048), (4.32, 0.80, 0.10), (1.0, 0.97, 0.92), PLAIN, r=0.006); b.put("signframe", (0, 3.88, 0.0), tint=near([mix(c, 0.72), BRASS, DARKM][i % 3], (0.93, 0.92, 0.90)))

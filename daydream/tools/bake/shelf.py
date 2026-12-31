@@ -174,6 +174,7 @@ def gather(m, group, folder):
     raw = struct.pack("<I", len(head)) + head; raw += b"\0" * (-len(raw) % 4) + packed.planes(b"".join(body[0])) + packed.planes(b"".join(body[1])) + b"".join(body[2]) + packed.planes(b"".join(body[3])) + packed.planes(b"".join(body[4])); open("%s/m_%s.real" % (out, group), "wb").write(b"RL02" + struct.pack("<I", len(raw)) + zstandard.ZstdCompressor(level=22).compress(raw))
     A[..., 3] = 1 - np.clip(A[..., 3], 0, 1) * 0.5; B[..., 3] = 0.25 + 0.75 * np.clip(B[..., 3], 0, 1)          # (never see-through: what's see-through gets its colour painted over)
     for nm, a in (("", A), ("_relief", B)): Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save("%s/m_%s%s.png" % (out, group, nm))
+    from lighter import lighter; lighter(out, group)
     print("%d triangles, %d KB of meshes, %d + %d KB of pictures" % (sum(q["corners"] for q in list_) // 3, *(os.path.getsize("%s/m_%s%s" % (out, group, e)) // 1024 for e in (".real", ".png", "_relief.png"))))
 
 

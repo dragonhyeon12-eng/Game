@@ -246,7 +246,7 @@ func _unbolt(now := false) -> void:
 
 func _lift() -> void:
 	var steel := Color(0.80, 0.78, 0.76); var x0 := -W - 3.4; var c := Color(0.78, 0.72, 0.70)
-	b.span(Vector3(x0 - 0.2, PARK, -1.9), Vector3(x0, 5, 1.9), c, Blocks.PLAIN); for s in [-1, 1]: b.span(Vector3(x0, PARK, s * 1.9 - (0.2 if s > 0 else 0.0)), Vector3(-W, 5, s * 1.9 + (0.0 if s > 0 else 0.2)), c, Blocks.PLAIN)
+	b.span(Vector3(x0 - 0.2, PARK, -1.9), Vector3(x0, 5, 1.9), c, Blocks.PLAIN); for s in [-1, 1]: b.span(Vector3(x0, PARK, s * 1.9 - (0.2 if s > 0 else 0.0)), Vector3(-W - 0.15, 5, s * 1.9 + (0.0 if s > 0 else 0.2)), c, Blocks.PLAIN)
 	b.wall(Vector3(-W - 0.15, 0, 3.0), Vector3(-W - 0.15, 0, -3.0), 0.0, 4.6, 0.3, CREAM, Blocks.PLAIN, [[1.6, 4.4, 0.0, 2.7]]); b.put("doorway", Vector3(-W, 0, 0), PI * 0.5)
 	b.put("lift_dial", Vector3(-W + 0.116, 2.82, 0), PI * 0.5); b.put("sign_case", Vector3(-W, 3.5, 0), PI * 0.5, Color(1.0, 0.98, 0.94), Vector2.ZERO, Vector3(2.2 / 2.6, 0.7 / 0.62, 1.0)); label(Vector3(-W + 0.078, 3.5, 0), PI * 0.5, "", 0.46, Color(0.36, 0.24, 0.30), 1.9, "s_lift"); b.put("bulb_panel", Vector3(-W, 1.48, -2.25), PI * 0.5)
 	_car = part(func(p: Blocks):

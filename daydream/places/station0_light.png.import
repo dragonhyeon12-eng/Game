@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/station0_light.png-b4f0a115522eac434e3e417790
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.98
+compress/lossy_quality=0.95
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhtwhmu0071yw"
-path="res://.godot/imported/baths_room_dusk.png-cdecdef61371f99b9ae0b1f2116abd9f.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://places/baths_room_dusk.png"
-dest_files=["res://.godot/imported/baths_room_dusk.png-cdecdef61371f99b9ae0b1f2116abd9f.ctex"]
 
 [params]
 
