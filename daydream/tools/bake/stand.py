@@ -62,19 +62,25 @@ def dots(L, name, items, where=None):
 
 
 def bake(L, samples, seed=0):
-    """-> how much light falls on every point of every model, part by part"""
-    out = []
+    """-> how much light falls on every point of every model, part by part. (Each time round is kept till all of it's done: cut off, it goes on from there.)"""
+    at = getattr(L, "passes", None); out = []
+    if at:
+        L.nth = getattr(L, "nth", -1) + 1; at = "%s_%02d_%d_%d.npy" % (at, L.nth, samples, seed)
+        if os.path.exists(at): a = np.load(at); print("pass %d: had it" % L.nth, flush=True); return a
     for i, d in enumerate(L.specks):
         if d is None: continue
         o, n, size = d; o.hide_render = False; was = L.size; L.size = size; a = L.bake(samples, seed, only=(i, o)); L.size = was; o.hide_render = True; out.append(a.reshape(-1, 3)[:n])
-    return np.concatenate(out)
+    out = np.concatenate(out)
+    if at: np.save(at + ".new.npy", out); os.replace(at + ".new.npy", at); print("pass %d: %s" % (L.nth, time.strftime("%H:%M", time.gmtime())), flush=True)
+    return out
 
 
 def light(L, b, how, name):
     """Works it out, and writes places/<name>_models.real."""
     items = [q for l in L.standing for q in l]
     if not items: return
-    size, allof = worked(L, items, how); np.savez_compressed("%s/%s_dots.npz" % (how.get("keep", "/tmp"), name), light=allof.astype(np.float16)); write(b, items, size, allof, how, name)
+    import hashlib, glob; f = "%s/%s_.py" % (os.path.dirname(os.path.abspath(__file__)), name); key = hashlib.md5((open(f).read() if os.path.exists(f) else "").encode() + repr([(q[0], np.round(q[1], 4).tolist()) for q in items]).encode()).hexdigest()[:8]; L.passes = "%s/%s_pass_%s" % (how.get("keep", "/tmp"), name, key)
+    size, allof = worked(L, items, how); np.savez_compressed("%s/%s_dots.npz" % (how.get("keep", "/tmp"), name), light=allof.astype(np.float16)); write(b, items, size, allof, how, name); [os.remove(q) for q in glob.glob(L.passes + "_*.npy")]; L.passes = None
 
 
 def worked(L, items, how):
