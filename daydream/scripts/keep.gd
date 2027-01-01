@@ -6,7 +6,7 @@ const PATH := "user://daydream.json"
 static var STOPS := ["hill", "verge", "baths", "terrace", "pool", "arches", "cloud"].filter(func(s): return ResourceLoader.exists("res://places/%s.glb" % s))
 
 const DEEP := ["suburbia", "complex", "highwires", "mall", "last"]          # the ones that aren't on the map
-const LIT := ["drowned", "nobody", "lines"]          # which of those are finished; the others only open with DARK=1 in the environment, to work on them
+const LIT := ["drowned", "nobody", "lines", "closing"]          # which of those are finished; the others only open with DARK=1 in the environment, to work on them
 static var NIGHT := ["drowned", "nobody", "lines", "closing", "late"].filter(func(s): return s in LIT or OS.has_environment("DARK") or OS.has_environment("PLAIN"))          # and the same ones again, after the last train: dark, and broken
 static var rode := false                # you've been on the train (until you have, there are people)
 static var past := false                # you've got off where there isn't a stop

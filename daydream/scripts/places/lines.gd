@@ -65,7 +65,7 @@ const AIR := Vector3(0.186, 0.206, 0.236)          # (a storm's never quite dark
 
 func build() -> void:
 	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "lines"; air = "lines"; under = "stone"; bed = 0; lowest = -14.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
-	film = {"key": 0.36, "bloom": 0.55, "vignette": 0.54, "film": 0.90, "sat": 0.86, "low": Vector3(0.88, 0.97, 1.08), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.62}
+	film = {"key": 0.36, "bloom": 0.55, "vignette": 0.54, "film": 0.50, "sat": 0.86, "low": Vector3(0.88, 0.97, 1.08), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.66}
 	haze = Vector4(AIR.x, AIR.y, AIR.z, 0.020); motes = {}; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3.ONE
 	_sky = sky({"top": Vector3(0.084, 0.098, 0.122), "middle": Vector3(0.150, 0.170, 0.202), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	light({"age": 0.8, "outside": 0.0, "many": 1.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 1.0})

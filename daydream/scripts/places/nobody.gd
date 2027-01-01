@@ -55,7 +55,7 @@ const MOON := Vector3(0.088, 0.112, 0.160)          # (as in night_sky(), shader
 
 func build() -> void:
 	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "nobody"; air = "nobody"; under = "stone"; bed = 1; lowest = -16.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
-	film = {"key": 0.30, "bloom": 0.60, "vignette": 0.54, "film": 0.85, "sat": 0.92, "low": Vector3(0.90, 0.98, 1.06), "high": Vector3(1.03, 1.0, 0.94), "exposure": 1.20}
+	film = {"key": 0.30, "bloom": 0.60, "vignette": 0.54, "film": 0.45, "sat": 0.92, "low": Vector3(0.90, 0.98, 1.06), "high": Vector3(1.03, 1.0, 0.94), "exposure": 1.35}
 	haze = Vector4(0.158, 0.180, 0.220, 0.018); motes = {"box": 7.0, "amount": 0.45, "colour": Vector3(0.80, 0.86, 0.95), "drift": Vector3(0.12, 0.02, 0.05)}; shaded = Vector4(-20, -92, 1.0 / 156.0, 1.0 / 97.0); shade_out = Vector3(0.012, 0.015, 0.020)
 	sky({"top": Vector3(0.060, 0.076, 0.112), "middle": Vector3(0.124, 0.144, 0.184), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.12, "disc": 0.0, "hills": 0.0})
 	light({"age": 0.55, "outside": 0.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 0.80, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(25.5, -16.6, 34.5, -9.4), Vector4(78, -39.5, 85, -31), Vector4(52, -68.4, 60, -61.6), Vector4(94, -56, 109, -47), Vector4.ZERO, Vector4.ZERO],
