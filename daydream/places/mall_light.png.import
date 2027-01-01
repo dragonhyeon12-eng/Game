@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/mall_light.png-70ea4025a6878e52c43bc2afecf91e
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.95
 compress/uastc_level=0

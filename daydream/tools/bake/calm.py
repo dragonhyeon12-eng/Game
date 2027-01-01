@@ -1,22 +1,25 @@
-"""The last of the speckle, where it shows most: in the dark, a few paths of light more or less are a dot on the wall. There, a bright spot
-narrower than seven texels isn't light, and is brought down to what's round it; and no texel stands far out from the middle of its neighbours
-(unless it's so far out that it's the edge of something). Only ever looking at the same patch."""
+"""Takes the last of the baking noise out of the light pictures, so they can be kept without any loss and still be small.
+(Kept with loss, the dim walls came out in coloured squares.)   python tools/bake/calm.py [place...]
+Each dot becomes the average of the dots round it that are nearly the same, so edges and sunlight stay as sharp as they were."""
+import sys, os, glob
 import numpy as np
+from PIL import Image
+from concurrent.futures import ThreadPoolExecutor
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
+def calm(A, near, rad):
+    s = A.copy(); w = np.ones(A.shape[:2], np.float32); near = near + 0.03 * A.max(2)
+    for dy in range(-rad, rad + 1):
+        for dx in range(-rad, rad + 1):
+            if (dx or dy) and dx * dx + dy * dy <= rad * rad + 1:
+                B = np.roll(A, (dy, dx), (0, 1)); k = (np.abs(B - A).max(2) <= near).astype(np.float32); s += B * k[..., None]; w += k
+    return s / w[..., None]
 
-def calm(light, ids, dark=0.16, stray=0.07, r=3):
-    from scipy.ndimage import median_filter
-    e = light.astype(np.float32).copy(); W = np.array([0.3, 0.59, 0.11], np.float32); ids = ids.astype(np.int32)
-    def reach(x, way, worst):                   # the least or the most of it within r, along and then across, in the same patch
-        for ax in (0, 1):
-            o = x.copy()
-            for d in range(1, r + 1):
-                for s in (-d, d): o = way(o, np.where(np.roll(ids, s, ax) == ids, np.roll(x, s, ax), worst))
-            x = o
-        return x
-    l = e @ W; ids = np.where(l > 1e-4, ids, 0)          # (what's inside a wall has no light, and no say)
-    base = reach(reach(l, np.minimum, np.inf), np.maximum, -np.inf); much = np.clip((dark - base) / (dark * 0.5), 0, 1) * np.clip((dark * 2.8 - l) / dark, 0, 1) * np.clip(9.0 - l / np.maximum(base, 1e-5), 0, 1) * (ids > 0)          # (a small pane in the sun between dark bars is still in the sun)
-    to = np.minimum(l, base * 1.06 + 0.0008); e *= (1 + (to / np.maximum(l, 1e-6) - 1) * much)[..., None]
-    l = e @ W; m = np.stack([median_filter(e[..., c], 5) for c in range(3)], -1); ml = m @ W; much = np.clip((dark - ml) / (dark * 0.5), 0, 1) * np.clip((dark * 1.4 - l) / (dark * 0.5), 0, 1) * (ids > 0)
-    out = l / np.maximum(ml, 1e-5); edge = np.clip((np.abs(out - 1.0) - 0.25) / 0.2, 0, 1); to = m * np.clip(out, 1 - stray, 1 + stray)[..., None]; e += (to - e) * (much * (1 - edge))[..., None]
-    print("%.1f%% of it calmer" % (100 * (np.abs(e - light).max(-1) > 0.002).mean()), flush=True); return e
+def one(f):
+    a = Image.open(f); flat = a.mode == "L"; A = np.asarray(a if flat else a.convert("RGB")).astype(np.float32); A = A[..., None] if flat else A
+    C = calm(calm(A, 3.0, 2), 3.0, 2); C = np.clip(np.round(C), 0, 255).astype(np.uint8)
+    before = os.path.getsize(f); Image.fromarray(C[..., 0] if flat else C).save(f, optimize=True); print(os.path.basename(f), before // 1024, "->", os.path.getsize(f) // 1024, "KB")
+
+if __name__ == "__main__":
+    want = sys.argv[1:]; fs = [f for f in sorted(glob.glob("places/*_light*.png")) if not want or os.path.basename(f).split("_light")[0] in want]
+    with ThreadPoolExecutor(2) as e: list(e.map(one, fs))

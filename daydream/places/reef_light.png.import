@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/reef_light.png-1b5afb916739cb01f7f16f136f68a6
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.95
 compress/uastc_level=0

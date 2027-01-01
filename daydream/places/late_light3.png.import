@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/late_light3.png-1a4e700e4507e38d7a938ae92bab3
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.95
 compress/uastc_level=0

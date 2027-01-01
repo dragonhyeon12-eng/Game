@@ -66,6 +66,7 @@ vec3 with_beams(vec3 c, vec3 eye, vec3 p) {
 		sum += part;
 	}
 	if (sum <= 0.0) { return c; }
+	{ vec3 q = eye + d * (0.5 * (t0 + t1)); sum *= 1.0 + 0.24 * sin(q.x * 1.3 + q.y * 1.7 + TIME * 0.13 + 1.5 * sin(q.z * 0.9 - TIME * 0.08)) * sin(q.z * 1.5 - q.y * 0.9 + TIME * 0.10 + 1.2 * sin(q.x * 0.7 + TIME * 0.06)); }          // (the dust in it hangs in banks, and they drift)
 	sum *= passing_trees(mix(qa, qb, 0.5));            // (a tree's shade is wide and soft: once is enough)
 	float len = length(d); float toward = max(dot(d / max(len, 0.001), s), 0.0);
 	float k = sum * (t1 - t0) * len * beam.a * (0.50 + 1.9 * toward * toward * toward) * mix(1.0, beam_late, dusk);

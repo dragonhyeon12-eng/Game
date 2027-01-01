@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/drowned_light.png-ce9f8faffdc890a0e978f490942
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.95
 compress/uastc_level=0

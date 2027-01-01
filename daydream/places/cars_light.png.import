@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/cars_light.png-b9f11dcd789d5d6cd7fec5ed91cb19
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.95
 compress/uastc_level=0

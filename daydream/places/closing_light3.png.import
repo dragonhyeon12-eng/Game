@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/closing_light3.png-e3c118b0577aca7b7e07cefbde
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.95
 compress/uastc_level=0
