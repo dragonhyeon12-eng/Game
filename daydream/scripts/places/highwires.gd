@@ -301,6 +301,9 @@ func allowed(p: Vector3) -> bool: return absf(p.z - RAIL) > 3.0
 func _where(p: Vector3) -> Variant: return p if p.y > 0.2 and p.y < 0.4 else super(p)
 
 
+func goal() -> Array: return ["g_highwires_out"] if finished else (["g_highwires_on"] if _all() else ["g_highwires", _down.filter(func(w): return w.up >= 1.0).size(), 3])
+
+
 func next() -> Array:
 	if finished: return ["n_far", DRAIN + Vector3(0, 0.8, 0)]
 	if _winding >= 0: return []

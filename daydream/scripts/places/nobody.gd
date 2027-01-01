@@ -520,6 +520,9 @@ func breathed(n: int) -> void: if n == 2: main.ui.say("nobody_sit")
 func allowed(p: Vector3) -> bool: return not field.bare_at(p)
 
 
+func goal() -> Array: return ["g_nobody", stage, 3] if stage < 3 else ["g_nobody_out"]
+
+
 func next() -> Array:
 	if _out >= 0.0: return []
 	if stage == 3: return ["n_thread", in_d() * Vector3(0, 1.3, 2.9)] if not finished or main.walker.position.y > -7.0 else ["n_thread", null]

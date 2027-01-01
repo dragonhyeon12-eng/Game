@@ -154,6 +154,17 @@ const T := {
 	"n_drowned_tower_a": ["A round tower. Its door has an eye on it.", "둥근 탑이다. 문 위에 눈이 있다."], "n_drowned_tower_b": ["Up the stairs inside the round tower, to the last chain.", "둥근 탑 안의 계단을 올라가면 마지막 사슬이 있다."], "n_drowned_out_a": ["There were steps going down, under the water.", "물 밑으로 내려가는 계단이 있었다."], "n_drowned_out_b": ["Down the railed steps by the wall, and out.", "벽 쪽 난간이 있는 계단을 내려가 밖으로."],
 	"n_drowned_head_a": ["Its mouth's open. There's a light in it.", "입이 벌어져 있다. 안에 불빛이 있다."], "n_drowned_head_b": ["Up the steps, into its mouth. That's the door.", "계단을 올라 입속으로. 거기가 문이다."],
 	# ---- the second half of the line
+	# ---- what there is to do at each of the later stops (place.gd: goal), and how far you've got
+	"g_suburbia": ["Untie the kite's string from three letter boxes", "우편함 세 곳에 묶인 연줄 풀기"], "g_suburbia_out": ["Into the house with the yellow door, under the kite", "연 아래, 노란 문이 있는 집으로"],
+	"g_complex": ["Turn the wheels until the water's in the third hall", "밸브를 돌려 물을 세 번째 방까지 보내기"], "g_complex_out": ["Ride the big paper boat out", "커다란 종이배를 타고 나가기"],
+	"g_highwires": ["Wind up the three fallen wires. Whistle, and the birds answer from the next one", "떨어진 전선 세 줄 감아올리기. 휘파람을 불면 새들이 방향을 알려 준다"], "g_highwires_on": ["Press the button at the railway crossing", "철길 건널목의 버튼 누르기"], "g_highwires_out": ["Over the railway, and into the drain", "철길을 건너 배수관 안으로"],
+	"g_mall_arch": ["Find the way down into the shops", "쇼핑가로 내려가는 길 찾기"], "g_mall": ["Carry three light bulbs down to the lift", "전구 세 개를 승강기까지 가져가기"], "g_mall_out": ["Out through the far side of the car park", "주차장 반대편으로 나가기"],
+	"g_last": ["Wake the station up: the power, then the track", "역 깨우기: 전원, 그다음 선로"], "g_last_back": ["Take what each wagon brings back to where it belongs", "화차가 실어 온 것들을 제자리에 돌려놓기"], "g_last_lamp": ["Turn on the signals", "신호기 켜기"], "g_last_over": ["Cross to the other platform, for the last train", "반대편 승강장으로 건너가 막차 기다리기"],
+	"g_drowned": ["Pull three chains to let the water out", "사슬 세 개를 당겨 물 빼기"], "g_drowned_out": ["Out through the giant's open mouth", "거대한 얼굴의 벌어진 입으로 나가기"],
+	"g_nobody": ["Answer the three telephones that are ringing", "울리는 전화 세 대 받기"], "g_nobody_out": ["Follow the red string to the yellow door", "빨간 실을 따라 노란 문으로"],
+	"g_lines": ["Follow the wire that hums, and throw three switches", "웅웅거리는 전선을 따라가 스위치 세 개 내리기"], "g_lines_out": ["Let the train pass, then into the drain across the rails", "열차가 지나가면 철길 건너 배수관으로"],
+	"g_closing": ["Follow the music, and switch off everything that's playing", "음악을 따라가 소리 나는 것을 모두 끄기"], "g_closing_out": ["Out by the middle arch, on the roof", "옥상의 가운데 아치로 나가기"],
+	"g_late": ["Find the track lever, the signal box and the wheel behind the clock", "선로 레버, 신호소, 시계 뒤의 핸들 찾기"], "g_late_out": ["Take the empty seat", "빈자리에 앉기"],
 	"door_out": ["Out to the platform", "승강장으로 나가기"], "off_here": ["Get off here", "여기서 내리기"], "get_on": ["Get on", "열차 타기"], "stops": ["Choose a stop", "내릴 곳 고르기"], "first": ["The first ride", "첫 번째 열차"],
 	"station": ["", ""], "suburbia": ["Eternal Suburbia", "끝없는 주택가"], "complex": ["The Pool Complex", "수영장 단지"], "highwires": ["The High Wires", "높은 전깃줄"], "mall": ["The Shopping District", "쇼핑가"], "last": ["0:37", "0:37"],
 	"vane": ["Turn the weather vane", "풍향계 돌리기"], "yellow": ["Open the yellow door", "노란 문 열기"], "down": ["Down the stairs", "계단 내려가기"], "panel": ["Push the loose tiles", "헐거운 타일 밀기"], "valve": ["Turn the wheel", "밸브 돌리기"], "aboard": ["Climb into the boat", "배에 올라타기"],

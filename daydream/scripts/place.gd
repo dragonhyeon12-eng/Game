@@ -97,6 +97,17 @@ func _harden(n: String) -> void:
 func next() -> Array: return []
 
 
+## What you're here to do, in so many words: [its name in Words, how many are done, of how many] or [its name]. Said when you get here and whenever it
+## changes, and always in the menu. (The first seven stops haven't any: there's nothing you have to do there.)
+func goal() -> Array: return []
+var _goal := []
+var _arrived := 0.0
+func _say_goal(delta: float) -> void:
+	if main.mode != "play" or main.busy or main.walker.held: return
+	_arrived += delta; var g := goal(); if g == _goal or _arrived < 4.5: return
+	_goal = g; main.ui.goal(g)
+
+
 var _stuck := ""                        # what they haven't found yet, for how long, and how near they've been to it
 var _idle := 0.0
 var _told := 0
@@ -111,7 +122,7 @@ func _nudge(delta: float) -> void:
 	var n := next(); var k: String = n[0] if n.size() > 0 else ""
 	if k != _stuck: _stuck = k; _idle = 0.0; _told = 0; _nearest = 1e9
 	if k == "" or main.walker.seat != null: return
-	_idle += delta
+	_idle += delta * (1.0 if goal().is_empty() else 1.7)          # (where there's something to find, they come sooner)
 	if n[1] != null:
 		var d: float = main.walker.position.distance_to(n[1])
 		if d < _nearest - 2.5: _nearest = d; _idle = minf(_idle, FIRST * 0.35)
@@ -148,7 +159,7 @@ var _back_y := 0.0
 
 func _process(delta: float) -> void:
 	if lamp > 0.0 or dark > 0.0: _hold(delta)
-	_nudge(delta)
+	_nudge(delta); _say_goal(delta)
 	if not is_equal_approx(dusk, dusk_to):
 		dusk = move_toward(dusk, dusk_to, delta / dusk_time); RenderingServer.global_shader_parameter_set("dusk", smoothstep(0.0, 1.0, dusk))
 		if sunny_late.w > 0.0: RenderingServer.global_shader_parameter_set("sunny", sunny.lerp(sunny_late, smoothstep(0.0, 1.0, dusk)))

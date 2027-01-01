@@ -10,6 +10,7 @@ var _root: Control
 var _veil: ColorRect
 var _thought: Label
 var _card: Label
+var _aim: Label
 var _prompt: Button
 var _sit: Button
 var _menu_b: Button
@@ -33,7 +34,7 @@ func _ready() -> void:
 	_root = Control.new(); _root.set_anchors_preset(Control.PRESET_FULL_RECT); _root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_root)
 	var th := Theme.new(); th.default_font = font; th.default_font_size = 24; _root.theme = th
 	_ring = _layer(); _ring.draw.connect(_draw_ring)
-	_thought = _text(27, 0.76); _card = _text(40, 0.30); _card.modulate.a = 0.0; _thought.modulate.a = 0.0
+	_thought = _text(27, 0.76); _card = _text(40, 0.30); _card.modulate.a = 0.0; _aim = _text(23, 0.115); _aim.modulate.a = 0.0; _thought.modulate.a = 0.0
 	_prompt = pill("", func(): main.act()); _root.add_child(_prompt); _place(_prompt, Vector2(0.5, 1.0), Vector2(0, -62)); _prompt.visible = false
 	_sit = pill("", func(): main.sit_here(), 20); _root.add_child(_sit); _place(_sit, Vector2(1.0, 1.0), Vector2(-118, -62)); _sit.visible = false
 	_menu_b = pill("", func(): main.menu(true), 20); _root.add_child(_menu_b); _place(_menu_b, Vector2(1.0, 0.0), Vector2(-76, 44)); _menu_b.visible = false
@@ -134,6 +135,7 @@ func menu(on: bool) -> void:
 	_menu = _layer(); _menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new(); dim.color = Color(0.97, 0.90, 0.87, 0.62); dim.set_anchors_preset(Control.PRESET_FULL_RECT); dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; _menu.add_child(dim)
 	var box := VBoxContainer.new(); box.alignment = BoxContainer.ALIGNMENT_CENTER; box.set_anchors_preset(Control.PRESET_FULL_RECT); box.add_theme_constant_override("separation", 14); _menu.add_child(box)
+	var g := goal_text(main.place.goal()); if g != "": var l := _line(g, 24); l.add_theme_color_override("font_color", INK); l.add_theme_color_override("font_shadow_color", Color(1, 1, 1, 0)); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; box.add_child(l)
 	box.add_child(_mid(pill(Words.t("back"), func(): main.menu(false), 27, true)))
 	for k in ["sound", "look", "fisheye", "hiss"]: box.add_child(_mid(_slider(k)))
 	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 14); box.add_child(row)
@@ -194,6 +196,15 @@ func prompt(s: String, small := false) -> void:
 
 func name_card(s: String) -> void:
 	_card.text = s; var w := create_tween(); w.tween_property(_card, "modulate:a", 1.0, 1.4).set_delay(0.6); w.tween_interval(2.0); w.tween_property(_card, "modulate:a", 0.0, 1.8)
+
+
+## What there is to do here, under the top of the screen: for a while, whenever it changes.
+func goal_text(g: Array) -> String: return "" if g.is_empty() else Words.t(g[0]) + ("   %d / %d" % [g[1], g[2]] if g.size() > 2 else "")
+var _aims: Tween
+func goal(g: Array) -> void:
+	if _aims: _aims.kill()
+	if g.is_empty(): _aim.modulate.a = 0.0; return
+	_aims = create_tween(); _aims.tween_property(_aim, "modulate:a", 0.0, 0.3 if _aim.modulate.a > 0.0 else 0.01); _aims.tween_callback(func(): _aim.text = goal_text(g)); _aims.tween_property(_aim, "modulate:a", 1.0, 0.8); _aims.tween_interval(7.0); _aims.tween_property(_aim, "modulate:a", 0.0, 1.5)
 
 
 ## Something crosses your mind. One at a time, never twice in a row.

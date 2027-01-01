@@ -540,6 +540,9 @@ func leave() -> void: if not _gone and not main.busy: _gone = true; main.home()
 func breathed(n: int) -> void: if n == 2: main.ui.say("closing_sit")
 
 
+func goal() -> Array: return ["g_closing", stage, 4] if not finished else ["g_closing_out"]
+
+
 func next() -> Array:
 	var p: Vector3 = main.walker.position
 	if finished: return ["n_cl_arch", Vector3(19.0, UP + 1.6, -96.0)]

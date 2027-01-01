@@ -555,6 +555,9 @@ func allowed(p: Vector3) -> bool: return p.y > _lv - 0.05
 func breathed(n: int) -> void: if n == 2: main.ui.say("drowned_sit")
 
 
+func goal() -> Array: return ["g_drowned", chain, 3] if chain < 3 else ["g_drowned_out"]
+
+
 func next() -> Array:
 	if _going >= 0.0 or finished: return []
 	var p: Vector3 = main.walker.position

@@ -477,6 +477,9 @@ func breathed(n: int) -> void: if n == 2: main.ui.say("lines_sit")
 func allowed(p: Vector3) -> bool: return not field.bare_at(p) and p.y > -0.5
 
 
+func goal() -> Array: return ["g_lines", stage, 3] if stage < 3 else ["g_lines_out"]
+
+
 func next() -> Array:
 	if _after >= 0.0: return []
 	if stage == 3: return ["n_line_out", DRAIN + Vector3(0, 0.8, 0)] if _passing > 22.0 else []

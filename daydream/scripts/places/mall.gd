@@ -378,7 +378,7 @@ func tick(delta: float) -> void:
 func breathed(n: int) -> void: if n == 2: main.ui.say("mall_sit")
 
 
-func goal() -> Array: return ["g_mall", inside, 3] if not finished else ["g_mall_out"]
+func goal() -> Array: return ["g_mall_out"] if finished else (["g_mall_arch"] if main.walker.position.y > ROOF - 1.5 and inside == 0 and not open_.first else ["g_mall", inside, 3])
 
 
 func next() -> Array:

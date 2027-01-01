@@ -207,18 +207,18 @@ const FISH := [
 	["koi", [3, 0, 2, 1, 0], 5, Vector3(54, -0.6, 22.4), Vector3(22, 1.0, 0.4), Vector2(0.62, 0.90), Vector3(4.6, 0.3, 1.5), -0.020, 1.0, 0.16, 4.6],
 	["clown", [0, 0, 1, 0, 2], 3, Vector3.ZERO, Vector3(0.30, 0.10, 0.22), Vector2(0.15, 0.20), Vector3(0.34, 0.09, 0.22), 0.060, 1.0, 0.05, 10.0],          # (at home: so many to an anemone)
 	["puffer", [0, 1], 6, Vector3(47, -0.4, 20.7), Vector3(24, 1.3, 0.3), Vector2(0.32, 0.46), Vector3(1.4, 0.18, 0.45), 0.018, 1.0, 0.08, 5.0],
-	["ray", [0], 1, Vector3(54, 3.7, 20.0), Vector3.ZERO, Vector2(2.8, 2.8), Vector3(22, 0.6, 5.0), 0.012, 0.0, 0.0, 1.7],
-	["ray", [1, 2], 2, Vector3(48, -1.0, 31.0), Vector3(9, 0.4, 0.5), Vector2(2.0, 2.6), Vector3(17, 0.6, 4.0), -0.011, 0.0, 0.3, 1.9],
-	["koi", [0], 1, Vector3(50, 1.6, 44.0), Vector3.ZERO, Vector2(11.0, 11.0), Vector3(27, 1.4, 8.0), 0.0055, 0.0, 0.0, 0.95],
-	["koi", [3], 1, Vector3(66, 5.6, 53.0), Vector3.ZERO, Vector2(8.0, 8.0), Vector3(24, 1.2, 7.0), -0.006, 0.0, 0.0, 1.15],
+	["ray", [0], 1, Vector3(54, 3.7, 19.3), Vector3.ZERO, Vector2(2.8, 2.8), Vector3(22, 0.6, 3.2), 0.012, 0.0, 0.0, 1.7],
+	["ray", [1, 2], 2, Vector3(48, -1.0, 33.2), Vector3(9, 0.4, 0.5), Vector2(2.0, 2.6), Vector3(17, 0.6, 3.2), -0.011, 0.0, 0.3, 1.9],
+	["koi", [0], 1, Vector3(50, 1.9, 43.0), Vector3.ZERO, Vector2(11.0, 11.0), Vector3(27, 1.0, 5.5), 0.0055, 0.0, 0.0, 0.95],
+	["koi", [3], 1, Vector3(60, 5.8, 32.4), Vector3.ZERO, Vector2(8.0, 8.0), Vector3(22, 0.8, 3.4), -0.006, 0.0, 0.0, 1.15],
 ]
 const COATS := {"fusilier": 3, "tang": 3, "butterfly": 3, "koi": 4, "clown": 3, "puffer": 2, "ray": 3}
 
 
-## Deep water with no sides to it, a reef on the bottom (tools/bake/reef.py), paper boats the size of ships going over, and fish: seven kinds, in all
-## their coats (tools/bake/fish.py).
+## The same baths again, drowned and far too big (tools/bake/sunken.py), with corals here and there (tools/bake/reef.py), paper boats the size of ships going
+## over, and fish: seven kinds, in all their coats (tools/bake/fish.py). The big ones go round the pillars, so mind where those are.
 func _out_there(lo: Vector3, hi: Vector3) -> void:
-	_sea = Node3D.new(); add_child(_sea); var wet := {"caustic": Kit.caustic(), "surface": hi.y}
+	_sea = Node3D.new(); add_child(_sea); var wet := {"caustic": Kit.caustic(), "surface": hi.y, "thick": 0.0155, "tinge": Vector3(1.10, 1.06, 0.96)}
 	var box := BoxMesh.new(); box.size = hi - lo - Vector3.ONE * 0.10; box.flip_faces = true; var deep := MeshInstance3D.new(); deep.mesh = box; deep.position = (lo + hi) * 0.5; deep.material_override = Kit.mat("deep", {"ripples": Kit.ripples()}.merged(wet)); deep.sorting_offset = -400.0; add_child(deep)          # (drawn last: most of it's behind something)
 	for q in [[Vector3(66, 11.0, 34), 0.5, 7.9], [Vector3(38, 11.6, 27), -0.4, 5.8], [Vector3(92, 11.4, 52), 1.2, 10.0]]: var n := prop("skiff", Vector3(0.80, 1.06, 1.12), Vector3.ONE, "skiff"); n.position = q[0]; n.rotation.y = q[1]; n.scale = Vector3.ONE * q[2]; _ships.append([n, q[0]])
 	var homes := _reef(wet); var made: Node3D = load("res://places/fish.glb").instantiate(); var rng := RandomNumberGenerator.new(); rng.seed = 11
@@ -237,10 +237,10 @@ func _out_there(lo: Vector3, hi: Vector3) -> void:
 	made.free()
 
 
-## The bottom, and what grows on it. -> where the anemones are
+## The tiles, and what grows on them. -> where the anemones are
 func _reef(wet: Dictionary) -> Array:
-	var made: Node3D = load("res://places/reef.glb").instantiate(); var bed := MeshInstance3D.new(); bed.mesh = (made.find_child("ground", true, false) as MeshInstance3D).mesh; bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; bed.sorting_offset = -200.0; _sea.add_child(bed)
-	bed.material_override = Kit.mat("seabed", {"light": Kit.pic("reef_light"), "sand": Kit.pic("sand"), "rock": Kit.pic("rock"), "grain": Kit.grain()}.merged(wet)); var skin := Kit.mat("reef", {"coat": Kit.pic("reef_coat")}.merged(wet))
+	var hall: Node3D = load("res://places/sunken.glb").instantiate(); var bed := MeshInstance3D.new(); bed.mesh = (hall.find_child("sunken", true, false) as MeshInstance3D).mesh; bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; bed.sorting_offset = -200.0; _sea.add_child(bed); hall.free()
+	bed.material_override = Kit.mat("sunken", {"light": Kit.pic("sunken_light"), "stuff": look.get_shader_parameter("stuff"), "stuff_relief": look.get_shader_parameter("stuff_relief"), "grain": Kit.grain()}.merged(wet)); var skin := Kit.mat("reef", {"coat": Kit.pic("reef_coat")}.merged(wet)); var made: Node3D = load("res://places/reef.glb").instantiate()
 	var where: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://places/reef.bin")); var homes := []
 	for k in where:
 		var mesh: Mesh = (made.find_child(k, true, false) as MeshInstance3D).mesh; var parts := {}
@@ -339,6 +339,9 @@ func carry(w: Walker, delta: float) -> bool:
 
 func breathed(n: int) -> void: if n == 2: main.ui.say("complex_sit")
 func allowed(p: Vector3) -> bool: return p.z < 11.0
+
+
+func goal() -> Array: return ["g_complex"] if not finished else ["g_complex_out"]
 
 
 func next() -> Array:

@@ -556,6 +556,9 @@ func breathed(_n: int) -> void: pass
 func allowed(_p: Vector3) -> bool: return true
 
 
+func goal() -> Array: return ["g_late", stage, 3] if stage < 3 else ["g_late_out"]
+
+
 func next() -> Array:
 	var p: Vector3 = main.walker.position
 	if stage == 0: return ["n_lt_points", AT[0] + Vector3(0, 1.0, 0)]
