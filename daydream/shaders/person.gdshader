@@ -10,12 +10,13 @@ uniform vec3 key = vec3(0.34, 0.33, 0.30);
 uniform vec3 above = vec3(0.72, 0.73, 0.74);
 uniform vec3 below = vec3(0.44, 0.42, 0.40);
 uniform vec3 sun_c = vec3(1.9, 1.6, 1.15);              // where the sun gets in
-varying vec3 tint; varying vec3 n; varying float dist; varying vec3 at; varying vec3 was; varying vec4 what_;
+varying vec3 tint; varying vec3 n; varying float dist; varying vec3 at; varying vec3 was; varying vec4 what_; varying flat float self;          // (who they are: the very same number all over, or a pattern comes and goes in patches)
+
 
 vec2 bend(vec2 yz, float a) { float c = cos(a), s = sin(a); return vec2(yz.x * c - yz.y * s, yz.x * s + yz.y * c); }
 float r_(float a, float b) { return fract(sin(a * 91.17 + b * 37.7) * 4375.85); }
 
-void vertex() {
+void vertex() { self = INSTANCE_CUSTOM.x;
 	vec3 p = VERTEX, q = NORMAL; float me = INSTANCE_CUSTOM.x, f = INSTANCE_CUSTOM.y * 6.28318, what = floor(INSTANCE_CUSTOM.z + 0.5), go = INSTANCE_CUSTOM.w; int limb = int(UV2.x + 0.5); int part = int(UV.x + 0.5);
 	float phone = what == 1.0 ? 1.0 : 0.0, sat = what >= 2.0 && what < 4.0 ? 1.0 : 0.0, strap = what == 4.0 ? 1.0 : 0.0; if (what == 3.0) { phone = 1.0; }
 	float w = UV2.y; vec3 rest = p; float t = TIME * (0.5 + r_(me, 1.0) * 0.4) + me * 60.0;
@@ -50,7 +51,7 @@ void vertex() {
 }
 
 void fragment() {
-	int part = int(what_.x + 0.5); vec3 m = normalize(n); float ao = what_.y; vec3 c = to_light(tint); float me = what_.z; vec2 g = abs(normalize(NORMAL).x) > 2.0 ? was.zy : vec2(was.x + was.z, was.y); bool cloth = part == 2 || part == 3 || part == 12 || part == 5;
+	int part = int(what_.x + 0.5); vec3 m = normalize(n); float ao = what_.y; vec3 c = to_light(tint); float me = self; vec2 g = abs(normalize(NORMAL).x) > 2.0 ? was.zy : vec2(was.x + was.z, was.y); bool cloth = part == 2 || part == 3 || part == 12 || part == 5;
 	float close = clamp(1.6 - dist * 0.25, 0.0, 1.0); float open = 1.0;
 	if (cloth) {
 		if (part == 2) {                                    // some of them have something on it

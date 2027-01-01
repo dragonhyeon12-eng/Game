@@ -327,7 +327,22 @@ def finish(p, near=True):
         F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; a, b, c = (V[F[:, j]] for j in range(3)); fn = np.cross(b - a, c - a); bad = (fn * (nn[F].sum(1))).sum(1) < 0
         if bad.mean() > 0.5: F = F[:, ::-1]
         P.append(V); N.append(nn); U.append(np.stack([np.full(len(V), part), (dark[i] * w).sum(1)], 1)); L.append(np.stack([q.L[i[:, 0], 0], (q.L[i][:, :, 1] * w).sum(1)], 1)); T.append(F + n); n += len(V)
-    return [np.concatenate(q) for q in (P, N, U, L, T)]
+    P, N, U, L, T = [np.concatenate(q) for q in (P, N, U, L, T)]; return [P, N, U, steady(P, U, L, T), T]
+
+
+def steady(P, U, L, T):
+    """Only the sleeve goes with the arm. Below the armpit a sleeve and the side of a jumper are two tubes: the one is all arm, the other isn't any; above it, it changes over bit by bit."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    L = L.copy(); t = T[np.round(U[T[:, 0], 0]) == TOP]; n = len(P)
+    if not len(t): return L
+    join = lambda t: coo_matrix((np.ones(len(t) * 2), (t[:, [0, 1]].ravel(), t[:, [1, 2]].ravel())), (n, n)); l = t[(P[t][:, :, 1] < 1.30).all(1)]; _, c = connected_components(join(l), False); arm = (L[:, 0] > 2.5) & (L[:, 0] < 4.5); mine = np.zeros(n, bool); mine[np.unique(t)] = True
+    for q in np.unique(c[np.unique(l)]):
+        i = np.flatnonzero(c == q); i = i[mine[i]]; side = abs(P[i, 0].mean()) > 0.15; y = P[i, 1]; w = L[i, 1]; a = arm[i]; k = step(1.20, 1.31, y)
+        if side: L[i, 0] = np.where(a, L[i, 0], 3 if (L[i, 0] == 3).any() else 4); L[i, 1] = 1 - (1 - np.where(a, w, 1.0)) * k
+        else: L[i, 1] = np.where(a, w * k, w)
+    A = join(t); A = ((A + A.T) > 0).astype(float); d = np.maximum(np.asarray(A.sum(1)).ravel(), 1); k = mine & arm & (P[:, 1] > 1.20); a = np.where(arm, L[:, 1], 0.0)
+    for _ in range(3): a = np.where(k, 0.45 * a + 0.55 * (A @ a) / d, a)
+    L[k, 1] = a[k]; return L
 
 
 def write(all_, path):
@@ -355,7 +370,15 @@ def look(parts, path, cams=((0, 1.0, -3.2, 0),), w=700, h=900, at=1.0, fov=36, s
         k = bpy.data.cameras.new("c"); k.lens_unit = "FOV"; k.angle = math.radians(fov); k.sensor_fit = "VERTICAL"; o = bpy.data.objects.new("c", k); bpy.context.collection.objects.link(o); o.location = (x, -z, y); o.rotation_euler = (Vector((ax, 0, at)) - o.location).to_track_quat("-Z", "Y").to_euler(); c.camera = o; c.render.resolution_x, c.render.resolution_y = w, h; c.render.filepath = path if len(cams) == 1 else path.replace(".png", "%d.png" % i); bpy.ops.render.render(write_still=True)
 
 
-if __name__ == "__main__" and (len(sys.argv) < 3 or sys.argv[2] not in ("groups",)):
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[2] == "steady":          # the same, for people already made
+    import packed, struct; raw = bytearray(packed.read(sys.argv[1])); n = struct.unpack("<I", raw[:4])[0]; at = 4 + n; at += -at % 4
+    for h in json.loads(raw[4:4 + n]):
+        m = h["points"]; g = lambda o, c, t="<f4": np.frombuffer(bytes(raw[o:o + m * c * 4]), t).reshape(-1, c); P, U, o = g(at, 3), g(at + m * 40, 2), at + m * 48; L = g(o, 2); T = np.frombuffer(bytes(raw[o + m * 8:o + m * 8 + h["corners"] * 4]), "<i4").reshape(-1, 3)
+        Q = (np.round(steady(P, U, L, T) * 256) / 256).astype("<f4"); raw[o:o + m * 8] = Q.tobytes(); at = o + m * 8 + h["corners"] * 4 + sum(q[1] * 4 for q in h.get("less", [])); print(h["name"], int((np.abs(Q - L) > 0.02).any(1).sum()), "of", m)
+    packed.write(sys.argv[1], bytes(raw))
+
+
+if __name__ == "__main__" and (len(sys.argv) < 3 or sys.argv[2] not in ("groups", "steady")):
     import bpy; from PIL import Image
     b = Base(sys.argv[1]); im = np.asarray(Image.open(b.root + "/textures/mpfb_lips.jpg").convert("L"), float) / 255; k = np.array([g == "body" for g in b.G]); t = b.T[k]; b.lips = im[np.clip(((1 - t[:, 1]) * im.shape[0]).astype(int), 0, im.shape[0] - 1), np.clip((t[:, 0] * im.shape[1]).astype(int), 0, im.shape[1] - 1)] > 0.5; print("lips:", b.lips.sum(), "faces")
     a = [q for q in sys.argv[2:] if q.isdigit()]; pic = next((q for q in sys.argv[2:] if q.endswith(".png")), None); which = [int(q) for q in a] or range(8); out = []; parts = []

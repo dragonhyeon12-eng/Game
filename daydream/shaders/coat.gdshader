@@ -9,12 +9,12 @@ uniform vec3 you = vec3(0.0, -99.0, 0.0);
 uniform float half_ = 12.6;
 uniform float round_ = 1.15;
 uniform vec3 all_round = vec3(0.016, 0.022, 0.022);
-varying vec3 tint; varying vec3 n; varying vec3 at; varying vec3 was; varying vec3 what_; varying float dist;
+varying vec3 tint; varying vec3 n; varying vec3 at; varying vec3 was; varying vec3 what_; varying flat float self; varying float dist;
 
 float r_(float a, float b) { return fract(sin(a * 91.17 + b * 37.7) * 4375.85); }
 
 void vertex() {
-	float me = INSTANCE_CUSTOM.y, z = INSTANCE_CUSTOM.z; float straight = half_ * 2.0, bow = 3.14159265 * round_, full = 2.0 * (straight + bow), s = mod(INSTANCE_CUSTOM.x + run, full); vec3 o, d;
+	self = INSTANCE_CUSTOM.y; float me = INSTANCE_CUSTOM.y, z = INSTANCE_CUSTOM.z; float straight = half_ * 2.0, bow = 3.14159265 * round_, full = 2.0 * (straight + bow), s = mod(INSTANCE_CUSTOM.x + run, full); vec3 o, d;
 	if (s < straight) { o = vec3(-half_ + s, 0.0, z + round_); d = vec3(1.0, 0.0, 0.0); }
 	else if (s < straight + bow) { float a = (s - straight) / round_; o = vec3(half_ + sin(a) * round_, 0.0, z + cos(a) * round_); d = vec3(cos(a), 0.0, -sin(a)); }
 	else if (s < 2.0 * straight + bow) { o = vec3(half_ - (s - straight - bow), 0.0, z - round_); d = vec3(-1.0, 0.0, 0.0); }
@@ -31,7 +31,7 @@ void vertex() {
 }
 
 void fragment() {
-	int part = int(what_.x + 0.5); vec3 m = normalize(n), eye = CAMERA_POSITION_WORLD, v = normalize(at - eye); if (dot(m, v) > 0.0) { m = -m; } float ao = what_.y, me = what_.z; vec3 c = pow(tint, vec3(2.2)); float open = 1.0, close = clamp(1.6 - dist * 0.25, 0.0, 1.0);
+	int part = int(what_.x + 0.5); vec3 m = normalize(n), eye = CAMERA_POSITION_WORLD, v = normalize(at - eye); if (dot(m, v) > 0.0) { m = -m; } float ao = what_.y, me = self; vec3 c = pow(tint, vec3(2.2)); float open = 1.0, close = clamp(1.6 - dist * 0.25, 0.0, 1.0);
 	vec4 g = texture(grain, vec2(was.x + was.z * 0.7, was.y) * 1.1 + me);
 	if (part < 2) {
 		float kind = r_(me, 9.0); if (part == 0 && kind < 0.16) { c *= 1.0 + 0.9 * smoothstep(0.44, 0.47, abs(fract((was.z + was.x) / 0.05) - 0.5)); } else if (part == 0 && kind < 0.32) { vec2 q = abs(fract(vec2(was.z + was.x, was.y) / 0.11) - 0.5); c *= 1.0 - 0.45 * max(smoothstep(0.30, 0.34, q.x), smoothstep(0.30, 0.34, q.y)); }
