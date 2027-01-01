@@ -107,6 +107,7 @@ func _process(delta: float) -> void:
 	var fog := misty()
 	if fog:
 		var up := tan(deg_to_rad(c.fov) * 0.5); var wide: float = up * lens.eye.size.x / lens.eye.size.y; var b := c.global_basis.orthonormalized(); var x := b.x * wide; var y := b.y * up; var z := -b.z
+		var tr = _place.get("train"); if tr is Node3D: lens._say(_a, "dry_at", tr.global_position + Vector3(0, 1.12, 0)); lens._say(_a, "dry_half", Vector3(_place.PITCH + 7.85, 1.20, 1.36))
 		lens._say(_a, "eye", eye); lens._say(_a, "look", Projection(Vector4(x.x, x.y, x.z, 0), Vector4(y.x, y.y, y.z, 0), Vector4(z.x, z.y, z.z, 0), Vector4(0, 0, 0, 1))); x = b.x / wide; y = b.y / up
 		RenderingServer.global_shader_parameter_set("air_eye", Projection(Vector4(x.x, x.y, x.z, 0), Vector4(y.x, y.y, y.z, 0), Vector4(z.x, z.y, z.z, 0), Vector4(0, 0, 0, 1)))
 		var lp: Array = []; var lc: Array = []; var gain: float = _place.vapour.get("lamps", 1.0)

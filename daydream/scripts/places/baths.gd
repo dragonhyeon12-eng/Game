@@ -19,12 +19,12 @@ var _playing := false
 
 
 func build() -> void:
-	tune = "baths"; air = "baths"; under = "tile"; haze = Vector4(0.98, 0.97, 0.94, 0.0014); vapour = {"body": Vector4(0.030, -0.30, 0.30, 0.95), "own": Vector3(1.5, 1.6, 1.6), "drift": Vector3(0.05, -0.05, 0.09)}; bed = 1; dusk_time = 22.0
+	tune = "baths"; air = "baths"; under = "tile"; haze = Vector4(0.98, 0.97, 0.94, 0.0014); vapour = {"body": Vector4(0.016, -0.30, 0.28, 0.95), "own": Vector3(1.0, 1.25, 1.25), "drift": Vector3(0.05, -0.05, 0.09)}; bed = 1; dusk_time = 22.0
 	var w := PackedVector4Array(); for k in MANY: w.append(Vector4(-0.8 - 2.4 * k, 1.506, 0.23, 1.494))
 	beams = {"open_at": w, "opens": MANY, "arched": 1.0, "thick": Vector2(0.055, -0.203), "holes_there": 1.0, "holes": Kit.pic("baths_holes"), "pane": Vector4(1, 0, 0, W), "pane_at": Vector4(-21.0, 0.0, 1.0 / 24.0, 1.0 / 3.2), "air_lo": Vector3(-W, TOP, -20.6), "air_hi": Vector3(W, 6.8, 3.2), "beam": Vector4(1.0, 0.95, 0.86, 0.34), "beam_late": 0.0, "sun_day": SUN, "sun_late": SUN}
 	room = {"around": Kit.pic("baths_pano"), "around2": Kit.later("baths_pano", "_dusk"), "taken_at": Vector3(0, 0.7, -9.0), "room_min": Vector3(-W, -1.45, ZB), "room_max": Vector3(W, 6.8, 3.2)}
 	motes = {"box": 5.0, "amount": 0.6, "colour": Vector3(1.0, 0.98, 0.94)}
-	film = {"key": 0.38, "low": Vector3(0.94, 1.01, 1.03), "high": Vector3(1.03, 1.0, 0.95), "contrast": 1.05}
+	film = {"key": 0.38, "low": Vector3(0.94, 1.01, 1.03), "high": Vector3(1.0, 1.0, 0.985), "contrast": 1.06, "sat": 1.05}
 	var m: ShaderMaterial = model("baths", {"room": "baths_room"}, "_dusk", 0.92, 0.90).room.material_override
 	var more := {"tiles": Vector4(0.20, 0.20, 0.0028, 0.36), "vault": Vector4(HS, W, 0, 0), "under": Vector4(TOP, 0.16, 1.5, 1.8), "murk": 0.55, "water": Vector4(PW, Z0, ZB, TOP), "waves": 0.17, "ripples": Kit.ripples(), "wet": Vector4(PW, Z0, ZB, 0.35), "sunlit": 1.15, "shiny": 0.55}
 	for k in more: m.set_shader_parameter(k, more[k])

@@ -35,6 +35,7 @@ vec3 open_up(vec3 c) { c *= c; return c / (1.0 - 0.86 * c); }                   
 // ACES, the film academy's way from light to screen (Stephen Hill's fit of the reference and output transforms): very bright colours go toward
 // white instead of turning into flat patches of themselves.
 vec3 aces(vec3 x) {
+	float sky = max(x.b - max(x.r, x.g), 0.0); x.rg = max(x.rg + vec2(-0.09, 0.055) * sky, vec2(0.0));          // (left alone it turns a blue sky toward violet, and pale)
 	x = vec3(dot(x, vec3(0.59719, 0.35458, 0.04823)), dot(x, vec3(0.07600, 0.90834, 0.01566)), dot(x, vec3(0.02840, 0.13383, 0.83777)));
 	x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081);
 	return clamp(vec3(dot(x, vec3(1.60475, -0.53108, -0.07367)), dot(x, vec3(-0.10208, 1.10813, -0.00605)), dot(x, vec3(-0.00327, -0.07276, 1.07602))), 0.0, 1.0);

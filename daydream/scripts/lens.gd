@@ -81,7 +81,7 @@ func like() -> void:
 	eye.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][t]
 	eye.mesh_lod_threshold = [3.5, 1.8, 1.0, 1.0][t]          # (how soon the plainer ones will do)
 	for v in _soft: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if t >= MEDIUM else SubViewport.UPDATE_DISABLED
-	var f: Dictionary = {"exposure": 1.0, "key": 0.30, "bloom": 0.55, "film": 0.80, "vignette": 0.30, "sat": 1.0, "vivid": 0.0, "contrast": 1.0, "lift": 0.0, "low": Vector3.ONE, "mid": Vector3.ONE, "high": Vector3.ONE}
+	var f: Dictionary = {"exposure": 1.0, "key": 0.30, "bloom": 0.55, "film": 0.64, "vignette": 0.30, "sat": 1.0, "vivid": 0.0, "contrast": 1.0, "lift": 0.0, "low": Vector3.ONE, "mid": Vector3.ONE, "high": Vector3.ONE}
 	if main and main.place: f.merge(main.place.film, true)
 	if t < MEDIUM: f.bloom = 0.0
 	f.merge({"bend": b, "hiss": Keep.hiss * Keep.hiss * 1.2, "fringe": 0.0 if t < MEDIUM else 1.0, "adapt": 0.0 if t < MEDIUM else 0.35}, true)

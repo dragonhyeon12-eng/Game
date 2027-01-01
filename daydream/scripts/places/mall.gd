@@ -37,7 +37,7 @@ var _above: Array = []                  # all that's over the car park
 
 
 func build() -> void:
-	var sun := Vector3(-0.72, 0.42, 0.55).normalized(); tune = "arches"; air = "mall"; under = "tile"; bed = 3; haze = Vector4(0.96, 0.78, 0.72, 0.0036); vapour = {"body": Vector4(0.0045, 0.6, 2.2, 0.75), "floor": 0.0007, "own": Vector3(0.62, 0.44, 0.38), "drift": Vector3(0.08, 0.0, 0.04), "lamps": 0.5}; film = {"sat": 0.95, "bloom": 0.45, "key": 0.315, "low": Vector3(0.98, 0.96, 1.04), "mid": Vector3(1.0, 0.995, 0.985), "high": Vector3(1.03, 1.0, 0.95), "contrast": 1.06}; lowest = -12.0
+	var sun := Vector3(-0.72, 0.42, 0.55).normalized(); tune = "arches"; air = "mall"; under = "tile"; bed = 3; haze = Vector4(0.96, 0.78, 0.72, 0.0036); vapour = {"body": Vector4(0.0034, 0.6, 2.2, 0.75), "floor": 0.0004, "own": Vector3(0.56, 0.42, 0.37), "drift": Vector3(0.08, 0.0, 0.04), "lamps": 0.5}; film = {"sat": 0.95, "bloom": 0.38, "key": 0.300, "low": Vector3(0.98, 0.96, 1.04), "mid": Vector3(1.0, 0.995, 0.985), "high": Vector3(1.03, 1.0, 0.95), "contrast": 1.06}; lowest = -12.0
 	# the evening, in at the glass: the plane of the sunny side of the roof, and the bays that are open
 	var up := Vector3(12.0, 5.6, 0).normalized(); var n := Vector3(-up.y, up.x, 0); var foot := Vector3(-W, ROOF, 0); var v0 := foot.dot(up); var long := Vector2(12.0, 5.6).length(); var gaps := PackedVector4Array()
 	for q in OPEN: gaps.append(Vector4(-L + (q[0] + 0.5) * 3.06, v0 + long * (q[1] + q[2]) * 0.5, 1.47, long * (q[2] - q[1]) * 0.5))
