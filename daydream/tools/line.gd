@@ -140,7 +140,7 @@ func _last(all: Array) -> void:
 func _drowned(all: Array) -> void:
 	await go("drowned", all + Keep.DEEP); var p = m.place; var low := func(n: int) -> void: ok("chain %d" % n, p.chain == n); ok("and the water goes down", await until(func(): return p._going < 0.0 and absf(p._lv - p.LEVEL[n]) < 0.02, 30.0))
 	await walk([[0, 30], [0, 24], [-3.6, 18.2], [-7.6, 18.2], [-12.0, 18.2], [-12.2, 12.8]]); ok("up on the shelf (%.2f)" % w.position.y, w.position.y > 0.2); await use("chain"); await low.call(1)
-	await walk([[-12.0, 18.2], [-7.6, 18.2], [6.5, 8.0], [6.5, 1.0], [6.5, -3.0]]); ok("swimming in the big one", w.in_water); await walk([[27.5, -2.5], [27.5, 3.0]]); ok("in under the wall", w.position.z > 2.0)
+	await walk([[-12.0, 18.2], [-7.6, 18.2], [6.5, 8.0], [6.5, 1.0], [6.5, -3.0]]); ok("swimming in the big one", w.in_water); await _far(p); await walk([[27.5, -2.5], [27.5, 3.0]]); ok("in under the wall", w.position.z > 2.0)
 	await walk([[26.0, 14.0], [28.6, 14.0]]); ok("out of the water, into the first tower (%.2f)" % w.position.y, w.is_on_floor() and w.position.y > -2.3 and not w.in_water)
 	await _spiral(30, 14); ok("up it (%.2f)" % w.position.y, absf(w.position.y - 2.0) < 0.3); await walk([[31.2, 15.0], [33.7, 14.98], [36.6, 15.0]]); ok("over the beam (%.2f)" % w.position.y, absf(w.position.y - 2.0) < 0.3)
 	await walk([[38.65, 15.15]]); await _spiral(37.5, 14); ok("up the second (%.2f)" % w.position.y, absf(w.position.y - 6.0) < 0.3); await walk([[38.55, 15.2], [38.55, 17.8], [38.55, 20.6], [38.6, 21.5], [41.5, 21.5], [43.6, 21.5]]); ok("out to the end (%.2f)" % w.position.y, absf(w.position.y - 5.9) < 0.4)
@@ -150,6 +150,18 @@ func _drowned(all: Array) -> void:
 	var up := []; for k in 37: var a := PI - 0.30 - (k + 0.5) * 0.332; up.append([101.0 + cos(a) * 2.7, 17.0 + sin(a) * 2.7])
 	await walk(up); ok("up all of it (%.2f)" % w.position.y, absf(w.position.y - 3.1) < 0.3); await walk([[101.0, 17.9]]); await use("chain"); await low.call(3); up.reverse(); await walk(up); await walk([[97.0, 17.0], [92.0, 17.0], [92.0, 10.0], [97.5, 9.4], [97.5, 5.0], [97.5, 1.5], [97.5, -3.0]]); ok("out on the bottom (%.2f)" % w.position.y, w.position.y < -7.7 and w.position.z < -2.0)
 	var d := Vector3(sin(p.FACES), 0, cos(p.FACES)); var h: Vector3 = p.HEAD; await walk([[h.x + d.x * 11.0, h.z + d.z * 11.0], [h.x + d.x * 5.0, h.z + d.z * 5.0], [h.x + d.x * 2.2, h.z + d.z * 2.2]]); ok("up to its mouth (%.2f)" % w.position.y, w.position.y > -4.9); await secs(2.0); await use("yellow"); ok("it's done", "drowned" in Keep.done); ok("and away", await until(func(): return m.place.id == "train" or m.busy, 12.0))
+
+
+## Out over the deep: a long way, then a long way down, and back. There's no end to it, nothing down there, and nobody's put back where they started.
+func _far(p) -> void:
+	await walk([[20.0, -60.0], [20.0, -150.0]]); ok("a long way out (%.0f)" % w.position.z, w.position.z < -149.0 and w.in_water)
+	var low := 0.0
+	for i in 60 * 45:
+		if i % 4 == 0: w.jump()
+		await physics_frame; low = minf(low, w.position.y)
+	ok("down and down (%.1f), and no floor" % low, low < -12.0 and w.in_water and w.position.z < -140.0); ok("and up again by itself", await until(func(): return w.position.y > p._lv - 1.6, 90.0))
+	w.put(Vector3(20.0, w.position.y, -380.0), 0.0); await secs(0.5); ok("no way off the edge of it (%.0f)" % w.position.z, w.position.z < -370.0)
+	w.put(Vector3(20.0, p._lv - 1.36, -150.0), 0.0); await secs(0.5); await walk([[20.0, -60.0], [6.5, -3.0]]); ok("back at the door", w.in_water and w.position.z > -4.0)
 
 
 ## Up the inside of a tower: a turn and a bit, from its south-east corner.

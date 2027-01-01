@@ -6,6 +6,7 @@ global uniform float fine;        // the picture quality: 0 LOW .. 3 ULTRA
 global uniform float cloudy;      // how dark a cloud's shadow is out here (0: indoors)
 global uniform vec4 sunny;        // toward the sun; w: how much the air shines round it
 global uniform vec4 torch;        // the lamp in your hand (the third stage): where it is; w: how bright, 0 if you haven't got one
+global uniform vec4 thrown;        // the lamp on water: how high the water is; y: how much of the light comes back up off it
 global uniform vec4 torch_way;    // where it points; w: how much of a place's own light has gone, 0..1
 
 // The street lamps of the second dark map: the eight nearest you, each where it is and how much it's on. (None: streets is 0.)
@@ -91,7 +92,13 @@ vec3 torchlit(vec3 at, vec3 n) {
 	if (torch.w <= 0.0) { return vec3(0.0); }
 	vec3 o = at - torch.xyz; float d = max(length(o), 0.05); o /= d; float r = acos(clamp(dot(o, torch_way.xyz), -1.0, 1.0));
 	float b = 1.05 * exp(-r * r * 34.0) + 0.50 * smoothstep(0.66, 0.26, r) + 0.045 * exp(-(r - 0.42) * (r - 0.42) * 300.0) + 0.030; float e = d * 0.17;
-	return TORCH * (torch.w * b * (0.18 + 0.82 * max(-dot(n, o), 0.0)) / (0.30 + d * 0.10 + e * e));
+	float back = 0.0;
+	if (thrown.y > 0.0 && at.y > thrown.x) {            // what the water throws back up, in moving threads: as if there were another lamp, as far under it as yours is over it
+		vec3 s = vec3(torch.x, 2.0 * thrown.x - torch.y, torch.z), q = at - s; float f = max(length(q), 0.05); q /= f; float a = acos(clamp(dot(q, vec3(torch_way.x, -torch_way.y, torch_way.z)), -1.0, 1.0));
+		vec2 p = s.xz + q.xz * ((thrown.x - s.y) / max(q.y, 0.05)) + (at.xz + at.yy * vec2(0.6, 0.8)) * 0.35; p = p * 3.1 + vec2(sin(p.y * 2.3 + TIME * 0.9), sin(p.x * 2.7 - TIME * 0.8)) * 0.9; float net = (1.0 - abs(sin(p.x + 0.7 * sin(p.y * 1.3 + TIME * 0.7)))) * (1.0 - abs(sin(p.y * 1.1 - 0.8 * sin(p.x * 0.9 - TIME * 0.6)))) ;
+		e = f * 0.13; back = thrown.y * exp(-a * a * 9.0) * (0.22 + 3.0 * net * net) * (0.35 + 0.65 * max(-dot(n, q), 0.0)) / (0.40 + f * 0.08 + e * e);
+	}
+	return TORCH * (torch.w * (b * (0.18 + 0.82 * max(-dot(n, o), 0.0)) / (0.30 + d * 0.10 + d * d * 0.0289) + back));
 }
 
 // Its own shine, coming back to you from something smooth. `e`: how smooth.

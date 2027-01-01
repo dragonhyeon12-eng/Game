@@ -45,15 +45,21 @@ func _find() -> MeshInstance3D:
 	return best
 
 
+## That one, and whatever's the same water on the other side of a doorway.
+func _all(on: float) -> void:
+	if _told == null or not is_instance_valid(_told): return
+	for w in lens.main.place.waters + [_told]:
+		if is_instance_valid(w) and w is MeshInstance3D and (w == _told or absf(w.global_position.y - _told.global_position.y) < 0.004 and w.material_override.shader == _told.material_override.shader): w.material_override.set_shader_parameter("planar", on); w.material_override.set_shader_parameter("from_below", get_texture())
+
+
 func _process(delta: float) -> void:
 	if lens == null or lens.main == null: return
 	_look -= delta
 	if _look <= 0.0 or (_told != null and not is_instance_valid(_told)):
 		_look = 0.15; var w = _find()
 		if w != _told:
-			if _told != null and is_instance_valid(_told): _told.material_override.set_shader_parameter("planar", 0.0)
-			_told = w; if w: w.material_override.set_shader_parameter("from_below", get_texture())
-		if _told: _told.material_override.set_shader_parameter("planar", 1.0)
+			_all(0.0); _told = w
+		_all(1.0)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS if _told else SubViewport.UPDATE_DISABLED; lens.cam.cull_mask = 0xFFFFF & ~(TWIN if _told else 0)
 	if _told == null: RenderingServer.global_shader_parameter_set("doubled", Vector2.ZERO); return
 	RenderingServer.global_shader_parameter_set("doubled", Vector2(_told.global_position.y, 1.0))

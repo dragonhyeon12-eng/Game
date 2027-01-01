@@ -78,7 +78,7 @@ func setup() -> void:
 	RenderingServer.set_default_clear_color(Color(haze.x, haze.y, haze.z) if dark > 0.0 else Color(0.96, 0.89, 0.86)); RenderingServer.global_shader_parameter_set("haze", haze); RenderingServer.global_shader_parameter_set("dusk", dusk); RenderingServer.global_shader_parameter_set("cloudy", cloudy); RenderingServer.global_shader_parameter_set("sunny", sunny)
 	_litter = Litter.begin(self)
 	if not motes.is_empty(): _motes()
-	_aim = -main.walker.cam.global_basis.z; RenderingServer.global_shader_parameter_set("torch", Vector4.ZERO); RenderingServer.global_shader_parameter_set("torch_way", Vector4(0, 0, -1, dark))
+	RenderingServer.global_shader_parameter_set("thrown", Vector4.ZERO); _aim = -main.walker.cam.global_basis.z; RenderingServer.global_shader_parameter_set("torch", Vector4.ZERO); RenderingServer.global_shader_parameter_set("torch_way", Vector4(0, 0, -1, dark))
 	share(self); like(); _harden(call("made_as") if has_method("made_as") else id)
 	for b in Keep.beds.get(id, []): garden.ring(Vector3(b[0], b[1], b[2]), 0.25, 0.7 + 0.42 * float(b[3]), int(26 * float(b[3])), true, bed)
 
@@ -129,8 +129,20 @@ func _show(at: Vector3) -> void:
 
 ## Your lamp: held low on the right, and a little behind where you look.
 func _hold(delta: float) -> void:
-	var c: Camera3D = main.walker.cam; var g := c.global_transform; var f := -g.basis.z; _aim = _aim.slerp(f, 1.0 - exp(-delta * 9.0)).normalized() if _aim.dot(f) > -0.5 else f; var from := g * Vector3(0.24, -0.26, -0.05); var at := g.origin + _aim * 14.0; var d := (at - from).normalized()
+	var c: Camera3D = main.walker.cam; var g := c.global_transform; var f := -g.basis.z; _aim = _aim.normalized().slerp(f.normalized(), 1.0 - exp(-delta * 9.0)).normalized() if _aim.dot(f) > -0.5 else f; var from := g * Vector3(0.24, -0.26, -0.05); var at := g.origin + _aim * 14.0; var d := (at - from).normalized()
 	RenderingServer.global_shader_parameter_set("torch", Vector4(from.x, from.y, from.z, lamp)); RenderingServer.global_shader_parameter_set("torch_way", Vector4(d.x, d.y, d.z, dark))
+	# some of it comes back up off water, if that's what it lands on
+	var far := 16.0; var on := 0.0
+	if lamp > 0.0 and d.y < -0.02:
+		for w in waters:
+			if not is_instance_valid(w) or not (w is MeshInstance3D) or not w.is_visible_in_tree(): continue
+			var y: float = w.global_position.y; var t := (from.y - y) / -d.y; if t <= 0.05 or t >= far: continue
+			var p := from + d * t; var box: AABB = w.global_transform * w.get_aabb(); if p.x < box.position.x or p.x > box.end.x or p.z < box.position.z or p.z > box.end.z: continue
+			var q := PhysicsRayQueryParameters3D.create(from, p); q.exclude = [main.walker.get_rid()]
+			if get_world_3d().direct_space_state.intersect_ray(q).is_empty(): far = t; _back_y = y; on = 0.16 + 0.60 * pow(1.0 + d.y, 2.0)
+	_back_ = move_toward(_back_, on, delta * 2.5); RenderingServer.global_shader_parameter_set("thrown", Vector4(_back_y, _back_, 0, 0))
+var _back_ := 0.0
+var _back_y := 0.0
 
 
 func _process(delta: float) -> void:

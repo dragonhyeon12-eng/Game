@@ -21,6 +21,7 @@ uniform float film = 0.55;            // how much of the film's own curve
 uniform float vignette = 0.30;
 uniform float sat = 1.0;              // how strong the colours are
 uniform float wet = 0.0;              // water on the glass: 1 just out of the pool, 0 dry
+uniform vec3 murk = vec3(0.015, 0.10, 0.10);          // how light the water is, when you're in it
 uniform float under = 0.0;            // 1: the camera is under water
 // The grade: what the shadows, the middle and the lights lean toward, how far apart they are, and how much the quiet colours are brought out.
 uniform vec3 low = vec3(1.0);
@@ -82,7 +83,7 @@ void fragment() {
 	float e = exposure;
 	if (adapt > 0.0) { vec2 m = texture(meter, vec2(0.5)).rg; float seen = floor(m.r * 255.0 + 0.5) / 255.0 + m.g / 255.0; e *= clamp(pow(key / max(seen * seen, 0.02), adapt), 0.80, 1.35); }
 	vec3 l = open_up(min(col, vec3(1.0))) * e;
-	if (under > 0.0) { l = mix(l, l * vec3(0.42, 0.88, 0.86) + vec3(0.015, 0.10, 0.10), under); }
+	if (under > 0.0) { l = mix(l, l * vec3(0.42, 0.88, 0.86) + murk, under); }
 	l = max(l * (1.0 + catches) + max(catches, 0.0) * 0.35, vec3(0.0));
 	if (bloom > 0.0) { vec3 s = textureLod(soft, uv, 0.0).rgb; l += s * s * 2.2 * bloom; }
 	l = mix(l / (1.0 + 0.86 * l), aces(l * 1.20), film);

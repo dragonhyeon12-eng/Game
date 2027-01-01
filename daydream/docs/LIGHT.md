@@ -77,6 +77,13 @@ What the new light of 3.4 and 3.5.1 costs (3.3, then 3.5.1; the middle one of fi
 | MEDIUM | 103, 106 | 40, 43 | 127, 149 | | |
 | HIGH | 108, 115 | 42, 50 | 139, 158 | 261, 294 | 168, 193 |
 
+## Dark water
+
+- `dark_water.gdshader`: a room's water turns into the big one's over the last metres before a doorway (`door`, `door_now`, `door_tint`, `door_body`, `door_swell`), so where the two meet they're the same.
+- The torch lies on it twice: a sheen in the water itself, and the global `thrown` (how high the water is, how much comes back), which `torchlit()` takes as a second lamp as far under the water as yours is over it. `place.gd` only sets it when the torch does land on water.
+- Under it: `murk` in `film`, `sunk` in `vapour`, and the haze. `tools/look.gd` only shows those with `under*1`.
+- `abyss.gdshader`: walls that go on down. The hall's floor (`_dry()` in `drowned.gd`) is only there after the last chain.
+
 ## Finishing a place, and sending it
 
 - `tools/loose.py` lists what touches nothing (`BOX=x0,x1,z0,z1` looks at a part of a big place). `tools/bake/reach.py` takes torn cables up to what's over them, or over to the nearest edge.

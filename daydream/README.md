@@ -66,6 +66,12 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 
 ## Update log
 
+**3.5.2, Deep water.** The Drowned Baths.
+- The water is one water: no gap and no change of colour in the doorways.
+- It's much darker, on top and underneath.
+- The hall with the head has no bottom any more, and no far side: the wall and what the head stands on go down out of sight. (Until the last chain. Then there's a floor.)
+- Your torch shines off the water, and some of it comes back up on to the walls. In the Dead Lines too.
+
 **3.5.1, Small repairs.** A look at every stop, before and after the new light.
 - Blue skies are blue again (the new film look had turned them a little violet), and the film look is lighter everywhere. 0:37, the White Baths and the Shopping District are clearer, and there's no fog inside trains.
 - In the dark stops the torch makes a beam in the fog, not a ball.

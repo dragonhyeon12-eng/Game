@@ -4,6 +4,8 @@ extends Plain
 
 const LEVEL := [0.0, -2.2, -4.4, -7.7]
 const LOW := -7.9                       # the bottom of the hall that doesn't end
+const PIT := -110.0                     # as far down as there's anything at all
+const OPEN := Vector3(0.007, 0.0145, 0.0165)          # what it's like to look down into
 const ROOF := 8.6                       # and its ceiling
 const TEAL := Color(0.30, 0.45, 0.44)
 const GREY := Color(0.60, 0.645, 0.65)
@@ -44,14 +46,16 @@ var _dark_for := -1.0
 var _groan := 24.0
 var _swell := 0.0
 var _murk: MeshInstance3D
+var _bottom: StaticBody3D                # there isn't one, until the water's gone
+var _deep_: Array = []                   # what goes on down
 var _behind: MeshInstance3D              # past the last of it
 
 
 func build() -> void:
-	tune = "drowned"; air = "drowned"; under = "tile"; bed = 4; lowest = -13.0; can_sit = true; lamp = 1.0
+	tune = "drowned"; air = "drowned"; under = "tile"; bed = 4; lowest = -104.0; can_sit = true; lamp = 1.0
 	_behind = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radial_segments = 24; ball.rings = 12; ball.radius = main.lens.cam.far * 0.97; ball.height = ball.radius * 2.0; _behind.mesh = ball; _behind.material_override = Kit.mat("behind"); _behind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _behind.extra_cull_margin = 4000.0; add_child(_behind)
-	film = {"key": 0.32, "bloom": 0.50, "vignette": 0.54, "film": 0.45, "sat": 0.94, "low": Vector3(0.92, 1.0, 1.02), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.35}
-	haze = Vector4(0.085, 0.115, 0.125, 0.0115); vapour = {"body": Vector4(0.060, -0.5, 1.5, 0.8), "floor": 0.004, "own": Vector3(0.012, 0.022, 0.024), "drift": Vector3(0.16, 0.0, 0.07)}; motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(0.80, 0.92, 0.95)}; bounds = Rect2(-46.0, -84.0, 163.6, 123.6)
+	film = {"key": 0.32, "bloom": 0.50, "vignette": 0.54, "film": 0.45, "sat": 0.94, "low": Vector3(0.92, 1.0, 1.02), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.35, "murk": Vector3(0.001, 0.007, 0.009)}
+	haze = Vector4(0.085, 0.115, 0.125, 0.0115); vapour = {"sunk": 1.0, "body": Vector4(0.060, -0.5, 1.5, 0.8), "floor": 0.004, "own": Vector3(0.012, 0.022, 0.024), "drift": Vector3(0.16, 0.0, 0.07)}; motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(0.80, 0.92, 0.95)}; bounds = Rect2(-46.0, -84.0, 163.6, 123.6)
 	chain = clampi(int(noted("chain", 0)), 0, 3); _lv = LEVEL[chain]
 	around = [Vector3(-2.0, 1.3, 15.0), Vector3(-14.0, -1.15, 6.0), Vector3(14.0, 2.5, 26.0)]
 	light({"age": 0.85, "vary": 0.55, "grout": 0.86, "wavers": 0.050, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(-14, 15.9, 14, 26.0), Vector4(-14, 6, 14, 15.9), Vector4(-14, 6, -11.3, 26), Vector4(23, 0, 64.3, 30.5), Vector4(64.4, 0, 119, 35), Vector4.ZERO], "dyes": PackedVector3Array(DYES), "gloomy": 1.0, "deep": Vector4(0.30, 0.62, 0.60, 0.0), "lost": 0.10, "to_key": Vector3(0.2, 0.9, 0.3).normalized(), "key": Vector3(0.10, 0.12, 0.12), "above": Vector3(0.20, 0.24, 0.25), "below": Vector3(0.12, 0.15, 0.16), "tide": Vector4(LEVEL[0], LEVEL[1], LEVEL[2], 1.0)})
@@ -100,7 +104,6 @@ func _green() -> void:
 ## The one that doesn't end: a wall to come out of, and then nothing to hold on to.
 func _endless() -> void:
 	b.wall(Vector3(-60, 0, 0.25), Vector3(130, 0, 0.25), LOW, ROOF, 0.5, PALE, Blocks.TILE, [[64.0, 69.0, -1.15, 1.6], [86.0, 89.0, LOW, -0.6], [94.0, 99.0, 1.4, 5.6], [156.0, 159.0, LOW, -5.0]])
-	b.bar(Vector3(-60, LOW - 1.0, -95), Vector3(130, LOW, 0.0))
 	for q in [[64.0, 1.6, 5.0], [86.0, -0.6, 3.0], [156.0, -5.0, 3.0]]: var x: float = q[0] - 60.0; b.span(Vector3(x - 0.24, q[1], -0.05), Vector3(x + q[2] + 0.24, q[1] + 0.24, 0.0), WHITE, Blocks.TILE, false)
 	# a ledge along part of it, with the end broken off
 	b.span(Vector3(9.6, -2.6, -1.5), Vector3(23.5, -1.95, 0.0), PALE, Blocks.TILE); b.box(Vector3(24.6, -2.75, -0.8), Vector3(1.5, 0.6, 1.4), PALE, Blocks.TILE, 0.16, true, "xXyYzZ", Vector3(0.12, 0, -0.32))
@@ -271,15 +274,17 @@ func _plane(size: Vector2, at: Vector3, m: ShaderMaterial, order := 0) -> MeshIn
 
 func _surfaces() -> void:
 	_roof = Kit.mat("endless", {"grain": Kit.grain(), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief")}); _plane(Vector2(1300, 600), Vector3(44, ROOF, -300), _roof)
-	_floor = Kit.mat("endless", {"grain": Kit.grain(), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief"), "ground": 1.0}); _plane(Vector2(1300, 600), Vector3(44, LOW, -300), _floor)
-	var wet := {"ripples": Kit.ripples(), "caustic": Kit.caustic()}; var pano := Kit.pic("drowned_pano0"); var green := {"tint": Vector3(0.020, 0.070, 0.066), "body": 0.42, "swell_": 0.26, "lamps_c": Vector3(0.60, 0.95, 0.86)}
+	_floor = Kit.mat("endless", {"grain": Kit.grain(), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief"), "ground": 1.0}); _ground_ = _plane(Vector2(1300, 600), Vector3(44, LOW, -300), _floor)
+	var wet := {"ripples": Kit.ripples(), "caustic": Kit.caustic()}; var pano := Kit.pic("drowned_pano0"); var green := {"tint": Vector3(0.008, 0.030, 0.029), "body": 0.62, "swell_": 0.26, "lamps_c": Vector3(0.60, 0.95, 0.86)}
 	if pano: green.merge({"mirrored": 1.0, "around": pano, "around2": pano, "taken_at": around[0], "room_min": around[1], "room_max": around[2]})
 	_waters.append([_plane(Vector2(28.0, 24.0), Vector3(0, _lv, 18.0), Kit.mat("dark_water", wet.merged(green)), 2), -1.10])
 	_waters.append([_plane(Vector2(5.0, 6.0), Vector3(6.5, _lv, 3.0), Kit.mat("dark_water", wet.merged(green)), 2), -1.10])
-	_waters.append([_plane(Vector2(1300, 600), Vector3(44, _lv, -300), Kit.mat("dark_water", wet.merged({"grid": 1.0, "over": ROOF, "tint": Vector3(0.050, 0.082, 0.088), "body": 0.74, "swell_": 0.30, "views": Kit.pic("colossus_views")})), 2), -99.0])
-	_waters.append([_plane(Vector2(40.5, 29.5), Vector3(44.0, _lv, 15.25), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.020, 0.046, 0.066), "body": 0.60, "swell_": 0.42, "lamps_c": Vector3(0.66, 0.84, 1.0)})), 2), -99.0])
-	_waters.append([_plane(Vector2(20.2, 24.0), Vector3(WX + 10.0, _lv, WZ + 12.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.022, 0.066, 0.064), "body": 0.30, "swell_": 0.20, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), DEEP_ + 0.05])
-	_waters.append([_plane(Vector2(33.5, 33.6), Vector3(101.4, _lv, 17.2), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.026, 0.082, 0.080), "body": 0.30, "swell_": 0.30, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), -99.0])
+	_waters.append([_plane(Vector2(1300, 600), Vector3(44, _lv, -300), Kit.mat("dark_water", wet.merged({"grid": 1.0, "over": ROOF, "tint": OPEN, "body": 0.985, "swell_": 0.30, "views": Kit.pic("colossus_views")})), 2), -99.0])
+	_waters.append([_plane(Vector2(40.75, 30.0), Vector3(44.125, _lv, 15.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.007, 0.015, 0.021), "body": 0.90, "swell_": 0.42, "lamps_c": Vector3(0.66, 0.84, 1.0)})), 2), -99.0])
+	_waters.append([_plane(Vector2(20.15, 24.0), Vector3(WX + 10.075, _lv, WZ + 12.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.009, 0.026, 0.026), "body": 0.52, "swell_": 0.20, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), DEEP_ + 0.05])
+	_waters.append([_plane(Vector2(33.5, 34.0), Vector3(101.4, _lv, 17.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.008, 0.024, 0.025), "body": 0.62, "swell_": 0.30, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), -99.0])
+	for i in [1, 3, 5]: var m: ShaderMaterial = _waters[i][0].material_override; m.set_shader_parameter("door_tint", OPEN); m.set_shader_parameter("door_swell", 0.30); m.set_shader_parameter("over", ROOF); m.set_shader_parameter("views", Kit.pic("colossus_views"))
+	_abyss()
 	mirrors = true; for w in _waters: waters.append(w[0])
 	var up := [[Vector4(-12.3, 2.4, 13.0, 0.9), Vector4(-12.3, 2.4, 17.0, 0.9), Vector4(-12.3, 2.4, 21.0, 0.9), Vector4(-2.2, 2.4, 20.1, 0.5), Vector4(3.2, 2.4, 16.0, 0.5), Vector4(-2.2, 2.4, 11.9, 0.5)], [], [], [Vector4(47.0, 16.0, 16.0, 2.2), Vector4(40.0, 16.0, 8.0, 1.0)], [], [Vector4(90, 13.9, 17, 1.2), Vector4(112, 13.9, 6, 1.2), Vector4(101, 13.9, 28, 1.2)]]
 	for i in up.size(): var l: Array = up[i].duplicate(); var n := l.size(); while l.size() < 6: l.append(Vector4.ZERO); _waters[i][0].material_override.set_shader_parameter("lamps_", l); _waters[i][0].material_override.set_shader_parameter("lamps_n", n)
@@ -291,6 +296,26 @@ func _surfaces() -> void:
 		g.position = at; g.rotation.y = turn; _gates[n] = [g, moves(g, Vector3(wide, high, 0.2), Vector3(0, high * 0.5, 0)), at.y, high]
 	gate.call("tall", Vector3(27.5, LOW, 0.25), 3.0, 7.3, 0.0); gate.call("warren", Vector3(64.25, -5.3, 14.0), 2.2, 2.4, PI * 0.5); gate.call("out", Vector3(97.5, LOW, 0.25), 3.0, 2.9, 0.0)
 	for k in ["tall", "warren", "out"]: if chain > ["tall", "warren", "out"].find(k): _open(k, true)
+
+
+## Under the big one there's nothing. The wall you came out of goes on down, and so does what the head stands on.
+func _abyss() -> void:
+	var m := Kit.mat("abyss", {"grain": Kit.grain(), "stuff": Real.stuff("stuff"), "stuff_relief": Real.stuff("stuff_relief")}); var r: ShaderMaterial = m.duplicate(); r.set_shader_parameter("round_", 27.0 * 0.2 / TAU * 6.0); _deep_ = [m, r]; var keep := StaticBody3D.new(); add_child(keep)
+	var put := func(mesh: Mesh, at: Vector3, turn: float, shape: Shape3D, where: Vector3) -> void:
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.material_override = r if mesh is CylinderMesh else m; mi.position = at; mi.rotation.y = turn; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+		var c := CollisionShape3D.new(); c.shape = shape; c.position = where; c.rotation.y = turn; keep.add_child(c)
+	var box := func(size: Vector3) -> BoxShape3D: var s := BoxShape3D.new(); s.size = size; return s
+	var wall := func(x0: float, x1: float, y1: float) -> void: var q := QuadMesh.new(); q.size = Vector2(x1 - x0, y1 - PIT); put.call(q, Vector3((x0 + x1) * 0.5, (y1 + PIT) * 0.5, -0.012), PI, box.call(Vector3(x1 - x0, y1 - PIT, 0.5)), Vector3((x0 + x1) * 0.5, (y1 + PIT) * 0.5, 0.252))
+	wall.call(-60.0, 130.0, LOW); wall.call(-620.0, -60.0, ROOF); wall.call(130.0, 690.0, ROOF)
+	var high := LOW - 0.03 - PIT; var foot := CylinderMesh.new(); foot.top_radius = 5.4; foot.bottom_radius = 5.4; foot.height = high; foot.radial_segments = 40; foot.rings = 1; var round_ := CylinderShape3D.new(); round_.radius = 5.4; round_.height = high; put.call(foot, Vector3(HEAD.x, PIT + high * 0.5, HEAD.z), 0.0, round_, Vector3(HEAD.x, PIT + high * 0.5, HEAD.z))
+	var step := BoxMesh.new(); step.size = Vector3(3.3, high, 7.0); var d := Vector3(sin(FACES), 0, cos(FACES)) * 6.4; put.call(step, Vector3(HEAD.x + d.x, PIT + high * 0.5, HEAD.z + d.z), FACES, box.call(step.size), Vector3(HEAD.x + d.x, PIT + high * 0.5, HEAD.z + d.z))
+	_bottom = StaticBody3D.new(); add_child(_bottom); var c := CollisionShape3D.new(); c.shape = box.call(Vector3(190.0, 1.0, 95.0)); c.position = Vector3(35.0, LOW - 0.5, -47.5); _bottom.add_child(c); _dry(chain == 3)
+
+
+## Once it's gone, there's a floor after all.
+func _dry(yes: bool) -> void:
+	_bottom.get_child(0).set_deferred("disabled", not yes); _ground_.visible = yes; bounds = Rect2(-46.0, -84.0, 163.6, 123.6) if yes else Rect2(-360.0, -420.0, 800.0, 459.6)
+var _ground_: MeshInstance3D
 
 
 func _ball(at: Vector3, r: float) -> void:
@@ -346,7 +371,8 @@ func _all_chains() -> void:
 ## Something a long way down opens.
 func _pull(i: int) -> void:
 	if chain != i - 1 or _going >= 0.0: return
-	chain = i; note("chain", i); _going = 0.0; _chains[i - 1].swing = 1.0; main.sound.play("chain", -5.0); main.sound.play("drain", -3.0); var w := create_tween(); w.tween_property(_chains[i - 1].n, "position:y", _chains[i - 1].n.position.y - 0.35, 0.5).set_trans(Tween.TRANS_BACK)
+	chain = i; note("chain", i); _going = 0.0; if i == 3: _dry(true)
+	_chains[i - 1].swing = 1.0; main.sound.play("chain", -5.0); main.sound.play("drain", -3.0); var w := create_tween(); w.tween_property(_chains[i - 1].n, "position:y", _chains[i - 1].n.position.y - 0.35, 0.5).set_trans(Tween.TRANS_BACK)
 	main.ui.say("drowned_%d" % i, 5.0); _open(["tall", "warren", "out"][i - 1])
 	if i == 1: for k in [FAR, NEAR]: _dying[k] = 2.5 if k == FAR else 5.5
 	if i == 2: _dying[SKY] = 3.0; _dying[HALL] = 6.0
@@ -432,12 +458,18 @@ func _tell_all() -> void:
 	var light_: Array = [Vector3(0.55, 0.95, 0.85) * (0.12 + 0.95 * maxf(_on[0], _on[1]) + 0.4 * _on[2]), Vector3(0.5, 0.8, 0.8) * (0.06 + 0.5 * _on[0]), c, Vector3(0.62, 0.80, 0.95) * (0.10 + 0.9 * _on[3]), Vector3(1.0, 0.90, 0.72) * (0.06 + 0.9 * _on[4]), Vector3(1.0, 0.92, 0.76) * (0.06 + 1.0 * _on[4])]
 	for i in _waters.size():
 		var w: MeshInstance3D = _waters[i][0]; w.position.y = _lv; w.visible = _lv > _waters[i][1]; var m: ShaderMaterial = w.material_override; m.set_shader_parameter("now", light_[i]); m.set_shader_parameter("rush", clampf(1.0 - absf(_going - 4.0) / 6.0, 0.0, 1.0) if _going >= 0.0 else _swell * 0.3); m.set_shader_parameter("lamps_c", light_[i] * 0.9)
-	var far: ShaderMaterial = _waters[2][0].material_override; far.set_shader_parameter("head", Vector4(_head.position.x, _head.position.y, _head.position.z, _head.rotation.y)); far.set_shader_parameter("head_size", BIG); far.set_shader_parameter("body", lerpf(0.10, 0.74, smoothstep(0.15, 1.6, _lv - LOW))); far.set_shader_parameter("head_lit", 0.10 + 0.8 * _alive); far.set_shader_parameter("off", Vector3(0.13, 0.155, 0.165) * (0.10 + hall))
+	var far: ShaderMaterial = _waters[2][0].material_override; far.set_shader_parameter("head", Vector4(_head.position.x, _head.position.y, _head.position.z, _head.rotation.y)); far.set_shader_parameter("head_size", BIG); far.set_shader_parameter("body", lerpf(0.10, 0.985, smoothstep(0.15, 1.6, _lv - LOW))); far.set_shader_parameter("head_lit", 0.10 + 0.8 * _alive); far.set_shader_parameter("off", Vector3(0.13, 0.155, 0.165) * (0.10 + hall))
+	for q in [[1, 4.0, 9.0, 6.0, _lv > -1.1], [3, 26.0, 29.0, 9.0, _lv < -0.6], [5, 96.0, 99.0, 6.0, _lv < -5.0]]:
+		var m: ShaderMaterial = _waters[q[0]][0].material_override; m.set_shader_parameter("door", Vector4(q[1], q[2], q[3], 1.0 if q[4] else 0.0)); m.set_shader_parameter("door_now", c); for k in ["head", "head_size", "head_lit", "off", "alive", "way", "way_on"]: m.set_shader_parameter(k, far.get_shader_parameter(k))
+		m.set_shader_parameter("door_body", far.get_shader_parameter("body"))
+	for m in _deep_: m.set_shader_parameter("now", Vector3(0.20, 0.245, 0.255) * (0.08 + hall)); m.set_shader_parameter("top", _lv)
 	if _marble:
 		for m in [_marble, _plain]: m.set_shader_parameter("now", Vector3(0.90, 1.0, 1.06) * (0.05 + hall)); m.set_shader_parameter("dim", Vector3(0.13, 0.155, 0.165) * (0.20 + hall)); m.set_shader_parameter("water", _lv); m.set_shader_parameter("wet", LEVEL[maxi(chain - 1, 0)] if chain > 0 else 0.1); m.set_shader_parameter("mouth", _out.global_position + _out.global_basis.y.normalized() * 1.2 + _out.global_basis.z.normalized() * 0.6); m.set_shader_parameter("inside", _lit_)
 		_glow_.material_override.set_shader_parameter("strength", _lit_ * 0.5)
 	# (under the panels there's a mist, and it's them you see in it)
-	var cam: Vector3 = main.walker.position; var under_ := smoothstep(8.5, 1.0, cam.z) * (1.0 - smoothstep(0.0, 6.0, cam.y - 6.0)); var air_ := (haze * Vector4(0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 1.0)).lerp(Vector4(0.36, 0.425, 0.44, 0.0) * (0.12 + 0.95 * hall) + Vector4(0, 0, 0, 0.021), under_); RenderingServer.global_shader_parameter_set("haze", air_); RenderingServer.set_default_clear_color(Color(air_.x, air_.y, air_.z)); _behind.global_position = main.lens.cam.global_position; _behind.visible = under_ > 0.0
+	var cam: Vector3 = main.walker.position; var under_ := smoothstep(8.5, 1.0, cam.z) * (1.0 - smoothstep(0.0, 6.0, cam.y - 6.0)); var air_ := (haze * Vector4(0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 1.0)).lerp(Vector4(0.36, 0.425, 0.44, 0.0) * (0.12 + 0.95 * hall) + Vector4(0, 0, 0, 0.021), under_); var eye: float = main.lens.cam.global_position.y
+	if main.walker.in_water and eye < _lv - 0.03: var d := exp(-(_lv - eye) * 0.10) * (0.35 + 0.65 * hall); air_ = Vector4(0.014 * d, 0.045 * d, 0.052 * d, 0.085)          # (in it: a few metres, and then nothing)
+	RenderingServer.global_shader_parameter_set("haze", air_); RenderingServer.set_default_clear_color(Color(air_.x, air_.y, air_.z)); _behind.global_position = main.lens.cam.global_position; _behind.visible = true
 var _lit_ := 0.0
 
 
@@ -496,8 +528,11 @@ func carry(w: Walker, delta: float) -> bool:
 	else: w.sink += ((to - p.y) * 9.0 - w.sink * 3.2) * dt
 	var up := w.sink * delta; if absf(up) > 0.0001: w.move_and_collide(Vector3(0, up, 0))
 	var go := Vector3(w.velocity.x, 0, w.velocity.z) * delta; var pushed := go.length()
-	if w.position.z < -74.0 and go.z < 0.0: go.z *= 0.15          # (there isn't any more of it, but nobody has to know)
-	if w.position.x < -36.0 and go.x < 0.0: go.x *= 0.15
+	var home := Vector3(HEAD.x - p.x, 0, -20.0 - p.z); var far := home.length()          # (it goes on and on; it's never as far back as it was out)
+	if far > 60.0 and go.dot(home) > 0.0: go *= 1.0 + minf((far - 60.0) * 0.02, 1.8)
+	if w.position.z < -400.0 and go.z < 0.0: go.z *= 0.1
+	if (w.position.x < -340.0 and go.x < 0.0) or (w.position.x > 420.0 and go.x > 0.0): go.x *= 0.1
+	if p.y < -52.0: w.sink = maxf(w.sink, 0.3)
 	var stopped := false
 	for k in 3:
 		if go.length() < 0.0005: break

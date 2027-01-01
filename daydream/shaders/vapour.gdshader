@@ -15,6 +15,7 @@ uniform vec3 storeys = vec3(0.0, 900.0, 900.0);         // how high each floor i
 uniform float floors = 1.0;
 uniform vec3 dry_at = vec3(0.0, -900.0, 0.0);          // where none gets in: the inside of a train, and half how big that is
 uniform vec3 dry_half = vec3(0.0);
+uniform float sunk = 0.0;                               // 1: you're in the water, and in there it isn't mist, it's just dark
 uniform vec3 drift = vec3(0.10, 0.0, 0.05);             // metres a second
 uniform vec4 lamp_at[12];                               // what shines in it: where, how far it reaches
 uniform vec4 lamp_c[12];                                // what colour, how bright; w: 1 if it only shines downward
@@ -35,5 +36,6 @@ void fragment() {
 	if (streets > 0.5) { for (int i = 0; i < 8; i++) { vec4 s = i < 4 ? street_a[i] : street_b[i - 4]; vec3 o = s.xyz - at; float r2 = dot(o, o); l += SODIUM * (s.w * 1.9 * clamp(o.y / sqrt(r2 + 0.01) * 1.4 + 0.10, 0.0, 1.0) / (0.35 + r2)); } }
 	if (passing.x > -800.0) { l += vec3(1.0, 0.80, 0.50) * by_train(at) * 0.10; }
 	if (torch.w > 0.0) { vec3 o = at - torch.xyz; float r = max(length(o), 0.05), c = dot(o / r, torch_way.xyz); l += TORCH * (torch.w * (0.30 * pow(max(c, 0.0), 60.0) + 0.14 * smoothstep(0.80, 0.97, c)) * mix(0.55, 1.45, n) / (0.45 + r * 0.42 + r * r * 0.085)); }
+	l *= mix(vec3(1.0), vec3(0.10, 0.19, 0.20), sunk); thick *= 1.0 - 0.68 * sunk;
 	COLOR = vec4(sqrt(l / (1.0 + 0.86 * l)), 1.0 - exp(-thick * (b - a)));
 }
