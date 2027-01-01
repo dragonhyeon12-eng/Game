@@ -28,6 +28,7 @@ uniform float murk = 0.0;                                                       
 uniform float weave = 0.0;                                                         // seats: what's rough and isn't metal is woven
 uniform sampler2D cover : filter_linear, repeat_disable, hint_default_black;      // the grass on this floor, from above: how much there is of it (Train._meadow)
 uniform vec4 cover_at = vec4(0.0);                                                // where that picture starts, 1 / its size (0: no grass)
+uniform vec4 slats = vec4(0.0);                                                    // a dark grille overhead (the picture has it as plain black): from what height, half its width, how far apart they are, how much light gets to it
 uniform float brushed = 0.0;                                                      // metal here was brushed along its length: what it shows is drawn out up and down
 varying vec3 at;
 varying vec3 facing;
@@ -72,6 +73,16 @@ vec4 woven(float dist) {
 	vec4 g = texture(grain, q * 2.6); return vec4(leaf * clamp(1.3 - px * 70.0, 0.25, 1.0), yarn, g.r - 0.5, g.b);
 }
 
+// The grille over the aisle: painted slats with the dark behind them, lit from the panels either side and dusty along their edges.
+vec3 grille(vec3 v) {
+	float x = at.x + 0.28, e = slats.z, w = fwidth(x); float k = x / e, far = smoothstep(0.35, 1.1, w / e * 2.0); float side = abs(at.x) / slats.y;
+	float d = abs(fract(k + 0.5) - 0.5) * e, s = mix(1.0 - smoothstep(0.016 - w, 0.016 + w, d), 0.57, far); vec4 g = texture(grain, vec2(at.x * 1.7, at.z * 0.31)), h = texture(grain, at.xz * 2.9);
+	float edge = (1.0 - far) * smoothstep(0.016 + w, 0.014, d) * smoothstep(0.009, 0.015, d);                       // (their rounded edges catch it)
+	float gap = fract(at.z / 1.0 + 0.5); float join = (1.0 - smoothstep(0.004, 0.004 + fwidth(at.z) * 1.5, abs(gap - 0.5)));
+	vec3 l = vec3(1.0, 0.95, 0.84) * mix(0.50, 1.0, side * side) * slats.w; vec3 c = mix(vec3(0.010), vec3(0.098, 0.100, 0.102) * (0.78 + 0.5 * g.g) + vec3(0.060, 0.056, 0.048) * smoothstep(0.50, 0.85, h.b) * 0.8, s);
+	return c * l * (1.0 + edge * 1.1) * (1.0 - join * 0.6) + l * 0.05 * pow(1.0 - abs(v.y), 3.0) * s;
+}
+
 void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); vec3 f = abs(facing);
 	vec3 c = texture(day, UV).rgb;
@@ -79,6 +90,7 @@ void fragment() {
 	c = pow(max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, rich), vec3(0.0)), vec3(lift));
 	float lamp = smoothstep(0.66, 0.86, min(c.r, min(c.g, c.b)));                        // a lamp, or as bright as one
 	if (weave > 0.0) { c *= mix(vec3(1.0), c * vec3(1.0, 0.985, 0.95), lamp); }          // the ceiling's lights: what the film flattened, given back
+	if (slats.y > 0.0 && at.y > slats.x && abs(at.x) < slats.y && facing.y < -0.5) { c = shut(grille(v)); }
 	vec2 q = f.y > 0.7 ? at.xz : (f.x > f.z ? at.zy : at.xy);
 	float near = clamp(3.0 / dist, 0.0, 1.0);
 	c *= 1.0 + (texture(grain, q * grain_scale).r - 0.5) * grain_amount * near * 2.0 * (1.0 - lamp * 0.8);

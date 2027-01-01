@@ -27,6 +27,8 @@ var room := {}                          # what its shiny things show of it (shad
 var sunny := Vector4(0, 1, 0, 0)        # out of doors: toward the sun, and how much the haze shines round it
 var sunny_late := Vector4(0, 1, 0, 0)
 var cloudy := 0.0                       # the shadows of clouds
+var litter := {}                        # what lies about on the floors (scripts/litter.gd)
+var _litter: Litter
 var motes := {}                         # dust, or pollen: the values for shaders/motes.gdshader
 var lamp := 0.0                         # the one in your hand (the third stage): how bright
 var dark := 0.0                         # how much of a place's own light has gone
@@ -49,6 +51,7 @@ func breathed(_n: int) -> void: pass
 ## The picture quality: how much of what's worked out as you look (sunbeams, reflections, relief) there is.
 func like() -> void:
 	var t := Keep.tier(); RenderingServer.global_shader_parameter_set("fine", float(t))
+	if _litter: _litter.like()
 	if _dust: _dust.visible_instance_count = [0, 90, 170, 300][t]
 
 
@@ -73,6 +76,7 @@ func setup() -> void:
 	garden = Garden.new(); garden.ground = _where; add_child(garden); Blocks.open("")
 	build()
 	RenderingServer.set_default_clear_color(Color(haze.x, haze.y, haze.z) if dark > 0.0 else Color(0.96, 0.89, 0.86)); RenderingServer.global_shader_parameter_set("haze", haze); RenderingServer.global_shader_parameter_set("dusk", dusk); RenderingServer.global_shader_parameter_set("cloudy", cloudy); RenderingServer.global_shader_parameter_set("sunny", sunny)
+	_litter = Litter.begin(self)
 	if not motes.is_empty(): _motes()
 	_aim = -main.walker.cam.global_basis.z; RenderingServer.global_shader_parameter_set("torch", Vector4.ZERO); RenderingServer.global_shader_parameter_set("torch_way", Vector4(0, 0, -1, dark))
 	share(self); like(); _harden(call("made_as") if has_method("made_as") else id)

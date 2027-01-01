@@ -11,7 +11,7 @@ const TAKES := 9.0
 
 
 func build() -> void:
-	worn = mini(Keep.worn(), 4); var first := not Keep.rode; bed = 1; shell(); air = "crowd" if first else "station"; screens(); bounds = Rect2(-26.4, -1.0, 52.8, 13.6); lowest = -6.0
+	worn = mini(Keep.worn(), 4); var first := not Keep.rode; bed = 1; shell(); air = "crowd" if first else "station"; screens(); litter = [{"stones": Vector3(0.10, 0.1, 0.1), "flats": Vector3(0.22, 0.2, 0.0), "papers": 1.0}, {"stones": Vector3(0.20, 0.2, 0.2), "flats": Vector3(0.24, 0.2, 0.3), "papers": 0.62}, {"stones": Vector3(0.35, 0.4, 0.2), "chips": 0.5, "flats": Vector3(0.28, 0.3, 0.4), "papers": 0.40}, {"stones": Vector3(0.45, 0.5, 0.2), "chips": 0.55, "flats": Vector3(0.34, 0.3, 0.4), "papers": 0.30, "twigs": Vector3(0.05, 0.05, 0.1)}, {"stones": Vector3(0.50, 0.5, 0.2), "chips": 0.55, "flats": Vector3(0.40, 0.4, 0.45), "papers": 0.25, "twigs": Vector3(0.08, 0.08, 0.15)}][worn]; bounds = Rect2(-26.4, -1.0, 52.8, 13.6); lowest = -6.0
 	start = Vector3(STAIR, 1.05, 9.6) if first else Vector3(STAIR + 0.6, 0.03, 7.0); start_yaw = 0.0
 	# the sun, down the stairs from the street (as in tools/bake/place.py)
 	var panes := PackedVector4Array(); for i in 4: for v in [[5.22, 1.04], [6.85, 0.47]]: panes.append(Vector4(STAIR - 1.5 + i, v[0], 0.455, v[1]))

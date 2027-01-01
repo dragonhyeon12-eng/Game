@@ -153,5 +153,5 @@ func _stir(delta: float) -> void:
 	for r in _rings: r[2] += delta
 	while not _rings.is_empty() and _rings[0][2] > 4.5: _rings.pop_front()
 	if _rings.is_empty(): RenderingServer.global_shader_parameter_set("wake_at", Vector4(0, 0, 1, 0)); return
-	const WIDE := 14.0; var x := snappedf(p.x - WIDE * 0.5, WIDE / 192.0); var z := snappedf(p.z - WIDE * 0.5, WIDE / 192.0); RenderingServer.global_shader_parameter_set("wake_at", Vector4(x, z, 1.0 / WIDE, 1.0))
+	const WIDE := 8.0; var x := snappedf(p.x - WIDE * 0.5, WIDE / 192.0); var z := snappedf(p.z - WIDE * 0.5, WIDE / 192.0); RenderingServer.global_shader_parameter_set("wake_at", Vector4(x, z, 1.0 / WIDE, 1.0))
 	lens._say(_b, "around_", Vector4(x, z, WIDE, 0)); lens._say(_b, "many", _rings.size()); lens._say(_b, "rings", _rings.map(func(r): return Vector4(r[0], r[1], r[2], r[3])))

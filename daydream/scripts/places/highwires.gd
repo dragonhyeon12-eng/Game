@@ -46,7 +46,7 @@ func build() -> void:
 	light({"damp": 0.42, "shaft": Vector3(1.0, 0.80, 0.62), "to_key": s.normalized(), "key": Vector3(0.20, 0.17, 0.16), "above": Vector3(0.86, 0.84, 0.90), "below": Vector3(0.70, 0.67, 0.70), "outside": 0.0}); sunny = Vector4(sun.x, sun.y, sun.z, 0.10)
 	_sky = sky({"misty": 1.0, "top": Vector3(0.61, 0.625, 0.745), "middle": Vector3(0.69, 0.685, 0.77), "low": Vector3(0.725, 0.715, 0.785), "sun": sun, "sun_colour": Vector3(1.0, 0.80, 0.70), "glow": 0.10, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0}).material_override
 	motes = {"box": 9.0, "amount": 0.7, "open": 1.0, "size": 1.6, "colour": Vector3(1.0, 0.98, 1.0), "drift": Vector3(0.10, 0.02, 0.06)}
-	bounds = Rect2(-66.0, -68.4, 134.0, 140.0); start = Vector3(-59.0, 0.32, 61.6); start_yaw = -PI * 0.5; garden.light = Color(0.94, 0.92, 0.96)
+	litter = {"stones": Vector3(0, 0.85, 0.35), "flats": Vector3(0, 0.20, 0.16), "papers": 0.04, "twigs": Vector3(0, 0.30, 0.30), "leaf_a": Vector3(0.44, 0.36, 0.22), "leaf_b": Vector3(0.64, 0.56, 0.34), "wind": Vector2(0.45, 0.20)}; bounds = Rect2(-66.0, -68.4, 134.0, 140.0); start = Vector3(-59.0, 0.32, 61.6); start_yaw = -PI * 0.5; garden.light = Color(0.94, 0.92, 0.96)
 	var line := [Vector2(-56, 61.5), Vector2(-44, 60), Vector2(-32, 52), Vector2(-22, 45), Vector2(-11, 37), Vector2(-2, 25), Vector2(3, 12), Vector2(4, -2), Vector2(8, -16), Vector2(17, -28), Vector2(26, -38), Vector2(CROSS, -47), Vector2(CROSS, -57), Vector2(31.5, -62), Vector2(34, -69)]
 	for q in line: _road.add_point(Vector3(q.x, 0, q.y))
 	for i in range(1, line.size() - 1): var d := (_road.get_point_position(i + 1) - _road.get_point_position(i - 1)) / 6.0; _road.set_point_in(i, -d); _road.set_point_out(i, d)

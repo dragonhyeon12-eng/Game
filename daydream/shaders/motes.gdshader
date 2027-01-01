@@ -16,7 +16,7 @@ void vertex() {
 	vec3 id = INSTANCE_CUSTOM.xyz; float t = TIME, w = INSTANCE_CUSTOM.w; vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 p = id * box + drift * t * (0.6 + w) + vec3(sin(t * 0.21 + id.x * 40.0), sin(t * 0.17 + id.y * 50.0) * 0.7, cos(t * 0.19 + id.z * 60.0)) * 0.22;
 	vec3 to = mod(p - eye, box) - box * 0.5; vec3 at = eye + to; float d = length(to);
-	float px = d * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y); float s = max(mix(0.0010, 0.0030, w * w) * size, px * 0.9);         // (never smaller than a dot, only fainter)
+	float px = d * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); float s = max(mix(0.0010, 0.0030, w * w) * size, px * 0.9);         // (never smaller than a dot, only fainter)
 	float faint = min(1.0, 0.0026 * size / s); float toward = max(dot(to / max(d, 0.01), the_sun()), 0.0);
 	float shine = open > 0.5 ? 0.30 + 0.7 * toward * toward : in_sun(at, the_sun()) * mix(1.0, beam_late, dusk) * (0.45 + toward);
 	if (torch.w > 0.0) { vec3 o = normalize(at - torch.xyz); shine = shine * (1.0 - torch_way.w) + 1.5 * torch.w * smoothstep(0.80, 0.97, dot(o, torch_way.xyz)) / (1.0 + d * 0.5); }

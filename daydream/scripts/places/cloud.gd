@@ -14,7 +14,7 @@ func build() -> void:
 	model("cloud", {"room": "cloud_room"}, "_late")
 	_sky = sky({"around": Kit.pic("sky_sea"), "use_around": 1.0, "around_evening": Vector3(1.04, 0.86, 0.88), "glow": 0.0, "disc": 0.0})
 	var shine := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(9.2, 9.2); shine.mesh = pm; shine.position.y = 0.003; add_child(shine)
-	shine.material_override = Kit.mat("mirror", {"ripples": Kit.ripples(), "body": 0.0, "waves": 0.0, "rough": 1.4, "shine": 0.62}); polished.append(shine); mirrors = true
+	shine.material_override = Kit.mat("mirror", {"ripples": Kit.ripples(), "body": 0.0, "waves": 0.0, "rough": 0.8, "shine": 1.45}); polished.append(shine); mirrors = true
 	for m in stood:                                                                       # the chair again, in the polished floor
 		var twin := MeshInstance3D.new(); twin.mesh = m.mesh; twin.material_override = Kit.mat("upside_down", {"day": m.material_override.get_shader_parameter("coat"), "amount": 0.30, "only": Vector3(CHAIR.x, CHAIR.z, 0.9)}); twin.material_override.render_priority = 1; twin.extra_cull_margin = 4.0; twin.layers = Upside.TWIN; add_child(twin)
 	start = Vector3(-2.3, 0.02, 3.7); start_yaw = -0.36; bounds = Rect2(-4.3, -3.95, 8.6, 8.3); garden.light_map = load("res://places/cloud_plan.png"); garden.light_rect = Rect2(-4.6, -4.6, 9.2, 9.2); garden.evening = Vector3(1.0, 0.82, 0.84)

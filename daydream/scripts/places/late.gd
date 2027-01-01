@@ -73,7 +73,7 @@ func _dressed() -> void:
 
 
 func build() -> void:
-	half = 34.0; _dressed(); bounds = Rect2(X0, Z0, 256.0, 75.0)
+	half = 34.0; _dressed(); litter = {"stones": Vector3(0.90, 0.95, 0.5), "chips": 0.55, "chip": Vector3(0.80, 0.80, 0.74), "flats": Vector3(0.50, 0.45, 0.1), "papers": 0.72, "twigs": Vector3(0.04, 0.05, 0.05), "leaf_a": Vector3(0.30, 0.24, 0.16), "leaf_b": Vector3(0.46, 0.36, 0.22)}; bounds = Rect2(X0, Z0, 256.0, 75.0)
 	start = [Vector3(-12.0, 0.03, 3.4), Vector3(15.0, 0.03, 4.4), CAB + Vector3(1.2, 0.05, 0.6), AT[2] + Vector3(1.4, 0.05, 1.6)][stage]; start_yaw = [PI * 0.5, -PI * 0.5, -PI * 0.5, -PI * 0.75][stage]
 	_platform(); _tunnel(); _hall(); _viaduct(); _wreck(); _floor(); _cabin(); _pile(); _gallery(); _room(); _stairway(); _last(); _nodes = b.done(self, look)
 	_moving(); _trains(); _marks(); _sounds(); words(); _settle()

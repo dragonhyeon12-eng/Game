@@ -34,7 +34,7 @@ func build() -> void:
 	around = [Vector3(12.0, 2.2, 0.0), Vector3(0, DEEP[0], -Z), Vector3(24.0, 14.6, Z)]
 	light({"sea_from": 7.4, "age": 0.28, "vary": 0.25, "to_key": SUN.normalized(), "key": Vector3(0.30, 0.29, 0.25), "above": Vector3(0.84, 0.88, 0.90), "below": Vector3(0.76, 0.79, 0.80)})
 	if Blocks.leaves: Blocks.leaves.set_shader_parameter("bright", 0.55)          # (they're outside, against the sky)
-	motes = {"box": 7.0, "amount": 0.35, "colour": Vector3(1.0, 0.99, 0.95)}; bounds = Rect2(-8.7, -12.4, 101.0, 32.0); start = Vector3(-7.4, 0.03, 0.0); start_yaw = -PI * 0.5
+	motes = {"box": 7.0, "amount": 0.35, "colour": Vector3(1.0, 0.99, 0.95)}; litter = {"stones": Vector3(0.34, 0.3, 0), "chips": 0.85, "chip": Vector3(0.86, 0.91, 0.90), "flats": Vector3(0.10, 0.1, 0), "papers": 0.10}; bounds = Rect2(-8.7, -12.4, 101.0, 32.0); start = Vector3(-7.4, 0.03, 0.0); start_yaw = -PI * 0.5
 	beams = _sun(0)
 	water = int(noted("water", 0)); for i in 3: _level[i] = FULL if water == i + 1 else DEEP[i] - 0.1 + (0.16 if water > i + 1 else 0.0)
 	_changing(); for i in 3: _hall(i)

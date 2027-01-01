@@ -56,8 +56,11 @@ func _initialize() -> void:
 						m.place._float()
 						for i in 30: await process_frame
 					m.walker.put(back, by)
+				if w[0] == "wade":                         # steps in the water ahead of you, one after another, the last one just now
+					for k in int(w[1]):
+						var b := Basis(Vector3.UP, m.walker.yaw); m.lens.air.ring(m.walker.position + b * Vector3(0.15 if k % 2 else -0.15, 0, -3.9 + k * 0.62)); m.lens.air._rings[-1][2] = (int(w[1]) - 1 - k) * 0.5 + 0.3
 				if w[0] == "wait": Engine.time_scale = 6.0; var t := 0.0; while t < float(w[1]): await process_frame; t += root.get_process_delta_time()
-				Engine.time_scale = 1.0
+				Engine.time_scale = 0.02 if w[0] == "wade" else 1.0
 		m.ui._thought.visible = q[0] == "title"; m.ui._card.visible = false
 		if OS.has_environment("BARE"): m.ui.visible = false
 		if has_meta("thick"):

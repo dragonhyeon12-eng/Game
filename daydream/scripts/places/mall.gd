@@ -37,7 +37,7 @@ var _above: Array = []                  # all that's over the car park
 
 
 func build() -> void:
-	var sun := Vector3(-0.72, 0.42, 0.55).normalized(); tune = "arches"; air = "mall"; under = "tile"; bed = 3; haze = Vector4(0.98, 0.80, 0.74, 0.0042); vapour = {"body": Vector4(0.008, 0.6, 2.5, 0.7), "floor": 0.0015, "own": Vector3(0.62, 0.44, 0.38), "drift": Vector3(0.08, 0.0, 0.04), "lamps": 0.5}; film = {"sat": 0.94, "bloom": 0.45, "key": 0.34, "low": Vector3(0.98, 0.96, 1.04), "mid": Vector3(1.0, 0.995, 0.985), "high": Vector3(1.03, 1.0, 0.95), "contrast": 1.06}; lowest = -12.0
+	var sun := Vector3(-0.72, 0.42, 0.55).normalized(); tune = "arches"; air = "mall"; under = "tile"; bed = 3; haze = Vector4(0.96, 0.78, 0.72, 0.0036); vapour = {"body": Vector4(0.0045, 0.6, 2.2, 0.75), "floor": 0.0007, "own": Vector3(0.62, 0.44, 0.38), "drift": Vector3(0.08, 0.0, 0.04), "lamps": 0.5}; film = {"sat": 0.95, "bloom": 0.45, "key": 0.315, "low": Vector3(0.98, 0.96, 1.04), "mid": Vector3(1.0, 0.995, 0.985), "high": Vector3(1.03, 1.0, 0.95), "contrast": 1.06}; lowest = -12.0
 	# the evening, in at the glass: the plane of the sunny side of the roof, and the bays that are open
 	var up := Vector3(12.0, 5.6, 0).normalized(); var n := Vector3(-up.y, up.x, 0); var foot := Vector3(-W, ROOF, 0); var v0 := foot.dot(up); var long := Vector2(12.0, 5.6).length(); var gaps := PackedVector4Array()
 	for q in OPEN: gaps.append(Vector4(-L + (q[0] + 0.5) * 3.06, v0 + long * (q[1] + q[2]) * 0.5, 1.47, long * (q[2] - q[1]) * 0.5))
@@ -45,7 +45,7 @@ func build() -> void:
 	around = [Vector3(0, 7.4, -2.0), Vector3(-W, 0, -L), Vector3(W, 19.0, L)]
 	light({"age": 0.30, "vary": 0.35, "to_key": Vector3(-0.50, 0.78, 0.36), "key": Vector3(0.36, 0.24, 0.15), "above": Vector3(0.80, 0.69, 0.71), "below": Vector3(0.70, 0.60, 0.59)}); sunny = Vector4(sun.x, sun.y, sun.z, 0.15)
 	sky({"top": Vector3(0.45, 0.46, 0.64), "middle": Vector3(0.88, 0.69, 0.70), "low": Vector3(1.0, 0.79, 0.62), "sun": sun, "sun_colour": Vector3(1.0, 0.82, 0.60), "glow": 0.7, "wisp": Kit.grain(), "wisps": 0.75, "disc": 1.0, "hills": 0.02, "hill_near": Vector3(0.62, 0.46, 0.56), "hill_haze": Vector3(0.96, 0.72, 0.66)})
-	motes = {"box": 8.0, "amount": 0.8, "colour": Vector3(1.0, 0.90, 0.76)}; bounds = Rect2(-19.0, -26.0, 49.0, 69.4); start = Vector3(0, ROOF + 0.03, 39.5); garden.light = Color(1.0, 0.92, 0.88)
+	motes = {"box": 8.0, "amount": 0.8, "colour": Vector3(1.0, 0.90, 0.76)}; litter = {"stones": Vector3(0.10, 0.2, 0), "flats": Vector3(0.30, 0.3, 0), "papers": 0.30, "leaf_a": Vector3(0.44, 0.47, 0.20), "leaf_b": Vector3(0.74, 0.58, 0.30), "stone_a": Vector3(0.66, 0.58, 0.54), "stone_b": Vector3(0.82, 0.76, 0.70)}; bounds = Rect2(-19.0, -26.0, 49.0, 69.4); start = Vector3(0, ROOF + 0.03, 39.5); garden.light = Color(1.0, 0.92, 0.88)
 	hand = int(noted("hand", 0)); inside = int(noted("inside", 0)); shelf = Array(noted("shelf", shelf)).map(func(v): return bool(v)); lit = Array(noted("lit", lit)).map(func(v): return bool(v)); _bolted = bool(noted("bolted", true))
 	_roof(); _floors(); _shops(); _stairs(); _lift(); _park(); _sockets(); _above = b.done(self, look).filter(func(n): return not n.is_in_group("part_under") and not n.is_in_group("part_shaft") and not n.is_in_group("part_roof")); _bulbs(); words(); _wake(true)
 	main.ui.say("mall_0", 4.0)

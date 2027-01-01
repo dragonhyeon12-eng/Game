@@ -34,7 +34,7 @@ func build() -> void:
 	night = Keep.night()
 	if night: dark = DIM; tune = "drowned"; haze = Vector4(0.012, 0.016, 0.022, 0.010); vapour = {"body": Vector4(0.030, 0.25, 0.9, 0.8), "floor": 0.008, "own": Vector3(0.006, 0.008, 0.011), "drift": Vector3(0.0, 0.0, -0.25), "near": 0.4, "per": 2.8}; beams.beam = Vector4(0.5, 0.62, 0.8, 0.0); film = {"key": 0.24, "bloom": 0.6, "vignette": 0.52, "film": 0.45, "exposure": 1.9, "sat": 0.84, "low": Vector3(0.94, 1.0, 1.05), "high": Vector3(1.0, 1.0, 0.98)}; lamp = 1.0 if Keep.NIGHT[0] in Keep.done else 0.0
 	var parts := model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
-	for k in parts: parts[k].material_override.set_shader_parameter("brushed", 1.0)
+	for k in parts: parts[k].material_override.set_shader_parameter("brushed", 1.0); parts[k].material_override.set_shader_parameter("slats", Vector4(2.19, 0.312, 0.056, 1.0))
 	_parts = parts; parts.fit.material_override.set_shader_parameter("weave", 1.0)
 	_straps()
 	sky({"top": Vector3(0.62, 0.74, 0.90), "middle": Vector3(0.86, 0.82, 0.86), "low": Vector3(1.0, 0.86, 0.76), "glow": 0.0, "disc": 0.0})

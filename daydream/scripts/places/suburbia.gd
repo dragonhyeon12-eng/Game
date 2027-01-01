@@ -36,7 +36,7 @@ func build() -> void:
 	sky({"top": Vector3(0.29, 0.49, 0.80), "middle": Vector3(0.48, 0.67, 0.89), "low": Vector3(0.76, 0.87, 0.95), "sun": sun, "glow": 0.35, "wisp": Kit.grain(), "wisps": 0.40, "disc": 0.6, "hills": 0.03})
 	for c in [[1, Vector3(-460, 130, -320), 200], [3, Vector3(520, 150, 130), 230], [0, Vector3(-200, 170, 520), 200], [2, Vector3(280, 210, -560), 190], [0, Vector3(420, 120, -420), 150]]: cloud(c[0], c[1], c[2], Vector3.ONE, Vector3.ONE, 0.92)
 	motes = {"box": 9.0, "amount": 0.5, "open": 1.0, "size": 1.4, "colour": Vector3(1.0, 1.0, 0.94), "drift": Vector3(0.3, 0.03, 0.0)}
-	bounds = Rect2(-14.5, -109.0, 199.0, 113.5); start = Vector3(-9.0, 0.32, -0.4); start_yaw = -PI * 0.5; free = int(noted("free", 0)); lowest = -9.0
+	litter = {"stones": Vector3(0.02, 0.45, 0.08), "flats": Vector3(0.02, 0.22, 0.22), "papers": 0.05, "twigs": Vector3(0, 0.10, 0.16), "leaf_a": Vector3(0.36, 0.44, 0.16), "leaf_b": Vector3(0.74, 0.60, 0.24), "wind": Vector2(0.35, 0.14)}; bounds = Rect2(-14.5, -109.0, 199.0, 113.5); start = Vector3(-9.0, 0.32, -0.4); start_yaw = -PI * 0.5; free = int(noted("free", 0)); lowest = -9.0
 	field = Field.new(); add_child(field); var bare := []
 	for r in ROWS + 1: bare.append(Rect2(-30, -26.0 * r - 5.4, 240, 10.8))
 	for c in COLS + 2: bare.append(Rect2(20.0 * c - 1.7, -112, 3.4, 120))

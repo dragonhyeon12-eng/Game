@@ -4,7 +4,7 @@ shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 uniform sampler2D from : filter_linear, repeat_disable;
 uniform float some = 0.0;                               // is there any mist?
-uniform vec4 around_ = vec4(0.0, 0.0, 14.0, 0.0);       // the water: from where, how many metres of it
+uniform vec4 around_ = vec4(0.0, 0.0, 8.0, 0.0);       // the water: from where, how many metres of it
 uniform vec4 rings[24];                                 // where, how long ago, how hard
 uniform int many = 0;
 const float DEEP = 0.625;
@@ -20,8 +20,8 @@ void fragment() {
 	} else {
 		vec2 g = vec2(0.0), p = around_.xy + vec2(UV.x / 0.375, (UV.y - DEEP) / 0.375) * around_.z;
 		for (int i = 0; i < many; i++) {
-			vec2 o = p - rings[i].xy; float r = length(o), t = rings[i].z, front = 0.10 + t * 0.62, wide = 0.10 + t * 0.085, x = (r - front) / wide; if (abs(x) > 3.0) { continue; }
-			float h = rings[i].w * exp(-x * x - t * 0.95) / (0.55 + r * 0.9); g += o / max(r, 0.02) * h * cos((r - front) * 46.0 / (1.0 + t * 0.35));          // (long waves get ahead of short ones: they spread as they go)
+			vec2 o = p - rings[i].xy; float r = length(o), t = rings[i].z, front = 0.10 + t * 0.62, wide = 0.12 + t * 0.11, x = (r - front) / wide; if (abs(x) > 3.0) { continue; }
+			float h = rings[i].w * exp(-x * x - t * 0.95) / (0.55 + r * 0.9); g += o / max(r, 0.02) * h * cos((r - front) * 40.0 / (1.0 + t * 0.35));          // (long waves get ahead of short ones: they spread as they go)
 		}
 		COLOR = vec4(clamp(g * 0.5 + 0.5, 0.0, 1.0), 0.0, 1.0);
 	}
