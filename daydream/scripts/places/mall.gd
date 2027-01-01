@@ -1,7 +1,7 @@
 extends Plain
 ## 11, THE SHOPPING DISTRICT: the roof with the arches turns out to have a whole mall under it, three floors deep and asleep.
-## Three bulbs, eight lamps. A lamp with a bulb in keeps one thing awake; take it out and that goes back to sleep.
-## You can't shut yourself in: every shutter has a lamp on both sides, or another way round.
+## Three bulbs, eight lamps. A bulb in a lamp wakes one thing up. A shutter that's been opened stays open when you take the bulb out again; an escalator
+## just stops. The lift at the bottom needs all three.
 
 const W := 12.0                         # to the shop fronts
 const HOLE := Vector2(6.0, 15.0)        # half the size of the drop in the middle
@@ -26,6 +26,7 @@ var _found: Array = []                  # the bulbs in the shops
 var _held: Array = []
 var _shut := {}                         # {n, k, to, bar}
 var _steps: Array = []                  # the escalators
+var open_ := {"first": false, "across": false, "second": false}          # the shutters that have been up
 var _bolt: Node3D
 var _bolted := true
 var _car: Node3D
@@ -46,7 +47,8 @@ func build() -> void:
 	light({"age": 0.30, "vary": 0.35, "to_key": Vector3(-0.50, 0.78, 0.36), "key": Vector3(0.36, 0.24, 0.15), "above": Vector3(0.80, 0.69, 0.71), "below": Vector3(0.70, 0.60, 0.59)}); sunny = Vector4(sun.x, sun.y, sun.z, 0.15)
 	sky({"top": Vector3(0.45, 0.46, 0.64), "middle": Vector3(0.88, 0.69, 0.70), "low": Vector3(1.0, 0.79, 0.62), "sun": sun, "sun_colour": Vector3(1.0, 0.82, 0.60), "glow": 0.7, "wisp": Kit.grain(), "wisps": 0.75, "disc": 1.0, "hills": 0.02, "hill_near": Vector3(0.62, 0.46, 0.56), "hill_haze": Vector3(0.96, 0.72, 0.66)})
 	motes = {"box": 8.0, "amount": 0.8, "colour": Vector3(1.0, 0.90, 0.76)}; litter = {"stones": Vector3(0.10, 0.2, 0), "flats": Vector3(0.30, 0.3, 0), "papers": 0.30, "leaf_a": Vector3(0.44, 0.47, 0.20), "leaf_b": Vector3(0.74, 0.58, 0.30), "stone_a": Vector3(0.66, 0.58, 0.54), "stone_b": Vector3(0.82, 0.76, 0.70)}; bounds = Rect2(-19.0, -26.0, 49.0, 69.4); start = Vector3(0, ROOF + 0.03, 39.5); garden.light = Color(1.0, 0.92, 0.88)
-	hand = int(noted("hand", 0)); inside = int(noted("inside", 0)); shelf = Array(noted("shelf", shelf)).map(func(v): return bool(v)); lit = Array(noted("lit", lit)).map(func(v): return bool(v)); _bolted = bool(noted("bolted", true))
+	hand = int(noted("hand", 0)); inside = int(noted("inside", 0)); shelf = Array(noted("shelf", shelf)).map(func(v): return bool(v)); lit = Array(noted("lit", lit)).map(func(v): return bool(v)); for k in noted("open", []): if open_.has(k): open_[k] = true
+	_bolted = bool(noted("bolted", true))
 	_roof(); _floors(); _shops(); _stairs(); _lift(); _park(); _sockets(); _above = b.done(self, look).filter(func(n): return not n.is_in_group("part_under") and not n.is_in_group("part_shaft") and not n.is_in_group("part_roof")); _bulbs(); words(); _wake(true)
 	main.ui.say("mall_0", 4.0)
 
@@ -339,7 +341,9 @@ func _once(k: String) -> void: if not _said.has(k): _said[k] = true; main.ui.say
 func _wake(now := false) -> void:
 	var want := {"first": lit[0], "across": lit[1] or lit[2], "second": lit[3] or lit[4]}
 	for k in want:
-		var u: Dictionary = _shut[k]; var to := 1.0 if want[k] else 0.0
+		var u: Dictionary = _shut[k]
+		if want[k] and not open_[k]: open_[k] = true; note("open", open_.keys().filter(func(q): return open_[q]))
+		var to := 1.0 if open_[k] else 0.0
 		if u.to != to: u.to = to; if not now: main.sound.play("shutter", -6.0)
 		if now: u.k = to
 	for i in 8: if now: _lamps[i].k = 1.0 if (lit[i] if i < 5 else i - 5 < inside) else 0.0
@@ -374,18 +378,22 @@ func tick(delta: float) -> void:
 func breathed(n: int) -> void: if n == 2: main.ui.say("mall_sit")
 
 
+func goal() -> Array: return ["g_mall", inside, 3] if not finished else ["g_mall_out"]
+
+
 func next() -> Array:
 	var p: Vector3 = main.walker.position; var up := _lamps
 	if finished: return ["n_park", Vector3(24.0, PARK + 1.3, -4.0)]
 	if p.y > ROOF - 1.5: return ["n_arch", Vector3(0, ROOF + 1.2, L)]
 	if p.y > F[2] - 1.0:
 		for i in 3: if shelf[i]: return ["n_bulb", _found[i][0].position]
-		if _bolted: return ["n_first", up[0].at] if not lit[0] else []
-		return ["n_left", up[0].at] if lit[0] else []
+		if not open_.first: return ["n_first", up[0].at]
+		return ["n_left", up[0].at] if lit[0] else ["n_down", Vector3(-4.4, F[2] + 1.0, HOLE.y)]
 	if p.y > F[1] - 1.0:
-		if p.x < -2.0 and p.z > -9.0 and p.z < 15.0 and not lit[1] and not lit[2]: return ["n_shut", up[1].at]
-		if lit[0]: return ["n_left", Vector3(10.9, F[1] + 1.2, 25.0)]
-		if lit[1] or lit[2]: return ["n_shut", up[1 if lit[1] else 2].at]
-		return ["n_esc", up[3].at]
-	if lit[3] or lit[0] or lit[1] or lit[2] or shelf.has(true): return ["n_esc", up[4].at] if not lit[4] else ["n_esc", up[3].at]
+		if not open_.across: return ["n_shut", up[1].at]
+		for i in [1, 2]: if lit[i]: return ["n_left", up[i].at]
+		if not open_.second: return ["n_esc", up[3].at]
+		return ["n_left", up[3].at] if lit[3] else ["n_down", Vector3(4.4, F[1] + 1.0, -HOLE.y)]
+	for i in [4, 3, 2, 1, 0]: if lit[i]: return ["n_left", up[i].at]
+	if shelf.has(true): return ["n_bulb", _found[shelf.find(true)][0].position]
 	return ["n_lift", Vector3(-W + 0.2, 1.4, -2.25)]

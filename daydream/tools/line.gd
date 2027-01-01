@@ -78,26 +78,14 @@ func _station(all: Array) -> void:
 		ok("the train opens", await until(feel, 30.0)); ok("and there's no walking through it (%d)" % hard.n, hard.n > 60); await walk([[-10.6, 4.0], [-10.6, 1.2], [-10.6, -1.4]]); ok("on it", await until(func(): return m.place.id == "train", 12.0))
 
 func _suburbia(all: Array) -> void:
-	await go("suburbia", all.slice(0, 7)); var p = m.place; await walk([[-4, -0.5], [40, 0], [66, 0], [66, -5.6]])
-	var knot := func(k: int, near: Array) -> void:
-		for i in near.size():
-			await walk(near[i]); var v: Dictionary = p._vanes.filter(func(u): return u.k == k and u.i == i)[0]
-			for t in 4:
-				if v.d == p.WANT[k]: break
-				await use("vane", 0, func(s): return s.at.distance_to(v.n.position) < 1.0); await secs(1.1)
-		await secs(5.0); ok("knot %d comes loose" % (k + 1), p.free == k + 1)
-	await knot.call(0, [[[66, -5.6]]]); await walk([[66, 0], [80, 0], [80, -26], [84.4, -28], [84.4, -31.8]]); await knot.call(1, [[[84.4, -31.8]], [[84.4, -29], [96, -29], [96, -32]]])
-	await walk([[96, -27], [100, -26], [100, -52], [164.2, -53], [170, -54], [170, -60.6]]); await use("yellow"); await secs(1.5); ok("the yellow door's tied", p.free == 2 and absf(p._leaf.rotation.y) < 0.05)
-	await walk([[170, -56], [164.2, -55], [164.2, -58]]); await knot.call(2, [[[164.2, -58]], [[164.2, -54], [176, -54], [176, -57.5]], [[180, -54], [180, -78], [174.8, -78], [174.8, -73.0]]])
-	ok("the kite's tight and the door's open", p.finished); await walk([[174.8, -78], [180, -78], [180, -54], [170, -54], [170, -60.8]]); await secs(1.0); ok("it's swung open", p._leaf.rotation.y > 1.5); await walk([[170, -63.8], [170, -67.5]]); ok("down the stairs to the station (y %.1f)" % w.position.y, await until(func(): return left(), 6.0))
-	# from the wrong end: the last house first
-	await until(func(): return not m.busy, 20.0); await go("suburbia", all.slice(0, 7)); p = m.place
-	for k in [2, 1, 0]:
-		for v in p._vanes.filter(func(u): return u.k == k):
-			for t in 4:
-				if v.d == p.WANT[k]: break
-				p._spin(v)
-	ok("nothing gives out of turn", p.free == 0); ok("but then they all go, one after another", await until(func(): return p.free == 3 and p.finished, 20.0)); await secs(3.0); ok("and the door's open", p._leaf.rotation.y > 1.8 and p._leaf.get_meta("bar").collision_layer == 0)
+	await go("suburbia", all.slice(0, 7)); var p = m.place; await walk([[-4, -0.5], [40, 0], [66, 0], [71.15, -2.0], [71.15, -4.5]])
+	var knot := func(n: int) -> void: await use("untie"); ok("knot %d comes undone" % n, await until(func(): return p.free == n, 8.0))
+	await knot.call(1); await walk([[71.15, -1.0], [80, -1.0], [80, -26], [88.85, -27.0], [88.85, -30.5]]); await knot.call(2)
+	await walk([[88.85, -27.0], [100, -26], [100, -52], [165.5, -52.5], [170, -54], [170, -60.6]]); await use("yellow"); await secs(1.5); ok("the yellow door's tied", p.free == 2 and absf(p._leaf.rotation.y) < 0.05)
+	await walk([[170, -56], [171.15, -56.5]]); await use("untie"); await secs(1.0); await walk([[171.15, -52.0]]); await secs(1.0); ok("walking off leaves it tied", p.free == 2 and p._at_it < 0); await walk([[171.15, -56.5]]); await knot.call(3)
+	ok("the door's open", p.finished); await walk([[170, -56], [170, -60.8]]); await secs(1.0); ok("it's swung open", p._leaf.rotation.y > 1.5); await walk([[170, -63.8], [170, -67.5]]); ok("down the stairs to the station (y %.1f)" % w.position.y, await until(func(): return left(), 6.0))
+	# from the wrong end: the last one first, and out and back in between
+	await until(func(): return not m.busy, 20.0); await go("suburbia", all.slice(0, 7)); p = m.place; p._loose(2); p._loose(0); await secs(1.0); ok("two, the wrong way round", p.free == 2 and not p.finished and p.undone(2) and not p.undone(1)); Keep.part = {"suburbia": {"knots": 5}}; m._arrive("suburbia"); p = m.place; await secs(0.5); ok("and they're still undone when you come back", p.free == 2 and p.next()[1].distance_to(p.BOXES[1].origin) < 2.0); p._loose(1); await secs(3.0); ok("then the door's open", p._leaf.rotation.y > 1.8 and p._leaf.get_meta("bar").collision_layer == 0)
 	await go("suburbia", all.slice(0, 7)); w.put(Vector3(50, 0.05, -34), 0.0); await walk([[50, -36.5], [50.4, -37.6]]); ok("the house with the tea", m.place.has_meta("tea"))
 
 func _complex(all: Array) -> void:
@@ -123,11 +111,10 @@ func _highwires(all: Array) -> void:
 func _mall(all: Array) -> void:
 	await go("mall", all.slice(0, 10)); var p = m.place; await walk([[0, 28], [0, 25], [0, 16.4]]); ok("down from the arch (y %.1f)" % w.position.y, absf(w.position.y - 10.0) < 0.1)
 	await walk([[8, 16], [9, 12], [15.0, 12.2]]); await use("bulb_get"); await walk([[10, 12], [9.6, -5.6], [15.2, -5.6]]); await use("bulb_get"); await walk([[10.4, -6], [9, -18], [-9, -18], [-9.6, -11.5], [-12.8, -12.6]]); await use("bulb_get"); ok("three bulbs", p.hand == 3)
-	await walk([[-9.8, -12], [-9.8, 17], [-2.3, 17.2]]); await use("bulb_in"); await secs(2.0); await walk([[-4.4, 16.6], [-4.4, 14.6], [-4.4, 5.4], [-4.4, 3.2], [-7.6, 3.2]]); ok("down the first one (y %.1f)" % w.position.y, absf(w.position.y - 5.0) < 0.1)
-	await walk([[-8.0, -6.8]]); await use("bulb_in"); await secs(2.0); await walk([[-9.4, -7.6], [-9.4, -11.2], [-8.0, -11.2]]); await use("bulb_in"); await secs(0.5); await walk([[-9.4, -11.2], [-9.4, -7.2], [-8.0, -6.8]]); await use("bulb_out"); await secs(1.0); ok("the shutter stays up", p._shut.across.to == 1.0); await walk([[-9.4, -7.2], [-9.4, -11.2]])
-	await walk([[-6, -18], [10, -18], [11.2, -3.6], [11.2, 1.0], [10.8, 9], [11.2, 14.6], [8.6, 18], [8.4, 25.2], [10.9, 25.2], [10.9, 18.0]]); ok("up the back stairs (y %.1f)" % w.position.y, w.position.y > 9.0); await use("unbolt"); await secs(2.0); await walk([[11.0, 15.0], [9.4, 14.9], [8.4, 16.0], [-1.6, 17.0]]); await use("bulb_out"); ok("two in hand, the first one asleep", p.hand == 2 and not p.lit[0])
-	await walk([[8.4, 16.0], [9.4, 14.9], [11.0, 15.0], [10.9, 18], [10.9, 25.2], [8.4, 25.2], [8.6, 18], [11.2, 14.6], [10.8, 9], [11.2, 1.0], [11.2, -3.6], [10, -18], [-8.4, -17.4], [-8.2, -11.8]]); await use("bulb_out"); ok("all three", p.hand == 3); await walk([[-8.4, -17.4], [-4, -17.5], [2.3, -17.2]]); await use("bulb_in"); await secs(2.0); await walk([[4.4, -16.8], [4.4, -14.6], [4.4, -5.4], [6.2, -4.4]]); ok("down the second (y %.1f)" % w.position.y, absf(w.position.y) < 0.1); await use("bulb_in"); await secs(1.0)
-	await walk([[4.4, -4.8], [4.4, -15.4], [4.4, -17.0], [2.6, -17.2]]); await use("bulb_out"); await walk([[4.4, -16.8], [4.4, -14.6], [4.4, -5.4], [6.2, -4.4]]); await use("bulb_out"); ok("all three, downstairs", p.hand == 3 and w.position.y < 0.2)
+	await walk([[-9.8, -12], [-9.8, 17], [-2.3, 17.2]]); await use("bulb_in"); await secs(2.0); await use("bulb_out"); await secs(2.0); ok("the shutter stays up with the bulb out again", p.hand == 3 and not p.lit[0] and p._shut.first.k > 0.9); await walk([[-4.4, 16.6], [-4.4, 14.6], [-4.4, 5.4], [-4.4, 3.2], [-7.6, 3.2]]); ok("down the first one (y %.1f)" % w.position.y, absf(w.position.y - 5.0) < 0.1)
+	await walk([[-8.0, -6.8]]); await use("bulb_in"); await secs(2.0); await use("bulb_out"); await secs(1.0); ok("and so does the next", p._shut.across.to == 1.0 and p._shut.across.k > 0.9 and p.hand == 3); await walk([[-9.4, -7.2], [-9.4, -11.2]])
+	await walk([[-6, -18], [10, -18], [11.2, -3.6], [11.2, 1.0], [10.8, 9], [11.2, 14.6], [8.6, 18], [8.4, 25.2], [10.9, 25.2], [10.9, 18.0]]); ok("up the back stairs (y %.1f)" % w.position.y, w.position.y > 9.0); await use("unbolt"); await secs(2.0); await walk([[11.0, 15.0]]); ok("and through (z %.1f)" % w.position.z, w.position.z < 15.6)
+	await walk([[10.9, 18], [10.9, 25.2], [8.4, 25.2], [8.6, 18], [11.2, 14.6], [10.8, 9], [11.2, 1.0], [11.2, -3.6], [10, -18], [-4, -17.5], [2.3, -17.2]]); await use("bulb_in"); await secs(2.0); await use("bulb_out"); await secs(1.0); await walk([[4.4, -16.8], [4.4, -14.6], [4.4, -5.4], [6.2, -4.4]]); ok("down the second (y %.1f), all three in hand" % w.position.y, absf(w.position.y) < 0.1 and p.hand == 3)
 	await walk([[0, 0], [-10.6, -2.2]]); for i in 3: await use("bulb_in"); await secs(0.4)
 	ok("the lift has them", p.inside == 3); await walk([[-10.6, 0], [-13.7, 0]]); await use("lift"); ok("down (y %.1f)" % w.position.y, await until(func(): return p.finished, 12.0)); await walk([[-9, 0], [20, 0], [22.6, -4.0], [26.6, -4.0]]); ok("out", await until(func(): return left(), 6.0))
 
