@@ -34,7 +34,7 @@ func _ready() -> void:
 	_root = Control.new(); _root.set_anchors_preset(Control.PRESET_FULL_RECT); _root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_root)
 	var th := Theme.new(); th.default_font = font; th.default_font_size = 24; _root.theme = th
 	_ring = _layer(); _ring.draw.connect(_draw_ring)
-	_thought = _text(27, 0.76); _card = _text(40, 0.30); _card.modulate.a = 0.0; _aim = _text(23, 0.115); _aim.modulate.a = 0.0; _thought.modulate.a = 0.0
+	_thought = _text(27, 0.76); _card = _text(40, 0.30); _card.modulate.a = 0.0; _aim = _text(23, 0.115); _aim.modulate.a = 0.0; _aim_back.show_behind_parent = true; _aim_back.mouse_filter = Control.MOUSE_FILTER_IGNORE; _aim.add_child(_aim_back); _aim_back.draw.connect(_behind_aim); _aim.draw.connect(_aim_back.queue_redraw); _thought.modulate.a = 0.0
 	_prompt = pill("", func(): main.act()); _root.add_child(_prompt); _place(_prompt, Vector2(0.5, 1.0), Vector2(0, -62)); _prompt.visible = false
 	_sit = pill("", func(): main.sit_here(), 20); _root.add_child(_sit); _place(_sit, Vector2(1.0, 1.0), Vector2(-118, -62)); _sit.visible = false
 	_menu_b = pill("", func(): main.menu(true), 20); _root.add_child(_menu_b); _place(_menu_b, Vector2(1.0, 0.0), Vector2(-76, 44)); _menu_b.visible = false
@@ -130,7 +130,7 @@ func play() -> void:
 
 func menu(on: bool) -> void:
 	if _menu: _menu.queue_free(); _menu = null
-	_menu_b.visible = not on; _prompt.visible = false; _sit.visible = false
+	_menu_b.visible = not on; _aim.visible = not on; _prompt.visible = false; _sit.visible = false
 	if not on: return
 	_menu = _layer(); _menu.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new(); dim.color = Color(0.97, 0.90, 0.87, 0.62); dim.set_anchors_preset(Control.PRESET_FULL_RECT); dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; _menu.add_child(dim)
@@ -200,6 +200,14 @@ func name_card(s: String) -> void:
 
 ## What there is to do here, under the top of the screen: for a while, whenever it changes.
 func goal_text(g: Array) -> String: return "" if g.is_empty() else Words.t(g[0]) + ("   %d / %d" % [g[1], g[2]] if g.size() > 2 else "")
+## Something dark and soft behind it, so that it can be read against anything.
+func _behind_aim() -> void:
+	if _aim.text == "": return
+	var w := 0.0; var s := _aim.get_theme_font_size("font_size"); var n := maxi(1, _aim.get_line_count()); w = minf(font.get_string_size(_aim.text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x, _aim.size.x); var h := n * _aim.get_line_height() + 14.0
+	_aim_back.draw_style_box(_soft, Rect2(Vector2((_aim.size.x - w) * 0.5 - 20.0, (_aim.size.y - h) * 0.5), Vector2(w + 40.0, h)))
+var _aim_back := Control.new()
+var _soft := _softly()
+static func _softly() -> StyleBoxFlat: var b := StyleBoxFlat.new(); b.bg_color = Color(0.10, 0.07, 0.11, 0.46); b.set_corner_radius_all(22); b.anti_aliasing = true; return b
 var _aims: Tween
 func goal(g: Array) -> void:
 	if _aims: _aims.kill()

@@ -39,7 +39,7 @@ func _initialize() -> void:
 						await process_frame
 				if w[0] == "menu": m.menu(true)
 				if w[0] == "turn": m.walker.yaw = float(w[1]); m.walker._look_to.x = m.walker.yaw
-				if w[0] == "boat": m.place._aboard(); m.place._sail = float(w[1]); m.place._boat.position = m.place._path.sample_baked(m.place._sail); for i in 30: m.place.tick(0.03)
+				if w[0] == "boat" and m.place.has_method("_aboard"): m.place._aboard(); m.place._sail = float(w[1]); m.place._boat.position = m.place._path.sample_baked(m.place._sail); for i in 30: m.place.tick(0.03)
 				if w[0] == "fowl":                            # both kinds, four ways each, in front of you
 					var c: Transform3D = m.walker.cam.global_transform
 					for i in 10:

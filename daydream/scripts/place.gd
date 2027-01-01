@@ -126,7 +126,7 @@ func _nudge(delta: float) -> void:
 	if n[1] != null:
 		var d: float = main.walker.position.distance_to(n[1])
 		if d < _nearest - 2.5: _nearest = d; _idle = minf(_idle, FIRST * 0.35)
-	if _idle < (FIRST if _told == 0 else THEN * (1.0 if _told < 3 else 2.0)): return
+	if _idle < (FIRST if _told == 0 else THEN * (1.0 if _told < 3 else 2.0)) or main.ui._busy: return          # (never on the heels of something else that's being said)
 	_idle = 0.0; _told += 1; main.ui.say(k + ("_a" if _told == 1 else "_b"))
 	if n[1] != null: _show(n[1])
 

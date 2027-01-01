@@ -243,8 +243,8 @@ func _freight() -> void:
 	for i in 3:
 		var three := []
 		for k in 3:
-			var n: MeshInstance3D = [func(): return thing("freight", "letter", lit), func(): return prop("boat", Vector3(1.0, 0.98, 0.95)), func(): return shining("bulb")][i].call(); three.append(n)
-		_carry.append(three); var cam: Camera3D = main.walker.cam; three[1].reparent(cam, false); three[1].position = [Vector3(0.17, -0.165, -0.43), Vector3(0.14, -0.175, -0.44), Vector3(0.155, -0.175, -0.42)][i]; three[1].rotation = [Vector3(-0.75, 0.25, 0.10), Vector3(0.0, 0.9, 0.0), Vector3(0.0, 0.0, 0.5)][i]; if i == 1: three[1].scale = Vector3.ONE * 0.62
+			var n: MeshInstance3D = [func(): return thing("freight", "letter", lit), func(): return prop("boat", Vector3(1.45, 1.42, 1.36)), func(): return _bulb_()][i].call(); three.append(n)
+		_carry.append(three); var cam: Camera3D = main.walker.cam; three[1].reparent(cam, false); three[1].position = [Vector3(0.17, -0.165, -0.43), Vector3(0.14, -0.175, -0.44), Vector3(0.140, -0.142, -0.37)][i]; three[1].rotation = [Vector3(-0.75, 0.25, 0.10), Vector3(0.0, 0.9, 0.0), Vector3(0.3, 0.0, 2.2)][i]; three[1].scale = Vector3.ONE * [1.0, 0.62, 0.40][i]
 		three[0].reparent(here[i], false); three[0].position = THINGS[i] - Vector3(0, 0, -1.55); three[0].rotation = [Vector3(-0.35, 0.2, 0.0), Vector3(0, 0.7, 0), Vector3.ZERO][i]
 		if i == 1: three[0].scale = Vector3.ONE * 1.25
 		spot(THINGS[i], 2.3, ["take_letter", "boat", "take_bulb"][i], func(): _take_(i), func(): return _where_ == "here" and back == i and has < 0)
@@ -341,6 +341,8 @@ func _stop() -> void:
 	for c: CollisionShape3D in _sides.get_children(): c.disabled = not int(c.get_meta("wagon")) in [-1, back]
 
 
+const GLASS_ := Vector3(1.02, 1.00, 0.94)          # an unlit bulb, by day: milk glass
+func _bulb_() -> MeshInstance3D: var mi := shining("bulb"); shine_on(mi, 0.0, Vector3(1.0, 0.86, 0.561), GLASS_); return mi
 func _take_(i: int) -> void: has = i; main.hands.reach("take", THINGS[i]); main.sound.play(["paper", "paper", "tap"][i], -6.0); main.ui.say("last_got%d" % i)
 
 
@@ -380,7 +382,7 @@ func _kindly(delta: float) -> void:
 	for i in 6:
 		var n: MeshInstance3D = _fleet[i][0]; var on := clampf(t - i * 0.9, 0.0, 1.0); n.visible = on > 0.0; if not n.visible: continue
 		n.position.y = 0.025 + sin(_t * 1.1 + i * 2.0) * 0.008; n.position.x = 19.0 + i * 2.1 + sin(_t * 0.11 + i) * 0.6 - (1.0 - on) * 0.5; n.rotation.y = i * 1.7 + _t * 0.05; _fleet[i][1].material_override.set_shader_parameter("strength", 0.5 * on)
-	t = _home[2]; shine_on(_carry[2][2], clampf(t * 2.0, 0.0, 1.0)); shine_on(_carry[2][0], 1.0); _carry[2][2].visible = back > 2
+	t = _home[2]; shine_on(_carry[2][2], clampf(t * 2.0, 0.0, 1.0), Vector3(1.0, 0.86, 0.56), GLASS_); _carry[2][2].visible = back > 2
 	for i in 16:
 		var on := clampf((t - 0.6 - i * 0.16) * 4.0, 0.0, 1.0); if on > 0.5 and not _lit_[i]: _light_one(i, true)
 		if i % 2 == 0: var g: MeshInstance3D = _string_[2 + i / 2]; g.visible = on > 0.0; g.material_override.set_shader_parameter("strength", 0.42 * on)

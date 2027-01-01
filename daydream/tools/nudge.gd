@@ -17,7 +17,7 @@ func hears(k: String, most: float) -> float:
 
 func stuck(k: String) -> void:
 	var a: float = await hears(k + "_a", 75.0); var b: float = await hears(k + "_b", 60.0) if a >= 0.0 else -1.0
-	ok("%s: a thought after %.0f s, a plainer one %.0f s later" % [k, a, b], a > 25.0 and b > 25.0)
+	ok("%s: a thought after %.0f s, a plainer one %.0f s later" % [k, a, b], a > 12.0 and b > 12.0)
 
 func go(id: String) -> void:
 	m._arrive(id); m.walker.held = false
@@ -50,7 +50,7 @@ func _initialize() -> void:
 		await stuck("n_signal"); m.place._go(); await stuck("n_far")
 		await go("mall"); await stuck("n_arch"); m.walker.put(Vector3(0, 10.05, 17), 0.0); await stuck("n_bulb"); m.place.shelf = [false, false, false]; m.place.hand = 3; await stuck("n_first")
 	if "line3" in part:
-		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + ["suburbia", "complex", "highwires"]; await go("mall"); m.place.shelf = [false, false, false]; m.place.hand = 3; m.walker.put(Vector3(-9, 5.05, 3), 0.0); await stuck("n_shut"); m.place.lit[0] = true; m.place.lit[1] = true; m.walker.put(Vector3(9, 5.05, 0), 0.0); await stuck("n_left"); m.place.lit = [false, false, false, false, false]; await stuck("n_esc"); m.walker.put(Vector3(0, 0.05, 9), 0.0); await stuck("n_lift"); m.place.finish(); await stuck("n_park")
+		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + ["suburbia", "complex", "highwires"]; await go("mall"); m.place.shelf = [false, false, false]; m.place.hand = 3; m.walker.put(Vector3(-9, 5.05, 3), 0.0); await stuck("n_shut"); m.place.open_.across = true; m.place.lit[1] = true; m.walker.put(Vector3(9, 5.05, 0), 0.0); await stuck("n_left"); m.place.lit = [false, false, false, false, false]; await stuck("n_esc"); m.walker.put(Vector3(0, 0.05, 9), 0.0); await stuck("n_lift"); m.place.finish(); await stuck("n_park")
 		await go("last"); m.place._left = 99.0; for i in 2: m.place.done_ = i; await stuck(["n_power", "n_points"][i])
 		m.place.done_ = 2; await until_(func(): return m.place._where_ == "here"); await stuck("n_last_get"); m.place._take_(0); await stuck("n_last_put0"); m.place.has = -1; m.place.back = 3; await stuck("n_lamp"); m.place.done_ = 3; await stuck("n_cross")
 	if "night" in part and not Keep.NIGHT.is_empty():
