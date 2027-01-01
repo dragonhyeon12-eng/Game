@@ -24,6 +24,7 @@ uniform vec4 head = vec4(0.0);                         // where it stands, which
 uniform float head_size = 0.0;
 uniform float head_lit = 1.0;
 uniform vec4 door = vec4(0.0, 0.0, 1.0, 0.0);          // the way through to the big one: from and to along x, how far in they mix; w: 1 if the water's one there
+uniform float sheen = 1.0;                             // how much of the lamp in your hand it gives back
 uniform vec3 door_now = vec3(1.0);                     // and what that one's like
 uniform vec3 door_tint = vec3(0.02);
 uniform float door_body = 0.9;
@@ -55,8 +56,8 @@ void fragment() {
 	for (int i = 0; i < lamps_n; i++) { vec3 o = lamps_[i].xyz - at; float d = length(o); float g = max(dot(r, o / d), 0.0); glint += lamps_c * lamps_[i].w * (pow(g, e1) * 2.4 * e1 / 900.0 + pow(g, e2) * 0.22 * e2 / 90.0) / (1.0 + d * 0.05); }
 	glint += TORCH * (torch_glint(at, n, e3, CAMERA_POSITION_WORLD) * 0.30 * e3 / 420.0 + torch_glint(at, n, 40.0, CAMERA_POSITION_WORLD) * 0.05);
 	if (torch.w > 0.0) {                               // your lamp lies on it: every wave that leans your way has some
-		vec3 o = at - torch.xyz; float d = max(length(o), 0.05), e = acos(clamp(dot(o / d, torch_way.xyz), -1.0, 1.0)); float lean = dot(w, -v.xz) * 2.6 / max(rough, 0.05) * 0.3, fl = clamp(0.30 + lean * 1.5, 0.0, 1.0); fl *= fl; fl *= fl;
-		glint += TORCH * torch.w * (exp(-e * e * 26.0) + 0.22 * smoothstep(0.62, 0.30, e)) * (0.035 + fl * 1.5) / (1.0 + d * 0.10 + d * d * 0.006);
+		vec3 o = at - torch.xyz; float d = max(length(o), 0.05), e = acos(clamp(dot(o / d, torch_way.xyz), -1.0, 1.0)); float lean = dot(w, -v.xz) * 2.6 / max(rough, 0.24) * 0.3, fl = max(0.26 + lean * 0.95, 0.0); fl *= fl; fl = fl / (0.75 + fl); fl *= fl;
+		float lit = torch.w * (exp(-e * e * 26.0) + 0.22 * smoothstep(0.62, 0.30, e)) * (0.035 + fl * 3.4 * sheen * mix(0.45, 1.0, smoothstep(0.10, 0.30, rough))) / (1.0 + d * 0.10 + d * d * 0.006); glint += TORCH * (lit / (1.0 + lit * 0.9));          // (never quite white)
 	}
 	glint += ember_glint(at, n, e3, CAMERA_POSITION_WORLD) * 0.6;
 	float net = min(texture(caustic, at.xz * 0.21 + a * 0.10 + vec2(TIME * 0.012, TIME * 0.009)).r, texture(caustic, at.zx * 0.17 - vec2(TIME * 0.011, -TIME * 0.010)).r);

@@ -284,6 +284,7 @@ func _surfaces() -> void:
 	_waters.append([_plane(Vector2(20.15, 24.0), Vector3(WX + 10.075, _lv, WZ + 12.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.009, 0.026, 0.026), "body": 0.52, "swell_": 0.20, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), DEEP_ + 0.05])
 	_waters.append([_plane(Vector2(33.5, 34.0), Vector3(101.4, _lv, 17.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.008, 0.024, 0.025), "body": 0.62, "swell_": 0.30, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), -99.0])
 	for i in [1, 3, 5]: var m: ShaderMaterial = _waters[i][0].material_override; m.set_shader_parameter("door_tint", OPEN); m.set_shader_parameter("door_swell", 0.30); m.set_shader_parameter("over", ROOF); m.set_shader_parameter("views", Kit.pic("colossus_views"))
+	for w in _waters: w[0].material_override.set_shader_parameter("sheen", 4.0)
 	_abyss()
 	mirrors = true; for w in _waters: waters.append(w[0])
 	var up := [[Vector4(-12.3, 2.4, 13.0, 0.9), Vector4(-12.3, 2.4, 17.0, 0.9), Vector4(-12.3, 2.4, 21.0, 0.9), Vector4(-2.2, 2.4, 20.1, 0.5), Vector4(3.2, 2.4, 16.0, 0.5), Vector4(-2.2, 2.4, 11.9, 0.5)], [], [], [Vector4(47.0, 16.0, 16.0, 2.2), Vector4(40.0, 16.0, 8.0, 1.0)], [], [Vector4(90, 13.9, 17, 1.2), Vector4(112, 13.9, 6, 1.2), Vector4(101, 13.9, 28, 1.2)]]
