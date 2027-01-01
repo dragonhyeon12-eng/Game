@@ -57,21 +57,28 @@ details ul { margin: 0 auto 8px; padding: 12px 18px 12px 34px; max-width: 40em; 
 	</footer>
 </div>
 <script>
-// The engine asks for index.wasm and index.pck. They're here as engine.wasm (gzip) and data_<version>_0.wasm, data_<version>_1.wasm, ...
+// The engine asks for index.wasm and index.pck. They're here as engine.wasm (gzip) and data_<what's in it>.wasm, piece by piece (tools/web/cut.py).
 // (the host takes only some kinds of file, up to a size). Hand the loader what it asked for.
 (function () {
 	const real = window.fetch.bind(window);
-	const DATA_TAG = '', DATA_PARTS = 1;
+	const DATA = [];
+	const piece = async (i, init) => {          // (a piece that fails is asked for twice more)
+		for (let go = 0; ; go++) {
+			try { const r = await real(DATA[i] + '.wasm', init); if (r.ok || go > 1) return r; } catch (e) { if (go > 1) throw e; }
+			await new Promise((ok) => setTimeout(ok, 800 * (go + 1)));
+		}
+	};
 	window.fetch = async function (input, init) {
 		const url = typeof input === 'string' ? input : (input && input.url) || '', name = url.split('?')[0].split('/').pop();
 		if (name === 'index.pck') {
-			let part = 0, reader = null;
+			let part = 0, reader = null; const coming = [];          // (the next two are on their way while this one's read)
 			return new Response(new ReadableStream({
 				async pull(c) {
 					while (true) {
 						if (!reader) {
-							if (part >= DATA_PARTS) { c.close(); return; }
-							const r = await real('data_' + DATA_TAG + '_' + part + '.wasm', init);
+							if (part >= DATA.length) { c.close(); return; }
+							for (let i = part; i < Math.min(part + 3, DATA.length); i++) if (!coming[i]) { coming[i] = piece(i, init); coming[i].catch(() => {}); }
+							const r = await coming[part]; coming[part] = true;
 							if (!r.ok) { c.error(new Error('data ' + part + ': ' + r.status)); return; }
 							reader = r.body.getReader(); part++;
 						}
