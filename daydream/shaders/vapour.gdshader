@@ -34,6 +34,6 @@ void fragment() {
 	for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float r2 = dot(o, o), w = clamp(1.0 - r2 / (lamp_at[i].w * lamp_at[i].w), 0.0, 1.0); l += lamp_c[i].rgb * (w * w / (0.10 + r2) * mix(1.0, clamp(o.y / sqrt(r2 + 0.01) * 1.25 + 0.12, 0.0, 1.0), lamp_c[i].w)); }
 	if (streets > 0.5) { for (int i = 0; i < 8; i++) { vec4 s = i < 4 ? street_a[i] : street_b[i - 4]; vec3 o = s.xyz - at; float r2 = dot(o, o); l += SODIUM * (s.w * 1.9 * clamp(o.y / sqrt(r2 + 0.01) * 1.4 + 0.10, 0.0, 1.0) / (0.35 + r2)); } }
 	if (passing.x > -800.0) { l += vec3(1.0, 0.80, 0.50) * by_train(at) * 0.10; }
-	if (torch.w > 0.0) { vec3 o = at - torch.xyz; float r = max(length(o), 0.05), c = dot(o / r, torch_way.xyz); l += TORCH * (torch.w * (0.42 * pow(max(c, 0.0), 60.0) + 0.14 * smoothstep(0.80, 0.97, c)) / (0.45 + r * 0.30 + r * r * 0.022)); }
+	if (torch.w > 0.0) { vec3 o = at - torch.xyz; float r = max(length(o), 0.05), c = dot(o / r, torch_way.xyz); l += TORCH * (torch.w * (0.30 * pow(max(c, 0.0), 60.0) + 0.14 * smoothstep(0.80, 0.97, c)) * mix(0.55, 1.45, n) / (0.45 + r * 0.42 + r * r * 0.085)); }
 	COLOR = vec4(sqrt(l / (1.0 + 0.86 * l)), 1.0 - exp(-thick * (b - a)));
 }

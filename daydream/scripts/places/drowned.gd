@@ -44,10 +44,12 @@ var _dark_for := -1.0
 var _groan := 24.0
 var _swell := 0.0
 var _murk: MeshInstance3D
+var _behind: MeshInstance3D              # past the last of it
 
 
 func build() -> void:
 	tune = "drowned"; air = "drowned"; under = "tile"; bed = 4; lowest = -13.0; can_sit = true; lamp = 1.0
+	_behind = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radial_segments = 24; ball.rings = 12; ball.radius = main.lens.cam.far * 0.97; ball.height = ball.radius * 2.0; _behind.mesh = ball; _behind.material_override = Kit.mat("behind"); _behind.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _behind.extra_cull_margin = 4000.0; add_child(_behind)
 	film = {"key": 0.32, "bloom": 0.50, "vignette": 0.54, "film": 0.45, "sat": 0.94, "low": Vector3(0.92, 1.0, 1.02), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.35}
 	haze = Vector4(0.085, 0.115, 0.125, 0.0115); vapour = {"body": Vector4(0.060, -0.5, 1.5, 0.8), "floor": 0.004, "own": Vector3(0.012, 0.022, 0.024), "drift": Vector3(0.16, 0.0, 0.07)}; motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(0.80, 0.92, 0.95)}; bounds = Rect2(-46.0, -84.0, 163.6, 123.6)
 	chain = clampi(int(noted("chain", 0)), 0, 3); _lv = LEVEL[chain]
@@ -435,7 +437,7 @@ func _tell_all() -> void:
 		for m in [_marble, _plain]: m.set_shader_parameter("now", Vector3(0.90, 1.0, 1.06) * (0.05 + hall)); m.set_shader_parameter("dim", Vector3(0.13, 0.155, 0.165) * (0.20 + hall)); m.set_shader_parameter("water", _lv); m.set_shader_parameter("wet", LEVEL[maxi(chain - 1, 0)] if chain > 0 else 0.1); m.set_shader_parameter("mouth", _out.global_position + _out.global_basis.y.normalized() * 1.2 + _out.global_basis.z.normalized() * 0.6); m.set_shader_parameter("inside", _lit_)
 		_glow_.material_override.set_shader_parameter("strength", _lit_ * 0.5)
 	# (under the panels there's a mist, and it's them you see in it)
-	var cam: Vector3 = main.walker.position; var under_ := smoothstep(8.5, 1.0, cam.z) * (1.0 - smoothstep(0.0, 6.0, cam.y - 6.0)); var air_ := (haze * Vector4(0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 1.0)).lerp(Vector4(0.36, 0.425, 0.44, 0.0) * (0.12 + 0.95 * hall) + Vector4(0, 0, 0, 0.021), under_); RenderingServer.global_shader_parameter_set("haze", air_); RenderingServer.set_default_clear_color(Color(air_.x, air_.y, air_.z))
+	var cam: Vector3 = main.walker.position; var under_ := smoothstep(8.5, 1.0, cam.z) * (1.0 - smoothstep(0.0, 6.0, cam.y - 6.0)); var air_ := (haze * Vector4(0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 0.30 + 0.9 * hall, 1.0)).lerp(Vector4(0.36, 0.425, 0.44, 0.0) * (0.12 + 0.95 * hall) + Vector4(0, 0, 0, 0.021), under_); RenderingServer.global_shader_parameter_set("haze", air_); RenderingServer.set_default_clear_color(Color(air_.x, air_.y, air_.z)); _behind.global_position = main.lens.cam.global_position; _behind.visible = under_ > 0.0
 var _lit_ := 0.0
 
 
