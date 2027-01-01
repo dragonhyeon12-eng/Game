@@ -45,6 +45,8 @@ func arrive(p) -> void:
 		for q in JSON.parse_string(FileAccess.get_file_as_string(file)): _lamps.append([Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8]), float(q[9])])
 	var m: Dictionary = p.vapour; var own: Vector3 = m.get("own", _opened(Vector3(p.haze.x, p.haze.y, p.haze.z)))
 	var v := {"body": m.get("body", Vector4(0.0, 0.5, 1.5, 0.7)), "floor_": m.get("floor", 0.0), "own": own, "drift": m.get("drift", Vector3(0.10, 0.0, 0.05)), "sheets": Vector4(m.get("near", 0.6), m.get("per", 2.4), 0, 0)}
+	var made: String = p.made_as() if p.has_method("made_as") else p.id; var lit := Kit.pic(made + "_air") if ResourceLoader.exists("res://places/%s_air.png" % made) else null; v["floor_at"] = Vector4.ZERO
+	if lit: var of: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://places/floors.bin"))[made]; var n: int = of.storeys.size(); var one: float = of.at[2] * 8.0; v["by_floor"] = lit; v["floors"] = float(n); v["floor_at"] = Vector4(of.at[0], of.at[1], 1.0 / (lit.get_width() * one), n / (lit.get_height() * one)); v["storeys"] = Vector3(of.storeys[0], of.storeys[1] if n > 1 else 900.0, of.storeys[2] if n > 2 else 900.0)
 	for k in v: lens._say(_a, k, v[k])
 	like()
 

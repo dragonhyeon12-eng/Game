@@ -9,6 +9,10 @@ uniform mat4 look;                                      // across, up, ahead: as
 uniform vec4 body = vec4(0.02, 0.6, 1.4, 0.7);          // how thick, up to what height, how soon it thins over that, how uneven
 uniform float floor_ = 0.0;                             // as thick as that at least, however high up
 uniform vec3 own = vec3(0.02);                          // what it looks like where no lamp is near (light, not screen colours)
+uniform sampler2D by_floor : filter_linear, repeat_disable, hint_default_white;          // how light it is over every bit of floor, next to most of the place (tools/bake/airlight.py)
+uniform vec4 floor_at = vec4(0.0);                      // from where (x, z), one over how far across and down; 0: nobody's worked it out
+uniform vec3 storeys = vec3(0.0, 900.0, 900.0);         // how high each floor is
+uniform float floors = 1.0;
 uniform vec3 drift = vec3(0.10, 0.0, 0.05);             // metres a second
 uniform vec4 lamp_at[12];                               // what shines in it: where, how far it reaches
 uniform vec4 lamp_c[12];                                // what colour, how bright; w: 1 if it only shines downward
@@ -21,7 +25,9 @@ void fragment() {
 	// banks of it, and wisps on them, going over each other
 	float big = textureLod(grain, (q.xz + q.y * vec2(0.31, 0.17)) * 0.043, 0.0).b, small = textureLod(grain, (q.zx + vec2(q.y * 0.9, -q.y * 0.6) + TIME * 0.05) * 0.16, 1.0).g; float n = smoothstep(0.26, 0.78, big * 0.62 + small * 0.42);
 	float high = exp(-max(at.y - body.y - (big - 0.5) * body.z * 1.3 * body.w, 0.0) / body.z); float thick = (body.x * high + floor_) * mix(1.0, n * 2.1, body.w);
-	vec3 l = own * (1.0 + (torch_way.w > 0.0 ? 0.0 : 0.0)) + vec3(0.62, 0.74, 1.0) * bolt.w * 0.30;
+	vec3 l = own;
+	if (floor_at.z > 0.0) { vec2 g = clamp((at.xz - floor_at.xy) * floor_at.zw, vec2(0.0), vec2(1.0)); float s = (at.y > storeys.y - 0.7 ? 1.0 : 0.0) + (at.y > storeys.z - 0.7 ? 1.0 : 0.0); g.y = (clamp(g.y, 0.02, 0.98) + min(s, floors - 1.0)) / floors; vec3 r = textureLod(by_floor, g, 0.0).rgb; l *= mix(vec3(1.0), min(r * r * 4.0, vec3(2.2)), 0.85); }
+	l += vec3(0.62, 0.74, 1.0) * bolt.w * 0.30;
 	for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float r2 = dot(o, o), w = clamp(1.0 - r2 / (lamp_at[i].w * lamp_at[i].w), 0.0, 1.0); l += lamp_c[i].rgb * (w * w / (0.10 + r2) * mix(1.0, clamp(o.y / sqrt(r2 + 0.01) * 1.25 + 0.12, 0.0, 1.0), lamp_c[i].w)); }
 	if (streets > 0.5) { for (int i = 0; i < 8; i++) { vec4 s = i < 4 ? street_a[i] : street_b[i - 4]; vec3 o = s.xyz - at; float r2 = dot(o, o); l += SODIUM * (s.w * 1.9 * clamp(o.y / sqrt(r2 + 0.01) * 1.4 + 0.10, 0.0, 1.0) / (0.35 + r2)); } }
 	if (passing.x > -800.0) { l += vec3(1.0, 0.80, 0.50) * by_train(at) * 0.10; }
