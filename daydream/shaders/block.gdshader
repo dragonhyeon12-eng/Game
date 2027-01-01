@@ -134,8 +134,8 @@ void fragment() {
 		}
 		vec2 slope = m.slope * edge; vec3 now = fall * max(1.0 + dot(slope, side), 0.15) * mix(1.0, m.open, edge * 0.9) + lamp;
 		// wet floor: darker, and a mirror where it's pooled
-		float rough = clamp(m.rough + (mid.r - 0.5) * 0.12, 0.05, 1.0); float wet = 0.0;
-		if (damp > 0.0 && nn.y > 0.7 && k != 6) { float w = far.r * 0.55 + far.b * 0.35 + mid.b * 0.16 + (1.0 - m.open) * 0.2 + damp * 0.34 - 0.10; wet = smoothstep(0.60, 0.74, w) * soak; float moist = smoothstep(0.40, 0.68, w) * soak; base *= 1.0 - 0.34 * moist; rough = mix(rough, 0.45, moist * 0.6); rough = mix(rough, 0.04, wet); slope = mix(slope * (1.0 - 0.5 * moist), wake(at.xz) * 2.5, wet); }
+		float rough = clamp(m.rough + (mid.r - 0.5) * 0.12, 0.05, 1.0); float wet = 0.0, dry = rough;
+		if (damp > 0.0 && nn.y > 0.7 && k != 6) { float w = far.r * 0.55 + far.b * 0.35 + mid.b * 0.16 + (1.0 - m.open) * 0.2 + damp * 0.34 - 0.10; wet = smoothstep(0.60, 0.74, w) * soak; float moist = smoothstep(0.40, 0.68, w) * soak; base *= 1.0 - 0.34 * moist; rough = mix(rough, 0.45, moist * 0.6); dry = rough; rough = mix(rough, 0.04, wet); slope = mix(slope * (1.0 - 0.5 * moist), wake(at.xz) * 2.5, wet); }
 		vec3 c = base * now * (1.0 - 0.80 * metal);
 		// what's shiny shows the room
 		if (shine > 0.0 && rough < 0.86) {
@@ -146,9 +146,20 @@ void fragment() {
 			vec3 past = max(max(room_min - at, at - room_max), vec3(0.0)); seen = mix(seen, min(to_light(haze.rgb), fall * 0.8), smoothstep(0.05, 0.6, max(past.x, max(past.y, past.z))) * (1.0 - 0.55 * metal));          // outside the room the picture was taken in, it isn't what's there
 			float l = dot(fall, vec3(0.3, 0.59, 0.11)); c += seen * f * smoothstep(0.0, 0.30, l + 0.02) * mix(1.0, m.open, 0.7) * smoothstep(0.86, 0.55, rough) * shine;
 		}
-		if (torch.w > 0.0 && rough < 0.9) { float e = 2.0 / max(rough * rough * rough * rough, 0.0006); c += TORCH * torch_glint(at, nt, min(e, 900.0), CAMERA_POSITION_WORLD) * (1.0 - rough) * mix(0.16, 0.9, max(metal, wet * 0.5)) * m.open; }
-		if (streets > 0.5 && rough < 0.6) { vec3 e = normalize(nn + (texture(grain, at.xz * 0.9).rgb - 0.5) * 0.10 * wet); c += SODIUM * street_glint(at, e, min(2.0 / max(rough * rough * rough * rough, 0.002), 420.0), CAMERA_POSITION_WORLD) * (1.0 - rough) * mix(0.10, 0.55, wet); }
-		if (embers > 0.5 && rough < 0.6) { c += ember_glint(at, normalize(nn + vec3(slope.x, 0.0, slope.y) * wet * 0.3), min(2.0 / max(rough * rough * rough * rough, 0.002), 420.0), CAMERA_POSITION_WORLD) * (1.0 - rough) * mix(0.05, 0.30, wet); }
+		// Lamps in it: the damp floor's wide shine and the pool's narrow one, each by how much of it there is. (One shine, narrowing from the edge of a pool inwards, drew a bright ring round every pool.)
+		vec2 e = min(2.0 / max(vec2(pow(dry, 4.0), 0.0), vec2(0.002)), vec2(420.0)); vec2 part = vec2(1.0 - wet, wet);
+		if (torch.w > 0.0 && dry < 0.9) {
+			if (part.x > 0.02) { c += TORCH * torch_glint(at, nt, min(2.0 / max(pow(dry, 4.0), 0.0006), 900.0), CAMERA_POSITION_WORLD) * (1.0 - dry) * mix(0.16, 0.9, metal) * m.open * part.x; }
+			if (part.y > 0.02) { c += TORCH * torch_glint(at, nt, 900.0, CAMERA_POSITION_WORLD) * 0.50 * m.open * part.y; }
+		}
+		if (streets > 0.5) {
+			if (dry < 0.6 && part.x > 0.02) { c += SODIUM * street_glint(at, nn, e.x, CAMERA_POSITION_WORLD) * (1.0 - dry) * 0.10 * part.x; }
+			if (part.y > 0.02) { c += SODIUM * street_glint(at, normalize(nn + (texture(grain, at.xz * 0.9).rgb - 0.5) * 0.10), e.y, CAMERA_POSITION_WORLD) * 0.50 * part.y; }
+		}
+		if (embers > 0.5) {
+			if (dry < 0.6 && part.x > 0.02) { c += ember_glint(at, nn, e.x, CAMERA_POSITION_WORLD) * (1.0 - dry) * 0.05 * part.x; }
+			if (part.y > 0.02) { c += ember_glint(at, normalize(nn + vec3(slope.x, 0.0, slope.y) * 0.3), e.y, CAMERA_POSITION_WORLD) * 0.28 * part.y; }
+		}
 		c = to_screen(c); c = watery(c, at, nn, v, dist, CAMERA_POSITION_WORLD);
 		ALBEDO = to_out(min(with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
 	}

@@ -65,6 +65,15 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 
 ## Update log
 
+**3.4, Light that reaches.** A new layer of light, and a hunt for glitches.
+- Fog that has a body: it lies low, drifts, moves aside as you walk through it, and is lit by the lamps and the sun in it. Sunbeams have banks of dust in them.
+- Signs, bulbs, lanterns, candles and street lamps light what's round them, and wet ground shows them upside down. The glow round bright things comes from how bright they really are, so only they have it.
+- Still water reflects what's really above it, and walking in the shallows leaves rings.
+- A film response (ACES) and a colour balance for every stop, with the saturation held back.
+- Leaves, scraps of paper, tickets, twigs and grit on the floors, different everywhere, put down by the graphics chip as you go. They lie in the light that's there, and a gust moves them. Off on LOW.
+- High cloud that looks like cloud.
+- Mended: coloured squares on dim walls (the light is kept without loss now; the download's about 15 MB bigger), sounds that came round again too soon, signs, lamps and plants that hung a little way off what they hang from, bright rings round puddles at night, reflections of things under the water, a slit under the cottage's chimney, bare chimneys on the far houses, a lift lobby too bright to see, lily pads in the wrong light, and the plain ceiling of the train.
+
 **3.3, After hours.** One more dark stop.
 - After Closing: the Shopping District, from the car park up. It's shut and the music's still on, too slow. Three loudspeakers; switch one off and whatever it kept going stops. The dummies all face the same way. They're the people from the first station, and they're listening.
 - The dark stops already open are easier to see in: their shadows were being crushed to plain black.
