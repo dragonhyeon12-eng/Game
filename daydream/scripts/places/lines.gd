@@ -14,8 +14,8 @@ const OUT := [Vector2i(4, 3), Vector2i(4, 4), Vector2i(3, 4), Vector2i(2, 4), Ve
 const MOUTHS := [-44.0, -20.0, 4.0, 28.0, 52.0]
 const REAL := [-20.0, 4.0]              # the ones that go anywhere
 const SHAFTS := [Vector2i(0, 0), Vector2i(3, 1), Vector2i(1, 3), Vector2i(5, 2), Vector2i(3, 4)]
-const AT := [Vector3(46.0, 1.45, 28.36), Vector3(13.44, -2.65, -20.0), Vector3(7.6, 5.15, -53.52)]          # the three switches
-const FACES := [0.0, -PI * 0.5, 0.0]
+const AT := [Vector3(46.0, 1.45, 28.36), Vector3(12.0, -2.65, -18.56), Vector3(7.6, 5.15, -53.52)]          # the three switches
+const FACES := [0.0, PI, 0.0]
 const POST_B := Vector3(7.6, 0, -53.90)
 const CON := Color(0.52, 0.51, 0.50)
 const WOOD := Color(0.36, 0.32, 0.30)
@@ -87,7 +87,7 @@ func _route() -> void:
 	var c := [Vector3(46.0, 1.75, 28.33), Vector3(45.6, 2.6, 28.0), Vector3(40.0, g, 25.0), Vector3(33.0, g, 23.0), Vector3(25.0, 1.5, 22.0), Vector3(17.0, g, 21.6), Vector3(9.0, g, 22.8), Vector3(0.0, 1.1, 22.4), Vector3(-8.0, g, 21.2), Vector3(-15.0, g, 20.6), Vector3(-18.6, g, 18.8), Vector3(-19.6, LOW + 0.05, 14.0), Vector3(-19.4, LOW + 0.06, 11.0), Vector3(-19.4, LOW + 1.95, 8.7)]
 	var y := Vector3(0.55, 1.99, 0.0); var into := func(l: Array, to: Array) -> void: for q: Vector2i in l: to.append(node_(q) + y + Vector3(0, 0.45, 0.35))
 	into.call(WAY, c); c.append(AT[1] + Vector3(0.0, 0.95, 0.0)); c.append(AT[1] + Vector3(0.0, 0.32, 0.0))
-	var e := [AT[1] + Vector3(0, -0.3, 0.0), AT[1] + Vector3(-0.1, -1.38, -0.2)]; for q: Vector2i in OUT: e.append(node_(q) + Vector3(0.75, 0.08, 0.2 if q.y == 3 else -0.6))
+	var e := [AT[1] + Vector3(0, -0.3, 0.0), AT[1] + Vector3(0.2, -1.38, -0.1)]; for q: Vector2i in OUT: e.append(node_(q) + Vector3(0.75, 0.08, 0.2 if q.y == 3 else -0.6))
 	e += [Vector3(-11.3, LOW + 0.2, -30.0), Vector3(-11.2, 0.06, -37.8), Vector3(-11.4, g, -40.0), Vector3(-14.0, g, -43.6), Vector3(-15.6, 1.2, -46.4), Vector3(-13.4, g, -49.0), Vector3(-9.4, 0.10, -50.0), Vector3(-6.0, 1.45, -50.4), Vector3(-1.2, 3.62, -50.6), Vector3(1.6, 3.86, -51.6), Vector3(5.8, 3.86, -52.6), Vector3(7.5, 4.15, -53.35), AT[2] + Vector3(0, -0.3, -0.02)]
 	for l in [a, c, e]:
 		var p := PackedVector3Array(l); var s := PackedFloat32Array([0.0]); for i in p.size() - 1: s.append(s[s.size() - 1] + p[i].distance_to(p[i + 1]))

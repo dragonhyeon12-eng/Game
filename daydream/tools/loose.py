@@ -8,10 +8,12 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 NEAR, FAR = 0.018, 0.09
 
-def load(p):
+def load(p, box=None):
     b = open(p, "rb").read(); at = 0; T = []; O = []
     while at < len(b):
-        k, n = np.frombuffer(b, "<u4", 2, at); at += 8; f = np.frombuffer(b, "<f4", int(n) * 3, at).reshape(-1, 3, 3); at += int(n) * 12; T.append(f); O.append(np.full(len(f), k))
+        k, n = np.frombuffer(b, "<u4", 2, at); at += 8; f = np.frombuffer(b, "<f4", int(n) * 3, at).reshape(-1, 3, 3); at += int(n) * 12
+        if box: f = f[(f[:, :, 0].max(1) > box[0]) & (f[:, :, 0].min(1) < box[1]) & (f[:, :, 2].max(1) > box[2]) & (f[:, :, 2].min(1) < box[3])]
+        T.append(f); O.append(np.full(len(f), k))
     return np.concatenate(T).astype(np.float64), np.concatenate(O)
 def tree_of(T): return BVHTree.FromPolygons(T.reshape(-1, 3).tolist(), np.arange(len(T) * 3).reshape(-1, 3).tolist(), all_triangles=True, epsilon=0.0)
 # three little triangles round a point, one across each way
@@ -19,9 +21,7 @@ c, s = np.cos(np.radians([90, 210, 330])), np.sin(np.radians([90, 210, 330])); o
 def joined(n, a, b): d = a != b; return connected_components(coo_matrix((np.ones(d.sum()), (a[d], b[d])), (n, n)), False)[1]
 
 for p in sys.argv[1:]:
-    T, O = load(p); N = json.load(open(p[:-4] + ".names"))["names"]; ok = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) > 1e-9; T = T[ok]; O = O[ok]
-    box = [float(x) for x in os.environ["BOX"].split(",")] if os.environ.get("BOX") else None
-    if box: a_, b_ = T.min(1), T.max(1); ok = (b_[:, 0] > box[0]) & (a_[:, 0] < box[1]) & (b_[:, 2] > box[2]) & (a_[:, 2] < box[3]); T = T[ok]; O = O[ok]; del a_, b_
+    box = [float(x) for x in os.environ["BOX"].split(",")] if os.environ.get("BOX") else None; T, O = load(p, box); N = json.load(open(p[:-4] + ".names"))["names"]; ok = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) > 1e-9; T = T[ok]; O = O[ok]
     q = np.round(T.reshape(-1, 3) / 0.0015).astype(np.int64); q -= q.min(0); q = (q[:, 0] << 42) | (q[:, 1] << 21) | q[:, 2]; _, first, V = np.unique(q, return_index=True, return_inverse=True); P = T.reshape(-1, 3)[first]; V = V.reshape(-1, 3); nv = len(P)
     _, lab = connected_components(coo_matrix((np.ones(len(V) * 2), (np.r_[V[:, 0], V[:, 0]], np.r_[V[:, 1], V[:, 2]])), (nv, nv)), False); piece = lab[V[:, 0]]; m = lab.max() + 1
     lo = np.full((m, 3), 1e9); hi = -lo; np.minimum.at(lo, piece, T.min(1)); np.maximum.at(hi, piece, T.max(1)); size = np.bincount(piece, minlength=m); tree = tree_of(T); own = np.zeros(m, np.int64); own[piece] = O

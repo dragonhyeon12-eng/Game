@@ -132,7 +132,7 @@ def ragged(b, s, rng):
     slope = math.atan2(PEAK - EAVE, W); u = np.array([-s * math.cos(slope), math.sin(slope), 0])
     for i in range(11): z = -2.95 + i * 0.59; l = rng.uniform(0.15, 0.8); p = np.array([s * 0.15, 5.36, z]) + u * l / 2; b.box(p, (l, 0.10, 0.05), (0.60, 0.47, 0.33), BOARD, tilt=(0, 0, -s * slope))          # rafters
     for i in range(19): l = max(0.03, rng.uniform(-0.1, 0.45)); z = -2.95 + i * 0.328; p = np.array([s * 0.15, 5.56, z]) + u * l / 2; b.box(p, (l, 0.030, 0.31), tuple(np.array(ROOF) * rng.uniform(0.8, 1.05)), SHINGLE, faces="xXyYzZ", tilt=(0, 0, -s * slope + rng.normal(0, 0.03)), r=0.0)
-    cable(b, [(x, 2.88, 1.2), (x - s * 0.5, 2.1, 1.3)], 0.006, (0.12, 0.12, 0.12), 0.1, 5, 6); b.put("shade", (x - s * 0.52, 1.36, 1.32), 0.4, (0.1, 0.15))
+    cable(b, [(x, 2.88, 1.2), (x - s * 0.5, 2.1, 1.3)], 0.006, (0.12, 0.12, 0.12), 0.1, 5, 6); b.put("shade", (x - s * 0.39, 1.31, 1.25), 0.4, (0.1, 0.15))
 
 
 def yard(b, m, i, rng):

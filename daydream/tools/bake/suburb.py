@@ -197,7 +197,7 @@ def suburbia(b, tape):
     # indoors, at the one with its table set
     with at(b, TEA):
         b.put("rug", (0.0, 0.166, -0.5), 0.02); b.put("picture2", (0.42, 1.78, -2.57)); b.put("picture3", (-0.38, 1.92, -2.57)); b.put("picture1", (-3.365, 1.75, 0.8), math.pi / 2)
-        b.put("shade", (0, 1.92, -0.6)); b.lump((0, 1.92, -0.6), (0.045, 0.055, 0.045), (1.0, 0.86, 0.62), LIT, 0, 1, (8, 12)); bush(b, (3.05, 0.46, -2.2), 78, (0.34, 1.0, 0.34), "slim", 0.26, 60, 0.0, 0.4)
+        b.put("shade", (0, 2.145, -0.6)); b.lump((0, 2.145, -0.6), (0.045, 0.055, 0.045), (1.0, 0.86, 0.62), LIT, 0, 1, (8, 12)); bush(b, (3.05, 0.46, -2.2), 78, (0.34, 1.0, 0.34), "slim", 0.26, 60, 0.0, 0.4)
     eyes = [(x, 1.6, -26.0 * r + z) for x in np.linspace(-12, 182, 50) for r in range(5) for z in (-4.0, 0.0, 4.0)] + [(20.0 * c + dx, 1.6, -26.0 * r - 13) for c in range(10) for r in range(4) for dx in (-1, 1, 4, -4)] + [tuple(np.array(TEA) + (x, 1.5, z)) for x in (-2.3, 0, 2) for z in (-1.8, 0.4, 1.8)] + [tuple(np.array(OUT_) + (x, y, z)) for x, y, z in ((0, 1.5, 2.0), (-2, 1.5, 0), (2, 1.5, 0), (0, 0.4, -0.4), (0, -1.4, -4), (0, -1.4, -7))]
     def gain(p):                           # (your eyes get used to it, indoors)
         c = p.P.mean(0); mine = p.thing is not None and p.thing.own
