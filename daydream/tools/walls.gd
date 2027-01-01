@@ -81,6 +81,8 @@ func look_round(id: String, every: bool) -> void:
 		groups.append(g)
 	groups.sort_custom(func(x, y): return x.size() > y.size()); bad += groups.size()
 	print("  %s %s: %d spots stood in (%s to %s), %d things to walk through" % ["ok   " if groups.is_empty() else "WRONG", id, i, lo_.snapped(Vector3.ONE * 0.1), hi_.snapped(Vector3.ONE * 0.1), groups.size()])
+	var told := {}; for g in groups: for k in g: told[k] = true
+	for c2 in boxes.keys(): if not told.has(Vector3i(((boxes[c2] as AABB).position * 1.25).floor())) and not told.has(Vector3i(((boxes[c2] as AABB).end * 1.25).floor())): boxes.erase(c2)          # (a leaf or a strip of trim that one ray found isn't worth being stopped by)
 	if "mend" in OS.get_cmdline_user_args() and not boxes.is_empty():
 		var file := "res://places/%s_hard.bin" % (place.made_as() if place is Plain else id); var l: Array = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else []; var was := l.size(); var todo: Array = boxes.values(); todo.sort_custom(func(x, y): return x.position.y < y.position.y)
 		while not todo.is_empty():                 # (neighbours that make one box between them)

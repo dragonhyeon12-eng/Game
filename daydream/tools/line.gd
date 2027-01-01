@@ -12,13 +12,14 @@ func until(f: Callable, t: float) -> bool:
 		if f.call(): return true
 	return false
 func aim(p: Vector3) -> void: var d := p - w.cam.global_position; w.yaw = atan2(-d.x, -d.z); w.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+var round_it := false                    # (out in the open: step round whatever stands in the way, as anybody would)
 func walk(points: Array, run := true) -> void:          # [x, z] each
 	for q in points:
 		var last := w.position; var still := 0; var there := false; w.pitch = 0.0
 		for i in 60 * 90:
 			var d := Vector2(q[0] - w.position.x, q[1] - w.position.z)
 			if d.length() < 0.45: there = true; break
-			w.yaw = atan2(-d.x, -d.y); w.stick = Vector2(0, -1); w.run = run and d.length() > 1.5; w.stamina = 1.0; await physics_frame
+			w.yaw = atan2(-d.x, -d.y); w.stick = Vector2(0, -1) if not round_it or still == 0 or i % 30 > 22 else Vector2(1.0 if still % 4 < 2 else -1.0, 0.0); w.run = run and d.length() > 1.5; w.stamina = 1.0; await physics_frame
 			if i % 12 == 0: trail.append([m.place.id, Keep.done.size(), w.position.x, w.position.y, w.position.z])
 			if m.busy: w.stick = Vector2.ZERO; return
 			if i % 30 == 29:
@@ -34,6 +35,12 @@ func use(say: String, i := 0, only := Callable()) -> bool:          # face what 
 	if not got: ok("'%s' is offered from %s (offered: %s, it's at %s)" % [say, w.position, m.near.say if m.near else "-", l[i].at], false); l[i].act.call()
 	else: m.act()
 	await secs(0.2); return got
+## The same way, a step to the side of it: along a wire, and not into the posts that hold it up.
+func beside(l: Array, by := 0.62) -> Array:
+	var o := []
+	for i in l.size(): var d: Vector3 = l[mini(i + 1, l.size() - 1)] - l[maxi(i - 1, 0)]; d.y = 0; d = d.normalized() * by; o.append([l[i].x + d.z, l[i].z - d.x])
+	return o
+
 func go(id: String, done: Array) -> void:
 	Keep.done = done.duplicate(); Keep.rode = not done.is_empty(); Keep.past = done.size() >= 7; Keep.at = done[-1] if not done.is_empty() else ""; Keep.part = {}; Keep.beds = {}
 	m._arrive(id); m.mode = "play"; m.busy = false; w.held = false; await secs(0.5); ok("stands at %s" % w.position, w.is_on_floor())
@@ -150,8 +157,8 @@ func _nobody(all: Array) -> void:
 func _lines(all: Array) -> void:
 	await go("lines", all + Keep.DEEP + ["drowned", "nobody"]); var p = m.place; var flat_ := func(l: Array) -> Array: return l.map(func(q): return [q.x, q.z])
 	var thrown := func(n: int) -> void: ok("and it's on", await until(func(): return p.stage == n and p._after < 0.0, 9.0))
-	await walk([[-53.5, 61.0]]); await walk(flat_.call(Array(p._ways[0]).slice(1, -2))); await walk([[46.0, 29.8]]); ok("at the end of the first (%.2f)" % w.position.y, w.is_on_floor()); await use("throw"); await thrown.call(1)
-	await walk([[42.0, 29.0]]); await walk(flat_.call(Array(p._ways[1]).slice(2, 11))); await walk([[-20.0, 19.6], [-20.0, 13.0]]); ok("down in the canal (%.2f)" % w.position.y, w.position.y < -3.9); await walk([[-20.0, 9.6], [-20.0, 6.0]]); var in_: Array = p.WAY.map(func(c): var q: Vector3 = p.node_(c); return [q.x, q.z])
+	round_it = true; await walk([[-53.5, 61.0]]); await walk(beside(Array(p._ways[0]).slice(1, -2), -0.62)); await walk([[46.0, 29.8]]); ok("at the end of the first (%.2f)" % w.position.y, w.is_on_floor()); await use("throw"); await thrown.call(1)
+	await walk([[42.0, 29.0]]); await walk(beside(Array(p._ways[1]).slice(2, 11))); round_it = false; await walk([[-20.0, 19.6], [-20.0, 13.0]]); ok("down in the canal (%.2f)" % w.position.y, w.position.y < -3.9); await walk([[-20.0, 9.6], [-20.0, 6.0]]); var in_: Array = p.WAY.map(func(c): var q: Vector3 = p.node_(c); return [q.x, q.z])
 	await walk(in_)
 	ok("there's a second one in there (%.2f)" % w.position.y, w.position.x > 11.0); ok("shut, further on", p._gate.position.y < p.LOW + 1.2); await use("throw"); await thrown.call(2); await secs(2.0)
 	var out: Array = p.OUT.map(func(c): var q: Vector3 = p.node_(c); return [q.x, q.z])
@@ -167,7 +174,7 @@ func _night(all: Array) -> void:
 	for i in Keep.NIGHT.size():
 		var to: String = Keep.NIGHT[i]; m.home(); ok("a train, and it's not the end", await until(on, 12.0) and not Keep.ended); await secs(0.4); ok("dark (to %s)" % to, m.place.night and m.place.dark > 0.5 and Keep.next_stop() == to)
 		if i == 0: ok("no lamp yet", m.place.lamp <= 0.0); m.place._take()
-		ok("a lamp in your hand", m.place.lamp > 0.9); m.place._off(); ok("off at %s" % to, await until(func(): return m.place.id == to and not m.busy, 12.0)); ok("and it's dark there (%.2f, %.2f)" % [m.place.haze.x, m.place.lamp], m.place.haze.x < 0.15 and m.place.lamp > 0.4); await secs(0.3); m.visited(to)
+		ok("a lamp in your hand", m.place.lamp > 0.9); m.place._off(); ok("off at %s" % to, await until(func(): return m.place.id == to and not m.busy, 12.0)); ok("and it's dark there (%.2f, %.2f)" % [m.place.haze.x, m.place.lamp], m.place.haze.x < 0.22 and m.place.lamp > 0.4); await secs(0.3); m.visited(to)
 	m.home(); ok("the end, once", await until(func(): return Keep.ended and on.call(), 120.0)); ok("and then it's day", not m.place.night and m.place.dark <= 0.0 and Keep.next_stop() == "")
 
 

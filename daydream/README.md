@@ -23,6 +23,7 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 | *(and after the last train there's another, without its lights on)* | |
 | The Drowned Baths | the pools, with the lamps out; three chains, and what's under the water |
 | Nobody's Home | the street with the pink houses, slid and sunk and piled up; three telephones |
+| The Dead Lines | the tall poles in a storm; one wire still hums, from switch to switch |
 
 Between rides there's the station. The first time it's full of people. After that there's nobody, and it keeps something of every place you've been: first small things, then grass where the floor was, then water, wires, shop fronts. "Choose a stop" in the menu goes straight to any of them.
 
@@ -62,6 +63,10 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**3.2, The storm.** One more dark stop.
+- The Dead Lines: the High Wires after something came through. Rain, lightning, poles leaning on each other, storm drains to get lost in and a train off its rails. One wire's still humming; follow it from switch to switch. The poles aren't always where they were before the last flash.
+- Also: more to bump into in Nobody's Home (a bench, a sign, the broken edges of the road).
 
 **3.1, Further down the line.** One more dark stop.
 - Nobody's Home: Eternal Suburbia at night. The houses have slid, sunk, turned over and piled up on each other, and the street goes through some of them. A telephone's ringing in one. They turn round to look at you, but only when you aren't looking.

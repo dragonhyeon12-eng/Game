@@ -65,7 +65,7 @@ const AIR := Vector3(0.186, 0.206, 0.236)          # (a storm's never quite dark
 
 func build() -> void:
 	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "lines"; air = "lines"; under = "stone"; bed = 0; lowest = -14.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
-	film = {"key": 0.29, "bloom": 0.55, "vignette": 0.54, "film": 0.90, "sat": 0.86, "low": Vector3(0.88, 0.97, 1.08), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.18}
+	film = {"key": 0.36, "bloom": 0.55, "vignette": 0.54, "film": 0.90, "sat": 0.86, "low": Vector3(0.88, 0.97, 1.08), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.62}
 	haze = Vector4(AIR.x, AIR.y, AIR.z, 0.020); motes = {}; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3.ONE
 	_sky = sky({"top": Vector3(0.084, 0.098, 0.122), "middle": Vector3(0.150, 0.170, 0.202), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	light({"age": 0.8, "outside": 0.0, "many": 1.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 1.0})
@@ -288,7 +288,7 @@ func _live() -> void:
 		for k in p.size() - 1: var low := minf(p[k].y, p[k + 1].y); var out := p[k].z > 9.0 or p[k].z < -36.0; runs.append([PackedVector3Array([p[k], p[k + 1]]), 0.0 if absf(p[k].y - p[k + 1].y) < 0.02 or not out else minf(0.22, maxf(low, 0.0) * 0.3), 0.0])
 		c.lay(runs, 6)
 		# what holds it up, where it's off the ground
-		for k in p.size(): if (p[k].z > 19.0 or p[k].z < -39.0) and p[k].y > 0.9 and p[k].y < 3.4 and k > 0 and k < p.size() - 2: b.here = leaning(Vector3(p[k].x, 0, p[k].z), 0.10 * sin(k * 3.0), k * 1.7); var g := part(func(q: Blocks): q.post(Vector3.ZERO, Vector3(0, p[k].y + 0.05, 0), 0.09, WOOD, Blocks.BOARD, 8, 0.075)); g.transform = b.here; b.here = Transform3D.IDENTITY
+		for k in p.size(): if (p[k].z > 19.0 or p[k].z < -39.0) and p[k].y > 0.9 and p[k].y < 3.4 and k > 0 and k < p.size() - 2: b.here = leaning(Vector3(p[k].x, 0, p[k].z), 0.10 * sin(k * 3.0), k * 1.7); var g := part(func(q: Blocks): q.post(Vector3.ZERO, Vector3(0, p[k].y + 0.05, 0), 0.09, WOOD, Blocks.BOARD, 8, 0.075)); g.transform = b.here; moves(g, Vector3(0.18, p[k].y, 0.18), Vector3(0, p[k].y * 0.5, 0)); b.here = Transform3D.IDENTITY
 	for i in 5: _sparks.append(glow(Vector3.ZERO, 0.34 if i < 4 else 1.5, Vector3(0.62, 0.80, 1.0), 0.0))
 	_hum = _voice("wire", 2.6, 0.0); _hum.play()
 
@@ -301,7 +301,7 @@ func _voice(n: String, size: float, db: float) -> AudioStreamPlayer3D:
 func _switches() -> void:
 	var post := part(func(q: Blocks): q.put("pole_foot")); post.position = Vector3(46.0, 0, 27.95); moves(post, Vector3(0.55, 6, 0.55), Vector3(0, 3, 0))
 	for i in 3:
-		var t := Transform3D(Basis(Vector3.UP, FACES[i]), AT[i]); var g := part(func(q: Blocks): q.put("switch_box")); g.transform = t; var l := part(func(q: Blocks): q.put("switch_lever")); l.transform = t * Transform3D(Basis(Vector3.RIGHT, _thrown(i)), Vector3(0.0, 0.02, 0.10)); _levers.append([l, t])
+		var t := Transform3D(Basis(Vector3.UP, FACES[i]), AT[i]); var g := part(func(q: Blocks): q.put("switch_box")); g.transform = t; moves(g, Vector3(0.17, 0.76, 0.40), Vector3(-0.365, 0, 0.20)); var l := part(func(q: Blocks): q.put("switch_lever")); l.transform = t * Transform3D(Basis(Vector3.RIGHT, _thrown(i)), Vector3(0.0, 0.02, 0.10)); _levers.append([l, t])
 		var me := i; spot(AT[i] + t.basis.z * 0.2, 2.1, "throw", func(): _throw(me), func(): return stage == me and _after < 0.0)
 	spot(DRAIN + Vector3(0, 0.7, -0.7), 2.8, "crawl", _go, func(): return finished and _passing > 21.0)
 
@@ -389,7 +389,6 @@ func _lightning(delta: float) -> void:
 	_next -= delta; if _next < 0.0 and _after < 0.0: _next = randf_range(9.0, 19.0) if stage < 3 else randf_range(5.0, 10.0); _strike(randf_range(0.55, 1.0))
 	for q in _flashes: q[0] -= delta; if q[0] <= 0.0: _flash = maxf(_flash, q[1])
 	var had := not _flashes.is_empty(); _flashes = _flashes.filter(func(q): return q[0] > 0.0); _flash = _flash * exp(-delta * (5.5 if _flashes.is_empty() else 11.0))
-	if OS.has_environment("BOLT"): _flash = 0.7          # (for photographs)
 	if had and _flashes.is_empty(): get_tree().create_timer(0.75).timeout.connect(func(): if is_inside_tree(): _shift())
 	if _thunder >= 0.0: _thunder -= delta; if _thunder < 0.0: main.sound.play("thunder%d" % (1 + randi() % 3), -5.0 - randf() * 5.0, randf_range(0.88, 1.06))
 	var under_: bool = main.walker.position.y < -1.2 and main.walker.position.z < 8.6; var k := _flash * (0.0 if under_ else 1.0); RenderingServer.global_shader_parameter_set("bolt", Vector4(0.35, 0.80, -0.48, k)); var sky_: ShaderMaterial = _sky.material_override; sky_.set_shader_parameter("flash", _flash)
