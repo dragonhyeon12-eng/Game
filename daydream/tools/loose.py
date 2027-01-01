@@ -1,6 +1,6 @@
 # What touches nothing: loose.py <file.tri> ... (written by tools/loose.gd). Pieces that come within a centimetre or so of each other belong together;
-# whatever doesn't hang together with the ground, in the end, is in mid-air.
-import sys, json, numpy as np
+# whatever doesn't hang together with the ground, in the end, is in mid-air. (BOX=x0,x1,z0,z1: only that bit of a big place)
+import sys, os, json, numpy as np
 import bpy                                                                     # (only for mathutils)
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -20,6 +20,8 @@ def joined(n, a, b): d = a != b; return connected_components(coo_matrix((np.ones
 
 for p in sys.argv[1:]:
     T, O = load(p); N = json.load(open(p[:-4] + ".names"))["names"]; ok = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) > 1e-9; T = T[ok]; O = O[ok]
+    box = [float(x) for x in os.environ["BOX"].split(",")] if os.environ.get("BOX") else None
+    if box: a_, b_ = T.min(1), T.max(1); ok = (b_[:, 0] > box[0]) & (a_[:, 0] < box[1]) & (b_[:, 2] > box[2]) & (a_[:, 2] < box[3]); T = T[ok]; O = O[ok]; del a_, b_
     q = np.round(T.reshape(-1, 3) / 0.0015).astype(np.int64); q -= q.min(0); q = (q[:, 0] << 42) | (q[:, 1] << 21) | q[:, 2]; _, first, V = np.unique(q, return_index=True, return_inverse=True); P = T.reshape(-1, 3)[first]; V = V.reshape(-1, 3); nv = len(P)
     _, lab = connected_components(coo_matrix((np.ones(len(V) * 2), (np.r_[V[:, 0], V[:, 0]], np.r_[V[:, 1], V[:, 2]])), (nv, nv)), False); piece = lab[V[:, 0]]; m = lab.max() + 1
     lo = np.full((m, 3), 1e9); hi = -lo; np.minimum.at(lo, piece, T.min(1)); np.maximum.at(hi, piece, T.max(1)); size = np.bincount(piece, minlength=m); tree = tree_of(T); own = np.zeros(m, np.int64); own[piece] = O
@@ -41,7 +43,9 @@ for p in sys.argv[1:]:
     for k, l in G.items():
         l = np.array(l); a_, b_ = lo[l].min(0), hi[l].max(0); s_ = b_ - a_
         if s_.max() < 0.04: continue
-        mid = (a_ + b_) / 2; mine = set(l.tolist()); best = 1e9
+        mid = (a_ + b_) / 2
+        if box and not (box[0] + 1 < a_[0] and b_[0] < box[1] - 1 and box[2] + 1 < a_[2] and b_[2] < box[3] - 1): continue
+        mine = set(l.tolist()); best = 1e9
         for x, z in [(mid[0], mid[2]), (a_[0] * .8 + b_[0] * .2, a_[2] * .8 + b_[2] * .2), (a_[0] * .2 + b_[0] * .8, a_[2] * .2 + b_[2] * .8)]:
             h = tree.ray_cast(Vector((x, a_[1] + .004, z)), Vector((0, -1, 0)), 60.0); t = 0
             while h[0] is not None and piece[h[2]] in mine and t < 20: h = tree.ray_cast(h[0] + Vector((0, -0.002, 0)), Vector((0, -1, 0)), 60.0); t += 1

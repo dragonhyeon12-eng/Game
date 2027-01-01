@@ -13,6 +13,15 @@ The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a s
 | Slots of light in the pool | The White Baths' windows are evenly spaced, so where a reflection lands on one is worked out rather than looked up | `mirror.gdshader` (`slots`) |
 | Trees going by, cloud shadows, wind | One moving pattern each, slow and soft | `air.gdshaderinc`, `common.gdshaderinc`, `ground.gdshaderinc` |
 | Dust and pollen | One draw. Indoors a speck shows only in a sunbeam | `motes.gdshader` |
+| Fog you walk through | Sixteen sheets going away from the eye, drawn small, each lit by the lamps, the sun and the torch near it, then added up from the eye outwards. Every surface looks itself up in that, so fog in front of a thing and behind it come out right | `vapour.gd`, `vapour.gdshader`, `vapour_sum.gdshader`, `in_air` in `common.gdshaderinc` |
+| Signs, bulbs, candles, street lamps | What shines is brighter than white. A tool finds every shining thing in a place beforehand; the four nearest light and glint on what's round them while you play | `tools/bake/embers.py`, `ember_lit`, `ember_glint` in `common.gdshaderinc` |
+| Glow | Only what's really brighter than white. Halved in size again and again, and added back up | `lens_bright.gdshader`, `lens_blur.gdshader` |
+| Film colours | The ACES curve, then a balance for low, middle and high tones in every place, with the saturation held back | `lens.gdshader`, `film` in each place |
+| Still water | The place once more, from an eye as far under the surface as you're over it; whatever's under the water is cut off at the surface | `upside.gd`, `planar.gdshaderinc`, `over_water` in `common.gdshaderinc` |
+| Rings in the shallows | Drawn into a small map round you, which the water takes its slopes from | `vapour.gd`, `vapour_sum.gdshader` |
+| Wet ground | Two shines, the damp floor's wide one and the pool's narrow one, each by how much of it there is | `block.gdshader` |
+| Leaves, paper, tickets, twigs, grit | One small shape drawn hundreds of times. The graphics chip picks each one's place, turn, size and kind from its number, in a square that goes with you, and looks up how high the floor is there, what it's made of and where its light is | `litter.gd`, `litter.gdshader`, `tools/bake/floors.py` |
+| The worked-out light | Smoothed by a hair and then kept without loss: kept with loss, dim walls came out in coloured squares | `tools/bake/calm.py`, `tools/imports.py` |
 | The camera | The place is drawn into its own picture, then bent, exposed, coloured and given static on the way to the screen. Words stay sharp | `lens.gd`, `lens.gdshader` |
 
 ## Settings
@@ -26,6 +35,9 @@ The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a s
 | Reflections, relief, wet stone, window glass | | yes | yes | yes |
 | Sunbeams | | yes | yes | yes |
 | Specks | 0 | 90 | 170 | 300 |
+| Fog with a body, rings in the water, small lamps | | yes | finer | finer |
+| Water showing what's above it | | room only | yes | yes |
+| Things lying about | | half | all | more |
 
 AUTO starts at MEDIUM in a browser and HIGH elsewhere. Under 46 frames a second it draws fewer dots, then drops a setting; under 30 it goes straight to LOW.
 
