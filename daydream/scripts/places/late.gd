@@ -66,7 +66,7 @@ func made_as() -> String: return "late"
 func _dressed() -> void:
 	tune = "late"; air = "late"; under = "tile"; bed = 3; lowest = -17.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
 	film = {"key": 0.34, "bloom": 0.62, "vignette": 0.50, "film": 0.35, "sat": 0.96, "low": Vector3(0.93, 0.99, 1.0), "high": Vector3(1.0, 1.0, 0.96), "exposure": 1.60}
-	haze = Vector4(0.044, 0.056, 0.066, 0.011); vapour = {"body": Vector4(0.022, 0.4, 2.2, 0.85), "floor": 0.007, "own": Vector3(0.003, 0.004, 0.0045), "drift": Vector3(0.18, 0.02, 0.05)}; motes = {"box": 8.0, "amount": 0.9, "colour": Vector3(0.82, 0.86, 0.86)}
+	haze = Vector4(0.044, 0.056, 0.066, 0.011); vapour = {"body": Vector4(0.014, 0.4, 2.2, 0.9), "floor": 0.0035, "own": Vector3(0.003, 0.004, 0.0045), "drift": Vector3(0.18, 0.02, 0.05)}; motes = {"box": 8.0, "amount": 0.9, "colour": Vector3(0.82, 0.86, 0.86)}
 	sky({"top": Vector3(0.030, 0.038, 0.056), "middle": Vector3(0.056, 0.070, 0.092), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.2, 0.9, 0.2), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.10, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	around = [Vector3(104.0, -9.0, 8.0), Vector3(T1, LOW, Z0), Vector3(X2, HIGH, Z1)]
 	light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(69.0, -4.0, 101.5, 5.0), Vector4(86.0, 17.0, 94.0, 23.0), Vector4(-900, 0, -899, 1), Vector4(138.0, -9.0, 143.0, 5.0), Vector4(146.0, -5.0, 212.0, 9.0), Vector4(X0, -9.0, X1, 8.0)], "trains": 1.0, "age": 0.85, "lost": 0.20, "whole": Vector4(147.8, -9.0, 230.0, 12.0), "vary": 0.7, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.04, 0.05, 0.06), "above": Vector3(0.12, 0.14, 0.155), "below": Vector3(0.055, 0.065, 0.07)}); garden.light = Color(0.86, 0.88, 0.84)
@@ -256,7 +256,7 @@ func _booth(p: Vector3, turn: float) -> void:
 ## The signal box: a room on legs with windows all round, and eight levers. One of them still does something.
 func _cabin() -> void:
 	var c := CAB; var w := 3.0; var d := 2.2; var g := GREEN_.darkened(0.1); var wood := Color(0.44, 0.36, 0.28)
-	b.span(c + Vector3(-w, -0.25, -d), c + Vector3(w, 0, d), wood, Blocks.BOARD); b.span(c + Vector3(-w - 0.3, 2.75, -d - 0.3), c + Vector3(w + 0.3, 2.95, d + 0.3), CON, Blocks.METAL, false); b.bar(c + Vector3(-w, 2.75, -d), c + Vector3(w, 3.1, d))
+	b.span(c + Vector3(-w, -0.25, -d), c + Vector3(w, 0, d), wood, Blocks.PLANK); b.span(c + Vector3(-w - 0.3, 2.75, -d - 0.3), c + Vector3(w + 0.3, 2.95, d + 0.3), CON, Blocks.METAL, false); b.bar(c + Vector3(-w, 2.75, -d), c + Vector3(w, 3.1, d))
 	for x in [-w + 0.15, w - 0.15]: for z in [-d + 0.15, d - 0.15]: b.span(Vector3(c.x + x - 0.14, LOW, c.z + z - 0.14), Vector3(c.x + x + 0.14, c.y - 0.2, c.z + z + 0.14), CON, Blocks.METAL); b.span(Vector3(c.x + x - 0.08, c.y, c.z + z - 0.08), Vector3(c.x + x + 0.08, c.y + 2.75, c.z + z + 0.08), g, Blocks.PLAIN)
 	for q in [[Vector3(-w, 0, -d), Vector3(w, 0, -d), []], [Vector3(w, 0, d), Vector3(-w, 0, d), []], [Vector3(-w, 0, d), Vector3(-w, 0, -d), []], [Vector3(w, 0, -d), Vector3(w, 0, d), [[1.65, 2.75, 0.0, 2.2]]]]:
 		var p: Vector3 = c + q[0]; var e: Vector3 = c + q[1]; b.wall(p, e, c.y, c.y + 0.95, 0.10, g, Blocks.PLANK, (q[2] as Array).map(func(h): return [h[0], h[1], c.y, c.y + 0.95])); b.wall(p, e, c.y + 2.25, c.y + 2.75, 0.10, g, Blocks.PLANK, [], false)
@@ -309,7 +309,7 @@ func _clockface(s: float) -> void:
 
 func _room() -> void:
 	var g := Color(0.48, 0.46, 0.43); var x0 := X2 + 0.5; var x1 := 147.6; var z0 := -9.0; var z1 := 12.0; var y1 := 12.6
-	b.span(Vector3(x0 - 0.5, GAL - 0.3, z0), Vector3(x1 + 0.3, GAL, z1), Color(0.42, 0.35, 0.28), Blocks.BOARD); b.span(Vector3(x0, y1, z0), Vector3(x1, y1 + 0.2, z1), g.darkened(0.3), Blocks.CONCRETE, false, "y")
+	b.span(Vector3(x0 - 0.5, GAL - 0.3, z0), Vector3(x1 + 0.3, GAL, z1), Color(0.42, 0.35, 0.28), Blocks.PLANK); b.span(Vector3(x0, y1, z0), Vector3(x1, y1 + 0.2, z1), g.darkened(0.3), Blocks.CONCRETE, false, "y")
 	for z in [z0 - 0.15, z1 + 0.15]: b.span(Vector3(x0 - 0.5, GAL, z - 0.15), Vector3(x1 + 0.3, y1, z + 0.15), g, Blocks.BRICK)
 	b.wall(Vector3(x1 + 0.15, 0, z0), Vector3(x1 + 0.15, 0, z1), GAL, y1, 0.3, g, Blocks.BRICK, [[14.3, 15.7, GAL, GAL + 2.2]])
 	for z in [-7.4, 3.6]: b.span(Vector3(142.1, GAL, z - 0.12), Vector3(142.4, y1, z + 0.12), Color(0.30, 0.30, 0.30), Blocks.METAL); b.span(Vector3(142.1, FACE.y - 0.15, -7.4), Vector3(142.3, FACE.y + 0.15, 3.6), Color(0.30, 0.30, 0.30), Blocks.METAL, false)
@@ -393,7 +393,7 @@ func _marks() -> void:
 
 
 ## Clocks: where, which way they face, how big, hung (both sides) or on a wall. They all say the same.
-const DIALS := [[Vector3(-7.2, 3.35, 3.0), PI * 0.5, 1.0, true], [Vector3(-30.0, 3.35, 3.0), PI * 0.5, 1.0, true], [Vector3(12.0, 3.35, 3.0), PI * 0.5, 1.0, true], [Vector3(72.82, -8.2, 13.0), -PI * 0.5, 1.6, false], [Vector3(74.0, -7.6, 11.86), PI, 1.6, false], [Vector3(106.86, -7.4, 13.6), -PI * 0.5, 1.6, false], [Vector3(109.14, -8.0, 13.6), PI * 0.5, 1.6, false], [Vector3(125.0, -6.6, 12.86), PI, 1.6, false], [Vector3(108.0, -7.2, -3.46), 0.0, 1.6, false], [Vector3(91.0, -8.0, -27.86), 0.0, 1.6, false], [Vector3(82.0, 1.6, 29.96), PI, 3.0, false], [Vector3(64.06, 6.0, 12.0), PI * 0.5, 4.0, false], [Vector3(118.0, 3.0, 29.96), PI, 2.2, false], [Vector3(96.0, 7.0, -43.96), 0.0, 5.0, false], [Vector3(171.0, LOW + 3.35, 3.0), PI * 0.5, 1.0, true], [Vector3(194.0, LOW + 3.35, 3.0), PI * 0.5, 1.0, true]]
+const DIALS := [[Vector3(-7.2, 3.35, 3.0), PI * 0.5, 1.0, true], [Vector3(-30.0, 3.35, 3.0), PI * 0.5, 1.0, true], [Vector3(12.0, 3.35, 3.0), PI * 0.5, 1.0, true], [Vector3(72.82, -8.2, 13.0), -PI * 0.5, 1.6, false], [Vector3(74.0, -7.6, 11.86), PI, 1.6, false], [Vector3(106.86, -7.4, 13.6), -PI * 0.5, 1.6, false], [Vector3(109.14, -8.0, 13.6), PI * 0.5, 1.6, false], [Vector3(125.0, -6.6, 12.86), PI, 1.6, false], [Vector3(108.0, -7.2, -3.46), 0.0, 1.6, false], [Vector3(91.0, -8.0, -27.86), 0.0, 1.6, false], [Vector3(82.0, 4.1, 29.96), PI, 3.0, false], [Vector3(64.06, 6.0, 12.0), PI * 0.5, 4.0, false], [Vector3(118.0, 5.0, 29.96), PI, 2.2, false], [Vector3(96.0, 7.0, -43.96), 0.0, 5.0, false], [Vector3(171.0, LOW + 3.35, 3.0), PI * 0.5, 1.0, true], [Vector3(194.0, LOW + 3.35, 3.0), PI * 0.5, 1.0, true]]
 
 func _dial(at: Vector3, turn: float, big: float, both: bool) -> void:
 	b.put("clock" if both else "clock_wall", at, turn, Color(0.85, 0.85, 0.82), Vector2.ZERO, Vector3.ONE * big); var ends := at.x > 150.0

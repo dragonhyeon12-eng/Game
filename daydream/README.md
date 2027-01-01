@@ -25,6 +25,7 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 | Nobody's Home | the street with the pink houses, slid and sunk and piled up; three telephones |
 | The Dead Lines | the tall poles in a storm; one wire still hums, from switch to switch |
 | After Closing | the shopping district from the bottom up; three loudspeakers, still playing |
+| 0:38 | the station a minute late: trains that don't stop, a signal box, and the back of the clock |
 
 Between rides there's the station. The first time it's full of people. After that there's nobody, and it keeps something of every place you've been: first small things, then grass where the floor was, then water, wires, shop fronts. "Choose a stop" in the menu goes straight to any of them.
 
@@ -64,6 +65,10 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**3.5, One minute late.** The last of the five dark stops, and the end of the line.
+- 0:38: the station, one minute late, wrecked and as big as a cathedral. Trains go through and don't stop. Send one the wrong way and it opens the way on; shake the hall with another and a carriage comes down where the stairs were. Behind the big clock there's a wheel, and a minute back the one you missed hasn't left yet.
+- Also: fog takes its light from the floor under it, so it's bright by a window and dark on a dark stair; and the lines in far sunbeams are gone.
 
 **3.4, Light that reaches.** A new layer of light, and a hunt for glitches.
 - Fog that has a body: it lies low, drifts, moves aside as you walk through it, and is lit by the lamps and the sun in it. Sunbeams have banks of dust in them.
