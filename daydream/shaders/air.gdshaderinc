@@ -44,6 +44,7 @@ vec2 inside(vec2 o, vec2 d, vec4 w) {
 	return k;
 }
 
+float upto(float x) { return sign(x) * sqrt(1.0 - exp(-1.2732 * x * x)); }          // (the error function, near enough)
 vec3 with_beams(vec3 c, vec3 eye, vec3 p) {
 	if (beam.a <= 0.0 || fine < 0.5) { return c; }
 	vec3 d = p - eye; vec3 e = d + (1.0 - step(vec3(1e-5), abs(d))) * 1e-5; vec3 a = (air_lo - eye) / e, b = (air_hi - eye) / e;
@@ -54,11 +55,14 @@ vec3 with_beams(vec3 c, vec3 eye, vec3 p) {
 	vec3 s = the_sun(); vec2 qa = way_in(eye + d * t0, s).xy, qb = way_in(eye + d * t1, s).xy; vec2 go = qb - qa; go += (1.0 - step(vec2(1e-4), abs(go))) * 1e-4;
 	float sum = 0.0, edge = 0.02 + 0.014 * way_in(mix(eye, p, 0.5 * (t0 + t1)), s).z;            // (the sun has a width: a finger's breadth of softness by the window, a hand's further in)
 	for (int i = 0; i < opens; i++) {
+		if (beam_fade > 0.0) {                            // out of doors: a cloud's holes have no edges. Thickest in the middle, and added up exactly all the same
+			vec2 A = (qa - open_at[i].xy) / open_at[i].zw * 1.15, B = go / open_at[i].zw * 1.15; float a = dot(B, B) + 1e-5, b = dot(A, B), g = exp(b * b / a - dot(A, A)); if (g < 0.01) { continue; }
+			float r = sqrt(a), m = clamp(-b / a, 0.0, 1.0); sum += 0.8862 / r * g * (upto(r + b / r) - upto(b / r)) * smoothstep(0.0, beam_fade, air_hi.y - (eye.y + d.y * mix(t0, t1, m))); continue;
+		}
 		vec2 k = inside(qa, go, open_at[i]);
 		if (thick.x != 0.0) { vec2 o = inside(qa - thick, go, open_at[i]); k = vec2(max(k.x, o.x), min(k.y, o.y)); }
 		k = clamp(k, 0.0, 1.0); if (k.y <= k.x) { continue; }
 		vec2 m = open_at[i].zw - abs(qa + go * (k.x + k.y) * 0.5 - open_at[i].xy); float part = (k.y - k.x) * smoothstep(0.0, edge, min(m.x, m.y));
-		if (beam_fade > 0.0) { part *= smoothstep(0.0, beam_fade, air_hi.y - (eye.y + d.y * mix(t0, t1, (k.x + k.y) * 0.5))); }
 		sum += part;
 	}
 	if (sum <= 0.0) { return c; }

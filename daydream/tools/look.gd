@@ -67,6 +67,7 @@ func _initialize() -> void:
 		for i in 12: await process_frame
 		await RenderingServer.frame_post_draw
 		if OS.has_environment("TALLY"): _tally(m)
+		if OS.has_environment("DUMP"): _dump(m, OS.get_environment("DUMP") + "/" + q[0])
 		root.get_texture().get_image().save_png(out + "/" + q[0] + ".png"); print("shot ", q[0], " fps ", Engine.get_frames_per_second(), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " pictures ", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1e6), " MB")
 	quit()
 
@@ -85,3 +86,11 @@ func _tally(m) -> void:
 	var l := by.keys(); l.sort_custom(func(x, y): return by[x][1] > by[y][1]); var sum := [0, 0]
 	for k in l: sum[0] += by[k][0]; sum[1] += by[k][1]
 	print("tally ", sum); for k in l.slice(0, 40): print("tally   ", by[k], "  ", k)
+
+
+## What the camera's own pictures look like: what the second eye sees, the air, the bloom.
+func _dump(m, to: String) -> void:
+	var l := {"below": m.lens.below, "air": m.lens.air._b, "thick": m.lens.air._a, "soft": m.lens._soft[-1]}
+	for k in l:
+		var i: Image = l[k].get_texture().get_image()
+		if i: i.save_png("%s_%s.png" % [to, k])

@@ -10,7 +10,7 @@ var _t := 0.0
 
 
 func build() -> void:
-	tune = "terrace"; air = "shore"; under = "stone"; haze = Vector4(0.99, 0.84, 0.76, 0.0016); bed = 5; dusk_time = 34.0
+	tune = "terrace"; air = "shore"; under = "stone"; haze = Vector4(0.99, 0.84, 0.76, 0.0016); film = {"low": Vector3(0.98, 0.96, 1.05), "mid": Vector3(1.0, 0.995, 0.985), "high": Vector3(1.03, 1.0, 0.94), "contrast": 1.05}; bed = 5; dusk_time = 34.0
 	beams = {"beam": Vector4(1.0, 0.82, 0.58, 0.0), "sun_day": Vector3(0.88, 0.17, 0.42).normalized(), "sun_late": Vector3(0.93, 0.06, 0.36).normalized()}
 	room = {"around": Kit.pic("terrace_pano"), "around2": Kit.later("terrace_pano", "_late"), "taken_at": Vector3(0.4, 1.4, -1.0), "room_min": Vector3(-40, -0.05, -50), "room_max": Vector3(40, 30, 40)}
 	motes = {"box": 7.0, "amount": 0.55, "open": 1.0, "colour": Vector3(1.0, 0.84, 0.66), "drift": Vector3(-0.05, 0.01, 0.03)}

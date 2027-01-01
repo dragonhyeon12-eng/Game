@@ -142,5 +142,5 @@ void fragment() {
 		float dirt = smear * (0.55 + each * 0.7) + low_ * (0.35 + spots.b * 0.5) + run * 0.35 + hand * 0.8; float hit = 0.035 + 0.16 * pow(sun, 3.0);
 		c = mix(c, c * vec3(0.90, 0.88, 0.84), clamp(dirt * 0.5, 0.0, 0.6)) + (torch_way.w > 0.0 ? torchlit(g, -n) * dirt * 0.10 : vec3(1.0, 0.90, 0.74) * dirt * hit * passing_trees(way_in(g, sun_day).xy));
 	}
-	ALBEDO = to_out(min(with_beams(c, e, at), vec3(1.0)));
+	ALBEDO = to_out(min(in_air(with_beams(c, e, at), at - e, length(at - e)), vec3(1.0)));
 }

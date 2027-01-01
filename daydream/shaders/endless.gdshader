@@ -7,7 +7,7 @@ render_mode unshaded, shadows_disabled, cull_disabled;
 uniform vec3 now = vec3(0.30, 0.36, 0.40);             // what the water sends back up
 uniform float ground = 0.0;                            // 1: the floor instead: tiles, and what the water's left on them
 varying vec3 at;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; POSITION = over_water(PROJECTION_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), at.y, CAMERA_POSITION_WORLD.y); }
 void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec2 p = at.xz, w = fwidth(p), c = fract(p / every), e = (abs(c - 0.5)) * every; Made m = loose(14, p * 0.8, texture(grain, p * 0.03).r); vec4 far = texture(grain, p * 0.021), mid = texture(grain, p * 0.13);
 	if (ground > 0.5) {

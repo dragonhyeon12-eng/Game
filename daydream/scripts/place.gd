@@ -30,6 +30,12 @@ var cloudy := 0.0                       # the shadows of clouds
 var motes := {}                         # dust, or pollen: the values for shaders/motes.gdshader
 var lamp := 0.0                         # the one in your hand (the third stage): how bright
 var dark := 0.0                         # how much of a place's own light has gone
+var vapour := {}                        # mist that lies about here (scripts/vapour.gd): body (how thick, up to what height, how soon it thins, how uneven), own (its colour, as light)...
+var glows: Array = []                   # every soft light: it shines on what's round it
+var waters: Array = []                  # water you can walk in or swim in
+var polished: Array = []                # floors that show things, as water does
+var mirrors := false                    # does that water show what's over it, exactly (scripts/upside.gd)?
+var rain := 0.0                         # drops a second in the water round you
 var _aim := Vector3.FORWARD
 var _dust: MultiMesh
 var _glow: MeshInstance3D
@@ -203,8 +209,16 @@ func cloud(n: int, at: Vector3, wide: float, day := Vector3.ONE, evening := Vect
 
 
 func glow(at: Vector3, size: float, colour: Vector3, strength: float, flicker := 0.0) -> MeshInstance3D:
-	var q := QuadMesh.new(); q.size = Vector2.ONE; var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = Kit.mat("glow", {"colour": colour, "strength": strength, "flicker": flicker}); mi.position = at; mi.scale = Vector3.ONE * size; add_child(mi)
+	var q := QuadMesh.new(); q.size = Vector2.ONE; var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = Kit.mat("glow", {"colour": colour, "strength": strength, "flicker": flicker}); mi.position = at; mi.scale = Vector3.ONE * size; add_child(mi); glows.append(mi)
 	return mi
+
+
+## The same round a lamp whose light on the walls was worked out beforehand: only the air's told about it.
+func _baked_glow(at: Vector3, size: float, colour: Vector3, strength: float) -> MeshInstance3D: var g := glow(at, size, colour, strength); g.set_meta("baked", true); return g
+
+
+## How much the lamp that was there when this place was made is on, just now.
+func lamp_on(_at: Vector3) -> float: return 1.0
 
 
 func prop(n: String, tint := Vector3.ONE, tint2 := Vector3.ONE, file := "props") -> MeshInstance3D:

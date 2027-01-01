@@ -38,7 +38,7 @@ var _bell := 0.0
 
 
 func build() -> void:
-	tune = "verge"; air = "fog"; under = "grass"; haze = FOG; bed = 0; film = {"sat": 0.94, "bloom": 0.40}; var sun := Vector3(-0.6, 0.30, -0.74).normalized()
+	tune = "verge"; air = "fog"; under = "grass"; haze = FOG; vapour = {"body": Vector4(0.055, 0.15, 0.9, 0.85), "own": Vector3(0.90, 0.88, 1.06), "drift": Vector3(0.35, 0.0, 0.16)}; bed = 0; film = {"sat": 0.92, "bloom": 0.40, "low": Vector3(0.97, 0.98, 1.06), "high": Vector3(1.02, 1.0, 0.97), "lift": 0.015}; var sun := Vector3(-0.6, 0.30, -0.74).normalized()
 	# where the sun gets through: shafts of it, down on to the road and the winches (as in tools/bake/wires.py)
 	var s := Vector3(-0.35, 0.80, -0.48); var gaps := PackedVector4Array(); for q: Vector4 in LANDS: gaps.append(Vector4(q.x + s.x / s.y * HIGH, q.y + s.z / s.y * HIGH, q.z, q.w))
 	beams = {"open_at": gaps, "opens": gaps.size(), "pane": Vector4(0, 1, 0, HIGH), "pane_u": Vector3(1, 0, 0), "pane_v": Vector3(0, 0, 1), "air_lo": Vector3(-96, 0, -108), "air_hi": Vector3(96, HIGH, 96), "beam_fade": HIGH * 0.62, "beam": Vector4(1.0, 0.90, 0.78, 0.105), "sun_day": s.normalized(), "sun_late": s.normalized()}

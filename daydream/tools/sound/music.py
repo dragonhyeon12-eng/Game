@@ -19,6 +19,7 @@ def env(n, a, d, s, r, hold):
 
 def lp(x, f, order=2): return signal.sosfilt(signal.butter(order, min(f, SR * 0.45) / (SR / 2), output="sos"), x, axis=0)
 def hp(x, f, order=2): return signal.sosfilt(signal.butter(order, f / (SR / 2), "high", output="sos"), x, axis=0)
+def ring(x, f): return lp(np.concatenate([x, x]), f, 1)[len(x):]          # (for what goes round: a filter that starts from nothing makes a tick at the join)
 def pan(x, p): a = (p + 1) * np.pi / 4; return np.stack([x * np.cos(a), x * np.sin(a)], 1)
 
 
@@ -578,7 +579,7 @@ def small(name):
         x = t(0.85); u = x / 0.85; f = 640 + 210 * np.sin(np.pi * u) + 14 * np.sin(2 * np.pi * 23 * x); c = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.03) / SR); y = np.sign(c) * np.abs(c) ** 0.6 * (0.3 + 0.7 * (np.sin(2 * np.pi * 47 * x) > -0.2)) * np.sin(np.pi * u) ** 1.6; return tail(lp(y, 3000, 1) * 0.24, 2.6, 0.55, 1700) * 0.40
     if name == "wire":                        # mains, in a wire that's not well: fifty and all its odd multiples, and a flutter. It goes round
         s = 6.0; x = t(s); y = sum(np.sin(2 * np.pi * 50 * h * x + h * 0.7) / h ** 0.62 * (0.7 + 0.3 * np.sin(2 * np.pi * (1 + h % 4) / s * x * 2 + h)) for h in (1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 17, 21)); g = 0.75 + 0.25 * np.sin(2 * np.pi * 7 / s * x) * np.sin(2 * np.pi * 25 * x)
-        return lp(np.tanh(y * 0.35 * g), 3200, 1) * 0.5
+        return ring(np.tanh(y * 0.35 * g), 3200) * 0.5
     if name == "pa":                          # the tune, out of a horn on a wall, in a room with nobody to stop it. It goes round
         y, b = muzak(); y = y.mean(1); y = turns(y, 0.045, 3); y = hp(lp(y, 2900, 2), 380, 2); y = np.tanh(y / np.sqrt((y ** 2).mean()) * 0.9) + 0.45 * hp(lp(np.tanh(y * 9), 3600, 1), 900, 1); q = np.arange(len(y)) / SR; s = len(y) / SR
         y += 0.030 * np.sin(2 * np.pi * round(100 * s) / s * q) + r.normal(size=len(y)) * 0.018; y *= 1.0 - 0.9 * (np.sin(2 * np.pi * 5 / s * q + 1.0) > 0.9992); w = reverb(np.stack([y, y], 1) * 0.5, 2.6, 2400, 23).mean(1); y = hp(y * 0.62 + w * 0.85, 260, 1); return np.tanh(y / np.abs(y).max() * 1.3) * 0.62
@@ -593,7 +594,7 @@ def small(name):
         s = 5.4; x = t(s); y = sum(np.sin(2 * np.pi * round(48 * h * s) / s * x + h) / h ** 1.1 for h in (1, 2, 3, 4, 6, 9)) * 0.16 * (0.85 + 0.15 * np.sin(2 * np.pi * 9 / s * x)) + loopnoise(s, 120, 900, 0.5, 106).mean(1) * 0.10; n = len(x); k = 9
         for i in range(k): d = np.arange(int(0.20 * SR)) / SR; h = (np.sin(2 * np.pi * (290 + 9 * (i % 3)) * d) * np.exp(-d / 0.014) + 0.8 * np.sin(2 * np.pi * 118 * d) * np.exp(-d / 0.035) + r.normal(size=len(d)) * np.exp(-d / 0.004) * 0.5) * (0.30 if i % 4 else 0.42); j = (int(i * n / k) + np.arange(len(d))) % n; y[j] += h
         for i in (2, 6): d = np.arange(int(0.42 * SR)) / SR; f = 1150 + 260 * np.sin(np.pi * d / 0.42); h = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * d / 0.42) ** 2 * (0.5 + 0.5 * np.sin(2 * np.pi * 38 * d)) * 0.06; j = (int((i + 0.4) * n / k) + np.arange(len(d))) % n; y[j] += h
-        return lp(np.tanh(y), 3400, 1) * 0.5
+        return ring(np.tanh(y), 3400) * 0.5
     if name == "zap":
         x = t(0.34); y = np.sign(np.sin(2 * np.pi * 100 * x)) * hp(r.normal(size=len(x)), 1800, 1) * np.exp(-x / 0.10) * (r.random(len(x) // 240 + 1).repeat(240)[:len(x)] > 0.35) + r.normal(size=len(x)) * np.exp(-x / 0.004) * 1.5; return tail(lp(np.tanh(y), 8000, 1), 0.7, 0.2, 4200) * 0.42
     if name == "lever":                       # copper into copper; then everything on that wire at once

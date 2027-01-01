@@ -28,8 +28,8 @@ var _x := 0.0
 
 
 func build() -> void:
-	worn = 5; half = 33.0; bed = 3; shell(); haze = Vector4(0.93, 0.93, 0.90, 0.0055); bounds = Rect2(-32.4, -16.0, 64.8, 29.0); lowest = -6.0; start = Vector3(-10.0, 0.03, 3.0); start_yaw = -0.35
-	air = "summer"; tune = "theme"; motes = {"box": 7.0, "amount": 1.0, "colour": Vector3(1.0, 0.98, 0.88)}; var sun := Vector3(0.35, 0.86, 0.36).normalized(); film = {"key": 0.32, "bloom": 0.5}; done_ = int(noted("done", 0))
+	worn = 5; half = 33.0; bed = 3; shell(); haze = Vector4(0.93, 0.93, 0.90, 0.0055); vapour = {"body": Vector4(0.014, 0.5, 1.6, 0.7), "floor": 0.002, "own": Vector3(0.62, 0.66, 0.52), "drift": Vector3(0.10, 0.0, 0.04), "lamps": 0.5}; bounds = Rect2(-32.4, -16.0, 64.8, 29.0); lowest = -6.0; start = Vector3(-10.0, 0.03, 3.0); start_yaw = -0.35
+	air = "summer"; tune = "theme"; motes = {"box": 7.0, "amount": 1.0, "colour": Vector3(1.0, 0.98, 0.88)}; var sun := Vector3(0.35, 0.86, 0.36).normalized(); film = {"key": 0.32, "bloom": 0.5, "low": Vector3(0.96, 0.99, 1.04), "high": Vector3(1.03, 1.0, 0.95), "contrast": 1.05}; done_ = int(noted("done", 0))
 	var toward := Vector3(0.35, 0.86, 0.36).normalized(); beams = _shafts(toward); sunny = Vector4(toward.x, toward.y, toward.z, 0.12)
 	sky({"top": Vector3(0.44, 0.66, 0.92), "middle": Vector3(0.70, 0.84, 0.96), "low": Vector3(0.95, 0.95, 0.90), "sun": sun, "glow": 0.5, "wisp": Kit.grain(), "wisps": 0.6, "disc": 0.4})
 	_ceiling(); _clock(Vector3(-4.8, 3.35, 3.0), PI * 0.5); _clock(Vector3(13.4, 3.35, 3.0), PI * 0.5); _clock(Vector3(0.0, 3.35, -15.52), 0.0, false); _clock(Vector3(-9.0, 3.35, FAR - 3.0), PI * 0.5); clock = 37.0

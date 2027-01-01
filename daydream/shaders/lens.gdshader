@@ -22,12 +22,23 @@ uniform float vignette = 0.30;
 uniform float sat = 1.0;              // how strong the colours are
 uniform float wet = 0.0;              // water on the glass: 1 just out of the pool, 0 dry
 uniform float under = 0.0;            // 1: the camera is under water
-uniform vec3 low = vec3(1.0);         // what the shadows and the lights lean toward
+// The grade: what the shadows, the middle and the lights lean toward, how far apart they are, and how much the quiet colours are brought out.
+uniform vec3 low = vec3(1.0);
+uniform vec3 mid = vec3(1.0);
 uniform vec3 high = vec3(1.0);
+uniform float contrast = 1.0;         // round the middle grey
+uniform float lift = 0.0;             // what black is, if it isn't black: hazy, faded
+uniform float vivid = 0.0;
 
 // (Squares and square roots for screen colour to light and back: near enough, and nearly free.)
 vec3 open_up(vec3 c) { c *= c; return c / (1.0 - 0.86 * c); }                     // the pictures end at 1; the light in them didn't
-vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+// ACES, the film academy's way from light to screen (Stephen Hill's fit of the reference and output transforms): very bright colours go toward
+// white instead of turning into flat patches of themselves.
+vec3 aces(vec3 x) {
+	x = vec3(dot(x, vec3(0.59719, 0.35458, 0.04823)), dot(x, vec3(0.07600, 0.90834, 0.01566)), dot(x, vec3(0.02840, 0.13383, 0.83777)));
+	x = (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.4329510) + 0.238081);
+	return clamp(vec3(dot(x, vec3(1.60475, -0.53108, -0.07367)), dot(x, vec3(-0.10208, 1.10813, -0.00605)), dot(x, vec3(-0.00327, -0.07276, 1.07602))), 0.0, 1.0);
+}
 
 // Drops: one to a square, each showing the world upside down in it. xy: where to look instead, z: how much light it catches.
 vec3 drops(vec2 p, float n, float slide, float many) {
@@ -72,11 +83,13 @@ void fragment() {
 	vec3 l = open_up(min(col, vec3(1.0))) * e;
 	if (under > 0.0) { l = mix(l, l * vec3(0.42, 0.88, 0.86) + vec3(0.015, 0.10, 0.10), under); }
 	l = max(l * (1.0 + catches) + max(catches, 0.0) * 0.35, vec3(0.0));
-	if (bloom > 0.0) { vec3 s = textureLod(soft, uv, 0.0).rgb; l += s * s * bloom; }
-	l = mix(l / (1.0 + 0.86 * l), aces(l * 0.60), film);
+	if (bloom > 0.0) { vec3 s = textureLod(soft, uv, 0.0).rgb; l += s * s * 2.2 * bloom; }
+	l = mix(l / (1.0 + 0.86 * l), aces(l * 1.20), film);
 	l *= 1.0 - vignette * r2 * sqrt(r2) * 0.62;
-	col = sqrt(l); float lum = dot(col, vec3(0.3, 0.59, 0.11));
-	col = max(mix(vec3(lum), col, sat), vec3(0.0)) * mix(low, high, lum);
+	// ---- the grade
+	col = sqrt(l); float lum = dot(col, vec3(0.3, 0.59, 0.11)); col *= (lum + (contrast - 1.0) * 4.0 * lum * (1.0 - lum) * (lum - 0.42)) / max(lum, 0.001);
+	float most = max(col.r, max(col.g, col.b)), least = min(col.r, min(col.g, col.b)); col = max(mix(vec3(lum), col, sat + vivid * (1.0 - (most - least) / max(most, 0.001))), vec3(0.0));
+	col *= mix(mix(low, mid, smoothstep(0.0, 0.45, lum)), high, smoothstep(0.40, 0.95, lum)); col = lift + col * (1.0 - lift);
 	// ---- static, second half: the noise itself, stretched along the lines as it is on tape
 	if (hiss > 0.0 || swell > 0.0) {
 		vec2 q = vec2(UV.x * aspect * 0.62, UV.y) * 2.6; vec2 j = vec2(fract(tick * 0.618034), fract(tick * 0.414214));

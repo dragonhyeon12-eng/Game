@@ -66,7 +66,7 @@ const AIR := Vector3(0.186, 0.206, 0.236)          # (a storm's never quite dark
 func build() -> void:
 	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "lines"; air = "lines"; under = "stone"; bed = 0; lowest = -14.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
 	film = {"key": 0.36, "bloom": 0.55, "vignette": 0.54, "film": 0.50, "sat": 0.86, "low": Vector3(0.88, 0.97, 1.08), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.66}
-	haze = Vector4(AIR.x, AIR.y, AIR.z, 0.020); motes = {}; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3.ONE
+	haze = Vector4(AIR.x, AIR.y, AIR.z, 0.020); vapour = {"body": Vector4(0.050, 0.3, 2.6, 0.8), "floor": 0.003, "own": Vector3(0.020, 0.026, 0.036), "drift": Vector3(0.9, 0.0, 0.5)}; motes = {}; shaded = Vector4(-78, -78, 1.0 / 156.0, 1.0 / 156.0); shade_out = Vector3.ONE
 	_sky = sky({"top": Vector3(0.084, 0.098, 0.122), "middle": Vector3(0.150, 0.170, 0.202), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.0, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	light({"age": 0.8, "outside": 0.0, "many": 1.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 1.0})
 	bounds = Rect2(-66.0, -69.4, 134.0, 141.0); start = [Vector3(-59.0, 0.32, 61.6), Vector3(45.0, 0.05, 30.6), node_(Vector2i(4, 3)) + Vector3(0, 0.1, 0.4), Vector3(4.6, 3.8, -52.0)][stage]; start_yaw = [-PI * 0.5, PI * 0.5, 0.0, -PI * 0.5][stage]
@@ -373,7 +373,7 @@ func _weather() -> void:
 	for i in mm.instance_count: mm.set_instance_transform(i, Transform3D.IDENTITY); mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
 	_rain = MultiMeshInstance3D.new(); _rain.multimesh = mm; _rain.material_override = Kit.mat("rain"); _rain.custom_aabb = AABB(Vector3.ONE * -900, Vector3.ONE * 1800); add_child(_rain)
 	# what's run down into the canal, and on into the drains
-	var pm := PlaneMesh.new(); pm.size = Vector2(152.0, 46.6); _water = MeshInstance3D.new(); _water.mesh = pm; _water.position = Vector3(0, LOW + 0.05, -8.0); _water.material_override = Kit.mat("dark_water", {"ripples": Kit.ripples(), "caustic": Kit.caustic(), "tint": Vector3(0.050, 0.052, 0.042), "body": 0.16, "swell_": 0.22, "rush": 0.8, "now": Vector3(0.02, 0.025, 0.03), "lamps_c": RED, "lamps_n": 4}); _water.material_override.render_priority = 2; add_child(_water)
+	var pm := PlaneMesh.new(); pm.size = Vector2(152.0, 46.6); _water = MeshInstance3D.new(); _water.mesh = pm; _water.position = Vector3(0, LOW + 0.05, -8.0); _water.material_override = Kit.mat("dark_water", {"ripples": Kit.ripples(), "caustic": Kit.caustic(), "tint": Vector3(0.050, 0.052, 0.042), "body": 0.16, "swell_": 0.22, "rush": 0.8, "now": Vector3(0.02, 0.025, 0.03), "lamps_c": RED, "lamps_n": 4}); _water.material_override.render_priority = 2; add_child(_water); waters.append(_water); rain = 9.0
 	# those that are up there. You only ever see them against a flash
 	var up := MultiMesh.new(); up.transform_format = MultiMesh.TRANSFORM_3D; up.use_custom_data = true; var h := QuadMesh.new(); h.size = Vector2(1.7, 2.6); h.center_offset = Vector3(0, 1.3, 0); up.mesh = h; var at := []
 	for p in _poles: for y in ARMS: if y < p[1]: at.append(p[0] * Vector3(1.1 if int(y) % 2 else -1.0, y + 0.08, 0))

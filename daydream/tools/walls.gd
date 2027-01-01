@@ -32,18 +32,37 @@ func gather(n: Node, faces: PackedVector3Array, own: PackedInt32Array) -> void:
 	for c in n.get_children(): gather(c, faces, own)
 
 
+## And everything there is to see, leaves and all, for finding walls that aren't there.
+func whole(n: Node, faces: PackedVector3Array) -> void:
+	if n is Node3D and not n.visible: return
+	if n is MeshInstance3D and n.mesh: var f: PackedVector3Array = n.mesh.get_faces(); faces.append_array(n.global_transform * f)
+	elif n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh and n.visibility_range_begin <= 0.0:
+		var f: PackedVector3Array = n.multimesh.mesh.get_faces(); var c: int = n.multimesh.visible_instance_count; c = c if c >= 0 else n.multimesh.instance_count
+		if f.size() * c < 9000000: for i in c: faces.append_array((n.global_transform * n.multimesh.get_instance_transform(i)) * f)
+	for c in n.get_children(): whole(c, faces)
+
+
 func look_round(id: String, every: bool) -> void:
 	var w: Walker = m.walker; var place = m.place; var faces := PackedVector3Array(); var own := PackedInt32Array(); names = []; gather(place, faces, own); var tm := TriangleMesh.new(); tm.create_from_faces(faces)
 	var space := root.world_3d.direct_space_state; var b: Rect2 = place.bounds; step = 0.40 if b.get_area() < 2500.0 else 0.65
 	var been := {}; var queue: Array[Vector3] = []; var starts: Array = [place.start]; var trail := "%s/trail_%s.json" % [OS.get_environment("TRAILS"), id]          # (TRAILS=<folder>: and wherever line.gd has walked)
 	if FileAccess.file_exists(trail): for q in JSON.parse_string(FileAccess.get_file_as_string(trail)): if q[0] == id: starts.append(Vector3(q[2], q[3], q[4]))
 	for s: Vector3 in starts: var t0 := Transform3D(Basis.IDENTITY, s + Vector3.UP * 0.3); var h0 := KinematicCollision3D.new(); if w.test_move(t0, Vector3.DOWN * 3.0, h0): queue.append(t0.origin + h0.get_travel())
+	var all := PackedVector3Array(); whole(place, all); var tm2 := TriangleMesh.new(); tm2.create_from_faces(all); var empty := {}
 	var soft: Array = SOFT.get(id, []); var boxes := {}; var lo_ := Vector3.INF; var hi_ := -Vector3.INF; var seen := {}; var i := 0; var hit := KinematicCollision3D.new(); var high: float = -1e9
 	while i < queue.size() and i < 60000:
 		var p := queue[i]; i += 1; lo_ = lo_.min(p); hi_ = hi_.max(p)
 		for e in [Vector3(step, 0, 0), Vector3(-step, 0, 0), Vector3(0, 0, step), Vector3(0, 0, -step)]:
 			var to: Vector3 = p + e
 			if not b.has_point(Vector2(to.x, to.z)): continue
+			if w.test_move(Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.69), e):          # (stopped, even with a jump: by what?)
+				var d2: Vector3 = e.normalized(); var side2 := d2.cross(Vector3.UP); var there := false
+				for hh in 22:
+					var h := 0.66 + hh * 0.08
+					for z: float in [0.0, -0.10, 0.10, -0.24, 0.24]: if not tm2.intersect_segment(p + Vector3.UP * h + side2 * z, p + Vector3.UP * h + side2 * z + d2 * 1.25).is_empty(): there = true
+					if there: break
+				if not there: var c3 := Vector3i((to * 0.8).floor()); if not empty.has(c3): empty[c3] = [0, p, d2]
+				if not there: empty[Vector3i((to * 0.8).floor())][0] += 1
 			for up in [0.0, 0.42, 0.68]:
 				var t := Transform3D(Basis.IDENTITY, p)
 				if up > 0.0 and w.test_move(t, Vector3.UP * up): break
@@ -71,6 +90,18 @@ func look_round(id: String, every: bool) -> void:
 				var c := Vector3i((r.position * 1.25).floor()); if not seen.has(c): seen[c] = [0, r.position, on, p]
 				seen[c][0] += 1
 		if i % 400 == 0: await process_frame
+	var l3 := empty.values(); l3.sort_custom(func(x, y): return x[0] > y[0]); print("  %s: %d places with a wall that can't be seen" % [id, l3.size()]); for q in l3.slice(0, 14): print("      unseen x%d from %s going %s" % [q[0], (q[1] as Vector3).snapped(Vector3.ONE * 0.1), (q[2] as Vector3).snapped(Vector3.ONE)])
+	if OS.has_environment("SPOTS"):          # (places to photograph from: as far from each other as can be, each looking where there's most to see)
+		var pick := [0]; var far := PackedFloat32Array(); far.resize(queue.size()); far.fill(1e9); var out := []
+		while pick.size() < 13:
+			var best := 0
+			for j in queue.size(): far[j] = minf(far[j], queue[j].distance_squared_to(queue[pick[-1]])); best = j if far[j] > far[best] else best
+			pick.append(best)
+		for j: int in pick.slice(1):
+			var o := queue[j] + Vector3.UP * 1.6; var score := -1.0; var yaw := 0.0
+			for k in 16: var d := Vector3(-sin(k * TAU / 16), 0, -cos(k * TAU / 16)); var r := tm2.intersect_segment(o, o + d * 60.0); var l: float = 30.0 if r.is_empty() else o.distance_to(r.position); l = minf(l, 24.0) + (k * 7 % 5) * 0.8; if l > score: score = l; yaw = k * TAU / 16
+			out.append("%s:%.2f,%.2f,%.2f:%.3f:%.3f:0:en:bare*1,wait*1" % [id, queue[j].x, queue[j].y, queue[j].z, yaw, [0.0, -0.12, 0.18][out.size() % 3]])
+		FileAccess.open("%s/%s.txt" % [OS.get_environment("SPOTS"), id], FileAccess.WRITE).store_string("\n".join(out) + "\n")
 	# neighbours together
 	var groups := []; var left := seen.keys().filter(func(k): return seen[k][0] >= 10)
 	while not left.is_empty():

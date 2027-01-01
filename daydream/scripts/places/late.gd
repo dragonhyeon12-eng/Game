@@ -66,7 +66,7 @@ func made_as() -> String: return "late"
 func _dressed() -> void:
 	tune = "late"; air = "late"; under = "tile"; bed = 3; lowest = -17.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
 	film = {"key": 0.34, "bloom": 0.62, "vignette": 0.50, "film": 0.35, "sat": 0.96, "low": Vector3(0.93, 0.99, 1.0), "high": Vector3(1.0, 1.0, 0.96), "exposure": 1.60}
-	haze = Vector4(0.044, 0.056, 0.066, 0.011); motes = {"box": 8.0, "amount": 0.9, "colour": Vector3(0.82, 0.86, 0.86)}
+	haze = Vector4(0.044, 0.056, 0.066, 0.011); vapour = {"body": Vector4(0.022, 0.4, 2.2, 0.85), "floor": 0.007, "own": Vector3(0.003, 0.004, 0.0045), "drift": Vector3(0.18, 0.02, 0.05)}; motes = {"box": 8.0, "amount": 0.9, "colour": Vector3(0.82, 0.86, 0.86)}
 	sky({"top": Vector3(0.030, 0.038, 0.056), "middle": Vector3(0.056, 0.070, 0.092), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.2, 0.9, 0.2), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.10, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	around = [Vector3(104.0, -9.0, 8.0), Vector3(T1, LOW, Z0), Vector3(X2, HIGH, Z1)]
 	light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(69.0, -4.0, 101.5, 5.0), Vector4(86.0, 17.0, 94.0, 23.0), Vector4(-900, 0, -899, 1), Vector4(138.0, -9.0, 143.0, 5.0), Vector4(146.0, -5.0, 212.0, 9.0), Vector4(X0, -9.0, X1, 8.0)], "trains": 1.0, "age": 0.85, "lost": 0.20, "whole": Vector4(147.8, -9.0, 230.0, 12.0), "vary": 0.7, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.04, 0.05, 0.06), "above": Vector3(0.12, 0.14, 0.155), "below": Vector3(0.055, 0.065, 0.07)}); garden.light = Color(0.86, 0.88, 0.84)
@@ -389,7 +389,7 @@ func _lit(k: float) -> void: for m: ShaderMaterial in _coats: m.set_shader_param
 func _marks() -> void:
 	b = Blocks.new(); for q in DIALS: _dial(q[0], q[1], q[2], q[3])
 	b.done(self, clean); _board = label(Vector3(104.42, -5.05, 11.02), -PI * 0.5 + 0.06, "", 0.36, Color(0.90, 0.84, 0.62), 11.4, "late_board"); _board.rotation.x = 0.05; _board.rotation.z = 0.09; _board.modulate = Color(0.30, 0.28, 0.21); _board.line_spacing = 12.0
-	for q in [[Vector3(16.5, 2.76, 0.65), 1, 0.7], [CAB + Vector3(-2.2, 1.9, -1.6), 1, 0.9], [FACE - Vector3(0.8, 0, 0), 3, 15.0]]: _halos.append([glow(q[0], q[2], DYES[q[1]], 0.0), q[1]])
+	for q in [[Vector3(16.5, 2.76, 0.65), 1, 0.7], [CAB + Vector3(-2.2, 1.9, -1.6), 1, 0.9], [FACE - Vector3(0.8, 0, 0), 3, 15.0]]: _halos.append([_baked_glow(q[0], q[2], DYES[q[1]], 0.0), q[1]])
 
 
 ## Clocks: where, which way they face, how big, hung (both sides) or on a wall. They all say the same.

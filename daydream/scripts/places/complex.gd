@@ -30,7 +30,7 @@ var _candle: MeshInstance3D
 
 
 func build() -> void:
-	tune = "baths"; air = "baths"; under = "tile"; haze = Vector4(0.93, 0.96, 0.97, 0.004); bed = 4; lowest = -9.0; film = {"key": 0.32, "bloom": 0.45}
+	tune = "baths"; air = "baths"; under = "tile"; haze = Vector4(0.93, 0.96, 0.97, 0.004); vapour = {"body": Vector4(0.016, -1.2, 1.6, 0.7), "floor": 0.0015, "own": Vector3(0.52, 0.62, 0.62), "drift": Vector3(0.08, 0.0, 0.05), "lamps": 0.4}; bed = 4; lowest = -9.0; film = {"key": 0.32, "bloom": 0.45, "low": Vector3(0.94, 1.0, 1.03), "mid": Vector3(0.99, 1.005, 1.0), "high": Vector3(1.02, 1.0, 0.97), "contrast": 1.05}
 	around = [Vector3(12.0, 2.2, 0.0), Vector3(0, DEEP[0], -Z), Vector3(24.0, 14.6, Z)]
 	light({"sea_from": 7.4, "age": 0.28, "vary": 0.25, "to_key": SUN.normalized(), "key": Vector3(0.30, 0.29, 0.25), "above": Vector3(0.84, 0.88, 0.90), "below": Vector3(0.76, 0.79, 0.80)})
 	if Blocks.leaves: Blocks.leaves.set_shader_parameter("bright", 0.55)          # (they're outside, against the sky)
@@ -40,6 +40,7 @@ func build() -> void:
 	_changing(); for i in 3: _hall(i)
 	for i in 2: _under(i)
 	_service(); _corridor(); b.done(self, look)
+	mirrors = true
 	for i in 3: _ponds.append(pond(X0[i] + 4.0, X1[i], -Z, Z, _level[i], {"to_sun": SUN.normalized(), "tint": Vector3(0.44, 0.76, 0.76), "sky_c": Vector3(0.94, 0.98, 0.99)}))
 	_ponds[2].mesh.size.x = 24.0; _boat_in(water == 3)
 	for q in [[1, Vector3(10.0, 1.25, -10.22)], [2, Vector3(24.0, 1.25, -10.22)], [1, Vector3(27.0, 1.25, -10.22)], [3, Vector3(56.0, 1.25, -10.22)], [2, Vector3(59.0, 1.25, -10.22)]]: _wheel(q[0], q[1])

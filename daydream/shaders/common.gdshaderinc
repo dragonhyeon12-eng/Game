@@ -15,6 +15,49 @@ global uniform float streets;
 global uniform vec3 street_tint;  // what colour they are
 global uniform vec4 bolt;         // lightning (the third dark map): where from; w: how bright, just now
 global uniform vec4 passing;      // a train going by (the last dark map): its lit windows, from x to x, how high up and along which z
+// The air itself (scripts/vapour.gd): mist with every lamp near you in it, added up beforehand along every way you can look (shaders/vapour.gdshader).
+global uniform sampler2D air_map : filter_linear, repeat_disable;
+global uniform vec4 air_on;       // x: 1 if there is any; y, z: where the first sheet ends, sheets to a doubling; w: how fine the picture is, 1 / its dots across
+global uniform mat4 air_eye;      // across, up, ahead (w: nothing yet)
+global uniform vec4 wake_at;      // the water round your feet: from where (x, z), 1 / how many metres of it; w: 1 if anything's moving in it
+global uniform mat4 ember_at;     // small lights nobody's worked out beforehand (candles, lanterns, signs that come on): the four nearest, and how far each reaches
+global uniform mat4 ember_c;      // what colour, and how bright just now
+global uniform float embers;
+vec3 opened(vec3 c) { c = min(c, vec3(1.0)); c *= c; return c / (1.0 - 0.86 * c); }          // screen colour to light as the camera has it (lens.gdshader), and back
+vec3 shut(vec3 l) { return sqrt(l / (1.0 + 0.86 * l)); }
+vec3 in_air(vec3 c, vec3 to, float dist) {
+	if (air_on.x < 0.5) { return c; }
+	vec3 q = vec3(dot(air_eye[0].xyz, to), dot(air_eye[1].xyz, to), dot(air_eye[2].xyz, to)); vec2 p = clamp(q.xy / max(q.z, 0.001) * 0.5 + 0.5, vec2(2.0, 3.2) * air_on.w, 1.0 - vec2(2.0, 3.2) * air_on.w);
+	float s = clamp(log2(max(dist, 0.01) / air_on.y) * air_on.z, -1.0, 15.0), k = floor(s), t = s - k; vec2 u = vec2(0.25, 0.15625);
+	vec4 a = k < 0.0 ? vec4(0.0, 0.0, 0.0, 1.0) : textureLod(air_map, (vec2(mod(k, 4.0), floor(k / 4.0)) + p) * u, 0.0); k = min(k + 1.0, 15.0); vec4 b = textureLod(air_map, (vec2(mod(k, 4.0), floor(k / 4.0)) + p) * u, 0.0);
+	if (s <= 0.0) { t = clamp(dist / air_on.y, 0.0, 1.0); a = vec4(0.0, 0.0, 0.0, 1.0); b = textureLod(air_map, p * u, 0.0); }
+	a = mix(a, b, t); return shut(opened(c) * a.a + opened(a.rgb));
+}
+// The second eye, under the water (scripts/upside.gd): x: where the water is; y: 1 if it's looking. What's under there would be in its way, so what it sees
+// starts exactly at the water instead of at its nose: that only takes putting how far off things are in another way. Everybody has to, or they'd be out of order.
+global uniform vec2 doubled;
+vec4 over_water(mat4 p, vec4 v, float y, float eye) {
+	vec4 c = p * v; if (doubled.y < 0.5 || eye > doubled.x) { return c; }
+	c.z = (p[3][2] > 0.0 ? 1.0 : -1.0) * (c.w - 0.30 * (y - doubled.x)); return c;
+}
+// Which way the water slopes where somebody's been walking in it.
+vec2 wake(vec2 p) {
+	if (wake_at.w < 0.5) { return vec2(0.0); }
+	vec2 u = (p - wake_at.xy) * wake_at.z; vec2 e = smoothstep(vec2(0.0), vec2(0.08), min(u, 1.0 - u)); if (e.x * e.y <= 0.0) { return vec2(0.0); }
+	return (textureLod(air_map, vec2(u.x * 0.375, 0.625 + u.y * 0.375), 0.0).rg - 0.50196) * (2.0 * e.x * e.y);
+}
+// What the small lights put on something facing n.
+vec3 ember_lit(vec3 at, vec3 n) {
+	if (embers < 0.5) { return vec3(0.0); }
+	vec3 l = vec3(0.0); for (int i = 0; i < 4; i++) { vec3 o = ember_at[i].xyz - at; float d2 = dot(o, o), w = clamp(1.0 - d2 / (ember_at[i].w * ember_at[i].w + 0.001), 0.0, 1.0); l += ember_c[i].rgb * (w * w / (0.06 + d2) * (0.25 + 0.75 * max(dot(n, o) / sqrt(d2 + 0.0001), 0.0))); }
+	return l;
+}
+// The same, in something wet or smooth.
+vec3 ember_glint(vec3 at, vec3 n, float e, vec3 eye) {
+	if (embers < 0.5) { return vec3(0.0); }
+	vec3 l = vec3(0.0), v = normalize(eye - at); for (int i = 0; i < 4; i++) { vec3 o = ember_at[i].xyz - at; float d2 = dot(o, o); l += ember_c[i].rgb * (pow(max(dot(n, normalize(o / sqrt(d2 + 0.0001) + v)), 0.0), e) / (0.25 + d2 * 0.25)); }
+	return l * min(e * 0.03, 6.0);
+}
 // How much of what that whole line would light here, if it were lit from end to end, comes from the bit of it with the train on.
 float by_train(vec3 at) {
 	vec2 way = passing.w > -4.0 ? vec2(-56.0, 30.0) : vec2(22.0, 150.0); vec2 o = vec2(passing.z - at.y, passing.w - at.z); float h = max(dot(o, o), 0.6);
@@ -47,7 +90,7 @@ const vec3 TORCH = vec3(1.0, 0.90, 0.74);
 vec3 torchlit(vec3 at, vec3 n) {
 	if (torch.w <= 0.0) { return vec3(0.0); }
 	vec3 o = at - torch.xyz; float d = max(length(o), 0.05); o /= d; float r = acos(clamp(dot(o, torch_way.xyz), -1.0, 1.0));
-	float b = 1.25 * exp(-r * r * 46.0) + 0.50 * smoothstep(0.62, 0.34, r) + 0.12 * exp(-(r - 0.40) * (r - 0.40) * 420.0) + 0.030; float e = d * 0.17;
+	float b = 1.05 * exp(-r * r * 34.0) + 0.50 * smoothstep(0.66, 0.26, r) + 0.045 * exp(-(r - 0.42) * (r - 0.42) * 300.0) + 0.030; float e = d * 0.17;
 	return TORCH * (torch.w * b * (0.18 + 0.82 * max(-dot(n, o), 0.0)) / (0.30 + d * 0.10 + e * e));
 }
 
@@ -67,6 +110,7 @@ vec3 in_dark(vec3 c, vec3 at, vec3 n) {
 // The lamp seen in the air itself.
 vec3 torch_air(vec3 c, vec3 to, float dist) {
 	if (torch.w <= 0.0) { return c; }
+	if (air_on.x > 0.5) { return c; }          // (it's in the mist already)
 	float g = max(dot(to, torch_way.xyz) / max(dist, 0.001), 0.0); g = pow(g, 20.0); return c + TORCH * (g * torch.w * 0.030 * (1.0 - exp(-dist * 0.14)));
 }
 
@@ -85,7 +129,7 @@ vec3 airy(vec3 c, float dist) {
 // The same, knowing which way you're looking: haze is brighter toward the sun, because it's lit from behind.
 vec3 airy_to(vec3 c, vec3 to, float dist) {
 	float a = max(dot(to, sunny.xyz) / max(dist, 0.001), 0.0); a *= a; float k = 1.0 - exp(-dist * haze.a * (1.0 + a * a * 1.6 * sunny.w));
-	return torch_air(mix(c, mix(haze.rgb, vec3(1.0, 0.96, 0.88), a * a * sunny.w), k), to, dist);
+	return in_air(torch_air(mix(c, mix(haze.rgb, vec3(1.0, 0.96, 0.88), a * a * sunny.w), k), to, dist), to, dist);
 }
 
 // The shadows of clouds, going over slowly. What a lit colour is multiplied by.

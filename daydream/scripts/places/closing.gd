@@ -65,7 +65,7 @@ var _was_in := ""
 func build() -> void:
 	tune = "closing"; air = "closing"; under = "stone"; bed = 3; lowest = -12.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 4)
 	film = {"key": 0.34, "bloom": 0.60, "vignette": 0.50, "film": 0.35, "sat": 0.98, "low": Vector3(0.92, 1.0, 1.0), "high": Vector3(1.0, 1.0, 0.97), "exposure": 1.60}
-	haze = Vector4(0.046, 0.060, 0.064, 0.020); motes = {"box": 8.0, "amount": 0.7, "colour": Vector3(0.80, 0.86, 0.84)}
+	haze = Vector4(0.046, 0.060, 0.064, 0.020); vapour = {"body": Vector4(0.014, 0.6, 3.5, 0.8), "floor": 0.006, "own": Vector3(0.003, 0.004, 0.0045), "drift": Vector3(0.10, 0.0, 0.05)}; motes = {"box": 8.0, "amount": 0.7, "colour": Vector3(0.80, 0.86, 0.84)}
 	sky({"top": Vector3(0.030, 0.038, 0.056), "middle": Vector3(0.056, 0.070, 0.092), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.10, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	around = [Vector3(0.0, 1.7, 0.0), Vector3(-W, 0, -L), Vector3(W, ROOF, L)]
 	var c := around_(3.5, 5.9, 0.0); light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(-17.3, -15.0, -12.2, -9.1), Vector4(-5.0, -55.0, 5.0, -45.0), Vector4(-16.0, -104.0, 17.0, -70.4), Vector4(-5.2, -76.0, 5.2, -70.3), Vector4(c.x - 2.8, c.z - 2.8, c.x + 2.8, c.z + 2.8), Vector4(17.3, -101.6, 20.7, -95.9)], "age": 0.75, "vary": 0.5, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.04, 0.05, 0.06), "above": Vector3(0.13, 0.15, 0.16), "below": Vector3(0.06, 0.07, 0.07)}); garden.light = Color(0.80, 0.86, 0.84)
@@ -446,8 +446,8 @@ static func _face_of(p: Blocks) -> void:
 
 func _lamps() -> void:
 	for q in SIGNS: b.here = Transform3D(Basis(Vector3.UP, q[1]), q[0]); var g := part(func(p: Blocks): p.put("exit_sign"); _face_of(p)); g.transform = b.here; b.here = Transform3D.IDENTITY; glow(q[0] + Vector3(sin(q[1]), 0, cos(q[1])) * 0.2, 1.5, GREEN_, 0.16)
-	for q in BULBS: _halos.append([glow(q[0], q[2], DYES[q[1]], 0.0), q[1]])
-	var f := 3.5; var c := around_(f, 5.9, lerpf(PARK, 0.0, (f - 0.36) / (TAU - 0.72))); for x in [-0.72, 0.72]: for z in [-2.3, 2.3]: _halos.append([glow(c + Basis(Vector3.UP, 0.55 - f) * Vector3(x, 0.72, z), 1.6, DYES[4], 0.0), 4])
+	for q in BULBS: _halos.append([_baked_glow(q[0], q[2], DYES[q[1]], 0.0), q[1]])
+	var f := 3.5; var c := around_(f, 5.9, lerpf(PARK, 0.0, (f - 0.36) / (TAU - 0.72))); for x in [-0.72, 0.72]: for z in [-2.3, 2.3]: _halos.append([_baked_glow(c + Basis(Vector3.UP, 0.55 - f) * Vector3(x, 0.72, z), 1.6, DYES[4], 0.0), 4])
 
 
 func _near_lamps() -> void:

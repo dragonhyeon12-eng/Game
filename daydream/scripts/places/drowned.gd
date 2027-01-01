@@ -49,7 +49,7 @@ var _murk: MeshInstance3D
 func build() -> void:
 	tune = "drowned"; air = "drowned"; under = "tile"; bed = 4; lowest = -13.0; can_sit = true; lamp = 1.0
 	film = {"key": 0.32, "bloom": 0.50, "vignette": 0.54, "film": 0.45, "sat": 0.94, "low": Vector3(0.92, 1.0, 1.02), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.35}
-	haze = Vector4(0.085, 0.115, 0.125, 0.0115); motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(0.80, 0.92, 0.95)}; bounds = Rect2(-46.0, -84.0, 163.6, 123.6)
+	haze = Vector4(0.085, 0.115, 0.125, 0.0115); vapour = {"body": Vector4(0.060, -0.5, 1.5, 0.8), "floor": 0.004, "own": Vector3(0.012, 0.022, 0.024), "drift": Vector3(0.16, 0.0, 0.07)}; motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(0.80, 0.92, 0.95)}; bounds = Rect2(-46.0, -84.0, 163.6, 123.6)
 	chain = clampi(int(noted("chain", 0)), 0, 3); _lv = LEVEL[chain]
 	around = [Vector3(-2.0, 1.3, 15.0), Vector3(-14.0, -1.15, 6.0), Vector3(14.0, 2.5, 26.0)]
 	light({"age": 0.85, "vary": 0.55, "grout": 0.86, "wavers": 0.050, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(-14, 15.9, 14, 26.0), Vector4(-14, 6, 14, 15.9), Vector4(-14, 6, -11.3, 26), Vector4(23, 0, 64.3, 30.5), Vector4(64.4, 0, 119, 35), Vector4.ZERO], "dyes": PackedVector3Array(DYES), "gloomy": 1.0, "deep": Vector4(0.30, 0.62, 0.60, 0.0), "lost": 0.10, "to_key": Vector3(0.2, 0.9, 0.3).normalized(), "key": Vector3(0.10, 0.12, 0.12), "above": Vector3(0.20, 0.24, 0.25), "below": Vector3(0.12, 0.15, 0.16), "tide": Vector4(LEVEL[0], LEVEL[1], LEVEL[2], 1.0)})
@@ -278,6 +278,7 @@ func _surfaces() -> void:
 	_waters.append([_plane(Vector2(40.5, 29.5), Vector3(44.0, _lv, 15.25), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.020, 0.046, 0.066), "body": 0.60, "swell_": 0.42, "lamps_c": Vector3(0.66, 0.84, 1.0)})), 2), -99.0])
 	_waters.append([_plane(Vector2(20.2, 24.0), Vector3(WX + 10.0, _lv, WZ + 12.0), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.022, 0.066, 0.064), "body": 0.30, "swell_": 0.20, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), DEEP_ + 0.05])
 	_waters.append([_plane(Vector2(33.5, 33.6), Vector3(101.4, _lv, 17.2), Kit.mat("dark_water", wet.merged({"tint": Vector3(0.026, 0.082, 0.080), "body": 0.30, "swell_": 0.30, "lamps_c": Vector3(1.0, 0.86, 0.62)})), 2), -99.0])
+	mirrors = true; for w in _waters: waters.append(w[0])
 	var up := [[Vector4(-12.3, 2.4, 13.0, 0.9), Vector4(-12.3, 2.4, 17.0, 0.9), Vector4(-12.3, 2.4, 21.0, 0.9), Vector4(-2.2, 2.4, 20.1, 0.5), Vector4(3.2, 2.4, 16.0, 0.5), Vector4(-2.2, 2.4, 11.9, 0.5)], [], [], [Vector4(47.0, 16.0, 16.0, 2.2), Vector4(40.0, 16.0, 8.0, 1.0)], [], [Vector4(90, 13.9, 17, 1.2), Vector4(112, 13.9, 6, 1.2), Vector4(101, 13.9, 28, 1.2)]]
 	for i in up.size(): var l: Array = up[i].duplicate(); var n := l.size(); while l.size() < 6: l.append(Vector4.ZERO); _waters[i][0].material_override.set_shader_parameter("lamps_", l); _waters[i][0].material_override.set_shader_parameter("lamps_n", n)
 	for q in [[Vector3(88.0, 0, 13.0), 0.42], [Vector3(92.0, 0, 20.5), 0.30], [Vector3(105.0, 0, 6.0), 0.36], [Vector3(108.0, 0, 30.5), 0.42], [Vector3(66.6, 0, 13.0), 0.30], [Vector3(3.6, 0, 11.0), 0.30]]: _ball(q[0], q[1])

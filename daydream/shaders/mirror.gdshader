@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled, world_vertex_coords, blend_mix, depth_draw_never;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/around.gdshaderinc"
+#include "res://shaders/planar.gdshaderinc"
 #include "res://shaders/air.gdshaderinc"
 #include "res://shaders/water.gdshaderinc"
 
@@ -31,9 +32,10 @@ void fragment() {
 		vec2 d = texture(ripples, at.xz * wave_scale * 3.1 + vec2(-TIME * 0.021, TIME * 0.017)).rg - 0.5;
 		n = normalize(vec3((a.x + b.y + d.x * 0.35) * waves, 1.0, (a.y + b.x + d.y * 0.35) * waves));
 	}
+	if (depth > 0.0) { vec2 w = wake(at.xz); n = normalize(n + vec3(w.x, 0.0, w.y) * 0.9); }
 	vec3 r = reflect(v, n); r.y = abs(r.y) + 0.001;
-	vec3 seen = seen_from(at, r, rough);
-	if (slot_many > 0.0) {                              // (worked out, not looked up: long bright streaks need sharp edges)
+	vec3 seen = from_under(seen_from(at, r, rough), n, SCREEN_UV, VIEW_MATRIX, rough * 0.0035);
+	if (slot_many > 0.0 && planar < 0.5) {                              // (worked out, not looked up: long bright streaks need sharp edges)
 		float x = r.x < 0.0 ? room_min.x : room_max.x; float t = (x - at.x) / (abs(r.x) < 1e-4 ? 1e-4 : r.x); vec3 h = at + r * t;
 		float k = clamp(floor((slots.x - h.z) / slots.y + 0.5), 0.0, slot_many - 1.0); vec2 q = vec2(abs(h.z - (slots.x - k * slots.y)), h.y - (slots.w - slots.z));
 		float o = (q.y > 0.0 ? length(q) : q.x) - slots.z; float s = 0.02 + t * 0.012; seen = mix(seen, mix(slot_day, slot_late, dusk), (1.0 - smoothstep(-s, s, o)) * step(0.0, h.y));
@@ -49,6 +51,6 @@ void fragment() {
 	float in_it = milk > 0.0 ? milk * in_sun(at, the_sun()) * mix(1.0, beam_late, dusk) : 0.0; float b = min(body * thick_ + in_it * 0.45, 0.95);
 	float al = f + b * (1.0 - f);
 	vec3 c = (seen * f + mix(tint, vec3(0.90, 1.0, 0.97), min(in_it, 1.0)) * b * (1.0 - f) * mix(1.0, late, dusk)) / max(al, 0.001);
-	ALBEDO = to_out(min(with_beams(c, CAMERA_POSITION_WORLD, at), vec3(1.0)));
+	vec3 to = at - CAMERA_POSITION_WORLD; ALBEDO = to_out(min(in_air(with_beams(c, CAMERA_POSITION_WORLD, at), to, length(to)), vec3(1.0)));
 	ALPHA = al;
 }

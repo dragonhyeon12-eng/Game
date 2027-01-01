@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled, blend_mix, depth_draw_never;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/around.gdshaderinc"
+#include "res://shaders/planar.gdshaderinc"
 #include "res://shaders/panels.gdshaderinc"
 uniform sampler2D ripples : filter_linear_mipmap, repeat_enable;
 uniform sampler2D caustic : filter_linear_mipmap, repeat_enable, hint_default_black;
@@ -30,7 +31,7 @@ void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); vec2 p = at.xz; float s = 1.0 + rush * 1.6, down = 0.0; vec2 round_ = vec2(0.0);
 	if (pull.w > 0.0) { vec2 o = p - pull.xy; float r = length(o); float k = pull.w * smoothstep(pull.z, 0.0, r); float a = k * 5.0 * (1.0 + TIME * 0.0); p = pull.xy + vec2(o.x * cos(a) - o.y * sin(a), o.x * sin(a) + o.y * cos(a)); down = k; round_ = -o / max(r, 0.05) * k * k * 2.4; }
 	vec2 a = texture(ripples, p * 0.31 + vec2(TIME * 0.017, TIME * 0.012) * s).rg - 0.5, b = texture(ripples, p.yx * 0.19 - vec2(TIME * 0.011, TIME * 0.016) * s).rg - 0.5, c = texture(ripples, p * 1.15 + vec2(-TIME * 0.035, TIME * 0.026) * s).rg - 0.5, l = texture(ripples, p * 0.061 + vec2(TIME * 0.0075, -TIME * 0.0060) * s).rg - 0.5;
-	vec2 w = (a + b.yx + c * 0.45 + l * 1.25) * swell_ * (1.0 + rush * 1.3); w *= 1.0 / (1.0 + dist * 0.010); vec3 n = normalize(vec3(w.x + round_.x, 1.0, w.y + round_.y)); if (v.y > 0.0) { n = -n; }
+	vec2 w = (a + b.yx + c * 0.45 + l * 1.25) * swell_ * (1.0 + rush * 1.3); w = w / (1.0 + dist * 0.010) + wake(at.xz) * 0.9; vec3 n = normalize(vec3(w.x + round_.x, 1.0, w.y + round_.y)); if (v.y > 0.0) { n = -n; }
 	float nv = clamp(-dot(v, n), 0.0, 1.0), f = 0.022 + 0.978 * pow(1.0 - nv, 5.0); vec3 r = reflect(v, n); r.y = abs(r.y); vec3 seen = haze.rgb * 0.9;
 	if (mirrored > 0.5) { seen = seen_from(at, r, 0.4 + min(dist * 0.03, 1.6)); float br = max(seen.r, max(seen.g, seen.b)); seen *= (1.0 + 0.9 * smoothstep(0.75, 1.0, br)); seen *= now; }
 	if (grid > 0.5) {
@@ -40,9 +41,11 @@ void fragment() {
 			if (go > 0.0 && abs(u.x) < 0.5 && u.y < 1.08) { float turn = (atan(-h.x, -h.y) - head.w) / 6.28318 * 8.0; float k = mod(floor(turn + 0.5), 8.0); vec4 m = textureLod(views, vec2((k + clamp(u.x + 0.5, 0.01, 0.99)) / 8.0, 1.0 - (u.y + 0.45) / 1.53), clamp(log2(1.0 + go * 0.12), 0.0, 3.0)); seen = mix(seen, mix(to_out(m.rgb / max(m.a, 0.01)) * head_lit, haze.rgb, 1.0 - exp(-far * haze.a)), m.a); }
 		}
 	}
+	if (planar > 0.5 && v.y < 0.0) { seen = from_under(seen, n, SCREEN_UV, VIEW_MATRIX, 0.0); }
 	vec3 glint = vec3(0.0), dn = fwidth(n); float blur = min(dot(dn, dn), 0.25) * 0.5, e1 = 900.0 / (1.0 + 900.0 * blur), e2 = 90.0 / (1.0 + 90.0 * blur), e3 = 420.0 / (1.0 + 420.0 * blur);          // (what's smaller than a dot is spread over it: no sparks)
 	for (int i = 0; i < lamps_n; i++) { vec3 o = lamps_[i].xyz - at; float d = length(o); float g = max(dot(r, o / d), 0.0); glint += lamps_c * lamps_[i].w * (pow(g, e1) * 2.4 * e1 / 900.0 + pow(g, e2) * 0.22 * e2 / 90.0) / (1.0 + d * 0.05); }
 	glint += TORCH * (torch_glint(at, n, e3, CAMERA_POSITION_WORLD) * 0.30 * e3 / 420.0 + torch_glint(at, n, 40.0, CAMERA_POSITION_WORLD) * 0.05);
+	glint += ember_glint(at, n, e3, CAMERA_POSITION_WORLD) * 0.6;
 	float net = min(texture(caustic, at.xz * 0.21 + a * 0.10 + vec2(TIME * 0.012, TIME * 0.009)).r, texture(caustic, at.zx * 0.17 - vec2(TIME * 0.011, -TIME * 0.010)).r);
 	vec3 of_it = tint * (now * (0.9 + net * 1.6) + torchlit(at, vec3(0.0, 1.0, 0.0)) * 0.55); of_it *= 1.0 - 0.75 * down; float some = 1.0 - pow(1.0 - body, 1.0 / max(nv, 0.28));
 	float al = f + some * (1.0 - f); vec3 col = (seen * f + of_it * some * (1.0 - f)) / max(al, 0.001); float g = max(glint.r, max(glint.g, glint.b)); col = mix(col, vec3(1.0), 0.0) + glint / max(al, 0.25); al = clamp(al + g, 0.0, 1.0);

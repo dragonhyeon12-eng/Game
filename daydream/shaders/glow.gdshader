@@ -12,6 +12,7 @@ void vertex() {
 		float s = length(MODEL_MATRIX[0].xyz), u = length(MODEL_MATRIX[1].xyz);
 		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * u, INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	}
+	{ vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0); POSITION = over_water(PROJECTION_MATRIX, v, (INV_VIEW_MATRIX * v).y, CAMERA_POSITION_WORLD.y); }
 }
 
 void fragment() {

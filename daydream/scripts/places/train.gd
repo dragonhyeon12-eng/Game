@@ -23,7 +23,7 @@ var _spark := 0.0
 
 
 func build() -> void:
-	start = Vector3(0, 0.02, 6.3); bounds = Rect2(-1.06, -7.6, 2.12, 15.2); under = "grass"; tune = "theme"; air = "train"; haze = Vector4(1.0, 0.86, 0.72, 0.003); film = {"key": 0.27, "bloom": 0.42, "low": Vector3(0.97, 0.99, 1.04)}
+	start = Vector3(0, 0.02, 6.3); bounds = Rect2(-1.06, -7.6, 2.12, 15.2); under = "grass"; tune = "theme"; air = "train"; haze = Vector4(1.0, 0.86, 0.72, 0.003); film = {"key": 0.27, "bloom": 0.42, "low": Vector3(0.95, 0.99, 1.05), "mid": Vector3(1.0, 0.998, 0.985), "high": Vector3(1.03, 1.0, 0.94), "contrast": 1.06}
 	var sun := Vector3(0.82, 0.42, 0.34).normalized()
 	var w := PackedVector4Array()                                                          # the windows on the sunny side, and the ones in the doors
 	for c in [[-7.0, 0.66], [-3.625, 0.835], [-1.775, 0.835], [1.775, 0.835], [3.625, 0.835], [7.0, 0.66]]: w.append(Vector4(c[0], 1.42, c[1], 0.42))
@@ -32,7 +32,7 @@ func build() -> void:
 	room = {"around": Kit.pic("train_pano"), "around2": Kit.pic("train_pano"), "taken_at": Vector3(0, 1.25, 0), "room_min": Vector3(-1.42, 0, -8), "room_max": Vector3(1.42, 2.26, 8)}
 	motes = {"box": 4.5, "amount": 0.9, "colour": Vector3(1.0, 0.92, 0.78), "drift": Vector3(0.01, -0.010, 0.035)}
 	night = Keep.night()
-	if night: dark = DIM; tune = "drowned"; haze = Vector4(0.012, 0.016, 0.022, 0.010); beams.beam = Vector4(0.5, 0.62, 0.8, 0.0); film = {"key": 0.20, "bloom": 0.5, "vignette": 0.60, "film": 0.85, "sat": 0.80, "low": Vector3(0.94, 1.0, 1.05), "high": Vector3(1.0, 1.0, 0.98)}; lamp = 1.0 if Keep.NIGHT[0] in Keep.done else 0.0
+	if night: dark = DIM; tune = "drowned"; haze = Vector4(0.012, 0.016, 0.022, 0.010); vapour = {"body": Vector4(0.030, 0.25, 0.9, 0.8), "floor": 0.008, "own": Vector3(0.006, 0.008, 0.011), "drift": Vector3(0.0, 0.0, -0.25), "near": 0.4, "per": 2.8}; beams.beam = Vector4(0.5, 0.62, 0.8, 0.0); film = {"key": 0.24, "bloom": 0.6, "vignette": 0.52, "film": 0.45, "exposure": 1.9, "sat": 0.84, "low": Vector3(0.94, 1.0, 1.05), "high": Vector3(1.0, 1.0, 0.98)}; lamp = 1.0 if Keep.NIGHT[0] in Keep.done else 0.0
 	var parts := model("train", {"shell": "train_shell", "fit": "train_fit"}, "", 0.80)
 	for k in parts: parts[k].material_override.set_shader_parameter("brushed", 1.0)
 	_parts = parts; parts.fit.material_override.set_shader_parameter("weave", 1.0)

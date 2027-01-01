@@ -32,7 +32,7 @@ void vertex() { self = INSTANCE_CUSTOM.x;
 	vec3 c = COLOR.rgb;
 	if (part == 0 || part == 9 || part == 10 || part == 11) { c = shell; } else if (part == 1) { c = shell * 0.90; } else if (part == 3) { c = legs[int(r_(me, 4.0) * 5.99)]; } else if (part == 4) { c = r_(me, 5.0) > 0.5 ? vec3(0.80, 0.79, 0.77) : vec3(0.18, 0.16, 0.16); }
 	else if (part == 5 || part == 6 || part == 8) { p = vec3(0.0, 1.2, 0.05); } else if (part == 7) { c = vec3(0.90, 0.89, 0.86); } else if (part == 12) { c = vec3(0.88, 0.87, 0.84); }
-	tint = c; VERTEX = p; NORMAL = q; n = normalize(MODEL_NORMAL_MATRIX * q); at = (MODEL_MATRIX * vec4(p, 1.0)).xyz; dist = length(at - CAMERA_POSITION_WORLD); was = rest; what_ = vec3(float(part), UV.y, me);
+	tint = c; VERTEX = p; NORMAL = q; n = normalize(MODEL_NORMAL_MATRIX * q); at = (MODEL_MATRIX * vec4(p, 1.0)).xyz; dist = length(at - CAMERA_POSITION_WORLD); was = rest; what_ = vec3(float(part), UV.y, me); POSITION = over_water(PROJECTION_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), at.y, CAMERA_POSITION_WORLD.y);
 }
 
 void fragment() {

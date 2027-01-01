@@ -19,6 +19,15 @@ func light(values: Dictionary) -> void:
 	if values.get("moss", 0.0) > 0.0: clean = Kit.twin(look); clean.set_shader_parameter("moss", 0.0)
 
 
+## Which switch a lamp's on: the same question shaders/block.gdshader asks (own_light).
+func lamp_on(at: Vector3) -> float:
+	if look == null: return 1.0
+	var two = look.get_shader_parameter("lots_on"); if two == null or two < 0.5: return 1.0
+	var a = look.get_shader_parameter("on2"); var c = look.get_shader_parameter("on3"); var on := [a.x, a.y, a.z, c.x, c.y, c.z] if a != null and c != null else [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]; var l = look.get_shader_parameter("lots"); var g := 1.0
+	for i in l.size(): var q: Vector4 = l[i]; if at.x > q.x and at.x < q.z and at.z > q.y and at.z < q.w: g = on[i]
+	return g
+
+
 ## What the real thing's files are called.
 func made_as() -> String: return id
 
@@ -109,7 +118,7 @@ func mist(at: Vector3, turn: float, size: Vector2, strength := 0.6, c := Vector3
 
 func pond(x0: float, x1: float, z0: float, z1: float, y: float, values := {}) -> MeshInstance3D:
 	var pm := PlaneMesh.new(); pm.size = Vector2(x1 - x0, z1 - z0); var mi := MeshInstance3D.new(); mi.mesh = pm; mi.position = Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5); var pano := Kit.pic(made_as() + "_pano0"); var shows := {"mirrored": 1.0, "around": pano, "around2": pano, "taken_at": around[0], "room_min": around[1], "room_max": around[2]} if pano and around.size() == 3 else {}
-	mi.material_override = Kit.mat("pond", {"ripples": Kit.ripples(), "caustic": Kit.caustic(), "grain": Kit.grain()}.merged(shows).merged(values, true)); mi.material_override.render_priority = 2; add_child(mi); return mi
+	mi.material_override = Kit.mat("pond", {"ripples": Kit.ripples(), "caustic": Kit.caustic(), "grain": Kit.grain()}.merged(shows).merged(values, true)); mi.material_override.render_priority = 2; add_child(mi); waters.append(mi); return mi
 
 
 ## Grass and flowers, there to begin with. `where`: [the middle of a patch, half its size (across, along)]; `per`: how many to a square metre;

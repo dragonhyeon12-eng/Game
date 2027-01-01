@@ -69,5 +69,5 @@ void fragment() {
 	}
 	if (misty > 0.0) { vec3 e = CAMERA_POSITION_WORLD; c = mix(c, with_beams(c, e, e + d * 160.0), misty); }
 	c += (hash1(FRAGCOORD.xy) - 0.5) / 160.0;
-	ALBEDO = to_out(min(c, vec3(1.0)));
+	ALBEDO = to_out(in_air(min(c, vec3(1.0)), d * 80.0, 80.0));
 }

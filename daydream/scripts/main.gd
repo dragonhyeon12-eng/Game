@@ -31,7 +31,7 @@ static var _been := false
 func _ready() -> void:
 	Keep.open()
 	sound = Sound.new(); add_child(sound)
-	walker = Walker.new(); add_child(walker); walker.stepped.connect(func(): sound.step(place.under)); walker.landed.connect(func(): sound.step(place.under)); walker.wants_up.connect(get_up)
+	walker = Walker.new(); add_child(walker); walker.stepped.connect(_step); walker.landed.connect(_step); walker.wants_up.connect(get_up)
 	lens = Lens.new(); lens.main = self; add_child(lens)
 	touch = Touch.new(); touch.main = self; add_child(touch)
 	ui = Ui.new(); ui.main = self; add_child(ui)
@@ -43,6 +43,10 @@ func _ready() -> void:
 	if aboard: ui.board()
 	else: ui.title()
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.daydreamReady && window.daydreamReady()")
+
+
+## A step: in the water if you're in some, and then there's a ring where it was.
+func _step() -> void: sound.step("water" if lens.air.stepped() else place.under)
 
 
 func _fit() -> void: lens.fit()

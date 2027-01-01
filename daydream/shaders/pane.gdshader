@@ -7,7 +7,7 @@ uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform float shine = 1.0;
 uniform float age = 0.5;
 varying vec3 at; varying vec3 n;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(MODEL_NORMAL_MATRIX * NORMAL); }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(MODEL_NORMAL_MATRIX * NORMAL); POSITION = over_water(PROJECTION_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), at.y, CAMERA_POSITION_WORLD.y); }
 void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); vec3 nn = normalize(n); nn *= dot(nn, v) > 0.0 ? -1.0 : 1.0; float nv = clamp(dot(-v, nn), 0.0, 1.0); vec2 g = abs(nn.y) > 0.6 ? at.xz : abs(nn.x) > 0.6 ? at.zy : at.xy;
 	vec4 a = texture(grain, g * 0.35), b = texture(grain, vec2(g.x * 2.1, g.y * 0.16)); float dust = smoothstep(0.40, 0.85, a.g * 0.6 + b.g * 0.4) * age, hand = smoothstep(0.66, 0.78, texture(grain, g * 1.3 + 0.4).b) * smoothstep(0.6, 0.9, a.b + 0.2) * age;

@@ -56,7 +56,7 @@ const MOON := Vector3(0.088, 0.112, 0.160)          # (as in night_sky(), shader
 func build() -> void:
 	leafy = {"green": Vector3(0.20, 0.265, 0.12), "green2": Vector3(0.33, 0.36, 0.18)}; tune = "nobody"; air = "nobody"; under = "stone"; bed = 1; lowest = -16.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
 	film = {"key": 0.30, "bloom": 0.60, "vignette": 0.54, "film": 0.45, "sat": 0.92, "low": Vector3(0.90, 0.98, 1.06), "high": Vector3(1.03, 1.0, 0.94), "exposure": 1.35}
-	haze = Vector4(0.158, 0.180, 0.220, 0.018); motes = {"box": 7.0, "amount": 0.45, "colour": Vector3(0.80, 0.86, 0.95), "drift": Vector3(0.12, 0.02, 0.05)}; shaded = Vector4(-20, -92, 1.0 / 156.0, 1.0 / 97.0); shade_out = Vector3(0.012, 0.015, 0.020)
+	haze = Vector4(0.158, 0.180, 0.220, 0.018); vapour = {"body": Vector4(0.055, 0.25, 1.1, 0.85), "floor": 0.003, "own": Vector3(0.026, 0.033, 0.048), "drift": Vector3(0.22, 0.0, 0.10)}; motes = {"box": 7.0, "amount": 0.45, "colour": Vector3(0.80, 0.86, 0.95), "drift": Vector3(0.12, 0.02, 0.05)}; shaded = Vector4(-20, -92, 1.0 / 156.0, 1.0 / 97.0); shade_out = Vector3(0.012, 0.015, 0.020)
 	sky({"top": Vector3(0.060, 0.076, 0.112), "middle": Vector3(0.124, 0.144, 0.184), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.3, 0.8, 0.3), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.12, "disc": 0.0, "hills": 0.0})
 	light({"age": 0.55, "outside": 0.0, "to_key": Vector3(0.2, 1.0, 0.1), "key": Vector3(0.02, 0.02, 0.03), "above": Vector3(0.05, 0.06, 0.08), "below": Vector3(0.02, 0.02, 0.03), "damp": 0.80, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(25.5, -16.6, 34.5, -9.4), Vector4(78, -39.5, 85, -31), Vector4(52, -68.4, 60, -61.6), Vector4(94, -56, 109, -47), Vector4.ZERO, Vector4.ZERO],
 		"dyes": PackedVector3Array([Vector3(1.0, 0.72, 0.40), Vector3(1.0, 0.80, 0.52), Vector3(1.0, 0.70, 0.38), Vector3(1.0, 0.66, 0.26), Vector3(0.55, 0.72, 1.0), MOON])})
@@ -245,7 +245,7 @@ func _head(i: int) -> Vector3:
 func _posts() -> void:
 	for q in LAMPS: var p := Vector3(q[0], 0, q[1]); b.put("street_post", p, q[2]); b.bar(p - Vector3(0.10, 0, 0.10), p + Vector3(0.10, 5.2, 0.10)); var h: Vector3 = p + Basis(Vector3.UP, q[2]) * HEAD; b.box(h + Vector3(0, 0.055, 0), Vector3(0.20, 0.012, 0.42), Color(1.0, 0.78, 0.46), Blocks.LIT, q[2], false, "y")
 	b.box(_head(FALLEN) + Vector3(0, 0.08, 0), Vector3(0.20, 0.012, 0.42), Color(1.0, 0.78, 0.46), Blocks.LIT, 0.9, false, "y")
-	for i in LAMPS.size() + 1: _on.append(0.0); _want.append(0.0); var g := glow(_head(i), 9.0 if i < FALLEN else 5.0, SODIUM_, 0.0); _halos.append(g)
+	for i in LAMPS.size() + 1: _on.append(0.0); _want.append(0.0); var g := glow(_head(i), 9.0 if i < FALLEN else 5.0, SODIUM_, 0.0); g.set_meta("baked", true); _halos.append(g)
 
 
 const SODIUM_ := Vector3(1.0, 0.62, 0.28)
@@ -263,8 +263,8 @@ func _street(delta: float) -> void:
 	for i in _on.size():
 		var to: float = _want[i]
 		if stage == 3 and i < FALLEN and _out < 0.0: to = 1.0 if Vector2(p.x - _head(i).x, p.z - _head(i).z).length() < 13.0 else 0.0          # (it comes on over you, and goes off again behind)
-		if to > 0.5 and i in [3, 8, 12, FALLEN] and hash(Vector2i(int(_t * 11.0), i)) % 41 < 4: to = 0.25          # (they're none of them well)
-		if to < 0.5 and _on[i] > 0.9 and delta > 0.0 and stage == 3: main.sound.play("lamp_out", -17.0, 1.1)
+		var off := to < 0.5; if to > 0.5 and i in [3, 8, 12, FALLEN] and hash(Vector2i(int(_t * 11.0), i)) % 41 < 4: to = 0.25          # (they're none of them well)
+		if off and _on[i] > 0.9 and delta > 0.0 and stage == 3: main.sound.play("lamp_out", randf_range(-20.0, -16.0), randf_range(0.95, 1.25))
 		_on[i] = move_toward(_on[i], to, delta * (14.0 if to < _on[i] else 5.0)); _halos[i].material_override.set_shader_parameter("strength", _on[i] * (0.30 if i < FALLEN else 0.22)); _halos[i].visible = _on[i] > 0.01; near.append([p.distance_squared_to(_head(i)), i])
 	near.sort_custom(func(x, y): return x[0] < y[0]); var v := []; for k in 8: var h := _head(near[k][1]); v.append(Vector4(h.x, h.y, h.z, _on[near[k][1]] * (0.55 if near[k][1] == FALLEN else 1.0)))
 	RenderingServer.global_shader_parameter_set("street_a", Projection(v[0], v[1], v[2], v[3])); RenderingServer.global_shader_parameter_set("street_b", Projection(v[4], v[5], v[6], v[7])); RenderingServer.global_shader_parameter_set("streets", 8.0)
@@ -497,7 +497,7 @@ func tick(delta: float) -> void:
 	if stage < 3 and _out < 0.0 and _ring.playing: var u := fposmod(_ring.get_playback_position(), 4.0); var g: Node3D = _phones[stage].n; g.position = _phones[stage].t.origin + Vector3(0, 0.0016 * sin(_t * 140.0), 0) if u < 2.0 and stage < 2 else g.position
 	# one of the swings is going. It stops when you come to see
 	var near := p.distance_to(SWING); _sway = move_toward(_sway, 1.0 if near > 8.0 else 0.0, dt * (0.25 if near > 8.0 else 3.0)); _swing[0].basis = Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, sin(_t * 2.35) * 0.55 * _sway); _swing[1].basis = Basis(Vector3.UP, 0.16) * Basis(Vector3.RIGHT, sin(_t * 1.1) * 0.02)
-	if _sway > 0.5 and near < 40.0 and int((_t * 2.35 + 1.0) / PI) != int(((_t - delta) * 2.35 + 1.0) / PI): main.sound.play("creak", clampf(-16.0 - near * 0.45, -40.0, -8.0), 1.0 if fposmod(_t * 2.35 / TAU, 1.0) < 0.5 else 0.93)
+	if _sway > 0.5 and near < 40.0 and int((_t * 2.35 + 1.0) / PI) != int(((_t - delta) * 2.35 + 1.0) / PI): if randf() < 0.72: main.sound.play("creak", clampf(-16.0 - near * 0.45, -40.0, -8.0) - randf() * 5.0, (1.0 if fposmod(_t * 2.35 / TAU, 1.0) < 0.5 else 0.93) * randf_range(0.93, 1.07))
 	_follow(delta); under = "stone" if field.bare_at(p) else "grass"; if p.y > 0.12 or p.y < -5.6: under = "grass" if p.y < -10.9 else ("stone" if p.y < -0.5 else "wood")
 	if finished and (in_d().affine_inverse() * p).y < -2.4: _go()
 

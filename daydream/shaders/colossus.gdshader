@@ -16,7 +16,7 @@ uniform vec3 deep_ = vec3(0.05, 0.14, 0.14);
 uniform float inside = 0.0;                            // the light in its mouth
 uniform vec3 mouth = vec3(0.0);
 varying vec3 at; varying vec3 n; varying vec3 own;
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = MODEL_NORMAL_MATRIX * NORMAL; own = VERTEX; }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = MODEL_NORMAL_MATRIX * NORMAL; own = VERTEX; POSITION = over_water(PROJECTION_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), at.y, CAMERA_POSITION_WORLD.y); }
 void fragment() {
 	vec3 to = at - CAMERA_POSITION_WORLD; float dist = length(to); vec3 v = to / max(dist, 0.001); vec3 base, m, l;
 	if (plain > 0.5) { base = to_light(vec3(0.80, 0.785, 0.75)) * mix(0.05, 1.0, COLOR.r); m = normalize(n); l = vec3(0.13 + 0.10 * max(m.y, 0.0), 0.52, 1.0); }

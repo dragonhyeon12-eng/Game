@@ -15,7 +15,7 @@ void vertex() {
 	vec3 p = VERTEX; p += vec3(sin(TIME * 0.9 + UV2.x * 0.31), sin(TIME * 1.3 + UV2.x * 0.47) * 0.5, cos(TIME * 0.7 + UV2.x * 0.23)) * wind * UV2.y;
 	vec3 to = p - CAMERA_POSITION_WORLD; dist = length(to); vec3 s = cross(NORMAL, to / max(dist, 0.001)); s = length(s) > 0.001 ? normalize(s) : vec3(0.0, 1.0, 0.0);
 	far_ = smoothstep(0.35, 1.0, dist * least / thick); float room = mix(1.5, 1.0, far_);          // (room for its fluff; far off, only its middle)
-	VERTEX = p + s * UV.x * max(thick * room, dist * least); to_ = to; side_ = s; way_ = NORMAL; across = UV.x * room / 1.5;
+	VERTEX = p + s * UV.x * max(thick * room, dist * least); to_ = to; side_ = s; way_ = NORMAL; across = UV.x * room / 1.5; POSITION = over_water(PROJECTION_MATRIX, VIEW_MATRIX * vec4(VERTEX, 1.0), VERTEX.y, CAMERA_POSITION_WORLD.y);
 }
 void fragment() {
 	vec4 q = texture(spun, vec2(UV2.x / (thick * 24.0), (row + 0.5 - 0.49 * across) * 0.25));

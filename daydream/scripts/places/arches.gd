@@ -25,7 +25,7 @@ var _t := 0.0
 
 
 func build() -> void:
-	tune = "arches"; air = "eve"; under = "stone"; haze = Vector4(1.0, 0.82, 0.70, 0.0018); bed = 2; dusk_time = 20.0
+	tune = "arches"; air = "eve"; under = "stone"; haze = Vector4(1.0, 0.82, 0.70, 0.0018); film = {"low": Vector3(0.99, 0.95, 1.06), "high": Vector3(1.03, 0.995, 0.94), "contrast": 1.05}; bed = 2; dusk_time = 20.0
 	var sun := Vector3(-0.46, 0.20, -0.86).normalized(); var late := Vector3(-0.50, -0.06, -0.86).normalized()
 	beams = {"beam": Vector4(1.0, 0.80, 0.56, 0.0), "sun_day": sun, "sun_late": Vector3(-0.50, 0.03, -0.86).normalized(), "beam_late": 0.0}
 	room = {"around": Kit.pic("arches_pano"), "around2": Kit.later("arches_pano", "_dusk"), "taken_at": Vector3(0, 1.0, 0.5), "room_min": Vector3(-26, -1.3, -5.6), "room_max": Vector3(26, 60, 40)}
@@ -39,6 +39,7 @@ func build() -> void:
 		for l in LAMPS: _glows[k].append(glow(l + Vector3(AT[k], 0, 0), 0.9, Vector3(1.0, 0.76, 0.46), 0.0)); _glows[k].append(glow(l + Vector3(AT[k], 0, 0), 0.17, Vector3(1.0, 0.92, 0.76), 0.0))
 		_cord(k)
 	var water: MeshInstance3D = s.find_child("water", true, false); water.material_override = Kit.mat("mirror", {"ripples": Kit.ripples(), "tint": Vector3(0.36, 0.50, 0.43), "body": 0.26, "depth": 1.2, "waves": 0.045, "late": 0.5})
+	waters.append(water); mirrors = true
 	for l in [[Vector3(4.3, 0.30, 3.0), 1.1], [Vector3(4.95, 0.26, 2.35), 0.9]]: glow(l[0], l[1], Vector3(1.0, 0.78, 0.48), 0.42, 0.7)
 	var sm := sky({"top": Vector3(0.50, 0.62, 0.86), "middle": Vector3(0.80, 0.76, 0.86), "low": Vector3(1.0, 0.76, 0.56), "top2": Vector3(0.10, 0.15, 0.36), "middle2": Vector3(0.34, 0.32, 0.56), "low2": Vector3(0.96, 0.60, 0.46), "sun": sun, "sun2": late, "sun_colour": Vector3(1.0, 0.74, 0.46), "glow": 0.75, "disc": 1.0, "wisp": Kit.grain(), "wisps": 0.75, "stars": 0.0}); _sky = sm.material_override
 	for c in [[1, Vector3(-330, 130, -420), 230], [3, Vector3(60, 170, -500), 260], [0, Vector3(330, 110, -400), 210], [2, Vector3(-120, 74, -560), 190], [3, Vector3(520, 150, 60), 230], [1, Vector3(-520, 120, 160), 220]]: cloud(c[0], c[1], c[2], Vector3(1.0, 0.86, 0.72), Vector3(0.62, 0.44, 0.58), 0.72)

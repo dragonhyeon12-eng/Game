@@ -28,7 +28,7 @@ void vertex() {
 	float g = sin(t * 1.05 + root.x * 0.7 + root.z * 0.5) + 0.5 * sin(t * 2.2 + at.x * 0.8 - at.z * 0.6), f = sin(t * 4.3 + at.x * 5.0 + at.z * 4.0 + COLOR.g * 30.0);
 	at += (vec3(0.075, -0.012, 0.045) * g + vec3(0.011, 0.014, -0.010) * f) * COLOR.b * wind;
 	if (you.w > 0.0) { vec3 o = at - you.xyz; float d = length(o.xz), push = smoothstep(you.w, 0.05, d) * smoothstep(2.0, 1.2, o.y) * min(COLOR.b * 3.0 + 0.3, 1.0); at.xz += o.xz / max(d, 0.05) * push * 0.22; at.y -= push * 0.10; }
-	VERTEX = at; open = COLOR.r;
+	VERTEX = at; open = COLOR.r; POSITION = over_water(PROJECTION_MATRIX, VIEW_MATRIX * vec4(VERTEX, 1.0), VERTEX.y, CAMERA_POSITION_WORLD.y);
 }
 
 void fragment() {

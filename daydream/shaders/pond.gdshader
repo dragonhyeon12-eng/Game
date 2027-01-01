@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, cull_disabled, blend_mix, depth_draw_never;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/around.gdshaderinc"
+#include "res://shaders/planar.gdshaderinc"
 #include "res://shaders/air.gdshaderinc"
 uniform sampler2D ripples : filter_linear_mipmap, repeat_enable;
 uniform vec3 tint = vec3(0.45, 0.76, 0.76);
@@ -31,9 +32,11 @@ void fragment() {
 	vec2 slow = texture(ripples, at.xz * 0.082 + vec2(TIME * 0.0065, -TIME * 0.0050) * s).rg - 0.5; a += slow * (shore.w > 0.5 ? 0.25 : 0.95);          // (long, slow ones with the small ones riding on them)
 	float calm = (0.22 + rush * 0.4) * (shore.w > 0.5 ? 0.18 + 0.22 * deep : 1.0);          // (a skin of water on a floor hardly moves)
 	vec3 n = normalize(vec3((a.x + b.y + c.x * 0.4) * calm + rim * 0.5 * shore.y * step(shore.w, 1.5), 1.0, (a.y + b.x + c.y * 0.4) * calm));
+	n = normalize(n + vec3(wake(at.xz).x, 0.0, wake(at.xz).y) * 0.9);
 	float nv = clamp(abs(dot(v, n)), 0.0, 1.0), f = 0.022 + 0.978 * pow(1.0 - nv, keen); vec3 r = reflect(v, n); r.y = abs(r.y); float sun = pow(max(dot(r, normalize(to_sun)), 0.0), 260.0);
 	vec3 seen = mix(tint * 0.9, sky_c, clamp(0.35 + r.y * 0.9 + (a.x + b.x) * 0.8, 0.0, 1.0)), here = vec3(1.0);
 	if (mirrored > 0.5) { seen = seen_from(at, r, 0.6 + min(dist * 0.03, 1.4)); float br = max(seen.r, max(seen.g, seen.b)); seen *= 1.0 + 0.9 * smoothstep(0.80, 1.0, br); here = seen_from(at, vec3(0.0, 1.0, 0.0), 6.5); sun = 0.0; }
+	if (planar > 0.5) { seen = from_under(seen, n, SCREEN_UV, VIEW_MATRIX, 0.0); }
 	float some = shore.w > 0.5 ? 1.0 - pow(1.0 - body * (0.25 + 0.75 * deep), 1.0 / max(nv, 0.30)) : body;          // (how much of it you look through)
 	vec3 of_it = tint * (mirrored > 0.5 ? here * 0.9 : vec3(1.0)); if (mirrored > 0.5) { of_it *= 0.94 + 0.42 * texture(caustic, at.xz * 0.27 + a * 0.05 + vec2(TIME * 0.011, TIME * 0.008)).r * deep; }
 	float al = f + some * (1.0 - f); vec3 col = (seen * f + of_it * some * (1.0 - f)) / max(al, 0.001) + vec3(1.0, 0.97, 0.9) * sun;

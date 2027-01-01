@@ -50,9 +50,23 @@ func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://daydream.json"))
 	m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; m.begin(); w = m.walker; var all := Keep.STOPS
 	for id in OS.get_cmdline_user_args():
-		print(id); await call("_" + id, all); await secs(0.2)
+		print(id); m.sound.heard = []; await call("_" + id, all); await secs(0.2); listen(id)
 	if OS.has_environment("TRAIL"): FileAccess.open(OS.get_environment("TRAIL"), FileAccess.WRITE).store_string(JSON.stringify(trail))
 	print("LINE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
+
+## Whether anything was heard on top of itself, or over and over at the same step.
+func listen(id: String) -> void:
+	var by := {}; var l := []
+	for h in m.sound.heard: by.get_or_add(h[0], []).append(h[1])
+	for n: String in by:
+		if n.begins_with("step_"): continue
+		var t: Array = by[n]; var twice := 0; var beat := 1; var most := 1
+		for i in range(1, t.size()):
+			if t[i] - t[i - 1] < 8: twice += 1
+			beat = beat + 1 if i > 1 and absi((t[i] - t[i - 1]) - (t[i - 1] - t[i - 2])) < 4 and t[i] - t[i - 1] < 900 else 1; most = maxi(most, beat)
+		if twice > 0 or most > 3 or t.size() > 25: l.append("%s: %d times, %d on top of itself, %d running on one beat" % [n, t.size(), twice, most])
+	for q in l: print("  heard  ", id, " ", q)
+
 
 func _station(all: Array) -> void:
 	await go("station", []); ok("it's full of people (%d)" % m.place.crowd.all.size(), m.place.crowd.all.size() > 60); await walk([[-10.6, 5.5], [-10.6, 2.6]], false); ok("the train comes and opens", await until(func(): return m.place.open_ > 0.8, 40.0)); await secs(10.0); var on: int = m.place.crowd.all.filter(func(q): return q.p.z < -0.3).size(); ok("they get on (%d so far)" % on, on > 10)

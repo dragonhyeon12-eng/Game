@@ -36,7 +36,7 @@ varying vec3 at; varying vec3 n; varying vec4 a2; varying vec4 a3; varying vec3 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(MODEL_NORMAL_MATRIX * NORMAL); vec4 hi = floor(CUSTOM0 / 256.0), lo = CUSTOM0 - hi * 256.0; a2 = vec4(lo.x, hi.x, lo.y, 0.0) / 255.0; if (trains > 0.5) { a2.b *= sqrt(by_train(at)); } a3 = vec4(hi.y, lo.z, hi.z, 0.0) / 255.0;          // (three and three, as in the pictures)
 
-	vec2 h = floor(UV2 * 0.5); UV2 = UV2 - h * 2.0; dye = lit > 0.5 ? vec3(mod(h.x, 64.0), floor(h.x / 64.0), h.y) / 48.0 : vec3(1.0);
+	vec2 h = floor(UV2 * 0.5); UV2 = UV2 - h * 2.0; dye = lit > 0.5 ? vec3(mod(h.x, 64.0), floor(h.x / 64.0), h.y) / 48.0 : vec3(1.0); POSITION = over_water(PROJECTION_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), at.y, CAMERA_POSITION_WORLD.y);
 }
 
 void fragment() {
@@ -58,6 +58,7 @@ void fragment() {
 	}
 	if (shaft.r > 0.0) { fall += shaft * through(at) * max(dot(nn, the_sun()), 0.0); }
 	fall *= bright * (1.0 - torch_way.w) * (1.0 - torch_way.w) * (1.0 - torch_way.w); if (outside > 0.5) { vec3 c = clouded(at.xz); fall *= c * c; }
+	fall += ember_lit(at, nn);
 	vec3 lamp = vec3(0.0), nt = nn;
 	if (torch.w > 0.0) {                                    // the lamp in your hand
 		vec2 uv = vec2(UV.x, -UV.y); vec3 px = dFdx(at), py = dFdy(at); vec2 ux = dFdx(uv), uy = dFdy(uv); vec3 T = px * uy.y - py * ux.y, B = py * ux.x - px * uy.x; float s = max(dot(T, T), dot(B, B)); if (s > 0.0) { s = 1.0 / sqrt(s); nt = normalize(nn + (T * slope.x + B * slope.y) * s * sign(ux.x * uy.y - uy.x * ux.y) * 0.8); }

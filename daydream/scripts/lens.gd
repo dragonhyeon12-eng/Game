@@ -10,8 +10,11 @@ var main
 var eye: SubViewport
 var cam: Camera3D
 var _glass: ShaderMaterial
-var _soft: Array = []                                   # bright things, blurred twice
+var _soft: Array = []                                   # bright things: smaller and smaller, then back up again
+const DEEP := 5                                         # how many sizes
 var _meters: Array = []
+var below: Upside                                       # what the water shows
+var air: Vapour                                         # mist, ripples, small lights
 var _turn := 0
 var _fresh := 3                                         # frames until the meter may be slow again
 var _swell := 0.0
@@ -27,15 +30,16 @@ func _init() -> void: layer = 0
 func _ready() -> void:
 	process_priority = 100                              # (after everything that moves the head)
 	var over := self as Node
-	for i in 3:
-		var v := _view(Vector2i(16, 16), "lens_bright" if i == 2 else "lens_blur"); over.add_child(v); over = v; _soft.push_front(v)
+	for i in range(DEEP * 2 - 2, -1, -1): var v := _view(Vector2i(16, 16), "lens_bright" if i == 0 else "lens_blur"); over.add_child(v); over = v; _soft.push_front(v)          # (the inner ones are drawn first)
 	eye = SubViewport.new(); eye.render_target_update_mode = SubViewport.UPDATE_ALWAYS; eye.gui_disable_input = true; over.add_child(eye); eye.world_3d = get_viewport().find_world_3d()
 	cam = Camera3D.new(); eye.add_child(cam); cam.current = true
+	air = Vapour.new(); add_child(air); air.begin(self, eye); below = Upside.new(); below.begin(self, eye)          # (inside the eye: worked out before it looks)
 	for i in 2: var m := _view(Vector2i(2, 2), "lens_meter"); m.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(m); _meters.append(m)
-	_say(_soft[0], "from", eye); _say(_soft[1], "from", _soft[0]); _say(_soft[2], "from", _soft[1])
+	_say(_soft[0], "from", eye); for i in range(1, _soft.size()): _say(_soft[i], "from", _soft[i - 1])
+	for i in range(DEEP, _soft.size()): _say(_soft[i], "up", 1.0); _say(_soft[i], "own", _soft[DEEP * 2 - 2 - i]); _say(_soft[i], "wide", [0.62, 0.60, 0.56, 0.50][i - DEEP])
 	for i in 2: _say(_meters[i], "from", eye); _say(_meters[i], "before", _meters[1 - i])
 	var r := ColorRect.new(); r.set_anchors_preset(Control.PRESET_FULL_RECT); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(r)
-	_glass = Kit.mat("lens", {"eye": eye.get_texture(), "soft": _soft[2].get_texture(), "snow": _snow()}); r.material = _glass
+	_glass = Kit.mat("lens", {"eye": eye.get_texture(), "soft": _soft[-1].get_texture(), "snow": _snow()}); r.material = _glass
 	get_viewport().disable_3d = true                    # (the window itself draws only what's flat)
 	if OS.has_feature("web") and JavaScriptBridge.eval("matchMedia('(prefers-reduced-motion: reduce)').matches"): _still = true; _glass.set_shader_parameter("still", 1.0)
 	fit(); like()
@@ -65,10 +69,10 @@ func fit() -> void:
 	var k := clampf(sqrt(PIXELS[Keep.tier()] / (s.x * s.y)), 0.25, 1.0) * Keep.fine; var to := Vector2i((s * k).round()).max(Vector2i(64, 64))
 	if eye.size != to: eye.size = to
 	var a := s.x / s.y; var h := 150; _glass.set_shader_parameter("aspect", a)
-	for i in 3:
-		var z := Vector2i(int(h * a), h) if i == 0 else Vector2i(int(h * a * 0.5), h / 2)
+	for i in _soft.size():
+		var k2: int = i if i < DEEP else DEEP * 2 - 2 - i; var z := Vector2i(int(h * a) >> k2, h >> k2).max(Vector2i(4, 4))
 		if _soft[i].size != z: _soft[i].size = z
-	_say(_soft[0], "px", Vector2(1.0 / (h * a), 1.0 / h)); _say(_soft[1], "way", Vector2(2.6 / (h * a), 0)); _say(_soft[2], "way", Vector2(0, 2.6 / h))
+	_say(_soft[0], "px", Vector2(1.0 / (h * a), 1.0 / h)); for i in range(1, _soft.size()): _say(_soft[i], "px", Vector2.ONE / Vector2(_soft[i - 1].size))
 
 
 ## The settings, and what this place is like.
@@ -77,17 +81,18 @@ func like() -> void:
 	eye.msaa_3d = [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][t]
 	eye.mesh_lod_threshold = [3.5, 1.8, 1.0, 1.0][t]          # (how soon the plainer ones will do)
 	for v in _soft: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if t >= MEDIUM else SubViewport.UPDATE_DISABLED
-	var f: Dictionary = {"exposure": 1.0, "key": 0.30, "bloom": 0.55, "film": 0.55, "vignette": 0.30, "sat": 1.0, "low": Vector3.ONE, "high": Vector3.ONE}
+	var f: Dictionary = {"exposure": 1.0, "key": 0.30, "bloom": 0.55, "film": 0.80, "vignette": 0.30, "sat": 1.0, "vivid": 0.0, "contrast": 1.0, "lift": 0.0, "low": Vector3.ONE, "mid": Vector3.ONE, "high": Vector3.ONE}
 	if main and main.place: f.merge(main.place.film, true)
 	if t < MEDIUM: f.bloom = 0.0
 	f.merge({"bend": b, "hiss": Keep.hiss * Keep.hiss * 1.2, "fringe": 0.0 if t < MEDIUM else 1.0, "adapt": 0.0 if t < MEDIUM else 0.35}, true)
 	for k in f: _glass.set_shader_parameter(k, f[k])
 	_wide = rad_to_deg(2.0 * atan(tan(deg_to_rad(main.walker.cam.fov if main else 68.0) * 0.5) * (1.0 + b))); cam.fov = _wide
+	if air: air.like()
 	fit()
 
 
 ## Somewhere new: the static swells and clears, and the eyes start again.
-func arrive() -> void: _swell = 1.0; _fresh = 3; wet = 0.0; _under = 0.0; _glass.set_shader_parameter("wet", 0.0); _glass.set_shader_parameter("under", 0.0); like()
+func arrive() -> void: _swell = 1.0; _fresh = 3; wet = 0.0; _under = 0.0; _glass.set_shader_parameter("wet", 0.0); _glass.set_shader_parameter("under", 0.0); like(); air.arrive(main.place); below.arrive(main.place)
 
 
 func _process(delta: float) -> void:

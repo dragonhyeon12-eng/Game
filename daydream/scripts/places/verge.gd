@@ -16,7 +16,7 @@ var _end: StandardMaterial3D
 func build() -> void:
 	var sun := Vector3(0.46, 0.78, 0.42).normalized(); tune = "verge"; air = "summer"; under = "stone"; haze = Vector4(0.60, 0.80, 0.98, 0.0022); bed = 2
 	field = Field.new(); add_child(field); field.setup("verge", sun, Vector4(-1.405, PIPE + 0.33, 1.095, 1.60), HUE, 0.62, 0.55, 0.70); field.also({"walled": Vector2(-0.68, PIPE + 1.9)}); field.footing(Rect2(-22, -64, 38, 82))
-	sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.8; film = {"sat": 0.90, "high": Vector3(1.02, 1.0, 0.96), "low": Vector3(0.96, 0.99, 1.05)}
+	sunny = Vector4(sun.x, sun.y, sun.z, 0.4); cloudy = 0.8; film = {"sat": 0.90, "high": Vector3(1.02, 1.0, 0.96), "low": Vector3(0.95, 0.99, 1.06), "vivid": 0.06, "contrast": 1.04}
 	beams = {"beam": Vector4(1.0, 0.96, 0.86, 0.0), "sun_day": sun, "sun_late": sun}
 	room = {"around": Kit.plain_sky(Color(0.17, 0.36, 0.78), Color(0.62, 0.82, 0.98), Color(0.34, 0.42, 0.22)), "around2": null, "room_min": Vector3.ONE * -900, "room_max": Vector3.ONE * 900}
 	motes = {"box": 8.0, "amount": 0.35, "open": 1.0, "size": 1.3, "colour": Vector3(1.0, 0.98, 0.88), "drift": Vector3(0.16, 0.02, 0.08)}

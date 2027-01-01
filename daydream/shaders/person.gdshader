@@ -47,7 +47,7 @@ void vertex() { self = INSTANCE_CUSTOM.x;
 	else if (part == 4) { c = r_(me, 5.0) > 0.5 ? vec3(0.90, 0.89, 0.87) : vec3(0.18, 0.16, 0.16); } else if (part == 5) { c = bags[int(r_(me, 6.0) * 3.99)]; if (r_(me, 7.0) < 0.45) { p = vec3(0.0, 1.2, 0.05); } }
 	else if (part == 6) { c = vec3(0.10, 0.11, 0.14); if (phone < 0.5) { p = vec3(0.0, 1.2, 0.0); } } else if (part == 7) { c = vec3(0.97, 0.96, 0.94); } else if (part == 8) { c = vec3(0.80, 0.92, 1.0); if (phone < 0.5) { p = vec3(0.0, 1.2, 0.0); } }
 	else if (part == 9) { c = skin[int(r_(me, 2.0) * 4.99)] * vec3(0.86, 0.62, 0.60); } else if (part == 10) { c = vec3(0.90, 0.88, 0.86); } else if (part == 11) { c = vec3(0.13, 0.09, 0.07); } else if (part == 12) { c = r_(me, 8.0) > 0.4 ? vec3(0.95, 0.94, 0.91) : vec3(0.62, 0.30, 0.27); }
-	tint = c; VERTEX = p; NORMAL = q; n = normalize(MODEL_NORMAL_MATRIX * q); at = (MODEL_MATRIX * vec4(p, 1.0)).xyz; dist = length(at - CAMERA_POSITION_WORLD); was = rest; what_ = vec4(float(part), UV.y, me, 0.0);
+	tint = c; VERTEX = p; NORMAL = q; n = normalize(MODEL_NORMAL_MATRIX * q); at = (MODEL_MATRIX * vec4(p, 1.0)).xyz; dist = length(at - CAMERA_POSITION_WORLD); was = rest; what_ = vec4(float(part), UV.y, me, 0.0); POSITION = over_water(PROJECTION_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), at.y, CAMERA_POSITION_WORLD.y);
 }
 
 void fragment() {

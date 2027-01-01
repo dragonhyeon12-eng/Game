@@ -137,5 +137,5 @@ def flip(crown): crown.hung = True
 def hang(b, p, l, seed=1, w=0.5, n=3, hue=0.5):
     """Strands from above."""
     r = np.random.default_rng(seed); crown = Crown(); p = np.asarray(p, float)
-    for i in range(n): a = r.uniform(0, 3.14); x = np.array([math.cos(a), 0, math.sin(a)]); s = l * r.uniform(0.65, 1.1); crown.put(p + r.normal(0, w * 0.3, 3) * [1, 0.1, 1], x * min(w, s * 0.5) * 0.5, np.array([r.normal(0, 0.04), -1, r.normal(0, 0.04)]) * s, [math.sin(a), 0.6, -math.cos(a)], "hang", np.clip(hue + r.normal(0, 0.12), 0, 1), 0.7)
+    for i in range(n): a = r.uniform(0, 3.14); x = np.array([math.cos(a), 0, math.sin(a)]); s = l * r.uniform(0.65, 1.1); crown.put(p + r.normal(0, w * 0.10, 3) * [1, 0.1, 1], x * min(w, s * 0.5) * 0.5, np.array([r.normal(0, 0.04), -1, r.normal(0, 0.04)]) * s, [math.sin(a), 0.6, -math.cos(a)], "hang", np.clip(hue + r.normal(0, 0.12), 0, 1), 0.7)
     flip(crown); crown.into(b, thick=0.3, rays=12)

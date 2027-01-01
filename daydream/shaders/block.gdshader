@@ -48,7 +48,7 @@ uniform vec4 lamp_c[8];                                // what colour, and how b
 varying vec3 at; varying vec3 n; varying vec4 tone; varying vec4 tint;
 
 void vertex() {
-	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(MODEL_NORMAL_MATRIX * NORMAL); tone = COLOR; tint = vec4(1.0);
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; n = normalize(MODEL_NORMAL_MATRIX * NORMAL); tone = COLOR; tint = vec4(1.0); POSITION = over_water(PROJECTION_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), at.y, CAMERA_POSITION_WORLD.y);
 }
 
 float line(float x, float every, float half_, float soft) { float d = abs(fract(x / every + 0.5) - 0.5) * every; return 1.0 - smoothstep(half_, half_ + soft, d); }
@@ -120,7 +120,7 @@ void fragment() {
 			float d = max(dot(nn, normalize(to_key)), 0.0); fall = to_light(mix(below, above, nn.y * 0.5 + 0.5) + key * d) * 1.12; side = vec2(0.25, 0.35);
 			for (int i = 0; i < lamps; i++) { vec3 o = lamp_at[i].xyz - at; float r = length(o), a = clamp(1.0 - r / lamp_at[i].w, 0.0, 1.0); fall += lamp_c[i].rgb * lamp_c[i].a * a * a * (0.45 + 0.55 * max(dot(nn, o / max(r, 0.01)), 0.0)); }
 		}
-		fall = by_street(fall, at, nn, many);
+		fall = by_street(fall, at, nn, many); fall += ember_lit(at, nn) / max(bright, 0.2);
 		if (lit < 0.5 && dyed > 0.5 && on3.z > 0.0) { fall += dyes[5] * on3.z * 0.35 + dyes[5] * on3.z * max(dot(nn, vec3(0.392, 0.588, 0.707)), 0.0) * 0.8; }          // (the moon, on what wasn't worked out)
 		if (lit > 0.5 && (on2 != vec4(0.0) || on3 != vec4(0.0))) { vec4 a = texture(light2, UV2), b = texture(light3, UV2); if (trains > 0.5) { a.b *= sqrt(by_train(at)); } fall += on_c * (1.0 - dyed) * (dot(a * a, on2) + dot(b * b, on3)) * 4.0; if (dyed > 0.5) { a *= a * on2 * 4.0; b *= b * on3 * 4.0; fall += dyes[0] * a.r + dyes[1] * a.g + dyes[2] * a.b + dyes[3] * b.r + dyes[4] * b.g + dyes[5] * b.b; } }
 		if (shaft.r > 0.0 && !out_) { fall += shaft * through(at) * max(dot(nn, the_sun()), 0.0); }
@@ -135,7 +135,7 @@ void fragment() {
 		vec2 slope = m.slope * edge; vec3 now = fall * max(1.0 + dot(slope, side), 0.15) * mix(1.0, m.open, edge * 0.9) + lamp;
 		// wet floor: darker, and a mirror where it's pooled
 		float rough = clamp(m.rough + (mid.r - 0.5) * 0.12, 0.05, 1.0); float wet = 0.0;
-		if (damp > 0.0 && nn.y > 0.7 && k != 6) { wet = smoothstep(0.62, 0.70, far.r * 0.55 + far.b * 0.35 + mid.b * 0.16 + (1.0 - m.open) * 0.2 + damp * 0.34 - 0.10) * soak; base *= 1.0 - 0.38 * wet; rough = mix(rough, 0.04, wet); slope *= 1.0 - wet; }
+		if (damp > 0.0 && nn.y > 0.7 && k != 6) { float w = far.r * 0.55 + far.b * 0.35 + mid.b * 0.16 + (1.0 - m.open) * 0.2 + damp * 0.34 - 0.10; wet = smoothstep(0.60, 0.74, w) * soak; float moist = smoothstep(0.40, 0.68, w) * soak; base *= 1.0 - 0.34 * moist; rough = mix(rough, 0.45, moist * 0.6); rough = mix(rough, 0.04, wet); slope = mix(slope * (1.0 - 0.5 * moist), wake(at.xz) * 2.5, wet); }
 		vec3 c = base * now * (1.0 - 0.80 * metal);
 		// what's shiny shows the room
 		if (shine > 0.0 && rough < 0.86) {
@@ -148,6 +148,7 @@ void fragment() {
 		}
 		if (torch.w > 0.0 && rough < 0.9) { float e = 2.0 / max(rough * rough * rough * rough, 0.0006); c += TORCH * torch_glint(at, nt, min(e, 900.0), CAMERA_POSITION_WORLD) * (1.0 - rough) * mix(0.16, 0.9, max(metal, wet * 0.5)) * m.open; }
 		if (streets > 0.5 && rough < 0.6) { vec3 e = normalize(nn + (texture(grain, at.xz * 0.9).rgb - 0.5) * 0.10 * wet); c += SODIUM * street_glint(at, e, min(2.0 / max(rough * rough * rough * rough, 0.002), 420.0), CAMERA_POSITION_WORLD) * (1.0 - rough) * mix(0.10, 0.55, wet); }
+		if (embers > 0.5 && rough < 0.6) { c += ember_glint(at, normalize(nn + vec3(slope.x, 0.0, slope.y) * wet * 0.3), min(2.0 / max(rough * rough * rough * rough, 0.002), 420.0), CAMERA_POSITION_WORLD) * (1.0 - rough) * mix(0.05, 0.30, wet); }
 		c = to_screen(c); c = watery(c, at, nn, v, dist, CAMERA_POSITION_WORLD);
 		ALBEDO = to_out(min(with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at), vec3(1.0)));
 	}

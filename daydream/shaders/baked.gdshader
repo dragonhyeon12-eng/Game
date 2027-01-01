@@ -32,7 +32,7 @@ uniform float brushed = 0.0;                                                    
 varying vec3 at;
 varying vec3 facing;
 
-void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; facing = normalize(MODEL_NORMAL_MATRIX * NORMAL); }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; facing = normalize(MODEL_NORMAL_MATRIX * NORMAL); POSITION = over_water(PROJECTION_MATRIX, MODELVIEW_MATRIX * vec4(VERTEX, 1.0), at.y, CAMERA_POSITION_WORLD.y); }
 
 // The lines between tiles, drawn rather than baked: sharp up close, and fading evenly to nothing far off instead of crawling.
 // Under water you see them where the light says they are, not where they are. Returns: how much line there is; the tile's own number.
@@ -158,6 +158,6 @@ void fragment() {
 			c = mix(c, seen * mix(1.0, go_by, 0.55) * mix(vec3(1.0), c / max(max(c.r, max(c.g, c.b)), 0.05) * 1.15, m.g), 0.72 * sqrt(m.g) * shiny);
 		}
 	}
-	c = in_dark(c, at, normalize(facing)); c = with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at);
+	c = in_dark(c, at, normalize(facing)); if (embers > 0.5) { vec3 l = opened(c); c = shut(l + l / max(dot(l, vec3(0.33)), 0.16) * ember_lit(at, normalize(facing)) * 0.55); } c = with_beams(airy_to(c, to, dist), CAMERA_POSITION_WORLD, at);
 	ALBEDO = to_out(min(c, vec3(1.0)));
 }
