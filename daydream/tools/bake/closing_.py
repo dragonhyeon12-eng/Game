@@ -1,5 +1,5 @@
 """16, the shopping district after closing: the same hall with its roof fallen in, and what was never there behind it. (scripts/places/closing.gd)
-Nothing's lit but by the moon through what's left of the roof, the green boxes over the ways out and a drinks machine. The loudspeakers' lamps, the car's and the way out's are pictures of their own: the game puts them on."""
+It's lit by the moon through what's left of the roof, the green boxes over the ways out, a drinks machine, and the few lamps left on for the watchman. The loudspeakers' lamps, the car's and the way out's are pictures of their own: the game puts them on."""
 import json, os
 from how import *
 import mall
@@ -642,8 +642,34 @@ def bulbs(b):
 
 # ---------------------------------------------------------------- all of it
 
+COLD, WARM, WHITE, AMBER = (0.70, 1.0, 0.84), (1.0, 0.79, 0.52), (0.84, 0.95, 1.0), (1.0, 0.62, 0.28)
+
+
+def watch(b, puts):
+    """What's left on for the night watchman: about one in five of what hangs there, and no more than that. Each part has its own colour, so you can tell where you are. Not where the music is: that has lamps of its own, and they go out."""
+    on, seen, was = [], {}, b.here
+    for name, M, p, t in puts:
+        kind = {"park_lamp": "park", "strip": "strip", "tube_lamp": None, "downlight": "down", "cage_lamp": "cage"}.get(name)
+        if kind is None: continue
+        q = (M @ np.append(p, 1.0))[:3]; x, y, z = q; area = (kind, int(y // 5), z < -27); i = seen[area] = seen.get(area, -1) + 1
+        if x < -12 and -15.5 < z < -9 and 0 < y < 4 or np.hypot(x, z + 50) < 6 or -16 < x < 17 and z < -99 or -6 < x < 6 and z < -70 and y > 18: continue          # (the loudspeakers' rooms)
+        if not {"park": i * 5 % 7 in (0, 3), "strip": i * 5 % 6 == 1, "down": i * 7 % 11 in ((0, 4, 8) if z < -27 else (0, 4)), "cage": i % 3 == 1}[kind]: continue
+        b.here = M
+        with at(b, p, t):
+            to = lambda v: (b.here @ np.append(v, 1.0))[:3]; n = b.here[:3, :3] @ np.array([0.0, 0.0, 1.0])
+            if kind == "down": b.lathe((0, 0.004, 0), (0, -1, 0), [(0, 0.060), (0.010, 0.050), (0.016, 0)], WARM, LIT, 16, caps=False); on.append((to((0, -0.03, 0)), (0, -1, 0), 0.20, 0.20, 900.0 if z < -27 else 620.0, WARM))
+            elif kind == "cage": b.lump((0, 0, 0.055), (0.050, 0.085, 0.050), (1.0, 0.72, 0.40), LIT, 0, 1, (8, 12)); on.append((to((0, 0, 0.17)), n + [0, -0.35, 0], 0.16, 0.20, 110.0, AMBER))
+            else:
+                col = COLD if kind == "park" else WHITE; l, y0, zs = (1.15, -0.030, (-0.055, 0.055)) if kind == "park" else (1.50, -0.022, (-0.055, 0.055)); [b.tube([(-l, y0, e), (l, y0, e)], 0.019, tuple(np.array(col) * 0.96), LIT, 7) for e in zs]
+                f = (to((0, y0 - 0.07, 0)), to((1, y0 - 0.07, 0))); along = abs((f[1] - f[0])[0]) > 0.7; on.append((f[0], (0, -1, 0), *((2 * l, 0.16) if along else (0.16, 2 * l)), 72.0 if kind == "park" else 48.0, col))
+    b.here = was; print("%d of them left on" % len(on), flush=True); return on
+
+
 @place("closing")
 def closing(b, tape):
+    puts, real_put = [], b.put
+    def put(name, p=(0, 0, 0), turn=0.0, *a, **k): puts.append((name, b.here.copy(), np.asarray(p, float), turn)); return real_put(name, p, turn, *a, **k)
+    b.put = put
     b.tiny = 0.14; b.cell = 12.0; r = np.random.default_rng(16); rails = []; feet = [np.array(q[0]) for q in CLIMBS]; hot = lambda c, k: np.allclose(c, k, atol=0.02)
     def skip(name, q):
         if name != "d3": return name == "d4" or name == "d5"
@@ -676,7 +702,7 @@ def closing(b, tape):
     b.here = np.eye(4); [climb(b, *q, k) for k, q in enumerate(CLIMBS)]
     with at(b, (-4.4, 10.0, 15.13)): slats(b, -1.2, 1.2, 0.0, 2.7, 0.0, (0.62, 0.56, 0.39));
     with at(b, (-4.4, 10.0, 15.13), math.pi): slats(b, -1.2, 1.2, 0.0, 2.7, 0.0, (0.62, 0.56, 0.39)); b.box((0, 2.78, 0), (2.7, 0.24, 0.26), STEEL_, METAL, r=0.01)
-    hall(b, r); behind(b, r); well(b, r); store(b, r); upstairs(b, r); top(b, r); below(b, r); bulbs(b); halt(b, (-21.0, PARK, 6.0), 1); b.here = np.eye(4); b.boxed()
+    hall(b, r); behind(b, r); well(b, r); store(b, r); upstairs(b, r); top(b, r); below(b, r); bulbs(b); b.put = real_put; on = watch(b, puts); halt(b, (-21.0, PARK, 6.0), 1); b.here = np.eye(4); b.boxed()
     way = lambda pts, h=1.6, n=1.6: [tuple(np.array(a) + (np.array(c) - np.array(a)) * t + [0, h, 0]) for a, c in zip(pts, pts[1:]) for t in np.linspace(0, 1, max(2, int(np.linalg.norm(np.array(c) - np.array(a)) / n)))]
     stand = [(x, PARK + 1.6, z) for x in np.arange(-28, 30, 4.0) for z in (-16, -6.5, -2, 2, 6, 11, 18, 24)] + way([around(a, 5.4, PARK + 5.0 * (a - 0.36) / 5.563) for a in np.linspace(0.3, 5.98, 30)]) + way([(30, 0, 6), (12.4, 0, 6)]) + [(x, f + 1.6, z) for f in F[:2] for x in (-10.5, -8.6, -7.0, 7.0, 8.6, 10.5) for z in range(-24, 25, 4)] + [(x, 1.6, z) for x in (-4, -1.5, 2.5, 5) for z in range(-24, 25, 4) if not (abs(x) < 3 and 1 < z < 7)] + [(x, 6.6, z) for x in (-4, 0, 4) for z in (-24, -20, -17, 17, 20, 23)]
     stand += way([(-10, 0, 12), (-19, 0, 12), (-19, 0, 14.5)]) + way([(-19, 0, 14), (-18.9, 0, -17.4)]) + way([(-19, 0, -11.8), (-15, 0, -11.8), (-13, 0, -13.6), (-13, 0, -10.2)]) + [(x, 1.6, z) for x in (-28.5, -26, -23.5, -21.3) for z in (-7, -4.5, -2, 0.5, 3)] + [(x, 1.6, z) for x in np.arange(-16, 17, 4.0) for z in np.arange(-68, -27, 4.0)] + [(x, 6.6, z) for x in (-16, -13, -10) for z in np.arange(-65, -27, 4.0)] + [(x, 9.1, z) for x in (11, 14, 17) for z in np.arange(-61, -28, 4.0)] + [(x, SHOP + 1.6, z) for x in np.arange(-16.5, 17, 3.0) for z in (-64, -67, -69.4)] + [tuple(ISLE + [math.cos(a) * q, 1.6, math.sin(a) * q]) for a in np.arange(0, 6.2, 0.6) for q in (1.8, 3.9)]
@@ -685,13 +711,16 @@ def closing(b, tape):
     green = (0.24, 1.0, 0.46)
     def night(L):
         import bpy
-        sky(L, (0.42, 0.56, 0.85), 0.055); sun(L, (0.34, 0.80, -0.30), 0.34, (0.58, 0.72, 1.0), 0.02)
+        sky(L, (0.42, 0.56, 0.85), 0.13); sun(L, (0.34, 0.80, -0.30), 0.85, (0.58, 0.72, 1.0), 0.02)
+        for q in on: pane_of_sky(L, *q)
+        for x0, x1, z0, z1, y in ((-20.6, -17.0, -18.3, 15.5, 3.62), (-30.4, -20.0, -9.3, 4.3, 4.03), (-17.6, -12.0, -15.1, -8.9, 3.62), (-17.4, 17.4, DEEP - 0.3, WN - 0.3, SHOP + 4.22), (-21.0, -17.0, DEEP + 1.6, -71.7, UP + 3.62), (-17.6, 8.2, -76.4, WN - 0.2, UP + 3.62), (12.0, 30.6, 4.1, 7.9, 3.22)):          # (lids: walls stick out over their ceilings, and nobody'd see that, but there's a sky up there)
+            me = bpy.data.meshes.new("lid"); me.from_pydata([(x0, -z0, y), (x1, -z0, y), (x1, -z1, y), (x0, -z1, y)], [], [(0, 1, 2, 3)]); bpy.context.collection.objects.link(bpy.data.objects.new("lid", me))
         for p, t in SIGNS: n = np.array([math.sin(t * math.pi), 0, math.cos(t * math.pi)]); pane_of_sky(L, np.array(p) + n * 0.05, n - [0, 0.25, 0], 0.38, 0.19, 11.0, green)
         pane_of_sky(L, (11.02, 6.15, -20.5), (-1, 0, 0), 1.05, 1.5, 0.75, (0.80, 0.93, 1.0))
     c = around(STUCK, 5.9, PARK + 5.0 * (STUCK - 0.36) / 5.563); t = -STUCK + 0.55; ends = [c + rot(0, t, 0) @ np.array([x, 0.70, z]) for x in (-0.8, 0.8) for z in (-2.3, 2.3)]
     lit = lambda p: 1.0
     hidden = [((s * 12 - 0.12, y - 0.44, -26.1), (s * 12 + 0.12, y - 0.01, 26.1)) for s in (-1, 1) for y in (5.0, 10.0)] + [((-12.1, y - 0.44, s * 26 - 0.12), (12.1, y - 0.01, s * 26 + 0.12)) for s in (-1, 1) for y in (5.0, 10.0)]
-    return dict(dim=0.0006, shut=hidden, size=2048, dens=20, glow=1.0, up=1.0, near=3.2, stand=stand, samples=56, tries=24, lit=lit, sky=night,
+    return dict(dim=0.00002, shut=hidden, size=2048, dens=20, glow=1.0, up=1.0, near=3.2, stand=stand, samples=56, tries=24, lit=lit, sky=night,
         lamps=[[(tuple(np.array(ONE[0]) - [0, 0.12, 0]), 0.05, 5.5), (tuple(np.array(ONE[1]) - [0, 0.12, 0]), 0.05, 3.5)], [(tuple(ISLE + (q - ISLE) * [1.25, 1, 1.25]), 0.07, 11.0) for q in RING], [((x, SHOP + 3.55, z), 0.10, q) for (x, z), q in zip(ROUND_, (12.0, 7.0, 7.0, 6.0))],
                [(tuple(DESK - [0, 0.05, 0]), 0.05, 4.2), ((-2.6, UP + 3.1, -73.8), 0.10, 1.2)], [(tuple(q), 0.05, 2.6) for q in ends], [((19.0, UP + 2.2, -98.6), 0.35, 26.0)]],
         eyes=[((0.0, 7.4, -2.0), None, None)], look=((8.0, 1.7, 14.0), (-3.0, 6.0, -8.0)))

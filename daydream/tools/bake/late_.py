@@ -147,7 +147,7 @@ def platform_(b, r):
                 if q < 0.5 and off(x, z) > 1.8: b.put("strip", (x, 0.12, z), q * 9, (0.0, 0.06), tint=(0.66, 0.66, 0.64)); b.solid((x - 0.6, 0, z - 0.6), (x + 0.6, 0.25, z + 0.6))
                 continue
             if q < 0.24: b.put("strip", (x, TOP - 0.62, z), 0.05, (0.0, 0.30 * (1 if i % 2 else -1)), tint=(0.70, 0.70, 0.68)); dangling(b, (x + (1.4 if i % 2 else -1.4), TOP, z), 1.3, i * 7 + 3, 0.007)
-            else: tubes_at(b, (x, TOP - 0.094, z), False)
+            else: tubes_at(b, (x, TOP - 0.094, z), (round(x, 1), z) in LEFT)
     for i, x in enumerate((-37.0, -28.2, -13.3, -2.7, 8.0)):
         for u in (-1, 1):
             for v in (-1, 1): b.put("corner", (x + u * 0.28, 0, 4.9 + v * 0.28), 0.0, big=(u, 1, v), tint=(0.62, 0.60, 0.52)) if (i + u + 2 * v) % 4 else None
@@ -182,6 +182,8 @@ def platform_(b, r):
 
 def h3b(x, y): v = math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - math.floor(v)          # (replaced by the game's own: see late())
 TUBE, IT = (-13.8, 5.6), 7
+LEFT = {(-38.8, 5.6), (-29.6, 1.75), (-11.2, 5.6), (11.8, 1.75)}          # four on the platform that still work, three in the hall, two in the tunnel
+HIGH_ON, BULK_ON = ((68.2, 2.0), (102.0, 19.0), (118.9, -26.0)), (X1 + 17.7, T1 - 2.4)
 def tubes_at(b, p, on):
     with at(b, p): b.put("strip", tint=(0.74, 0.73, 0.70)); [b.tube([(-1.50, -0.022, z), (1.50, -0.022, z)], 0.019, (0.80, 1.0, 0.86) if on else (0.40, 0.40, 0.39), LIT if on else PLAIN, 7) for z in (-0.055, 0.055)]
 
@@ -431,8 +433,11 @@ def late(b, tape):
     stand += [(x, LOW + 1.6, z) for x in np.arange(T1 + 2, X2 - 1, 5.0) for z in np.arange(Z0 + 2, Z1 - 1, 5.0)] + [tuple(CAB + [x, 1.6, z]) for x in (-1.6, 0.4, 2.4) for z in (-0.3, 1.5)] + way([(100.6, 20.0), (93.9, 20.0)], LOW + 2.8) + [(x, GAL + 1.6, z) for x in (133.4, 136.4, 139.0) for z in np.arange(-12.6, 29, 3.4)] + [(x, GAL + 1.6, z) for x in (144.0, 146.4) for z in np.arange(-8, 11.4, 2.4)] + [(149.2 + 11.8 * k, GAL + 1.6 - 8.0 * k, 6.0) for k in np.linspace(0, 1, 7)] + [(x, LOW + h, z) for x in np.arange(162, 209, 2.4) for z in (0.8, 2.6, 4.6, 6.4) for h in (1.0, 1.7)] + [(x, LOW + 1.5, -1.5) for x in np.arange(162, 207, 4.0)]
     cars_ = [[(tuple((M @ np.array([x, 2.05, 0, 1.0]))[:3]), 0.06, 8.0) for x in (-6.0, -3.0, 0.0, 3.0, 6.0)] for M in (C1, C2)]
     south = [((-13.0, 1.3, -1.55 + s * 1.5), (86.0, 0.9), 2.6 * 86.0 * 0.9, (0, 0, s)) for s in (-1, 1)]; north = [((86.0, 1.3, NORTH + s * 1.5), (128.0, 0.9), 2.6 * 128.0 * 0.9, (0, 0, s)) for s in (-1, 1)]
-    def moon(L): sky(L, (0.42, 0.56, 0.85), 0.16); sun(L, (0.2, 0.9, 0.2), 1.0, (0.60, 0.74, 1.0), 0.02); [pane_of_sky(L, (T1 + (i + 0.5) * 8.45, HIGH - 0.3, Z0 + (j + 0.5) * 9.25), (0, -1, 0), 6.5, 7.0, 0.26, (0.45, 0.60, 0.90)) for i, j in HOLES]
-    return dict(dim=0.0006, size=3072, dens=17, glow=1.0, up=1.0, near=3.2, stand=stand, samples=48, tries=20, lit=lambda p: 0.0, sky=moon, apart=[{tower: LANDED}],
+    b.now = main; b.here = np.eye(4); cold = (0.78, 1.0, 0.88); on = [((x, TOP - 0.20, z), (0, -1, 0), 3.0, 0.16, 34.0, cold) for x, z in LEFT]
+    for x, z in HIGH_ON: b.tube([(x - 4.4, 12.77, z + 0.15), (x + 4.4, 12.77, z + 0.15)], 0.045, tuple(np.array(cold) * 0.96), LIT, 8); on.append(((x, 12.60, z + 0.15), (0, -1, 0), 8.8, 0.4, 170.0, cold))
+    for x in BULK_ON: b.lump((x, 2.35, -0.33), (0.085, 0.055, 0.035), (1.0, 0.70, 0.36), LIT, 0, 1, (8, 12)); on.append(((x, 2.35, -0.46), (0, -0.35, -1), 0.24, 0.16, 460.0, (1.0, 0.60, 0.26)))
+    def moon(L): sky(L, (0.42, 0.56, 0.85), 0.24); sun(L, (0.2, 0.9, 0.2), 1.3, (0.60, 0.74, 1.0), 0.02); [pane_of_sky(L, *q) for q in on]; [pane_of_sky(L, (T1 + (i + 0.5) * 8.45, HIGH - 0.3, Z0 + (j + 0.5) * 9.25), (0, -1, 0), 6.5, 7.0, 0.48, (0.45, 0.60, 0.90)) for i, j in HOLES]
+    return dict(dim=0.00002, size=3072, dens=17, glow=1.0, up=1.0, near=3.2, stand=stand, samples=48, tries=20, lit=lambda p: 0.0, sky=moon, apart=[{tower: LANDED}],
         lamps=[cars_[0] + cars_[1], [((16.5, 2.76, 0.55), 0.05, 9.0), (tuple(CAB + [-2.2, 1.9, -1.40]), 0.06, 16.0), ((43.35, BED + 2.45, -0.75), 0.05, 8.0), ((65.75, BED + 2.5, -0.30), 0.05, 9.0), ((100.2, BED + 2.6, -8.0), 0.06, 26.0)], south + north,
                [(tuple(FACE - [0.35, 0, 0]), (9.0, 9.0), 1000.0, (-1, 0, 0)), (tuple(FACE + [0.95, 0, 0]), (9.0, 9.0), 170.0, (1, 0, 0))], [((161.0 + 3.75 + i * 4.5, LOW + TOP - 0.25, z), (2.9, 0.34), 24.0) for i in range(10) for z in (1.7, 5.7)] + [((149.2 + 11.8 * k, GAL + 2.75 - 7.6 * k, 6.0), (1.5, 0.3), 9.0) for k in (0.12, 0.37, 0.62, 0.87)], [((TUBE[0], TOP - 0.25, TUBE[1]), (2.9, 0.34), 14.0)]],
         eyes=[((101.0, -7.0, 8.0), None, None)], look=((102.0, -10.4, 10.0), (130.0, 0.0, -6.0)))

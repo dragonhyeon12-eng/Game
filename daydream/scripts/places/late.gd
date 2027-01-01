@@ -65,11 +65,11 @@ func made_as() -> String: return "late"
 
 func _dressed() -> void:
 	tune = "late"; air = "late"; under = "tile"; bed = 3; lowest = -17.0; lamp = 1.0; stage = clampi(int(noted("rung", 0)), 0, 3)
-	film = {"key": 0.20, "bloom": 0.62, "vignette": 0.62, "film": 0.95, "sat": 0.88, "low": Vector3(0.93, 0.99, 1.0), "high": Vector3(1.0, 1.0, 0.96), "exposure": 0.95}
-	haze = Vector4(0.018, 0.022, 0.026, 0.014); motes = {"box": 8.0, "amount": 0.9, "colour": Vector3(0.82, 0.86, 0.86)}
-	sky({"top": Vector3(0.012, 0.016, 0.024), "middle": Vector3(0.020, 0.026, 0.036), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.2, 0.9, 0.2), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.3, "disc": 0.0, "hills": 0.0, "storm": 0.6})
+	film = {"key": 0.34, "bloom": 0.62, "vignette": 0.50, "film": 0.35, "sat": 0.96, "low": Vector3(0.93, 0.99, 1.0), "high": Vector3(1.0, 1.0, 0.96), "exposure": 1.60}
+	haze = Vector4(0.044, 0.056, 0.066, 0.011); motes = {"box": 8.0, "amount": 0.9, "colour": Vector3(0.82, 0.86, 0.86)}
+	sky({"top": Vector3(0.030, 0.038, 0.056), "middle": Vector3(0.056, 0.070, 0.092), "low": Vector3(haze.x, haze.y, haze.z), "sun": Vector3(0.2, 0.9, 0.2), "glow": 0.0, "wisp": Kit.grain(), "wisps": 0.10, "disc": 0.0, "hills": 0.0, "storm": 1.0})
 	around = [Vector3(104.0, -9.0, 8.0), Vector3(T1, LOW, Z0), Vector3(X2, HIGH, Z1)]
-	light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(69.0, -4.0, 101.5, 5.0), Vector4(86.0, 17.0, 94.0, 23.0), Vector4(-900, 0, -899, 1), Vector4(138.0, -9.0, 143.0, 5.0), Vector4(146.0, -5.0, 212.0, 9.0), Vector4(X0, -9.0, X1, 8.0)], "trains": 1.0, "age": 0.85, "lost": 0.20, "whole": Vector4(147.8, -9.0, 230.0, 12.0), "vary": 0.7, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.02, 0.025, 0.03), "above": Vector3(0.05, 0.06, 0.065), "below": Vector3(0.02, 0.024, 0.025)}); garden.light = Color(0.86, 0.88, 0.84)
+	light({"dyed": 1.0, "dyes": PackedVector3Array(DYES), "lots_on": 1.0, "lots": [Vector4(69.0, -4.0, 101.5, 5.0), Vector4(86.0, 17.0, 94.0, 23.0), Vector4(-900, 0, -899, 1), Vector4(138.0, -9.0, 143.0, 5.0), Vector4(146.0, -5.0, 212.0, 9.0), Vector4(X0, -9.0, X1, 8.0)], "trains": 1.0, "age": 0.85, "lost": 0.20, "whole": Vector4(147.8, -9.0, 230.0, 12.0), "vary": 0.7, "to_key": Vector3(0.1, 1.0, 0.2), "key": Vector3(0.04, 0.05, 0.06), "above": Vector3(0.12, 0.14, 0.155), "below": Vector3(0.055, 0.065, 0.07)}); garden.light = Color(0.86, 0.88, 0.84)
 
 
 func build() -> void:

@@ -48,7 +48,7 @@ var _murk: MeshInstance3D
 
 func build() -> void:
 	tune = "drowned"; air = "drowned"; under = "tile"; bed = 4; lowest = -13.0; can_sit = true; lamp = 1.0
-	film = {"key": 0.27, "bloom": 0.50, "vignette": 0.62, "film": 0.85, "sat": 0.94, "low": Vector3(0.92, 1.0, 1.02), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.10}
+	film = {"key": 0.32, "bloom": 0.50, "vignette": 0.54, "film": 0.45, "sat": 0.94, "low": Vector3(0.92, 1.0, 1.02), "high": Vector3(1.0, 1.0, 0.98), "exposure": 1.35}
 	haze = Vector4(0.085, 0.115, 0.125, 0.0115); motes = {"box": 6.0, "amount": 0.5, "colour": Vector3(0.80, 0.92, 0.95)}; bounds = Rect2(-46.0, -84.0, 163.6, 123.6)
 	chain = clampi(int(noted("chain", 0)), 0, 3); _lv = LEVEL[chain]
 	around = [Vector3(-2.0, 1.3, 15.0), Vector3(-14.0, -1.15, 6.0), Vector3(14.0, 2.5, 26.0)]
