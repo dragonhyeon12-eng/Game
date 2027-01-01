@@ -66,6 +66,13 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 
 ## Update log
 
+**3.5.1, Small repairs.** A look at every stop, before and after the new light.
+- Blue skies are blue again (the new film look had turned them a little violet), and the film look is lighter everywhere. 0:37, the White Baths and the Shopping District are clearer, and there's no fog inside trains.
+- In the dark stops the torch makes a beam in the fog, not a ball.
+- The Drowned Baths' endless hall has no line along its end.
+- The second switch in the Dead Lines is on a wall, not hanging in the mouth of a drain. Three lampshades hang from something, and a light that hung in a hole in the ceiling at 0:37 is gone.
+- Updates only download what's changed.
+
 **3.5, One minute late.** The last of the five dark stops, and the end of the line.
 - 0:38: the station, one minute late, wrecked and as big as a cathedral. Trains go through and don't stop. Send one the wrong way and it opens the way on; shake the hall with another and a carriage comes down where the stairs were. Behind the big clock there's a wheel, and a minute back the one you missed hasn't left yet.
 - Also: fog takes its light from the floor under it, so it's bright by a window and dark on a dark stair; and the lines in far sunbeams are gone.
