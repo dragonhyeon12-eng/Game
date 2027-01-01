@@ -60,11 +60,11 @@ func build() -> void:
 	around = [Vector3(-2.0, 1.3, 15.0), Vector3(-14.0, -1.15, 6.0), Vector3(14.0, 2.5, 26.0)]
 	light({"age": 0.85, "vary": 0.55, "grout": 0.86, "wavers": 0.050, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(-14, 15.9, 14, 26.0), Vector4(-14, 6, 14, 15.9), Vector4(-14, 6, -11.3, 26), Vector4(23, 0, 64.3, 30.5), Vector4(64.4, 0, 119, 35), Vector4.ZERO], "dyes": PackedVector3Array(DYES), "gloomy": 1.0, "deep": Vector4(0.30, 0.62, 0.60, 0.0), "lost": 0.10, "to_key": Vector3(0.2, 0.9, 0.3).normalized(), "key": Vector3(0.10, 0.12, 0.12), "above": Vector3(0.20, 0.24, 0.25), "below": Vector3(0.12, 0.15, 0.16), "tide": Vector4(LEVEL[0], LEVEL[1], LEVEL[2], 1.0)})
 	_landing(); _green(); _endless(); _pillars(); _warren(); _round(); b.done(self, look)
-	_statue(); _writing(); _surfaces(); _all_chains()
+	_statue(); _writing(); _surfaces(); _all_chains(); _line_out()
 	start = [Vector3(0.0, 0.53, 38.4), Vector3(-12.2, 0.38, 13.5), Vector3(42.2, 6.05, 21.5), Vector3(TOWER.x + 2.2, 3.15, TOWER.z)][chain]; start_yaw = [0.0, -PI * 0.25, -PI * 0.5, PI * 0.5][chain]
 	seat(Vector3(-13.35, 1.17, 24.2), -PI * 0.5, Vector3(-12.6, 0.38, 24.2), 1.5)
 	for i in 6: _want[i] = _should(i); _on[i] = _want[i]
-	_alive = _left_of(); _tell_all(); main.ui.say(["drowned_0", "drowned_back", "drowned_back", "drowned_back"][chain], 4.0); words()
+	_alive = _left_of(); _tell_all(); main.ui.say(["drowned_0", "drowned_back", "drowned_back", "drowned_back"][chain], 4.0); main.ui.say("drowned_rope", 9.0); words()
 
 
 # ---------------------------------------------------------------- the building
@@ -369,6 +369,37 @@ func _all_chains() -> void:
 		spot(at, 2.3, "chain", func(): _pull(me), func(): return chain == me - 1 and _going < 0.0)
 
 
+## A lane's rope, with lamps on it: somebody's laid it from each chain to the next, and then to the way out. It floats, or lies where the water was.
+const ROPE := [                         # for each level of the water: runs of points, y: the floor there
+	[[Vector3(0.9, -1.15, 26.3), Vector3(-1.6, -1.15, 21.6), Vector3(-6.4, -1.15, 18.4), Vector3(-8.0, -1.15, 18.2)]],
+	[[Vector3(-7.6, -1.15, 18.0), Vector3(-2.0, -1.15, 12.4), Vector3(6.2, -1.15, 7.2), Vector3(6.5, -1.15, 1.6), Vector3(6.5, -1.15, 0.45), Vector3(7.0, -40, -1.3), Vector3(9.6, -40, -2.5), Vector3(18.0, -40, -2.8), Vector3(26.0, -40, -2.2), Vector3(27.5, -40, 0.3), Vector3(27.1, -40, 7.0), Vector3(27.2, -40, 13.2)]],
+	[[Vector3(45.0, -40, 20.6), Vector3(51.0, -40, 17.2), Vector3(58.0, -40, 14.4), Vector3(63.6, -40, 14.0)], [Vector3(85.6, DEEP_, 10.0), Vector3(88.2, DEEP_, 13.6), Vector3(91.0, DEEP_, 16.4), Vector3(93.5, DEEP_, 16.9)]],
+	[[Vector3(93.4, DEEP_, 17.3), Vector3(92.2, DEEP_, 12.6), Vector3(95.2, DEEP_, 10.0), Vector3(97.5, DEEP_, 8.1), Vector3(97.5, LOW, 3.5), Vector3(97.5, LOW, -0.9), Vector3(90.0, LOW, -7.5), Vector3(74.0, LOW, -19.0), Vector3(60.0, LOW, -28.6), Vector3(54.0, LOW, -32.6)]]]
+const APART := 0.62                     # from one float to the next
+var _rope: Node3D
+var _rope_of := -1
+func _line_out() -> void:
+	if _rope: _rope.queue_free()
+	_rope_of = chain; _rope = Node3D.new(); add_child(_rope); var runs := []; var at := [[], [], []]; glows = glows.filter(func(g): return is_instance_valid(g) and not g.has_meta("rope"))
+	for run: Array in ROPE[chain]:
+		var c := Curve3D.new(); c.bake_interval = 0.15
+		for i in run.size():
+			var p: Vector3 = run[i]; var way: Vector3 = (run[mini(i + 1, run.size() - 1)] - run[maxi(i - 1, 0)]) * Vector3(1, 0, 1); way = way.normalized() * minf(1.6, 0.25 * way.length()); c.add_point(Vector3(p.x, 0, p.z), -way, way)
+		var long := c.get_baked_length(); var pts := PackedVector3Array(); var stop := run.map(func(p): return c.get_closest_offset(Vector3(p.x, 0, p.z))); var k := 0
+		for i in int(long / APART) + 1:
+			var q := c.sample_baked(i * APART); while k < run.size() - 2 and i * APART > stop[k + 1]: k += 1
+			var low := lerpf(run[k].y, run[k + 1].y, clampf((i * APART - stop[k]) / maxf(stop[k + 1] - stop[k], 0.01), 0.0, 1.0)); pts.append(Vector3(q.x + 0.07 * sin(i * 0.9), maxf(low + 0.070, LEVEL[chain] + 0.012), q.z + 0.07 * cos(i * 1.3)))
+		for i in pts.size():
+			var d := pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]; d.y = 0.0; var turn := Basis(Vector3.UP, atan2(-d.z, d.x)); var lamp_: bool = i % 11 == 4
+			at[2 if lamp_ else int(i / 2) % 2].append(Transform3D(turn * Basis(Vector3.RIGHT, 0.0 if lamp_ else i * 1.7), pts[i] - Vector3(0, 0.07 if lamp_ and pts[i].y > LEVEL[chain] + 0.05 else 0.0, 0)))
+			if lamp_: var g := glow(pts[i] + Vector3(0, 0.18, 0), 0.34, Vector3(1.0, 0.80, 0.46), 0.62, 0.12); g.reparent(_rope); g.set_meta("rope", true)
+		runs.append([pts, 0.0, 0.0])
+	var c := Cord.new(Color(0.50, 0.47, 0.38), 0.007); c.lay(runs, 1); _rope.add_child(c)
+	for k in 3:
+		var m := MultiMesh.new(); m.transform_format = MultiMesh.TRANSFORM_3D; m.mesh = Real.shelf_mesh("night", ["lane_float_a", "lane_float_b", "lane_lamp"][k]); m.instance_count = at[k].size(); for i in at[k].size(): m.set_instance_transform(i, at[k][i])
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = m; mi.material_override = Kit.mat("model", {"coat": Kit.pic("m_night"), "relief": Kit.pic("m_night_relief"), "grain": Kit.grain(), "above": Vector3(0.34, 0.40, 0.40), "below": Vector3(0.14, 0.18, 0.18), "key": Vector3(0.10, 0.10, 0.09)}); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _rope.add_child(mi)
+
+
 ## Something a long way down opens.
 func _pull(i: int) -> void:
 	if chain != i - 1 or _going >= 0.0: return
@@ -479,6 +510,9 @@ func tick(delta: float) -> void:
 	if _going >= 0.0:
 		_going += delta; var from: float = LEVEL[chain - 1]; var k := smoothstep(0.0, 1.0, clampf((_going - 1.5) / 9.5, 0.0, 1.0)); _lv = lerpf(from, LEVEL[chain], k); _swell = 1.0 - absf(k * 2.0 - 1.0)
 		if _going > 11.2: _going = -1.0; _lv = LEVEL[chain]; if chain == 3: main.sound.play("groan", -5.0, 0.8)
+	if _going >= 0.0: _rope.visible = false
+	elif _rope_of != chain: _line_out(); main.ui.say("drowned_rope_", 1.0)
+	if _rope.visible: _rope.position.y = sin(_t * 1.1) * 0.014 * float(chain < 3)
 	_lamps(delta); _watch(delta); _lit_ = move_toward(_lit_, 1.0 if chain == 3 and _alive < 0.3 else 0.0, delta * 0.4); _tell_all()
 	for c in _chains: c.swing = maxf(0.0, c.swing - delta * 0.22); c.n.rotation = Vector3(sin(_t * 1.9) * 0.10, 0, sin(_t * 1.5) * 0.12) * (c.swing + 0.08)
 	for q in _balls:

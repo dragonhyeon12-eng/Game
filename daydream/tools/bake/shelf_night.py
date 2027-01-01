@@ -62,3 +62,28 @@ def wall_drain():
     [box((-0.28 + k * 0.07, 0, 0.010), (0.014, 0.45, 0.014), M, 0.003, tilt=(0, 0, 0.02 * math.sin(k * 3))) for k in range(9)]; box((0, 0, -0.004), (0.64, 0.44, 0.004), rubber((0.02, 0.02, 0.02)), 0.0); [bolt((x, y, 0.024), (0, 0, 1), 0.009, M, low=True) for x in (-0.3325, 0.3325) for y in (-0.2325, 0.2325)]
     H = cloth((0.10, 0.12, 0.09), 0.5, grime=0.9)
     for k in range(7): x = -0.24 + k * 0.078 + jit(0.01); l = r(0.10, 0.34); tube([(x, -0.10 + jit(0.05), 0.022), (x + jit(0.012), -0.10 - l * 0.5, 0.026), (x + jit(0.02), -0.10 - l, 0.020)], [0.004, 0.006, 0.0015], H, low=3)
+
+
+def float_(c):
+    """One of a lane's floats, threaded on a line along x: 0.15 long, 0.14 across, ribbed like a wheel, chewed by years of hands."""
+    M = plastic(c, 0.34, grime=0.9, dust=0.1, scuff=1.0); lathe([(-0.072, 0.012), (-0.072, 0.030), (-0.060, 0.036), (-0.056, 0.064), (-0.046, 0.071), (-0.030, 0.071), (-0.022, 0.060), (-0.013, 0.050), (0.013, 0.050), (0.022, 0.060), (0.030, 0.071), (0.046, 0.071), (0.056, 0.064), (0.060, 0.036), (0.072, 0.030), (0.072, 0.012)], M, (0, 0, 0), (1, 0, 0), low=9, n=40)
+    for k in range(6):
+        a = (k + 0.5) / 6 * TAU; box((0, math.cos(a) * 0.056, math.sin(a) * 0.056), (0.046, 0.020, 0.008), M, 0.002, tilt=(a, 0, 0)) if now.hi else None
+
+
+@model("night", 300, 0.010, "")
+def lane_float_a(): float_((0.78, 0.30, 0.12))
+
+
+@model("night", 300, 0.010, "")
+def lane_float_b(): float_((0.80, 0.80, 0.72))
+
+
+@model("night", 300, 0.010, "")
+def lane_lamp():
+    """A bigger float with a lamp on it, in a little cage: the water's at y = 0, its light at y = 0.175."""
+    M = plastic((0.84, 0.62, 0.16), 0.36, grime=0.9, scuff=1.0); G = plastic((1.0, 0.93, 0.74), 0.15, grime=0.3); W = galv(rust=0.6, grime=0.7)
+    lathe([(-0.085, 0.0), (-0.085, 0.080), (-0.060, 0.120), (-0.010, 0.128), (0.030, 0.118), (0.052, 0.080), (0.056, 0.052), (0.090, 0.050), (0.096, 0.044), (0.096, 0.0)], M, low=14, n=48)
+    lathe([(0.095, 0.036), (0.150, 0.038), (0.185, 0.030), (0.204, 0.014), (0.208, 0.0)], G, low=10, n=36)
+    for k in range(4): a = k / 4 * TAU + 0.4; tube([(math.cos(a) * 0.046, 0.092, math.sin(a) * 0.046), (math.cos(a) * 0.050, 0.165, math.sin(a) * 0.050), (math.cos(a) * 0.030, 0.214, math.sin(a) * 0.030), (0, 0.226, 0)], 0.0036, W, low=4, n=10)
+    tube([(math.cos(a) * 0.050, 0.150, math.sin(a) * 0.050) for a in np.linspace(0, TAU, 17)[:-1]], 0.0030, W, closed=True, low=4, n=8); tube([(-0.13, 0.0, 0), (-0.10, 0.012, 0), (0.10, 0.012, 0), (0.13, 0.0, 0)], 0.008, W, low=5, n=12)
