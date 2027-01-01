@@ -45,8 +45,9 @@ void fragment() {
 	c += sun_colour * (glow * (pow(a, 6.0) * 0.35 + pow(a, 60.0) * 0.5) + disc * smoothstep(0.99955, 0.9997, a));
 	if (wisps > 0.0 && d.y > 0.0) {
 		vec2 q = d.xz / (d.y + 0.22); q = vec2(q.x * 0.9 + q.y * 0.35, q.y - q.x * 0.35); vec2 t = vec2(TIME * 0.0007, 0.0);
-		float w = textureLod(wisp, q * vec2(0.10, 0.34) + t, 0.0).b * 0.62 + textureLod(wisp, q * vec2(0.27, 1.1) + t * 1.4 + 0.3, 1.0).b * 0.38; w += (textureLod(wisp, q * vec2(0.30, 2.6) + t * 2.0, 1.0).g - 0.5) * 0.22;
-		c = mix(c, mix(mix(vec3(1.0), low, 0.35), low2, dusk) + sun_colour * pow(a, 8.0) * 0.10, smoothstep(0.46, 0.92, w) * wisps * smoothstep(0.02, 0.22, d.y));
+		q.y += (textureLod(wisp, q * vec2(0.060, 0.045) + 0.37, 3.0).b - 0.5) * 1.05 + (textureLod(wisp, q * vec2(0.16, 0.11) + 0.71, 3.0).b - 0.5) * 0.26;          // (the wind up there bends, and so do they)
+		float w = textureLod(wisp, q * vec2(0.10, 0.34) + t, 0.0).b * 0.62 + textureLod(wisp, q * vec2(0.27, 1.1) + t * 1.4 + 0.3, 1.0).b * 0.38; w += (textureLod(wisp, q * vec2(0.34, 1.9) + t * 2.0, 2.0).g - 0.5) * 0.15;
+		c = mix(c, mix(mix(vec3(1.0), low, 0.35), low2, dusk) + sun_colour * pow(a, 8.0) * 0.10, pow(smoothstep(0.42, 1.02, w), 1.25) * 1.25 * wisps * smoothstep(0.02, 0.22, d.y));
 	}
 	if (storm > 0.0) {
 		vec2 q = d.xz / (max(d.y, 0.0) + 0.16); vec2 t = vec2(TIME * 0.010, TIME * 0.004); float w = textureLod(wisp, q * 0.075 + t, 2.0).b * 0.6 + textureLod(wisp, q * 0.21 + t * 1.7 + 0.4, 1.0).b * 0.4; float up = smoothstep(0.0, 0.22, d.y); c *= mix(1.0, 0.45 + 1.25 * w, up);
