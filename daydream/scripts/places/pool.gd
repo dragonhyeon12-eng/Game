@@ -62,11 +62,11 @@ func _float() -> void:
 func tick(delta: float) -> void:
 	_t += delta; var c: Camera3D = main.walker.cam
 	if holding >= 0:
-		var q = _water_near(); _put.at = q if q != null else Vector3.ZERO
+		main.hands.bear("boat"); var q = _water_near(); _put.at = q if q != null else Vector3.ZERO
 	for i in 5:
 		var b: Dictionary = boats[i]
 		if b.state == 1:
-			var to := c.global_transform * Vector3(0.0, -0.235, -0.52); b.at = (b.at as Vector3).lerp(to, 1.0 - exp(-delta * 9.0)); b.n.position = b.at; b.n.rotation = Vector3(0, c.global_rotation.y + 0.35, 0)
+			var to := c.global_transform * Vector3(0.10, -0.185, -0.50); b.at = (b.at as Vector3).lerp(to, 1.0 - exp(-delta * 9.0)); b.n.position = b.at; b.n.rotation = Vector3(0, c.global_rotation.y + 0.35, 0)
 		elif b.state == 2:
 			b.t += delta; var go := minf(b.t * 0.12, 1.0) * 0.26 * delta; var p: Vector3 = b.at; var near := smoothstep(0.0, 1.4, p.z - b.end)
 			p.z = move_toward(p.z, b.end, go * maxf(near, 0.05)); p.x = move_toward(p.x, b.lane + sin(b.t * 0.21 + i) * 0.22, go * 0.4); p.y = TOP - 0.012 + sin(_t * 1.1 + i * 1.7) * 0.007; b.at = p

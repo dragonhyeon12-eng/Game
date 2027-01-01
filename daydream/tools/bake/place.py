@@ -201,7 +201,7 @@ def glow(b, how):
 
 
 ONLY = "above" in sys.argv
-from calm import calm
+from speckle import speckle as calm
 import stand
 from lend import lend, shut
 
@@ -346,7 +346,7 @@ def photograph(L, how, path):
     png(path, out[0] if len(out) == 1 else np.concatenate([np.concatenate(out[i:i + 2], 1) for i in range(0, len(out), 2)]))
 
 
-import suburb, complex_, wires, mall, last, drowned_, nobody_, lines_, closing_, late_          # (the other places)
+import suburb, complex_, wires, mall, last, drowned_, nobody_, lines_, closing_, late_, freight          # (the other places)
 
 
 if __name__ == "__main__":

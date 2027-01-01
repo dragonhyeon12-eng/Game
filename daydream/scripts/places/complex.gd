@@ -278,6 +278,7 @@ func tick(delta: float) -> void:
 		if water == 3: finish()
 	var pools := []; for i in 3: pools.append(Vector4(_level[i], X0[i] + 3.9, X1[i] + 0.1, 1.0 if _level[i] > DEEP[i] else 0.0))
 	Real.tell(look, "pool", pools)
+	for u in _wheels: if u.turn > 0.35 and main.walker.position.distance_to(u.n.global_position) < 2.6: main.hands.work("turn", u.n.global_position + Vector3(0, 0, 0.05))
 	for u in _wheels: if u.turn > 0.0: u.turn = maxf(0.0, u.turn - delta / 2.2); u.n.rotation.z -= delta * 3.4 * sin(u.turn * PI)
 	if _sail < 0.0:
 		if water == 3 and _level[2] > -1.0: _boat.visible = true; var to := _path.get_point_position(0); _boat.position = _boat.position.lerp(Vector3(to.x, _level[2], to.z), 1.0 - exp(-delta * 0.22)); _boat.position.y = _level[2] - 0.08 + sin(_t * 1.1) * 0.03; _boat.rotation = Vector3(sin(_t * 0.9) * 0.03, 0.15 + sin(_t * 0.3) * 0.12, sin(_t * 0.7) * 0.02)

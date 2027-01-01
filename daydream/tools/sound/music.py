@@ -462,6 +462,9 @@ def small(name):
     if name == "sit": x = t(0.7); return lp(r.normal(size=len(x)), 900) * np.sin(np.pi * np.clip(x / 0.7, 0, 1)) ** 2 * 0.45
     if name in ("in", "out"): s = 3.4 if name == "in" else 4.6; x = t(s); c = 900 if name == "in" else 620; n = hp(lp(r.normal(size=len(x)), c, 1), 260, 1); e = np.sin(np.pi * (x / s) ** (1.4 if name == "in" else 0.55)) ** 1.6; return n * e * 0.55
     if name.startswith("step_"): return footstep(name[5:-1], int(name[-1]))
+    if name == "rope":                        # string pulled through itself: dry, in little catches, and a small slap as the end comes free
+        x = t(0.62); n = hp(lp(r.normal(size=len(x)), 5200, 1), 900, 1); rate = 38 + 46 * x / 0.62 + 9 * np.sin(2 * np.pi * 3.1 * x); catch = np.clip(np.sin(2 * np.pi * np.cumsum(rate) / SR), 0, 1) ** 2; e = np.sin(np.pi * np.clip(x / 0.5, 0, 1)) ** 1.5
+        y = n * (0.30 + 0.70 * catch) * e * 0.30; i = int(0.50 * SR); q = x[: len(x) - i]; y[i:] += (lp(r.normal(size=len(q)), 1500, 1) * np.exp(-q / 0.012) * 0.5 + np.sin(2 * np.pi * 190 * q) * np.exp(-q / 0.02) * 0.10); return y
     if name == "whoosh": x = t(1.5); f = np.sin(np.pi * x / 1.5) ** 2; return lp(hp(r.normal(size=len(x)), 300, 1), 1500, 1) * f * 0.5
     if name == "paper": x = t(0.4); e = sum(np.exp(-np.abs(x - a) / 0.018) * g for a, g in ((0.05, 0.6), (0.13, 1.0), (0.22, 0.5), (0.30, 0.3))); return hp(r.normal(size=len(x)), 2200) * e * 0.22
     if name in ("plip", "drip"): x = t(0.34); f = (420 if name == "plip" else 700) * (1 + 1.1 * np.clip(x / 0.12, 0, 1)); return tail(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / 0.05) * np.clip(x / 0.004, 0, 1), 1.8, 0.7, 2600) * 0.40
@@ -618,7 +621,7 @@ def small(name):
 
 
 STEPS = ["step_%s%d" % (u, k) for u in ("grass", "stone", "tile", "water", "wood") for k in range(1, 5)]
-SMALL = STEPS + ["express", "rails", "smash", "wreck", "strike", "ajar", "bigtick", "pa", "record", "scratch", "escalator", "wire", "zap", "lever", "thunder1", "thunder2", "thunder3", "hum", "bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea",
+SMALL = STEPS + ["rope", "express", "rails", "smash", "wreck", "strike", "ajar", "bigtick", "pa", "record", "scratch", "escalator", "wire", "zap", "lever", "thunder1", "thunder2", "thunder3", "hum", "bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea",
     "chirp_l", "chirp_r", "click", "vane", "crank", "valve", "rush", "shutter", "tiles", "doors", "train_in", "train_out", "wagon", "chain", "drain", "gate", "lamp_out", "thump", "groan", "drip_far", "locked", "phone_ring", "receiver", "line", "pips", "clocks", "windows", "creak"]
 AIR = ["baths", "eve", "wind", "summer", "sea", "shore", "high", "train", "station", "crowd", "fog", "mall", "drowned", "nobody", "lines", "closing", "late"]
 

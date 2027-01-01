@@ -46,8 +46,9 @@ func breathed(n: int) -> void: if n == 2: main.ui.say("hill_sit")
 func tick(delta: float) -> void:
 	_t += delta; var w: Walker = main.walker; _line.clear_surfaces()
 	if held and w.position.y > 23.0: main.ui.say("hill_2")
+	if held: main.hands.bear("string")
 	if not held and not tied: return
-	var hand: Vector3 = Vector3(1.35, y + 1.3, Z + 6.2) if tied else w.cam.global_position + w.cam.global_basis * Vector3(0.24, -0.34, -0.55)
+	var hand: Vector3 = Vector3(1.35, y + 1.3, Z + 6.2) if tied else w.cam.global_position + w.cam.global_basis * Vector3(0.185, -0.225, -0.405)
 	var gust := sin(_t * 0.7) * 0.5 + sin(_t * 1.31 + 1.0) * 0.3
 	# it flies up and ahead, off to the left, where you can see it as you climb
 	var off := Vector3(-3.6 + sin(_t * 0.43) * 2.0, 7.2 + gust * 1.1, -8.5 + cos(_t * 0.31) * 1.2)

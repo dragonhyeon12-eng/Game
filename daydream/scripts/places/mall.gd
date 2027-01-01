@@ -314,8 +314,8 @@ func _place_for(at: Vector3) -> Dictionary: var n := _globe(0.105); n.position =
 func _bulbs() -> void:
 	for i in 3:
 		var p: Vector3 = [_in_shop(F[2], 1, -6.0) * Vector3(0.4, 1.06, -4.55), _in_shop(F[2], -1, -12.0) * Vector3(1.9, 1.05, -2.2), _in_shop(F[2], 1, 12.0) * Vector3(0.6, 0.95, -4.55)][i]; var n := _globe(0.10); n.position = p; n.rotation.z = 1.75; var g := glow(p, 1.5, Vector3(1.0, 0.80, 0.46), 0.7); _found.append([n, g]); n.visible = shelf[i]; g.visible = shelf[i]
-		spot(p, 2.4, "bulb_get", func(): shelf[i] = false; hand += 1; n.visible = false; g.visible = false; main.sound.play("click", -12.0); main.sound.note(shelf.count(false) * 2, "bell", -13.0); _got(); _store(), func(): return shelf[i])
-	for i in 3: var n := _globe(0.022); n.reparent(main.walker.cam, false); n.position = Vector3(0.17 + i * 0.055, -0.20 - 0.010 * (i % 2), -0.42); n.visible = false; _held.append(n)
+		spot(p, 2.4, "bulb_get", func(): shelf[i] = false; hand += 1; main.hands.reach("take", p); n.visible = false; g.visible = false; main.sound.play("click", -12.0); main.sound.note(shelf.count(false) * 2, "bell", -13.0); _got(); _store(), func(): return shelf[i])
+	for i in 3: var n := _globe(0.022); n.reparent(main.walker.cam, false); n.position = Vector3(0.125 + i * 0.045, -0.172 - 0.006 * (i % 2), -0.44 + 0.03 * (i % 2)); n.visible = false; _held.append(n)
 	tree_exiting.connect(func(): for n in _held: n.queue_free())
 
 
@@ -364,7 +364,8 @@ func tick(delta: float) -> void:
 	for i in 8:
 		var l: Dictionary = _lamps[i]; var on: bool = lit[i] if i < 5 else i - 5 < inside; l.k = move_toward(l.k, 1.0 if on else 0.0, delta * 1.6); shine_on(l.n, l.k); l.g.scale = Vector3.ONE * (0.01 + 1.9 * l.k * (1.0 if i < 5 else 0.6)); at.append(Vector4(l.at.x, l.at.y, l.at.z, 5.5)); col.append(Vector4(0.42, 0.28, 0.12, l.k * (1.0 if i < 5 else 0.5)))
 	Real.tell(look, "on2", Vector4(_lamps[0].k, _lamps[1].k, _lamps[2].k, 0.0)); Real.tell(look, "on3", Vector4(_lamps[3].k, _lamps[4].k, (_lamps[5].k + _lamps[6].k + _lamps[7].k) / 3.0, 0.0)); Real.tell(look, "lamps", 8); Real.tell(look, "lamp_at", at); Real.tell(look, "lamp_c", col)
-	for i in 3: _held[i].visible = i < hand; _held[i].position.y = -0.20 - 0.010 * (i % 2) + sin(_t * 1.6 + i) * 0.002
+	if hand > 0: main.hands.bear("bulb")
+	for i in 3: _held[i].visible = i < hand; _held[i].position.y = -0.172 - 0.006 * (i % 2) + sin(_t * 1.6 + i) * 0.002
 	for i in 2:
 		var e: Dictionary = _steps[i]; var on: bool = lit[0] if i == 0 else lit[3] or lit[4]; e.go = move_toward(e.go, 1.0 if on else 0.0, delta * 0.7); e.t = fposmod(e.t + delta * e.go * 1.5, 1.0); e.n.position = e.d * e.t
 		if e.go > 0.0 and absf(p.x - e.x) < 1.0 and p.z > e.z0 + 0.1 and p.z < e.z1 - 0.1 and p.y > e.y0 - 0.1 and p.y < e.y1 + 0.3: w.position.z += e.s * delta * e.go * 0.54

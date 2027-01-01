@@ -183,10 +183,16 @@ func _process(delta: float) -> void:
 	else: ui.prompt("")
 
 
+## What your hands do as you do it. (Nothing for what isn't done with hands: whistling, getting on.)
+const HAND := {"answer": "take", "boat": "take", "bulb_get": "take", "bulb_in": "take", "bulb_out": "take", "chain": "pull", "closing_off": "press", "cord": "pull", "crank": "crank", "down": "push", "float": "take", "kite": "take", "lamp_get": "take",
+	"late_points": "pull", "late_pull": "pull", "late_turn": "pull", "lift": "press", "needle": "take", "panel": "push", "power": "pull", "pull": "pull", "signal": "press", "tea": "take", "throw": "pull", "tie": "take", "unbolt": "pull", "valve": "push", "warm": "take", "yellow": "push"}
 func act() -> void:
 	if mode != "play" or busy: return
 	if walker.seat != null: get_up(); return
-	if near: var s = near; near = null; s.act.call()
+	if near:
+		var s = near; near = null; var how: String = HAND.get(s.say, "") if s.say is String else s.get("hand", "push")
+		if how != "": hands.reach(how, s.at)          # (a place that knows better says so itself)
+		s.act.call()
 
 
 func _unhandled_input(e: InputEvent) -> void:

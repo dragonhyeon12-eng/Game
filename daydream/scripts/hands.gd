@@ -19,9 +19,10 @@ const SHAPES := {
 	"flat": [[-0.05, 0.05, 0.05], [0.04, 0.10, 0.05], [0.02, 0.10, 0.05], [0.04, 0.12, 0.05], [0.06, 0.14, 0.06], 0.3],
 	"point": [[0.40, 0.70, 0.50], [0.08, 0.14, 0.08], [1.10, 1.35, 0.75], [1.20, 1.40, 0.80], [1.20, 1.35, 0.75], 0.0],
 	"pinch": [[0.42, 0.42, 0.30], [0.70, 0.85, 0.38], [0.78, 0.90, 0.42], [0.62, 0.78, 0.40], [0.52, 0.66, 0.36], 0.0],
+	"bowl": [[-0.05, 0.25, 0.20], [0.20, 0.35, 0.25], [0.22, 0.38, 0.26], [0.22, 0.38, 0.26], [0.24, 0.36, 0.26], 0.25],
 	"apart": [[-0.25, 0.10, 0.10], [-0.14, 0.22, 0.20], [-0.14, 0.22, 0.20], [-0.12, 0.24, 0.20], [-0.10, 0.26, 0.22], 1.0]}
 const ARM := 0.62                       # as far as you can reach
-const SHAPE := {"push": "flat", "press": "point", "take": "pinch", "pull": "grip", "untie": "pinch", "turn": "grip", "crank": "grip", "rail": "grip"}
+const SHAPE := {"push": "flat", "press": "point", "take": "pinch", "pull": "grip", "untie": "pinch", "turn": "grip", "crank": "grip", "rail": "grip", "grip": "grip"}
 var main
 var _side: Array = []                   # right, left: {s, bones, mat, at, turn, bend, root}
 var _torch: MeshInstance3D
@@ -90,6 +91,11 @@ func _weigh(p: Vector3) -> Array:
 func reach(what: String, at: Vector3, secs := 0.95) -> void: _job = what; _spot = at; _once = secs; _gone = 0.0; _since = 0.0
 ## Every frame for as long as it takes. untie, turn, crank, rail.
 func work(what: String, at: Vector3) -> void: _job = what; _spot = at; _once = 0.0; _since = 0.0
+## Every frame for as long as you've something in your right hand: letter (between finger and thumb), string (in your fist), boat, bulb (on your palm).
+func bear(what: String) -> void: _what = what; _bore = 0.0
+var _what := ""
+var _bore := 9.0
+var _full := 0.0
 ## Something's there.
 func startle(how := 1.0) -> void: _fright = maxf(_fright, how)
 
@@ -99,7 +105,7 @@ func startle(how := 1.0) -> void: _fright = maxf(_fright, how)
 func _process(delta: float) -> void:
 	if _side.is_empty() or main == null or main.place == null: return
 	var w: Walker = main.walker; var dt := minf(delta, 0.05); visible = main.mode == "play" and not main.busy; if not visible: _busy = 0.0; return
-	_t += dt; _since += delta; _gone += delta; if _place != main.place: _somewhere()
+	_t += dt; _since += delta; _gone += delta; _bore += delta; _full = move_toward(_full, 1.0 if _bore < 0.15 else 0.0, dt * 3.5); if _place != main.place: _somewhere()
 	var at_it := (_once > 0.0 and _gone < _once) or (_once == 0.0 and _since < 0.15); _busy = move_toward(_busy, 1.0 if at_it else 0.0, dt * 4.5); _fright = move_toward(_fright, 0.0, dt * 0.45); _wet = 1.0 if w.in_water else move_toward(_wet, 0.0, dt * 0.08)
 	var go := Vector2(w.velocity.x, w.velocity.z).length(); var on := go > 0.3 and w.seat == null and not w.held; _up = move_toward(_up, 1.0 if on else 0.0, dt * (1.6 if on else 0.5)); _step = w._bob; var torch: bool = main.place.lamp > 0.0 and w.seat == null
 	for i in 2: _one(_side[i], i == 0 and torch, dt, w)
@@ -120,6 +126,8 @@ func _one(h: Dictionary, lamp: bool, dt: float, w: Walker) -> void:
 		at = Vector3(0.205, -0.215 + breath, -0.335) + Vector3(-0.006 * beat, 0.007 * absf(beat), -0.008 * beat).lerp(Vector3(-0.02 * beat, 0.035 * beat, -0.02 * beat), run) * _up; shape = "hold"
 	var q := _held_way() if lamp else Quaternion.from_euler(Vector3(turn.x, turn.y * s, turn.z * s))
 	if not lamp: at.x *= s
+	if _full > 0.0 and s > 0.0 and not lamp:
+		var k := smoothstep(0.0, 1.0, _full); var up := not _what in ["letter", "string"]; at = at.lerp(Vector3(0.150, -0.232 + breath, -0.345) if up else Vector3(0.205, -0.232 + breath, -0.315), k); var t3 := Vector3(0.10, 0.30, -2.85) if up else Vector3(0.45, 0.35, -0.75); q = q.slerp(Quaternion.from_euler(t3), k); if k > 0.3: shape = "bowl" if up else ("fist" if _what == "string" else "pinch")
 	# at work
 	var eye: Transform3D = get_parent().global_transform
 	if _busy > 0.0 and not (lamp and _job != "crank" and _job != "turn"):

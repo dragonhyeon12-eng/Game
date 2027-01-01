@@ -119,7 +119,15 @@ func _mall(all: Array) -> void:
 	ok("the lift has them", p.inside == 3); await walk([[-10.6, 0], [-13.7, 0]]); await use("lift"); ok("down (y %.1f)" % w.position.y, await until(func(): return p.finished, 12.0)); await walk([[-9, 0], [20, 0], [22.6, -4.0], [26.6, -4.0]]); ok("out", await until(func(): return left(), 6.0))
 
 func _last(all: Array) -> void:
-	await go("last", all.slice(0, 11)); var p = m.place; await secs(9.0); ok("it goes without you", p._mine.position.x < -20.0); await walk([[-8.2, 3.0]]); await use("points"); ok("nothing, with no power", p.done_ == 0); await walk([[-14, 5.4], [-28.4, 5.6]]); await use("power"); ok("power", p.done_ == 1); await walk([[-14, 5.4], [-8.2, 3.0]]); await use("points"); ok("track", p.done_ == 2); ok("something rolls through", await until(func(): return p._roll > 0.0, 14.0)); await walk([[0, 3.4], [9.6, 3.0]]); await use("signal_on"); ok("signals", p.done_ == 3)
+	await go("last", all.slice(0, 11)); var p = m.place; await secs(9.0); ok("it goes without you", p._mine.position.x < -20.0); await walk([[-8.2, 3.0]]); await use("points"); ok("nothing, with no power", p.done_ == 0); await walk([[-14, 5.4], [-28.4, 5.6]]); await use("power"); ok("power", p.done_ == 1); await walk([[-14, 5.4], [-8.2, 3.0]]); await use("points"); ok("track", p.done_ == 2); await walk([[0, 3.4], [9.6, 3.0]]); await use("signal_on"); ok("not before everything's back", p.done_ == 2); await walk([[0, 3.2], [0, 0.5]]); ok("the gate's shut till it's here", w.position.z > 0.2)
+	var get_ := [[1.05, -0.9], [0.35, -1.0], [0.55, -1.3]]; var keys := [["take_letter", "post_it"], ["boat", "float"], ["take_bulb", "fit_bulb"]]; var to := [[[0, 3.0], [6.9, 5.9]], [[0, 3.0], [6.0, 5.7], [14.0, 5.7], [17.0, 5.0]], [[0, 2.6], [4.4, 2.4]]]
+	for i in 3:
+		await walk([[0, 1.6]]); ok("wagon %d stops" % i, await until(func(): return p._where_ == "here" and p._gate_ >= 1.0 and absf(p._far - i * p.LONG) < 0.01, 30.0)); ok("goal %s" % [p.goal()], p.goal() == ["g_last_back", i, 3])
+		await walk([[0, -0.7], get_[i]]); ok("on it (%.2f, %.2f, %.2f)" % [w.position.x, w.position.y, w.position.z], w.position.z < -0.5 and w.position.y > -0.05 and w.position.y < 0.25); await use(keys[i][0]); ok("got it", p.has == i)
+		for s in [1.0, -1.0]:
+			await walk([[0, -0.85]]); w.yaw = -s * PI * 0.5; w.stick = Vector2(0, -1); await secs(2.2); w.stick = Vector2.ZERO; ok("can't fall off it (%.1f, %.2f)" % [w.position.x, w.position.y], absf(w.position.x) < 4.1 and w.position.y > -0.05)
+		await walk([[0, -0.9], [0, 1.0]] + to[i]); await use(keys[i][1]); ok("it's home", p.back == i + 1 and p.has < 0)
+	await walk([[0, 3.0], [9.6, 3.0]]); ok("and it goes", await until(func(): return p._where_ == "", 30.0)); await use("signal_on"); ok("signals", p.done_ == 3)
 	ok("the way across", await until(func(): return p._k >= 1.0, 30.0)); await walk([[0, 2.0], [0, -10.0]]); ok("over (y %.1f)" % w.position.y, w.position.y > -0.2); ok("the last train", await until(func(): return p._late == "open", 14.0)); await walk([[0.6, -9.2]]); ok("a minute late", await until(func(): return p._late == "gone", 24.0) and p.clock == 38.0); ok("it's over", await until(func(): return m.busy, 20.0) and "last" in Keep.done); ok("and then there's the train", await until(func(): return m.place.id == "train" and not m.busy, 90.0))
 
 

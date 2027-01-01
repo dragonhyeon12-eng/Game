@@ -281,7 +281,7 @@ func tick(delta: float) -> void:
 	for i in 3: _wheel[i].rotation.y = -_t * (0.12 + i * 0.02)
 	_wheel[0].material_override.set_shader_parameter("beat", _t * 9.0)
 	if _winding >= 0:
-		var u: Dictionary = _down[_winding]
+		var u: Dictionary = _down[_winding]; main.hands.work("grip", u.handle.global_transform * Vector3(0.23, 0.34, 0.0))
 		if Vector2(p.x - CRANKS[_winding].x, p.z - CRANKS[_winding].z).length() > 3.2: _winding = -1
 		else:
 			u.up = minf(1.0, u.up + delta / 7.5); u.handle.rotation.x -= delta * 4.2; _hang(u); _creak += delta

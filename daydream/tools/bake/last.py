@@ -30,7 +30,8 @@ def bridge(b):
 def last(b, tape):
     lit_ = lambda q: abs(q[2][1] - (T - 0.19)) < 0.002 and q[3][0] > 2.9
     b.also = lambda name, q: (q[0] == "box" and name == "d38" and ((abs(q[3][1] - 0.24) < 1e-3 and abs(q[3][2] - 2.9) < 1e-3) or lit_(q) or (abs(q[2][1] - (T - 0.13)) < 0.002 and q[3][0] > 3) or (abs(q[3][1] - 0.14) < 1e-3 and abs(q[3][2] - 0.4) < 1e-3 and q[5] == PLAIN))) or (q[0] == "lump" and name == "d38" and q[5] == LEAF) or (name[0] == "m" and q[0] != "model") or (name in ("d25", "d37") and q[0] != "model") or (q[0] == "quad" and name == "d38" and all(abs(abs(v[0]) - HALF) < 0.01 and -0.06 < v[1] < 0.01 for v in q[2:6]))
-    base = H_.HOW["station0"](b, tape); thing = {t.name: t for t in b.things}; main = b.now = max((t for t in b.things if not t.own), key=lambda t: len(t.patches)); r = np.random.default_rng(37); b.tiny = 0.12; b.cell = 16.0
+    base = H_.HOW["station0"](b, tape); off = {t["name"] for t in b.tape if any(q[0] == "model" and q[3] in ("flatcar", "post_box") for q in t["ops"])}          # (the goods train's made by itself: freight.py)
+    b.things = [t for t in b.things if t.name not in off]; b.boxes = [q for q in b.boxes if q[7] in b.things]; b.models = [q for q in b.models if q[3] in b.things]; thing = {t.name: t for t in b.things}; main = b.now = max((t for t in b.things if not t.own), key=lambda t: len(t.patches)); r = np.random.default_rng(37); b.tiny = 0.12; b.cell = 16.0
     # what's many of, or moves
     for i, n in enumerate(("m0", "m1")): b.now = thing[n]; tree(b, (0, 0, 0), [5, 14][i], [4.7, 4.5][i], [2.4, 2.1][i], [0.15, 0.13][i], ["broad", "slim"][i], 0.34, hue=0.5, many=1.9, tidy=0.3, clear=0.38)
     b.now = thing["d25"]; bridge(b); b.now = thing["d37"]

@@ -42,7 +42,7 @@ func _initialize() -> void:
 		await go("arches"); await stuck("n_cord"); m.place.lit = [true, true, true]; await stuck("n_star"); m.place.finish(); await stuck("n_roof")
 	if "line" in part:
 		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS.duplicate(); await go("station"); m.place._come = 0.5; await stuck("n_board")
-		await go("suburbia"); await stuck("n_string"); m.walker.put(Vector3(66, 0.1, -4), 0.0); await stuck("n_vane"); m.place.free = 3; m.place.finish(); await stuck("n_chimney")
+		await go("suburbia"); await stuck("n_string"); m.walker.put(m.place.BOXES[0].origin + Vector3(3, 0.1, 1.5), 0.0); await stuck("n_knot"); m.place.free = 3; m.place.finish(); await stuck("n_chimney")
 		await go("complex"); await stuck("n_panel"); m.place._shove(true); await stuck("n_wheel"); m.place.water = 1; await stuck("n_ledge"); m.place.water = 2; await stuck("n_low")
 	if "line2" in part:
 		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + ["suburbia", "complex"]
@@ -51,7 +51,8 @@ func _initialize() -> void:
 		await go("mall"); await stuck("n_arch"); m.walker.put(Vector3(0, 10.05, 17), 0.0); await stuck("n_bulb"); m.place.shelf = [false, false, false]; m.place.hand = 3; await stuck("n_first")
 	if "line3" in part:
 		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + ["suburbia", "complex", "highwires"]; await go("mall"); m.place.shelf = [false, false, false]; m.place.hand = 3; m.walker.put(Vector3(-9, 5.05, 3), 0.0); await stuck("n_shut"); m.place.lit[0] = true; m.place.lit[1] = true; m.walker.put(Vector3(9, 5.05, 0), 0.0); await stuck("n_left"); m.place.lit = [false, false, false, false, false]; await stuck("n_esc"); m.walker.put(Vector3(0, 0.05, 9), 0.0); await stuck("n_lift"); m.place.finish(); await stuck("n_park")
-		await go("last"); m.place._left = 99.0; for i in 4: m.place.done_ = i; await stuck(["n_power", "n_points", "n_lamp", "n_cross"][i])
+		await go("last"); m.place._left = 99.0; for i in 2: m.place.done_ = i; await stuck(["n_power", "n_points"][i])
+		m.place.done_ = 2; await until_(func(): return m.place._where_ == "here"); await stuck("n_last_get"); m.place._take_(0); await stuck("n_last_put0"); m.place.has = -1; m.place.back = 3; await stuck("n_lamp"); m.place.done_ = 3; await stuck("n_cross")
 	if "night" in part and not Keep.NIGHT.is_empty():
 		Keep.rode = true; Keep.past = true; Keep.done = Keep.STOPS + Keep.DEEP; await go("train"); await stuck("n_lamp_get"); m.place._take(); ok("then where to get off", m.place.next()[0] != "n_lamp_get")
 		await go("drowned"); await stuck("n_chain"); m.place.chain = 1; m.place._going = -1.0; await stuck("n_drowned_in"); m.walker.put(Vector3(33.7, 2.2, 14.98), 0.0); await stuck("n_drowned_over")
@@ -71,3 +72,9 @@ func _initialize() -> void:
 		await go("hill"); m.place._take(); m.walker.stick = Vector2(0, -1); ok("nothing's said on the way up", await hears("n_post_a", 22.0) < 0.0); m.walker.stick = Vector2.ZERO
 		Keep.rode = true; Keep.past = false; Keep.done = Keep.STOPS.duplicate(); await go("train"); await stuck("n_end"); Keep.done = Keep.line(); Keep.past = true; Keep.ended = true; m.ui._said = ""; ok("after the ending, quiet", (await hears("n_end_b", 90.0)) < 0.0 and m.ui._said == "")
 	print("NUDGE: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
+
+
+func until_(f: Callable) -> void:
+	for i in 60 * 40:
+		if f.call(): return
+		await process_frame
