@@ -15,11 +15,11 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 | The Sunset Roof | three arches with lamps to light, then stars that come out where you're looking |
 | The Room above the Clouds | one chair |
 | *(after that, it stops somewhere that isn't on the map)* | |
-| Eternal Suburbia | the pink house, for miles; a kite as big as one of them, tied to a yellow door, its string caught on three roofs |
+| Eternal Suburbia | the pink house, for miles; a kite as big as one of them, tied to a yellow door, its string knotted round three letter boxes |
 | The Pool Complex | three halls and only water enough for one of them at a time |
 | The High Wires | three wires down in the fog; whistle, and the birds answer from the way to go |
 | The Shopping District | three bulbs, eight lamps, a whole mall asleep |
-| 0:37 | the station, when there's hardly any of it left; three switches, and the last train |
+| 0:37 | the station, when there's hardly any of it left; three switches, a goods train with pieces of other stops, and the last train |
 | *(and after the last train there's another, without its lights on)* | |
 | The Drowned Baths | the pools, with the lamps out; three chains, and what's under the water |
 | Nobody's Home | the street with the pink houses, slid and sunk and piled up; three telephones |
@@ -65,6 +65,16 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**3.6, Your own two hands.** Something clear to do in every stop from 8 on, and hands to do it with.
+- You have hands. They swing as you walk, pump as you run, part the water, hold the torch, and reach for whatever you touch: levers, chains, winches, valves, shutters, knots.
+- Stops 8 to 17 tell you what there is to do when you arrive, and how far along you are. It's in the menu too. Hints come sooner there.
+- Eternal Suburbia: no more weather vanes. The kite's string is knotted round three letter boxes. Follow it and untie them, and the yellow door opens.
+- The Pool Complex: the boat ride goes through a flooded pool hall, tiled from end to end: arches, lanes, a slide, round windows, and the fish.
+- The High Wires: new birds, gulls and small ones, with real wings. They flap, glide, fold up and sit.
+- The Shopping District: a shutter that's been opened stays open, even when the bulb's taken out again.
+- 0:37: a goods train comes in and stops three times, with a piece of an earlier stop on each wagon: a front garden, a pool, a shop. Each has something on it that belongs at the station. Take it home and see what happens.
+- The Drowned Baths: a rope of floats and lamps leads to the next chain, and to the way out when the water's gone.
 
 **3.5.2, Deep water.** The Drowned Baths.
 - The water is one water: no gap and no change of colour in the doorways.

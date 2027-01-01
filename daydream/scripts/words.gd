@@ -168,7 +168,7 @@ const T := {
 	"g_late": ["Find the track lever, the signal box and the wheel behind the clock", "선로 레버, 신호소, 시계 뒤의 핸들 찾기"], "g_late_out": ["Take the empty seat", "빈자리에 앉기"],
 	"door_out": ["Out to the platform", "승강장으로 나가기"], "off_here": ["Get off here", "여기서 내리기"], "get_on": ["Get on", "열차 타기"], "stops": ["Choose a stop", "내릴 곳 고르기"], "first": ["The first ride", "첫 번째 열차"],
 	"station": ["", ""], "suburbia": ["Eternal Suburbia", "끝없는 주택가"], "complex": ["The Pool Complex", "수영장 단지"], "highwires": ["The High Wires", "높은 전깃줄"], "mall": ["The Shopping District", "쇼핑가"], "last": ["0:37", "0:37"],
-	"vane": ["Turn the weather vane", "풍향계 돌리기"], "yellow": ["Open the yellow door", "노란 문 열기"], "down": ["Down the stairs", "계단 내려가기"], "panel": ["Push the loose tiles", "헐거운 타일 밀기"], "valve": ["Turn the wheel", "밸브 돌리기"], "aboard": ["Climb into the boat", "배에 올라타기"],
+	"yellow": ["Open the yellow door", "노란 문 열기"], "down": ["Down the stairs", "계단 내려가기"], "panel": ["Push the loose tiles", "헐거운 타일 밀기"], "valve": ["Turn the wheel", "밸브 돌리기"], "aboard": ["Climb into the boat", "배에 올라타기"],
 	"crank": ["Turn the crank", "크랭크 돌리기"], "signal": ["Press the signal", "신호 버튼 누르기"], "bulb_get": ["Pick up the bulb", "전구 집기"], "bulb_in": ["Put a bulb in", "전구 끼우기"], "bulb_out": ["Take the bulb out", "전구 빼기"], "unbolt": ["Unbolt the door", "빗장 풀기"],
 	"lift": ["Go down", "내려가기"], "power": ["Switch the power on", "전원 켜기"], "points": ["Pull the track lever", "선로 전환기 당기기"], "signal_on": ["Set the signals", "신호기 켜기"], "warm": ["Touch the cup", "찻잔 만져 보기"], "keep_it": ["It's free", "공짜입니다"],
 	# the station
