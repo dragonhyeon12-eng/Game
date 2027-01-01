@@ -12,7 +12,7 @@ var _look := 0.0
 
 
 func begin(l, inside: Node) -> void:
-	lens = l; render_target_update_mode = SubViewport.UPDATE_DISABLED; gui_disable_input = true; inside.add_child(self); world_3d = lens.eye.world_3d; add_child(_eye); _eye.current = true; _eye.cull_mask = 0xFFFFF & ~WET & ~TWIN; mesh_lod_threshold = 4.0; msaa_3d = Viewport.MSAA_DISABLED
+	lens = l; render_target_update_mode = SubViewport.UPDATE_DISABLED; gui_disable_input = true; inside.add_child(self); world_3d = lens.eye.world_3d; add_child(_eye); _eye.current = true; _eye.cull_mask = 0xFFFFF & ~WET & ~TWIN & ~(1 << 17); mesh_lod_threshold = 4.0; msaa_3d = Viewport.MSAA_DISABLED
 
 
 func arrive(p) -> void:

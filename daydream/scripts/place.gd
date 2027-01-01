@@ -37,6 +37,7 @@ var glows: Array = []                   # every soft light: it shines on what's 
 var waters: Array = []                  # water you can walk in or swim in
 var polished: Array = []                # floors that show things, as water does
 var mirrors := false                    # does that water show what's over it, exactly (scripts/upside.gd)?
+var hands_light := {}                   # what falls on your hands here, if it's not as usual (scripts/hands.gd): above, below, key, to_key
 var rain := 0.0                         # drops a second in the water round you
 var _aim := Vector3.FORWARD
 var _dust: MultiMesh

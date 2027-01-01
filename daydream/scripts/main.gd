@@ -15,6 +15,7 @@ var ui: Ui
 var touch: Touch
 var sound: Sound
 var lens: Lens
+var hands: Hands
 var place: Place
 var busy := false                       # between places
 var mode := "title"                     # title / play / menu
@@ -35,6 +36,7 @@ func _ready() -> void:
 	lens = Lens.new(); lens.main = self; add_child(lens)
 	touch = Touch.new(); touch.main = self; add_child(touch)
 	ui = Ui.new(); ui.main = self; add_child(ui)
+	hands = Hands.new(); hands.main = self; walker.cam.add_child(hands)
 	get_viewport().size_changed.connect(_fit); _fit()
 	sound.level(Keep.volume)
 	var said := OS.get_cmdline_user_args(); var aboard := "--aboard" in said and not _been       # (the web page already asked)
