@@ -13,15 +13,16 @@ The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a s
 | Slots of light in the pool | The White Baths' windows are evenly spaced, so where a reflection lands on one is worked out rather than looked up | `mirror.gdshader` (`slots`) |
 | Trees going by, cloud shadows, wind | One moving pattern each, slow and soft | `air.gdshaderinc`, `common.gdshaderinc`, `ground.gdshaderinc` |
 | Dust and pollen | One draw. Indoors a speck shows only in a sunbeam | `motes.gdshader` |
-| Fog you walk through | Sixteen sheets going away from the eye, drawn small, each lit by the lamps, the sun and the torch near it, then added up from the eye outwards. Every surface looks itself up in that, so fog in front of a thing and behind it come out right | `vapour.gd`, `vapour.gdshader`, `vapour_sum.gdshader`, `in_air` in `common.gdshaderinc` |
+| Fog you walk through | Sixteen sheets going away from the eye, drawn small, each lit by the lamps, the sun and the torch near it, then added up from the eye outwards. Every surface looks itself up in that, so fog in front of a thing and behind it come out right. Indoors it takes its brightness from the floor under it (a small picture, made beforehand); inside a train there is none | `tools/bake/airlight.py`, `vapour.gd`, `vapour.gdshader`, `vapour_sum.gdshader`, `in_air` in `common.gdshaderinc` |
 | Signs, bulbs, candles, street lamps | What shines is brighter than white. A tool finds every shining thing in a place beforehand; the four nearest light and glint on what's round them while you play | `tools/bake/embers.py`, `ember_lit`, `ember_glint` in `common.gdshaderinc` |
 | Glow | Only what's really brighter than white. Halved in size again and again, and added back up | `lens_bright.gdshader`, `lens_blur.gdshader` |
-| Film colours | The ACES curve, then a balance for low, middle and high tones in every place, with the saturation held back | `lens.gdshader`, `film` in each place |
+| Film colours | The ACES curve, then a balance for low, middle and high tones in every place, with the saturation held back. The curve turns strong blues violet, so blue light is turned back a little first, and the whole look is only laid on two thirds of the way | `lens.gdshader`, `film` in each place |
 | Still water | The place once more, from an eye as far under the surface as you're over it; whatever's under the water is cut off at the surface | `upside.gd`, `planar.gdshaderinc`, `over_water` in `common.gdshaderinc` |
 | Rings in the shallows | Drawn into a small map round you, which the water takes its slopes from | `vapour.gd`, `vapour_sum.gdshader` |
 | Wet ground | Two shines, the damp floor's wide one and the pool's narrow one, each by how much of it there is | `block.gdshader` |
 | Leaves, paper, tickets, twigs, grit | One small shape drawn hundreds of times. The graphics chip picks each one's place, turn, size and kind from its number, in a square that goes with you, and looks up how high the floor is there, what it's made of and where its light is | `litter.gd`, `litter.gdshader`, `tools/bake/floors.py` |
 | The worked-out light | Smoothed by a hair and then kept without loss: kept with loss, dim walls came out in coloured squares | `tools/bake/calm.py`, `tools/imports.py` |
+| A hall with no end | Behind the last thing you can see there's a ball of the same air, as thick as it is that far off, so there's no edge to it | `behind.gdshader` |
 | The camera | The place is drawn into its own picture, then bent, exposed, coloured and given static on the way to the screen. Words stay sharp | `lens.gd`, `lens.gdshader` |
 
 ## Settings
@@ -67,3 +68,16 @@ The two stops added in 1.5, measured the same way on another day (the machine wa
 |---|---|---|---|---|---|
 | LOW | 75 | 30 | 49 | 32 | 58 |
 | MEDIUM | 120 | 49 | 68 | 57 | 78 |
+
+What the new light of 3.4 and 3.5.1 costs (3.3, then 3.5.1; the middle one of fifty frames, twice each, turn about):
+
+| ms | Suburbia | pool | High Wires | Shopping District | After Closing |
+|---|---|---|---|---|---|
+| LOW | 99, 99 | 26, 27 | 119, 124 | | |
+| MEDIUM | 103, 106 | 40, 43 | 127, 149 | | |
+| HIGH | 108, 115 | 42, 50 | 139, 158 | 261, 294 | 168, 193 |
+
+## Finishing a place, and sending it
+
+- `tools/loose.py` lists what touches nothing (`BOX=x0,x1,z0,z1` looks at a part of a big place). `tools/bake/reach.py` takes torn cables up to what's over them, or over to the nearest edge.
+- `tools/web/cut.py` cuts the game's data where its contents say, and names each piece after what's in it. A piece that hasn't changed keeps its name, so an update only brings the ones that have.
