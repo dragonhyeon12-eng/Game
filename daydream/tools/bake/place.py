@@ -217,6 +217,12 @@ def go(name, tape, quick=False, look=False):
     if "flat" in sys.argv: return flat(b, how, name, size)
     L = Light(b, size, 12 if quick else int(os.environ.get("SAMPLES", how.get("samples", 64))), how.get("apart", ()), how.get("ctx")); how.get("sky", lambda L: None)(L); ids = charts(b, size); lent = lambda a: lend(shut(a, ids, b.things, size, light_uv, how["shut"]) if "shut" in how else a, ids, b.things, size, light_uv, (LIT, GLASS, SPRAY, PROBE), DARK=how.get("dim", 0.006))
     if look: return photograph(L, how, look)
+    if "tidy" in sys.argv:                 # (what was wholly buried, out of pictures made before that was seen to)
+        f = "%s/%s_E.npy" % (tape, name); E = np.load(f); no = buried_whole(L.buried() > 0.30, ids); E[no] = 0; np.save(f, E); L.size = size // 2; i2 = ids[::2, ::2] * (ids[::2, ::2] == ids[1::2, 1::2]); no2 = buried_whole(L.buried() > 0.30, i2); L.size = size; print("%.2f%% and %.2f%% of it had somebody else's light" % (100 * no.mean(), 100 * no2.mean()), flush=True)
+        for k in (2, 3):
+            g = "%s/%s_light%d.png" % (OUT, name, k)
+            if os.path.exists(g): q = np.array(Image.open(g)); q[no2] = 0; Image.fromarray(q).save(g, optimize=True)
+        sys.argv.append("calm")
     if "calm" in sys.argv: return print("light %d KB" % png("%s/%s_light.png" % (OUT, name), np.sqrt(np.clip(calm(lent(np.load("%s/%s_E.npy" % (tape, name)).astype(np.float32)), ids) * up, 0, 4) / 4)))          # (only that, again)
     if "models" in sys.argv: how.setdefault("keep", tape); return stand.light(L, b, how, name)          # (only them)
     if ONLY: return ground(L, how, name)

@@ -450,7 +450,12 @@ def mend(a, bad, ids):
         num = np.zeros_like(cur); den = np.zeros_like(w)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)): same = (np.roll(ids, (dy, dx), (0, 1)) == ids) * np.roll(w, (dy, dx), (0, 1)); num += np.roll(cur, (dy, dx), (0, 1)) * same[..., None]; den += same
         fill = todo & (den > 0); cur[fill] = num[fill] / den[fill][:, None]; w = np.where(fill, 1.0, w)
-    have = w > 0; i = nd.distance_transform_edt(~have, return_distances=False, return_indices=True); return cur[i[0], i[1]]
+    have = w > 0; i = nd.distance_transform_edt(~have, return_distances=False, return_indices=True); out = cur[i[0], i[1]]; out[buried_whole(bad, ids)] = 0.0; return out
+
+
+def buried_whole(bad, ids):
+    """Texels of patches with none that counts: there's no light of theirs to go by, and what's beside them in the picture is somewhere else altogether."""
+    some = np.bincount(ids[(ids > 0) & ~bad], minlength=int(ids.max()) + 1) > 0; return (ids > 0) & ~some[ids]
 
 
 def sift(a, b, ids, sure=2.2, rounds=4):

@@ -22,6 +22,7 @@ It's its own Godot 4.7 project (this folder); the first game doesn't know it's h
 | 0:37 | the station, when there's hardly any of it left; three switches, and the last train |
 | *(and after the last train there's another, without its lights on)* | |
 | The Drowned Baths | the pools, with the lamps out; three chains, and what's under the water |
+| Nobody's Home | the street with the pink houses, slid and sunk and piled up; three telephones |
 
 Between rides there's the station. The first time it's full of people. After that there's nobody, and it keeps something of every place you've been: first small things, then grass where the floor was, then water, wires, shop fronts. "Choose a stop" in the menu goes straight to any of them.
 
@@ -61,6 +62,10 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**3.1, Further down the line.** One more dark stop.
+- Nobody's Home: Eternal Suburbia at night. The houses have slid, sunk, turned over and piled up on each other, and the street goes through some of them. A telephone's ringing in one. They turn round to look at you, but only when you aren't looking.
+- Also: things near a lamp you can switch, in the Shopping District and the Drowned Baths, now light up with the right one. All the wires in a place are drawn at once, so the High Wires are easier on a tablet.
 
 **3.0, After the last train.** The third part of the line, openly dark. One stop so far.
 - After the last stop on the line the train leaves without you, as before. But now there's another one behind it, without its lights on. Somebody's left a torch on a seat; it's the only light you'll have.
