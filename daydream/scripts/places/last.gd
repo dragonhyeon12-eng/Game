@@ -230,6 +230,9 @@ func _freight() -> void:
 	for i in 3: var g := Node3D.new(); _goods.add_child(g); g.position.x = i * -LONG; var p := Blocks.new(); p.cell = 0.0; p.solid = false; [_garden_, _tub, _shop][i].call(p); p.done(g, coat); here.append(g)
 	var f := Blocks.new(); f.cell = 0.0; f.solid = false; f.put("post_box", POST, PI); f.put("bulb_stand", STAND, 0.3); var fixed := Node3D.new(); add_child(fixed); f.done(fixed, coat); Blocks.back(was, 4); Blocks.leaves = others
 	if Blocks.tape == null: _wagon.reparent(_goods, false); _wagon.position = Vector3(LONG * -3.0, 0, 0)
+	for n in _goods.find_children("*", "GeometryInstance3D", true, false):          # (what's small on it isn't drawn from the other end of the platform)
+		var z: Vector3 = n.get_aabb().size; var most := 19.0 if z.y < 1.5 and z.z < 2.0 else 30.0 if _wagon.is_ancestor_of(n) else 0.0
+		if most > 0.0 and (n.visibility_range_end == 0.0 or n.visibility_range_end > most) and n.visibility_range_begin < most: n.visibility_range_end = most
 	_tubwater = pond(-3.70, 3.70, -1.09, -0.11, 0.45, {"tint": Vector3(0.56, 0.86, 0.88), "body": 0.16, "keen": 2.4}); _tubwater.reparent(here[1], false)
 	# what there is to walk into, when it's stopped: the floor, the sides, and whatever's on it
 	_sides = StaticBody3D.new(); add_child(_sides)
