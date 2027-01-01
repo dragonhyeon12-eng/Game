@@ -64,11 +64,8 @@ func _along(a: Vector3, b: Vector3, sag: float, t: float) -> Vector3: return a.l
 func _whistle() -> void:
 	var i := birds.size(); main.sound.note(TUNE[i], "whistle", -8.0)
 	var w: Dictionary = _wires[TUNE[i]]; var perch := _along(w.a, w.b, w.sag, 0.30 + 0.062 * i) + Vector3(0, 0.02, 0)
-	var n := Node3D.new(); add_child(n); var body := prop("bird"); body.reparent(n, false); var wings: Array = []
-	for s in [-1, 1]:
-		var g := prop("wing"); g.reparent(n, false); g.position = Vector3(s * 0.026, 0.083, 0.0); g.scale = Vector3(s, 1, 1); wings.append(g)
-	n.scale = Vector3.ONE * 2.5
-	var from := perch + Vector3(-34 + i * 5.0, 12 + (i % 3) * 5.0, -26 - (i % 2) * 14.0); var b := {"n": n, "wings": wings, "from": from, "to": perch, "t": 0.0, "hop": 0.0, "i": i, "landed": false}; birds.append(b); _flying += 1; _pose(b)
+	var q := Fowl.flier(self, "small", 2.1)
+	var from := perch + Vector3(-34 + i * 5.0, 12 + (i % 3) * 5.0, -26 - (i % 2) * 14.0); var b := {"n": q.n, "q": q, "from": from, "to": perch, "t": 0.0, "hop": 0.0, "i": i, "landed": false}; birds.append(b); _flying += 1; _pose(b)
 
 
 func _pose(b: Dictionary) -> void:
@@ -77,10 +74,8 @@ func _pose(b: Dictionary) -> void:
 	if t < 0.97 and Vector2(ahead.x, ahead.z).length() > 0.05: n.rotation = Vector3(0, atan2(-ahead.x, -ahead.z), 0)
 	elif t >= 1.0: n.rotation = Vector3(0, lerp_angle(n.rotation.y, -PI * 0.5 + sin(b.i * 2.1) * 0.35 + sin(_t * 0.4 + b.i) * 0.2, 0.06), 0)
 	n.position = p + Vector3(0, b.hop * 0.09, 0)
-	var flap := sin(_t * 26.0 + b.i) * 0.95 if t < 1.0 else 0.0; var fold := smoothstep(0.96, 1.0, t)
-	for s in 2:
-		var g: Node3D = b.wings[s]; var side := -1.0 if s == 0 else 1.0
-		g.transform = Transform3D(Basis(Vector3(0, 0, 1), side * lerpf(flap, -1.25, fold)) * Basis(Vector3.UP, side * lerpf(0.0, -1.15, fold)) * Basis.from_scale(Vector3(side * lerpf(1.0, 0.72, fold), 1, 1)), Vector3(side * 0.026, 0.083, -0.008 * fold))
+	var fold := smoothstep(0.95, 1.0, t); b.q.fly.visible = t < 1.0; b.q.sit.visible = t >= 1.0; n.position.y += 0.045 * 2.1 * (1.0 if t < 1.0 else 0.0); n.rotation.x = 0.55 * smoothstep(0.80, 0.97, t) if t < 1.0 else 0.0          # (it stands up in the air to land)
+	for k2 in [["beat", _t * 30.0 + b.i], ["flap", (1.0 if sin(t * 22.0 + b.i) > -0.35 or t > 0.8 else 0.15) * (1.0 - fold)], ["fold", fold]]: b.q.mat.set_shader_parameter(k2[0], k2[1])
 
 
 func tick(delta: float) -> void:

@@ -150,7 +150,7 @@ func like() -> void: super(); _thin()
 
 
 ## A bird that belongs here: sitting, or going somewhere.
-func bird(at: Vector3, turn := 0.0, size := 1.0) -> MeshInstance3D: var n := prop("bird"); n.position = at; n.rotation.y = turn; n.scale = Vector3.ONE * size; return n
+func bird(at: Vector3, turn := 0.0, size := 1.0) -> Node3D: return Fowl.sitting(self, "small", at, turn, size)
 
 
 ## One part that moves, made of its own shapes. `make` gets the Blocks to put them in.

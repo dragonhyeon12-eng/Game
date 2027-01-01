@@ -27,7 +27,10 @@ var _here := {}
 var _song := 0
 var _since := 99.0
 var _answer := -1.0
-var _flock: Array = []                  # the ones that show you: {n, wings, t, from, to}
+const STANDING := [[Vector2(-30, 50.5), 4], [Vector2(2.5, 14), 3], [Vector2(20, -31.5), 4]]          # where on the road, and how many
+var _about: Array = []
+var _took := 0.0
+var _flock: Array = []                  # the ones that show you: Fowl.flier, and t, from, to
 var _wheel: Array = []                  # the ones going round, a long way up
 var _sky: ShaderMaterial
 var _fog := 1.0
@@ -197,27 +200,39 @@ func _go(now := false) -> void:
 
 # ---------------------------------------------------------------- the birds
 
-func _gull(p: Blocks, wing: float) -> void:
-	if wing == 0.0: p.put("gull")
-	else: p.put("gull_wing", Vector3.ZERO, 0.0, Color.WHITE, Vector2.ZERO, Vector3(wing, 1, 1))
-
-
 func _birds() -> void:
-	for i in 6:
-		var n := part(func(p: Blocks): _gull(p, 0.0)); var ws := []; for s in [-1.0, 1.0]: ws.append(part(func(p: Blocks): _gull(p, s), false, n))
-		n.scale = Vector3.ONE * 1.4; n.visible = false; _flock.append({"n": n, "wings": ws, "t": 1.0, "from": Vector3.ZERO, "to": Vector3.ZERO})
-	var p := Blocks.new(); p.cell = 0.0; for w in [0.0, -1.0, 1.0]: _gull(p, w)
-	var m := p.mesh(); var rng := RandomNumberGenerator.new(); rng.seed = 8
+	for i in 6: var q := Fowl.flier(self, "gull", 1.25 + 0.06 * (i % 3)); q.n.visible = false; q.merge({"t": 1.0, "from": Vector3.ZERO, "to": Vector3.ZERO, "at": Vector3.ZERO}); _flock.append(q)
+	var rng := RandomNumberGenerator.new(); rng.seed = 8; var m := Fowl.mat("gull", Fowl.light(self)); m.set_shader_parameter("idle", 1.0)
 	for k in 3:
 		var at := []; for i in 26: var a := rng.randf() * TAU; var r := rng.randf_range(12.0, 22.0); at.append(Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.BACK, 0.35), Vector3(cos(a) * r, rng.randf_range(-4, 4), sin(a) * r)).scaled_local(Vector3.ONE * 1.8))
-		var mi := Blocks.many(self, m, at, look); mi.position = [Vector3(30, 52, -34), Vector3(-10, 58, 6), Vector3(58, 56, 10)][k]; _wheel.append(mi)
+		var mi := Fowl.many(self, "gull", true, at, m, 2); mi.position = [Vector3(30, 52, -34), Vector3(-10, 58, 6), Vector3(58, 56, 10)][k]; _wheel.append(mi)
+	# and some that are just standing about on the road, till you come along
+	for g in STANDING: for i in g[1]:
+		var q := Fowl.flier(self, "gull", rng.randf_range(1.15, 1.35)); var a := rng.randf() * TAU; var at := Vector3(g[0].x + sin(a) * (0.5 + i * 0.55), 0, g[0].y + cos(a) * (0.5 + i * 0.55)); at.y = _floor(at); q.n.position = at; q.n.rotation.y = rng.randf() * TAU; q.sit.visible = true; q.fly.visible = false; q.merge({"t": -1.0, "from": at, "wait": rng.randf() * 0.5, "turn": 0.0, "by": rng.randf_range(-0.5, 0.5)}); q.mat.set_shader_parameter("nosy", 1.0); _about.append(q)
+
+
+func _floor(at: Vector3) -> float: return field.height(at.x, at.z)
+
+
+## They let you get so near, and then they go: a hop, hard beats, and off over the wires.
+func _stand_about(delta: float, p: Vector3) -> void:
+	for q in _about:
+		if q.t < 0.0:
+			if Vector2(p.x - q.from.x, p.z - q.from.z).length() > 6.5: continue
+			q.wait -= delta; if q.wait > 0.0: continue
+			q.t = 0.0; q.fly.visible = true; q.sit.visible = false; var off: Vector3 = q.from - p; q.turn = atan2(-off.x, -off.z) + q.by; if _took <= 0.0: _took = 3.0; main.sound.play("paper", -9.0, 0.8); main.sound.note(4 + int(q.from.x) % 3, "chirp", -12.0)
+		if q.t > 9.0: if q.n.visible: q.n.visible = false
+		if q.t > 9.0: continue
+		q.t += delta; var t: float = q.t; var go := Vector3(-sin(q.turn), 0, -cos(q.turn)); q.n.rotation = Vector3(0.75 * exp(-t * 1.1) + 0.16, lerp_angle(q.n.rotation.y, q.turn + 0.25 * t * signf(q.by), 1.0 - exp(-delta * 7.0)), -0.20 * signf(q.by) * smoothstep(0.5, 2.0, t))
+		var ahead: Vector3 = -Vector3(sin(q.n.rotation.y), 0, cos(q.n.rotation.y)); q.n.position += (ahead if t > 0.3 else go) * delta * lerpf(1.6, 8.5, smoothstep(0.0, 2.2, t)) + Vector3(0, delta * lerpf(2.6, 2.0, smoothstep(0.0, 3.0, t)), 0)
+		q.mat.set_shader_parameter("beat", t * 15.0 + q.by * 9.0); q.mat.set_shader_parameter("flap", lerpf(1.25, 0.75, smoothstep(0.5, 2.5, t))); q.mat.set_shader_parameter("fold", 1.0 - smoothstep(0.0, 0.16, t))
 
 
 ## (up where you can't see, unless the fog goes)
 func _top_birds(at: Array) -> void:
-	var body: MeshInstance3D = prop("bird"); var l := []; var rng := RandomNumberGenerator.new(); rng.seed = 21
-	for t in at: for y in ARMS: for i in 3: if rng.randf() < 0.55: l.append(t * Transform3D(Basis(Vector3.UP, (0.0 if rng.randf() < 0.5 else PI) + rng.randf_range(-0.4, 0.4)).scaled(Vector3.ONE * 2.6), Vector3(rng.randf_range(-1.6, 1.6), y + 0.07, 0)))
-	Blocks.many(self, body.mesh, l, body.material_override); body.queue_free()
+	var l := []; var rng := RandomNumberGenerator.new(); rng.seed = 21
+	for t in at: for y in ARMS: for i in 3: if rng.randf() < 0.55: l.append(t * Transform3D(Basis(Vector3.UP, (0.0 if rng.randf() < 0.5 else PI) + rng.randf_range(-0.4, 0.4)).scaled(Vector3.ONE * 1.6), Vector3(rng.randf_range(-1.6, 1.6), y + 0.05, 0)))
+	Fowl.many(self, "gull", false, l, Fowl.mat("gull", Fowl.light(self)), 2)
 
 
 ## Something else within reach, that you're looking at?
@@ -256,12 +271,15 @@ func tick(delta: float) -> void:
 	if _answer >= 0.0:
 		_answer += delta
 		if _answer > 0.75: _answer = -1.0; _reply()
+	_took -= delta; _stand_about(delta, p)
 	for q in _flock:
 		if not q.n.visible: continue
 		q.t += delta / 2.6; var k := clampf(q.t, 0.0, 1.0); q.n.position = (q.from as Vector3).lerp(q.to, k * k * 0.6 + k * 0.4) + Vector3(0, sin(k * PI) * 0.8, 0)
-		for s in 2: q.wings[s].rotation.z = sin(_t * 15.0 + q.t * 3.0) * 0.75 * (-1.0 if s == 0 else 1.0)
+		var go: Vector3 = q.n.position - q.at; q.at = q.n.position; if go.length() > 0.001 and go.length() < 2.0: q.n.rotation.x = lerpf(q.n.rotation.x, clampf(asin(clampf(go.normalized().y, -1, 1)), -0.3, 0.6), 0.1)
+		q.mat.set_shader_parameter("beat", _t * 11.0 + q.from.x); q.mat.set_shader_parameter("flap", 1.0 - 0.75 * smoothstep(0.55, 0.9, k))
 		if q.t >= 1.0: q.n.visible = false
 	for i in 3: _wheel[i].rotation.y = -_t * (0.12 + i * 0.02)
+	_wheel[0].material_override.set_shader_parameter("beat", _t * 9.0)
 	if _winding >= 0:
 		var u: Dictionary = _down[_winding]
 		if Vector2(p.x - CRANKS[_winding].x, p.z - CRANKS[_winding].z).length() > 3.2: _winding = -1

@@ -400,9 +400,9 @@ func _lightning(delta: float) -> void:
 
 ## All of them on the ground, and all of them looking at the platform.
 func _birds() -> void:
-	var body: MeshInstance3D = prop("bird"); var l := []; var rng := RandomNumberGenerator.new(); rng.seed = 6
+	var l := []; var rng := RandomNumberGenerator.new(); rng.seed = 6
 	for i in 90: var a := rng.randf_range(-0.9, 2.2); var r := rng.randf_range(7.0, 19.0); var q := Vector3(-52.0 + sin(a + PI * 0.5) * r, 0, 58.0 + cos(a + PI * 0.5) * r * 0.9); if q.x > -52.0 and _road.get_closest_point(q).distance_to(q) > 1.0: l.append(Transform3D(Basis(Vector3.UP, atan2(q.x + 57.0, q.z - 60.0) + rng.randf_range(-0.12, 0.12)).scaled(Vector3.ONE * 2.1), q))
-	var m: ShaderMaterial = body.material_override; Blocks.many(self, body.mesh, l, m); body.queue_free()
+	var m := Fowl.mat("small", Fowl.light(self)); m.set_shader_parameter("nosy", 0.06); Fowl.many(self, "small", false, l, m, 1)
 
 
 func _busy_here() -> bool:

@@ -21,7 +21,7 @@ func _initialize() -> void:
 			for d in q[7].split(","):                      # e.g. whistle*8,wait*3
 				var w := d.split("*"); for k in int(w[1]) if w[0] != "wait" else 0:
 					for sp in m.place.spots: if sp.say is String and sp.say == w[0] and (not sp.when.is_valid() or sp.when.call()): sp.act.call(); break
-					if w[0] == "whistle": m.place._flying = 0
+					if w[0] == "whistle" and m.place.id == "verge": m.place._flying = 0
 				if w[0] == "grown": m.place._meadow(1.0)
 				if w[0] == "bare": m.ui._root.visible = false
 				if w[0] == "rest":
@@ -38,6 +38,11 @@ func _initialize() -> void:
 						if not m.busy and i > 20: break
 						await process_frame
 				if w[0] == "menu": m.menu(true)
+				if w[0] == "fowl":                            # both kinds, four ways each, in front of you
+					var c: Transform3D = m.walker.cam.global_transform
+					for i in 10:
+						var kind: String = ["gull", "small"][i / 5]; var fo := Fowl.flier(m.place, kind, 1.0 if i < 5 else 3.6); fo.n.global_position = c * Vector3((i % 5 - 2) * 0.72, 0.38 - (i / 5) * 0.72, -2.0); fo.n.rotation.y = m.walker.cam.global_rotation.y + [2.2, 0.7, 2.5, 3.6, 1.5][i % 5]; fo.sit.visible = i % 5 == 0; fo.fly.visible = i % 5 != 0
+						fo.mat.set_shader_parameter("beat", [0.0, 0.2, 1.57, 3.5, 4.71][i % 5]); fo.mat.set_shader_parameter("fold", 0.0); if i % 5 == 1: fo.mat.set_shader_parameter("flap", 0.0)
 				if w[0].begins_with("hands_"):                # hands_untie*1.2: at it, that far ahead; hands_walk, hands_run, hands_fright
 					var job: String = w[0].trim_prefix("hands_"); m.hands.main = null; m.hands._up = 1.0
 					for i in 40:
