@@ -29,7 +29,7 @@ Plastic, steel, varnish, tile, window glass, wet stone and water each reflect in
 ## 6. The camera
 An old camera, held gently.
 - **A slight fisheye.** Straight lines bow a little toward the edges. You should feel it before you notice it.
-- **Static.** Fine, soft analogue noise, stronger in the shadows; now and then a faint band drifting up the picture; a breath of it when you arrive somewhere.
+- **Soft, grainy moments.** There's no camera: it's what seeing is like asleep. Mostly it's clear; now and then it goes soft and full of drifting grain for a few seconds, like behind closed eyes. Breathing clears it.
 - Film response in the ACES manner: bright things go pale, never flat white; shadows stay open and keep their colour.
 - An eye that adjusts slowly between dark and light. Bloom only round what's really bright. A touch of colour fringe and softness at the corners. A light vignette.
 - No sharpening, no neon, no heavy bloom.
@@ -42,11 +42,11 @@ Dust, pollen, drifting petals, cloud shadows over the hill, wet stone by the poo
 - Safe, slow, golden. Late afternoon that never quite ends.
 - Empty without being lonely. Uncanny only in the way a good dream is.
 - Darkness is soft and has colour in it. No flicker, no strobe, no sudden change of brightness, anywhere.
-- Static is memory, not menace.
+- The grain is sleep: thicker where the dream wears thin.
 
 ## 9. Quality
-AUTO, LOW, MEDIUM, HIGH, ULTRA. LOW still has the fisheye, the static, the film response and the baked light; it gives up beams per pixel, relief and bloom. AUTO starts at MEDIUM in a browser and steps down by itself if it can't keep up. Even frame times come before anything else.
-**Fisheye** and **Static** each have a slider that goes to nothing.
+AUTO, LOW, MEDIUM, HIGH, ULTRA. LOW still has the fisheye, the soft moments, the film response and the baked light; it gives up beams per pixel, relief and bloom. AUTO starts at MEDIUM in a browser and steps down by itself if it can't keep up. Even frame times come before anything else.
+**Fisheye** and **Blur and grain** each have a slider that goes to nothing.
 
 ## 10. How
 Godot 4.7, only what the browser's renderer really has. Shared pieces instead of copies. Settings per place in one spot. Try each thing where it's used, and say plainly what's a shortcut.

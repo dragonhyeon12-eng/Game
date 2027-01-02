@@ -23,7 +23,7 @@ The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a s
 | Leaves, paper, tickets, twigs, grit | One small shape drawn hundreds of times. The graphics chip picks each one's place, turn, size and kind from its number, in a square that goes with you, and looks up how high the floor is there, what it's made of and where its light is | `litter.gd`, `litter.gdshader`, `tools/bake/floors.py` |
 | The worked-out light | Smoothed by a hair and then kept without loss: kept with loss, dim walls came out in coloured squares | `tools/bake/calm.py`, `tools/imports.py` |
 | A hall with no end | Behind the last thing you can see there's a ball of the same air, as thick as it is that far off, so there's no edge to it | `behind.gdshader` |
-| The camera | The place is drawn into its own picture, then bent, exposed, coloured and given static on the way to the screen. Words stay sharp | `lens.gd`, `lens.gdshader` |
+| The eye | The place is drawn into its own picture, then bent, exposed, coloured and sometimes made soft and grainy on the way to the screen. Words stay sharp | `lens.gd`, `lens.gdshader` |
 
 ## Settings
 
@@ -31,7 +31,7 @@ The aim is in [BRIEF.md](BRIEF.md). This is what does it, and where it takes a s
 |---|---|---|---|---|
 | Most dots drawn | 1.15 M | 1.45 M | 2.6 M | 4.6 M |
 | Edges smoothed (MSAA) | 2x | 2x | 4x | 4x |
-| Fisheye, static, film colours | yes | yes | yes | yes |
+| Fisheye, soft grainy moments, film colours | yes | yes | yes | yes |
 | Glow, slow exposure, colour fringe | | yes | yes | yes |
 | Reflections, relief, wet stone, window glass | | yes | yes | yes |
 | Sunbeams | | yes | yes | yes |

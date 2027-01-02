@@ -8,7 +8,7 @@ const T := {
 	"sub": ["a quiet ride, before DREAM PROTOCOL", "드림 프로토콜 이전의, 조용한 이야기"],
 	"tip_touch": ["Left thumb to walk, right thumb to look, buttons to run and jump. There's nothing to win, and you can't lose.", "왼손으로 걷고, 오른손으로 둘러보세요. 달리기와 점프는 버튼. 이길 것도 없고, 지는 일도 없습니다."],
 	"tip_keys": ["W A S D to walk, mouse to look, E to do things, Shift to run, Space to jump, C to sit. There's nothing to win, and you can't lose.", "WASD로 걷고, 마우스로 둘러보고, E로 행동합니다. Shift 달리기, 스페이스 점프, C 앉기. 이길 것도 없고, 지는 일도 없습니다."],
-	"menu": ["Menu", "메뉴"], "back": ["Go back to the dream", "꿈으로 돌아가기"], "sound": ["Sound", "소리"], "look": ["Look speed", "시점 속도"], "fisheye": ["Fisheye", "어안 렌즈"], "hiss": ["Static", "화면 노이즈"], "picture": ["Picture: ", "화질: "], "q_auto": ["AUTO", "자동"], "q0": ["LOW", "낮음"], "q1": ["MEDIUM", "보통"], "q2": ["HIGH", "높음"], "q3": ["ULTRA", "최고"],
+	"menu": ["Menu", "메뉴"], "back": ["Go back to the dream", "꿈으로 돌아가기"], "sound": ["Sound", "소리"], "look": ["Look speed", "시점 속도"], "fisheye": ["Fisheye", "어안 렌즈"], "hiss": ["Blur and grain", "흐림과 입자"], "picture": ["Picture: ", "화질: "], "q_auto": ["AUTO", "자동"], "q0": ["LOW", "낮음"], "q1": ["MEDIUM", "보통"], "q2": ["HIGH", "높음"], "q3": ["ULTRA", "최고"],
 	"language": ["한국어로", "In English"],
 	"to_train": ["Back to the train", "열차로 돌아가기"], "to_title": ["Back to the start", "처음 화면으로"],
 	# things to do

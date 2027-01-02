@@ -66,6 +66,13 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 
 ## Update log
 
+**3.7, Behind your eyelids.** It was never a camera. It's what seeing is like when you're asleep.
+- The static is gone: no more lines, bands or specks on the picture. Most of the time it's clear.
+- Now and then your sight goes soft and grainy for a few seconds, like what you see with your eyes shut, and clears again. What you're looking at goes last. It's rare in the kind dreams, and comes more often and stronger further down the line.
+- It also happens when you arrive somewhere, and when you've run until you're out of breath.
+- Sit down and take a breath, and it stays clear for over a minute.
+- The "Static" slider in the menu is now "Blur and grain". All the way down turns it off.
+
 **3.6, Your own two hands.** Something clear to do in every stop from 8 on, and hands to do it with.
 - You have hands. They swing as you walk, pump as you run, part the water, hold the torch, and reach for whatever you touch: levers, chains, winches, valves, shutters, knots.
 - Stops 8 to 17 tell you what there is to do when you arrive, and how far along you are. It's in the menu too. Hints come sooner there.

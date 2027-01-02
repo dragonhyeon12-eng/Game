@@ -24,7 +24,7 @@ static var auto := true
 static var picture := -1                # the quality: -1 finds its own, or Lens.LOW..ULTRA
 static var found := -1                  # what it has found
 static var fisheye := 0.5               # 0: none, 0.5: as meant, 1: twice that
-static var hiss := 0.5                  # the static, the same way
+static var hiss := 0.5                  # the soft, grainy moments, the same way
 static var wiped := false
 
 

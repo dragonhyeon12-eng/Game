@@ -1,7 +1,7 @@
 class_name Lens
 extends CanvasLayer
-## The camera. The place is drawn into a picture of its own, no bigger than the device can manage, and that picture goes to the screen through
-## lens.gdshader: a slight fisheye, film, static. Drawing it this way costs no more than letting the engine scale the picture up, which it did before.
+## How you see it. The place is drawn into a picture of its own, no bigger than the device can manage, and that picture goes to the screen through
+## lens.gdshader: edges that bend a little, soft colours, and moments when it all goes soft and grainy, like behind your eyelids. Drawing it this way costs no more than letting the engine scale the picture up, which it did before.
 
 enum {LOW, MEDIUM, HIGH, ULTRA}
 const PIXELS := [1.15e6, 1.45e6, 2.6e6, 4.6e6]           # the most the place is ever drawn at, on each setting
@@ -18,6 +18,12 @@ var air: Vapour                                         # mist, ripples, small l
 var _turn := 0
 var _fresh := 3                                         # frames until the meter may be slow again
 var _swell := 0.0
+var doze := 0.0                                         # how soft and grainy it is now, 0 to 1
+var fear := 0.0                                         # something's near: it can't clear while it is (0 to 1; whoever's near sets it)
+var hold_ := -1.0                                       # (for photographs: this much, and no changes)
+var _next := 40.0                                       # seconds to the next moment of it, how long it's been going, how long it lasts
+var _gone := -1.0
+var _lasts := 4.0
 var wet := 0.0                                          # water on the glass, after you come up
 var _under := 0.0
 var _wide := 68.0
@@ -84,15 +90,40 @@ func like() -> void:
 	var f: Dictionary = {"exposure": 1.0, "key": 0.30, "bloom": 0.55, "film": 0.64, "vignette": 0.30, "sat": 1.0, "vivid": 0.0, "contrast": 1.0, "lift": 0.0, "murk": Vector3(0.015, 0.10, 0.10), "low": Vector3.ONE, "mid": Vector3.ONE, "high": Vector3.ONE}
 	if main and main.place: f.merge(main.place.film, true)
 	if t < MEDIUM: f.bloom = 0.0
-	f.merge({"bend": b, "hiss": Keep.hiss * Keep.hiss * 1.2, "fringe": 0.0 if t < MEDIUM else 1.0, "adapt": 0.0 if t < MEDIUM else 0.35}, true)
+	f.merge({"bend": b, "fringe": 0.0 if t < MEDIUM else 1.0, "adapt": 0.0 if t < MEDIUM else 0.35}, true)
 	for k in f: _glass.set_shader_parameter(k, f[k])
 	_wide = rad_to_deg(2.0 * atan(tan(deg_to_rad(main.walker.cam.fov if main else 68.0) * 0.5) * (1.0 + b))); cam.fov = _wide
 	if air: air.like()
 	fit()
 
 
-## Somewhere new: the static swells and clears, and the eyes start again.
-func arrive() -> void: _swell = 1.0; _fresh = 3; wet = 0.0; _under = 0.0; _glass.set_shader_parameter("wet", 0.0); _glass.set_shader_parameter("under", 0.0); like(); air.arrive(main.place); below.arrive(main.place)
+## How often your eyes go, here, and how far: seldom in the kind dreams, more as it goes on, and sitting down puts a stop to it.
+func _sleepy() -> Array: var id: String = main.place.id; return [22.0, 42.0, 0.85] if id in Keep.NIGHT else [34.0, 64.0, 0.62] if id in Keep.DEEP else [60.0, 110.0, 0.42]
+
+
+## A breath, sitting down: it's clear again, and stays so for a good while.
+func clear_up() -> void: _gone = -1.0; _next = maxf(_next, 75.0)
+
+
+func _drowse(delta: float) -> void:
+	_swell = maxf(0.0, _swell - delta * 0.40); var k := smoothstep(0.0, 1.0, _swell); var w: Walker = main.walker
+	if main.mode == "play" and not main.busy and not w.held and w.seat == null:
+		var how := _sleepy()
+		if _gone < 0.0:
+			_next -= delta
+			if _next <= 0.0: _gone = 0.0; _lasts = randf_range(3.0, 5.5); _next = randf_range(how[0], how[1])
+		else:
+			_gone += delta; var u := _gone / _lasts; k = maxf(k, how[2] * smoothstep(0.0, 0.35, u) * smoothstep(1.0, 0.50, u) * (0.86 + 0.14 * sin(_gone * 5.0)))
+			if u >= 1.0: _gone = -1.0
+		k = maxf(k, 0.45 * smoothstep(0.30, 0.0, w.stamina))          # (out of breath)
+	elif w.seat != null: _gone = -1.0
+	k = maxf(k, fear) * minf(Keep.hiss * 2.0, 1.5); doze = move_toward(doze, k, delta * (1.6 if k > doze else 0.9)) if _swell < 0.9 else k
+	if hold_ >= 0.0: doze = hold_
+	_glass.set_shader_parameter("doze", minf(doze, 1.4))
+
+
+## Somewhere new: your eyes open on it, and start again.
+func arrive() -> void: _swell = 1.0; _gone = -1.0; _next = randf_range(25.0, 45.0); fear = 0.0; _fresh = 3; wet = 0.0; _under = 0.0; _glass.set_shader_parameter("wet", 0.0); _glass.set_shader_parameter("under", 0.0); like(); air.arrive(main.place); below.arrive(main.place)
 
 
 func _process(delta: float) -> void:
@@ -105,7 +136,7 @@ func _process(delta: float) -> void:
 		if wet == 1.0: main.sound.play("drip", -9.0)
 		wet = maxf(0.0, wet - delta / 7.0)
 	_under = move_toward(_under, 1.0 if below else 0.0, delta * 7.0); _glass.set_shader_parameter("under", _under); _glass.set_shader_parameter("wet", 0.0 if below else wet)
-	if _swell > 0.0: _swell = maxf(0.0, _swell - delta * 0.55); _glass.set_shader_parameter("swell", _swell * _swell * minf(Keep.hiss * 2.0, 1.0))
+	_drowse(delta)
 	if Keep.tier() >= MEDIUM:
 		_say(_meters[_turn], "rate", 1.0 if _fresh > 0 else 1.0 - exp(-delta * 0.9)); _fresh = maxi(_fresh - 1, 0)
 		_meters[_turn].render_target_update_mode = SubViewport.UPDATE_ONCE; _glass.set_shader_parameter("meter", _meters[1 - _turn].get_texture()); _turn = 1 - _turn

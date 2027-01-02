@@ -1,6 +1,6 @@
 shader_type canvas_item;
-// The camera: everything between the place and the screen (lens.gd). The 3D picture arrives as `eye`; it goes out through a slightly
-// round lens, on to film, with a little static on it. Words and buttons are drawn afterwards and stay sharp.
+// The eye: everything between the place and the screen (lens.gd). The 3D picture arrives as `eye`; the edges of it bend, as they do in dreams,
+// and now and then it goes soft and grainy, like what you see with your eyes shut, and clears. Words and buttons are drawn afterwards and stay sharp.
 render_mode unshaded, blend_disabled;
 
 uniform sampler2D eye : filter_linear, repeat_disable;
@@ -9,8 +9,7 @@ uniform sampler2D meter : filter_nearest, repeat_disable, hint_default_black;   
 uniform sampler2D snow : filter_linear, repeat_enable;                            // 256 x 256 of nothing in particular
 uniform float aspect = 1.6;
 uniform float bend = 0.16;            // the fisheye: how much more of the world the corners get
-uniform float hiss = 1.0;             // the static
-uniform float swell = 0.0;            // more of it for a moment, on arriving somewhere
+uniform float doze = 0.0;             // how far asleep the eyes are: 0 clear, 1 soft and full of grain
 uniform float still = 0.0;            // 1: it doesn't move (for people who've asked their device for less movement)
 uniform float fringe = 0.0;           // colours coming apart toward the corners
 uniform float bloom = 0.0;
@@ -56,14 +55,9 @@ vec3 drops(vec2 p, float n, float slide, float many) {
 
 void fragment() {
 	vec2 c = UV - 0.5; vec2 a = vec2(aspect, 1.0); float r2 = dot(c * a, c * a) * 4.0 / dot(a, a);
-	float tick = still > 0.5 ? 3.0 : floor(TIME * 24.0);
-	// ---- static, first half: a band that drifts up the picture now and then, and pulls the lines in it a little sideways
-	float turn = TIME * 0.055, go = fract(turn); float some = step(0.35, fract(sin(floor(turn) * 91.7) * 437.5)) * (1.0 - still);
-	float band = some * exp(-pow((UV.y - 1.15 + go * 1.3) * 15.0, 2.0));
-	float line = texture(snow, vec2(tick * 0.37, UV.y * 1.7 + tick * 0.13)).g - 0.5;
-	float tear = line * (band * 0.0028 * min(hiss, 1.5) + swell * 0.020);
+	float beat = still > 0.5 ? 3.0 : TIME * 9.0, tick = floor(beat);
 	// ---- the lens
-	vec2 uv = 0.5 + c * ((1.0 + bend * r2) / (1.0 + bend)); uv.x += tear;
+	vec2 uv = 0.5 + c * ((1.0 + bend * r2) / (1.0 + bend));
 	float catches = 0.0;
 	if (wet > 0.0) {
 		float t = still > 0.5 ? 0.0 : TIME; vec2 p = c * a;
@@ -75,7 +69,13 @@ void fragment() {
 	if (under > 0.0) { float t = still > 0.5 ? 0.0 : TIME; uv += vec2(sin(UV.y * 15.0 + t * 1.7), cos(UV.x * 12.0 + t * 1.3)) * 0.0045 * under; }
 	uv = clamp(uv, vec2(0.001), vec2(0.999));
 	vec3 col;
-	if (fringe > 0.0) {
+	float dim = doze * (0.55 + 0.45 * smoothstep(0.02, 0.75, r2));          // (what you're looking at goes last)
+	if (dim > 0.004) {
+		// soft: a few looks round about, turned a different way for every dot, so that what's left over of it is grain
+		float w = texelFetch(snow, ivec2(mod(FRAGCOORD.xy + vec2(37.0, 17.0) * tick, 256.0)), 0).r * 6.2832; vec2 o = vec2(cos(w), sin(w)) * 0.0155 * dim; col = textureLod(eye, uv, 0.0).rgb * 0.6; float sum = 0.6;
+		for (int i = 0; i < 8; i++) { float far = sqrt((float(i) + 0.5) / 8.0); col += textureLod(eye, clamp(uv + o * far / a, vec2(0.001), vec2(0.999)), 0.0).rgb; sum += 1.0; o = mat2(vec2(-0.7374, 0.6755), vec2(-0.6755, -0.7374)) * o; }
+		col /= sum;
+	} else if (fringe > 0.0) {
 		vec2 o = c * r2 * fringe * 0.0055;
 		col = vec3(textureLod(eye, uv - o, 0.0).r, textureLod(eye, uv, 0.0).g, textureLod(eye, uv + o, 0.0).b);
 	} else { col = textureLod(eye, uv, 0.0).rgb; }
@@ -92,14 +92,14 @@ void fragment() {
 	col = sqrt(l); float lum = dot(col, vec3(0.3, 0.59, 0.11)); col *= (lum + (contrast - 1.0) * 4.0 * lum * (1.0 - lum) * (lum - 0.42)) / max(lum, 0.001);
 	float most = max(col.r, max(col.g, col.b)), least = min(col.r, min(col.g, col.b)); col = max(mix(vec3(lum), col, sat + vivid * (1.0 - (most - least) / max(most, 0.001))), vec3(0.0));
 	col *= mix(mix(low, mid, smoothstep(0.0, 0.45, lum)), high, smoothstep(0.40, 0.95, lum)); col = lift + col * (1.0 - lift);
-	// ---- static, second half: the noise itself, stretched along the lines as it is on tape
-	if (hiss > 0.0 || swell > 0.0) {
-		vec2 q = vec2(UV.x * aspect * 0.62, UV.y) * 2.6; vec2 j = vec2(fract(tick * 0.618034), fract(tick * 0.414214));
-		vec3 n = texture(snow, q + j).rgb - 0.5; float w = texture(snow, q * 0.47 - j.yx).b;
-		float k = hiss * (0.022 + 0.030 * lum * (1.0 - lum) * 2.0 + band * 0.075 + r2 * 0.010) + swell * 0.42;
-		col += (n.r + (n.gbr - n.r) * 0.28) * k * 2.0;
-		col += smoothstep(0.93, 1.0, w) * hiss * (0.05 + band * 0.18);                  // a white speck here and there
-		col *= 1.0 - hiss * 0.012 * (1.0 + cos(UV.y * 1700.0));
+	// ---- the grain behind your eyelids: specks with soft edges, drifting, each lot melting into the next
+	col += (texelFetch(snow, ivec2(FRAGCOORD.xy) & ivec2(255), 0).r - 0.5) / 255.0;          // (always: less than you can see. It keeps dark walls from going into steps)
+	if (dim > 0.004) {
+		vec2 q = vec2(UV.x * aspect, UV.y) * 1.15; float t = still > 0.5 ? 0.0 : TIME; vec2 go = vec2(t * 0.006, sin(t * 0.21) * 0.02); float half_ = smoothstep(0.0, 1.0, fract(beat));
+		vec3 n = mix(texture(snow, q + go + vec2(fract(tick * 0.618034), fract(tick * 0.414214))).rgb, texture(snow, q + go + vec2(fract((tick + 1.0) * 0.618034), fract((tick + 1.0) * 0.414214))).rgb, half_) - 0.5;
+		float cloud = texture(snow, q * 0.016 + vec2(t * 0.0011, -t * 0.0008)).g;                  // (thicker here than there, and slowly somewhere else)
+		float much = dim * (0.10 + 0.20 * cloud) * (1.0 - 0.45 * lum);
+		col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.35 * dim); col += (vec3(n.r) + (n.gbr - n.r) * 0.34) * much * 1.5; col *= 1.0 - dim * (0.07 + 0.30 * smoothstep(0.35, 1.0, r2));
 	}
 	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

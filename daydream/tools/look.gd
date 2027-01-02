@@ -55,6 +55,7 @@ func _initialize() -> void:
 						elif job != "idle": m.hands.work(job, m.walker.cam.global_transform * Vector3(0, -0.12, -float(w[1])))
 						m.hands.main = m; m.hands._process(0.05)
 					m.hands.main = null
+				if w[0] == "doze": m.lens.hold_ = float(w[1])          # eyes half shut (0 to 1)
 				if w[0] == "wet": m.lens.wet = float(w[1]); m.lens.set_meta("k", 1)         # just out of the water (1 to 0)
 				if w[0] == "under": m.walker.in_water = true; m.walker.surface = 9.0; for i in 12: await process_frame
 				if w[0] == "thumbs": m.touch.used = true; m.walker.stamina = float(w[1]); m.walker.run = true

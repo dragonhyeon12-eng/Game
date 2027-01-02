@@ -141,7 +141,7 @@ func _breathe(delta: float) -> void:
 	if was < 0.0: sound.play("in", -14.0)
 	if was < IN and breath >= IN: sound.play("out", -14.0)
 	if breath >= IN + OUT:
-		breath = 0.0; count += 1; Keep.breaths += 1; sound.play("in", -14.0); _bloom(); place.breathed(count)
+		breath = 0.0; count += 1; Keep.breaths += 1; sound.play("in", -14.0); _bloom(); lens.clear_up(); place.breathed(count)
 	ui.ring(breath / IN if breath < IN else 1.0 - (breath - IN) / OUT, breath < IN, count < 2)
 
 
