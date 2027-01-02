@@ -41,7 +41,13 @@ func _ready() -> void:
 	sound.level(Keep.volume)
 	var said := OS.get_cmdline_user_args(); var aboard := "--aboard" in said and not _been       # (the web page already asked)
 	for a in said: if a.begins_with("--lang=") and not _been: Keep.lang = a.trim_prefix("--lang=")
-	_been = true; _arrive("train" if Keep.rode else "station"); walker.held = true
+	var to := "train" if Keep.rode else "station"; var from := PackedFloat64Array()
+	for a in said: if a.begins_with("--try=") and not _been:          # a page for trying one thing: --try=drowned:chain=2@85,-5.2,10,-1.6 (which stop, what's been done there, where you stand and which way you look)
+		var q := a.trim_prefix("--try=").split("@"); var w := q[0].split(":"); if not PLACES.has(w[0]): continue
+		to = w[0]; var l := Keep.line(); Keep.rode = true; Keep.past = true; Keep.done = l.slice(0, maxi(l.find(to), 0)); if not Keep.done.is_empty(): Keep.at = Keep.done[-1]
+		var had := {}; if w.size() > 1: for k in w[1].split("+"): had[k.get_slice("=", 0)] = int(k.get_slice("=", 1))
+		Keep.part[to] = had; if q.size() > 1: from = q[1].split_floats(",")
+	_been = true; _arrive(to); walker.held = true; if from.size() > 3: walker.put(Vector3(from[0], from[1], from[2]), from[3])
 	if aboard: ui.board()
 	else: ui.title()
 	if OS.has_feature("web"): JavaScriptBridge.eval("window.daydreamReady && window.daydreamReady()")

@@ -6,8 +6,8 @@ const T := {
 	# the start
 	"start": ["Get on", "타기"], "resume": ["Keep riding", "계속 타기"], "again": ["Start over", "처음부터"], "again_sure": ["Tap again to start over", "한 번 더 누르면 처음부터"],
 	"sub": ["a quiet ride, before DREAM PROTOCOL", "드림 프로토콜 이전의, 조용한 이야기"],
-	"tip_touch": ["Left thumb to walk, right thumb to look, buttons to run and jump. There's nothing to win, and you can't lose.", "왼손으로 걷고, 오른손으로 둘러보세요. 달리기와 점프는 버튼. 이길 것도 없고, 지는 일도 없습니다."],
-	"tip_keys": ["W A S D to walk, mouse to look, E to do things, Shift to run, Space to jump, C to sit. There's nothing to win, and you can't lose.", "WASD로 걷고, 마우스로 둘러보고, E로 행동합니다. Shift 달리기, 스페이스 점프, C 앉기. 이길 것도 없고, 지는 일도 없습니다."],
+	"tip_touch": ["Left thumb to walk, right thumb to look, buttons to run and jump. There's nothing to win. Nothing can hurt you on the first stops. A long way down the line, something can.", "왼손으로 걷고, 오른손으로 둘러보세요. 달리기와 점프는 버튼. 이길 것은 없습니다. 처음 정거장들에서는 아무것도 해치지 않습니다. 아주 멀리 가면, 그렇지 않습니다."],
+	"tip_keys": ["W A S D to walk, mouse to look, E to do things, Shift to run, Space to jump, C to sit. There's nothing to win. Nothing can hurt you on the first stops. A long way down the line, something can.", "WASD로 걷고, 마우스로 둘러보고, E로 행동합니다. Shift 달리기, 스페이스 점프, C 앉기. 이길 것은 없습니다. 처음 정거장들에서는 아무것도 해치지 않습니다. 아주 멀리 가면, 그렇지 않습니다."],
 	"menu": ["Menu", "메뉴"], "back": ["Go back to the dream", "꿈으로 돌아가기"], "sound": ["Sound", "소리"], "look": ["Look speed", "시점 속도"], "fisheye": ["Fisheye", "어안 렌즈"], "hiss": ["Blur and grain", "흐림과 입자"], "smear_on": ["Motion blur: on", "움직임 흐림: 켬"], "smear_off": ["Motion blur: off", "움직임 흐림: 끔"], "picture": ["Picture: ", "화질: "], "q_auto": ["AUTO", "자동"], "q0": ["LOW", "낮음"], "q1": ["MEDIUM", "보통"], "q2": ["HIGH", "높음"], "q3": ["ULTRA", "최고"],
 	"language": ["한국어로", "In English"],
 	"to_train": ["Back to the train", "열차로 돌아가기"], "to_title": ["Back to the start", "처음 화면으로"],

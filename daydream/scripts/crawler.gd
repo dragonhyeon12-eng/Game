@@ -2,7 +2,7 @@ class_name Crawler
 extends Node3D
 ## What lives in the drowned baths: a thing with too many limbs, made of what fell off the walls. It hunts with its eyes and nothing else, and its eyes are
 ## lamps: where the yellow light falls it can see, and where it doesn't it can't. Behind something, behind it, or under the water, it goes past.
-## It was made in Blender (tools/bake/crawler). shaders/crawler.gdshader draws it; the light it throws is in shaders/common.gdshaderinc (gaze_at).
+## It was made in Blender (tools/bake/crawler/how.txt). shaders/crawler.gdshader draws it; the light it throws is in shaders/common.gdshaderinc (gaze_at).
 
 enum {AWAY, WATCH, WALK, STOP, SAW, HUNT, LOST, STRIKE}
 const EYES := [Vector3(0.0151, 0.2124, 0.1479), Vector3(-0.0808, 0.2121, 0.1277)]          # where they are in its head

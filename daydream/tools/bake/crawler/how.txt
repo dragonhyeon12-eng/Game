@@ -1,0 +1,12 @@
+How what lives in the drowned baths was made. Needs bpy (Blender as a Python module), numpy, scipy, scikit-image, Pillow, and gltf-transform for the last step.
+Run all of it in an empty folder of its own; W stands for this one.
+
+parts.json     the baths' own models (vents, drains, ladders, floats, the lifebelt), taken out of places/m_*.real: kept with the project's files, under
+               monsters/drowned-baths/source, with the .blend you can open and turn round (crawler-model-v2.blend)
+W/sculpt.py    its body, head and teeth as distances in space, then as surfaces     -> body.npz head.npz teeth.npz ribs.json nails.json     (W/limbs.py: each limb)
+W/build_g.py   still2.blend          the whole thing on its skeleton (W/joints.py), at its finest; and, lighter, g_base.blend: the ropes as the game has them
+W/move.py      still2.blend act_crawl.blend crawl          and wait, and lunge
+W/bake_g.py    flesh, face, parts, bits, nails, eyes       one at a time: a light copy, and pictures of what the fine one has   -> gtex/ glow_*.blend
+W/join_g.py    one mesh, one material, three pictures      -> game/
+gltf-transform resample game/crawler_raw.glb crawler.glb   fewer keys in its movements
+Then places/crawler.glb, crawler_coat.png, crawler_relief.png, crawler_glow.png; import; tools/imports.py; import again.

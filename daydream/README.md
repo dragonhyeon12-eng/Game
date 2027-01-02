@@ -1,6 +1,6 @@
 # SOLAS 0:37
 
-A quiet prequel to DREAM PROTOCOL. You ride THE 0:37 through dreams that were still kind. Sit down, breathe, and flowers grow; some of them follow you onto the train. There's no timer, and you can't lose.
+A quiet prequel to DREAM PROTOCOL. You ride THE 0:37 through dreams that were still kind. Sit down, breathe, and flowers grow; some of them follow you onto the train. There's no timer. On the first stops nothing can hurt you; on the dark ones at the end of the line, something can.
 
 It's its own Godot 4.7 project (this folder); the first game doesn't know it's here.
 
@@ -65,6 +65,13 @@ tools/web/build.sh <godot> <output folder>
 How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIEF.md](docs/BRIEF.md).
 
 ## Update log
+
+**3.8, Something in the baths.** The Drowned Baths aren't empty any more, and it's the first thing on the line that can hurt you.
+- What it is: pale, starved, too many limbs, a long neck with a face on it, put together out of vents, tiles, wire and lane rope, and dragging the rest behind it. Modelled in Blender, 210 bones, one mesh and one draw (`places/crawler.*`, `shaders/crawler.gdshader`; how it was made is in `tools/bake/crawler`).
+- How it hunts (`scripts/crawler.gd`): with its eyes and nothing else, and its eyes are lamps. Where the yellow light falls it can see you; behind something, behind it, or under the water, it can't, and it goes past. What you see of the light is what it sees by. It can't get into the tower or the small rooms.
+- Where: first only as two lights, far out on the water, that go under. Then round the tower in the last room but one. Then out on the bottom of the big hall, between the gate and the head.
+- If it gets you: you wake on the train, one of your flowers is gone (the last that grew there, or else one from a stop before it), and that stop starts again from its beginning.
+- `tools/hunt.gd` checks that it keeps to all that.
 
 **3.7.2, Solid sides.** The side of a pool is a wall: you stop at it, where you used to sink into it and pop up on the deck. Face the side and Jump becomes Climb, and you pull yourself out. In the full station the people coming down the stairs walk on the steps; they used to go through them. `tools/people.gd` checks that.
 
