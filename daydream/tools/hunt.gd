@@ -86,7 +86,7 @@ func _sneak() -> void:
 		var c := await at(2, Vector3(81.6, -5.2, 10.0), -PI * 0.5); w.put(Vector3(85.0, -5.2, 10.0), -PI * 0.5); await secs(0.6 + n * 9.0); var t := [0.0]; var hunted := [0]; var was := [false]
 		var step := func(): t[0] += 1.0 / 60.0; hunted[0] += 1 if c.hunting() and not was[0] else 0; was[0] = c.hunting(); return m.busy
 		var clear_way := func(to: Vector2) -> bool:          # is it going somewhere else, and not near where I'm going?
-			var d := Vector2(c.position.x - w.position.x, c.position.z - w.position.z); var q := Vector2(c.position.x, c.position.z); return c.state == Crawler.WALK and c.light_at(w.cam.global_position) == 0.0 and q.distance_to(to) > 9.0 and d.length() > 8.0 and Vector2(c.way.x, c.way.z).dot(-d) < 0.5 * d.length() and Vector2(c.way.x, c.way.z).dot(to - q) < 0.35 * q.distance_to(to)
+			var d := Vector2(c.position.x - w.position.x, c.position.z - w.position.z); var q := Vector2(c.position.x, c.position.z); return c.state == Crawler.WALK and c.light_at(w.cam.global_position) == 0.0 and d.length() > 8.0 and Vector2(c.way.x, c.way.z).dot(-d) < 0.5 * d.length() and (m.place.chain == 3 or q.distance_to(to) > 9.0 and Vector2(c.way.x, c.way.z).dot(to - q) < 0.35 * q.distance_to(to))
 		var leg := func(to: Array, hold := true) -> bool:
 			if hold: w.stick = Vector2.ZERO; for i in 60 * 120: step.call(); await physics_frame; if clear_way.call(Vector2(to[-1][0], to[-1][1])): break
 			for q in to:

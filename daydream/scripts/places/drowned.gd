@@ -569,14 +569,17 @@ func _it(delta: float) -> void:
 	if _where_ == 1 and crawler.state == Crawler.WATCH:
 		var cam: Camera3D = main.walker.cam; if cam.is_position_in_frustum(crawler.eye): _looked_ += delta
 		if (_looked_ > 5.0 or p.distance_to(crawler.position) < 23.0 or chain != 1) and crawler._sink <= 0.0: crawler.sink(); main.ui.say("crawler_out", 1.6)
-	if chain == 2 and _going < 0.0 and p.x > 84.4 and _where_ != 2:
-		_where_ = 2; crawler.ground = DEEP_; crawler.rect = Rect2(87.8, 3.4, 27.4, 27.6); crawler.posts = [Vector3(TOWER.x, TOWER.z, 9.1), Vector3(110.5, 27.0, 4.2), Vector3(89.2, 29.4, 5.4)]; crawler.round_ = false; crawler.walk = 1.10; crawler.chase = 2.35; crawler.route = []
-		for a in [25, 0, -25, -50, -75, -100, -125, -150, -174]: crawler.route.append(Vector2(TOWER.x, TOWER.z) + Vector2.from_angle(deg_to_rad(a)) * 11.0)
-		crawler.begin(4 if p.x < 88.0 and p.z < 14.0 else crawler.farthest(p), -1); main.ui.say("crawler_here", 1.2)
+	if chain == 2 and _going < 0.0 and p.x > 62.0 and _where_ != 2:          # (from when you're in the small rooms: it was there before you were, and where it's got to is anyone's guess)
+		_where_ = 2; crawler.ground = DEEP_; crawler.rect = Rect2(87.8, 3.4, 27.4, 27.6); crawler.posts = [Vector3(TOWER.x, TOWER.z, 9.1), Vector3(110.5, 27.0, 4.2), Vector3(89.2, 29.4, 5.4)]; crawler.round_ = false; crawler.walk = 1.25; crawler.chase = 2.75; crawler.route = []
+		for a in [-5, -30, -55, -80, -105, -130, -155, -180]:          # (to and fro over the way from the rooms to the tower)
+			crawler.route.append(Vector2(TOWER.x, TOWER.z) + Vector2.from_angle(deg_to_rad(a)) * 11.0)
+		crawler.begin(3 if p.x < 88.0 else crawler.farthest(p), 1)
+	if _where_ == 2 and p.x > 84.4 and not _said.has("crawler_here"): _said["crawler_here"] = true; main.ui.say("crawler_here", 1.2)
 	if chain == 3 and _where_ == 2 and _going > 1.0: _where_ = 0; crawler.gone()          # (it goes out with the water)
-	if chain == 3 and _going < 0.0 and _where_ != 3 and (p.z < 0.0 or p.z < 9.0 and p.x > 90.0):
-		_where_ = 3; crawler.ground = LOW; crawler.rect = Rect2(20.0, -72.0, 88.0, 68.4); crawler.posts = [Vector3(HEAD.x + 2.2, HEAD.z + 1.7, 6.9)]; crawler.round_ = true; crawler.walk = 1.25; crawler.chase = 3.05
-		crawler.route = [Vector2(88, -12), Vector2(74, -9), Vector2(62, -16), Vector2(58, -25), Vector2(66, -36), Vector2(80, -38), Vector2(92, -28)]; crawler.begin(crawler.farthest(p))
+	if chain == 3 and _going < 0.0 and _where_ != 3:
+		_where_ = 3; crawler.ground = LOW; crawler.rect = Rect2(20.0, -72.0, 88.0, 68.4); crawler.posts = [Vector3(HEAD.x + 2.2, HEAD.z + 1.7, 6.9)]; crawler.round_ = true; crawler.walk = 1.45; crawler.chase = 3.1
+		crawler.route = [Vector2(90, -7), Vector2(78, -12), Vector2(66, -19), Vector2(57.5, -27), Vector2(64, -33), Vector2(76, -27), Vector2(89, -19)]          # (out along the way to the head, and back beside it)
+		crawler.begin(crawler.farthest(p))
 	if _where_ == 3 and not _said.has("crawler_hall") and p.z < -1.0: _said["crawler_hall"] = true; main.ui.say("crawler_hall", 1.0)
 	if finished and _where_ > 0: _where_ = 0; crawler.gone()
 	if _where_ == 2 and crawler.hunting() and not _said.has("crawler_door") and p.distance_to(TOWER) < 6.5 and p.y > DEEP_ + 0.5: _said["crawler_door"] = true; main.ui.say("crawler_door", 0.5)
@@ -596,7 +599,7 @@ func wade(p: Vector3) -> float: return _lv - p.y if _going < 0.0 else 0.0
 
 
 ## Where it can't get at you, though it may well see you: the small rooms, and their doorway; and inside the tower.
-func safe_from_it(p: Vector3) -> bool: return _where_ == 2 and (p.x < 85.0 or Vector2(p.x - TOWER.x, p.z - TOWER.z).length() < 6.9)
+func safe_from_it(p: Vector3) -> bool: return _where_ == 2 and (p.x < 85.4 or Vector2(p.x - TOWER.x, p.z - TOWER.z).length() < 6.9)
 
 
 func carry(w: Walker, delta: float) -> bool:

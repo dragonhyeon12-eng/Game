@@ -62,6 +62,7 @@ var _breath := 3.0
 var _sink := 0.0
 var _iris := Vector3(0, 0, 1)                          # its eyes turn in their sockets
 var _struck := false
+var _shut := 0.0                                       # how long it's been looking at you where it can't get at you: after a while it leaves you alone there
 
 
 func _ready() -> void:
@@ -137,7 +138,7 @@ func _felt() -> float: var w: Walker = place.main.walker; return FELT_UNDER if w
 
 ## Can it see you? 0: no, 1: as well as it ever could.
 func sees() -> float:
-	var w: Walker = place.main.walker; if blind or lit < 0.3: return 0.0
+	var w: Walker = place.main.walker; if blind or lit < 0.3 or _shut > 6.0 and place.safe_from_it(w.position): return 0.0
 	var e := _you(); if w.in_water and e.y < w.surface - 0.03: return 0.0          # (nothing shows through that water)
 	return maxf(light_at(e), light_at(e - Vector3(0, 0.55, 0))) * lit
 
@@ -152,6 +153,7 @@ func _process(delta: float) -> void:
 	var main = place.main; if main.mode == "menu": for p in _loop: p.volume_db = -80.0
 	if main.mode == "menu" or main.place != place: return
 	delta = minf(delta, 0.1); _t += delta; _for += delta; var k := sees() if state != WATCH else 0.0; var you: Vector3 = main.walker.position; var far := Vector2(you.x - position.x, you.z - position.z).length()
+	_shut = minf(_shut + delta, 30.0) if hunting() and place.safe_from_it(you) else maxf(0.0, _shut - delta * (1.0 if place.safe_from_it(you) else 10.0)); if _shut > 6.0 and hunting(): _shut = 30.0
 	if state in [WALK, STOP, LOST]:
 		if k > 0.03: seen = minf(1.0, seen + delta * k * lerpf(2.6, 0.75, clampf(far / REACH, 0.0, 1.0)) * (1.6 if state == LOST else 1.0)); _last = you
 		elif far < _felt() and not blind and clear(position + Vector3(0, 1.7, 0), _you()): seen = minf(1.0, seen + delta * 2.0); _last = you
@@ -175,7 +177,8 @@ func _process(delta: float) -> void:
 		HUNT:
 			if k > 0.02 or far < _felt(): _last = you; _since = 0.0
 			else: _since += delta
-			_go(Vector2(_last.x, _last.z), chase, delta); _look_to(_last + Vector3(0, 1.3, 0) - eye, 5.0, delta); seen = 1.0; var off := absf(angle_difference(yaw, _to_you()))
+			_go(Vector2(_last.x, _last.z), chase if _since < 0.1 else chase * clampf((Vector2(_last.x - position.x, _last.z - position.z).length() - 1.9) / 2.6, 0.12, 1.0), delta)          # (once it can't see you it slows up, short of where you were)
+			_look_to(_last + Vector3(0, 1.3, 0) - eye, 5.0, delta); seen = 1.0; var off := absf(angle_difference(yaw, _to_you()))
 			if not place.safe_from_it(you) and far < 4.9 and off < 0.45 and _since < 0.3 and absf(you.y - ground) < 1.3 and not main.busy and clear(position + Vector3(0, 1.9, 0), _you()): _be(STRIKE); _struck = false; _do("lunge", 0.12); _play.seek(0.34, true)
 			elif _since > 4.0 or _since > 0.7 and Vector2(_last.x - position.x, _last.z - position.z).length() < 3.0 or _since > 1.2 and _speed < 0.25: _be(LOST)
 		LOST:          # where did you go

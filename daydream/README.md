@@ -72,7 +72,8 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 - Under the water: where it's up to your waist, as it is round the tower, sitting down is going under, and the button says so. You hold your breath and nothing grows. If it was already after you it comes and looks, so go under early. In the last hall there's hardly any water: keep behind its light.
 - Where: first only as two lights, far out on the water, that go under. Then round the tower in the last room but one. Then out on the bottom of the big hall, between the gate and the head. It can't reach you in the tower, or in the small rooms or their doorway.
 - If it gets you: you wake on the train, one flower is gone (the last that grew there, or else one from the nearest stop that has any), and the train goes back to that stop, which starts again from its beginning, even if you'd finished it before.
-- `tools/hunt.gd` checks that it keeps to all that; `tools/chased.gd` walks the whole stop with it awake.
+- It's awake and walking before you get to it, so it's never in the same place twice when you come through the door. Going as soon as you get there is a gamble; waiting until it's walking away mostly isn't.
+- `tools/hunt.gd` checks that it keeps to all that; `tools/chased.gd` walks the whole stop with it awake; `tools/odds.gd` counts how often it gets you if you run, and if you wait.
 
 **3.7.2, Solid sides.** The side of a pool is a wall: you stop at it, where you used to sink into it and pop up on the deck. Face the side and Jump becomes Climb, and you pull yourself out. In the full station the people coming down the stairs walk on the steps; they used to go through them. `tools/people.gd` checks that.
 

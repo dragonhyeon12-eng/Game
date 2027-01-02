@@ -30,7 +30,7 @@ func wait_for(to: Vector2) -> void:
 			if i > 60: return
 			continue
 		var me := Vector2(w.position.x, w.position.z); var it := Vector2(c.position.x, c.position.z); var v := Vector2(c.way.x, c.way.z)
-		if c.state == Crawler.WALK and c.light_at(w.cam.global_position) == 0.0 and it.distance_to(to) > 9.0 and it.distance_to(me) > 8.0 and v.dot(me - it) < 0.0 and v.dot(to - it) < 0.35 * it.distance_to(to): return
+		if c.state == Crawler.WALK and c.light_at(w.cam.global_position) == 0.0 and it.distance_to(me) > 8.0 and v.dot(me - it) < 0.0 and (m.place.chain == 3 or it.distance_to(to) > 9.0 and v.dot(to - it) < 0.35 * it.distance_to(to)): return          # (in the hall it's enough that it's going away)
 
 
 func low(n: int) -> bool: return await until(func(): return lost() or m.place.chain == n and m.place._going < 0.0 and absf(m.place._lv - m.place.LEVEL[n]) < 0.02, 40.0) and not lost()
