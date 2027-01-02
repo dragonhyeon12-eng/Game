@@ -57,6 +57,7 @@ func like() -> void:
 
 
 func carry(_w: Walker, _delta: float) -> bool: return false
+func wade(_p: Vector3) -> float: return 0.0          # how deep the water is there, if you can walk in it and get under it
 
 
 ## The side of a pool. It's a wall: you stop at it. Facing it with your head out, a jump pulls you up over it.

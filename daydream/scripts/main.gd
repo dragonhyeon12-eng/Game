@@ -88,6 +88,7 @@ func ride(to: String) -> void:
 	await ui.veil(1.0, 1.6)
 	if to in Keep.line() and not Keep.rode: Keep.rode = true; Keep.save()
 	if to in Keep.DEEP or to in Keep.NIGHT: Keep.past = true
+	if to in Keep.line() and to != Keep.back: Keep.back = ""
 	_arrive(to)
 	for i in 3: await get_tree().process_frame
 	walker.held = false; busy = false
@@ -97,7 +98,7 @@ func ride(to: String) -> void:
 
 func visited(id: String) -> void:
 	if id in Keep.line():
-		Keep.at = id
+		Keep.at = id; Keep.back = ""
 		if not id in Keep.done: Keep.done.append(id)
 		Keep.save()
 	sound.play("open")
@@ -124,14 +125,19 @@ func menu(on: bool) -> void:
 
 func sit(s: Dictionary) -> void:
 	if busy or walker.seat != null: return
-	walker.sit(s); breath = -1.2; count = 0; sound.play("sit"); near = null
+	walker.sit(s); breath = -1.2; count = 0; sound.play("sit" if not s.has("duck") else "splash", -6.0 if not s.has("duck") else -14.0); near = null
 
 
 ## Down where you are.
 func sit_here() -> void:
 	if mode != "play" or busy or walker.seat != null or walker.in_water or not walker.is_on_floor() or not place.can_sit: return
 	var p := walker.position; var f := -walker.cam.global_basis.z
+	if can_duck(): walker.in_water = true; walker.surface = p.y + place.wade(p); sit({"eye": p + Vector3(0, minf(0.45, place.wade(p) - 0.2), 0), "yaw": walker.yaw, "pitch": clampf(walker.pitch, 0.0, 0.5), "stand": p, "foot": p, "duck": true}); return
 	sit({"eye": p + Vector3(0, 0.82, 0), "yaw": walker.yaw, "pitch": clampf(walker.pitch, -0.3, 0.4), "stand": p, "foot": p + Vector3(f.x, 0, f.z).normalized() * 0.5})
+
+
+## In water up to your waist, sitting down is going under. (Deeper, and you swim.)
+func can_duck() -> bool: var d: float = place.wade(walker.position); return d > 0.62 and d < 1.25 and walker.is_on_floor() and not walker.in_water
 
 
 func get_up() -> void:
@@ -141,7 +147,7 @@ func get_up() -> void:
 
 
 func _breathe(delta: float) -> void:
-	if walker.seat == null: return
+	if walker.seat == null or walker.seat.has("duck"): return          # (under the water you're holding it)
 	var was := breath; breath += delta
 	if breath < 0.0: return
 	if was < 0.0: sound.play("in", -14.0)
@@ -165,13 +171,14 @@ func _bloom() -> void:
 
 
 ## Something's got you. You wake up on the train; there's a flower less; and where it happened, it's all still to do.
+var woke := ""                          # what you think of first, on the train (scripts/places/train.gd)
 func caught() -> void:
 	if busy: return
-	busy = true; walker.held = true; near = null; var it: Place = place; ui.prompt(""); ui.hush(); ui.black(true); sound.hush(); Keep.part.erase(it.id); var had := Keep.lose(it.id)
+	busy = true; walker.held = true; near = null; var it: Place = place; ui.prompt(""); ui.hush(); ui.black(true); sound.hush(); Keep.part.erase(it.id); Keep.back = it.id if it.id in Keep.line() else ""; woke = "caught_flower" if Keep.lose(it.id) else "caught_none"
 	await get_tree().create_timer(2.6).timeout
 	Keep.rode = true; _arrive("train"); var s: Dictionary = {"eye": Vector3(-1.02, 1.12, 1.6), "yaw": -PI * 0.5, "pitch": -0.16, "stand": Vector3(-0.45, 0.02, 1.6), "foot": Vector3(-0.45, 0.02, 1.6)}; walker.put(s.stand, s.yaw); walker.sit(s); walker.pitch = -0.9; walker.cam.position = s.eye - s.stand
 	for i in 3: await get_tree().process_frame
-	ui.quiet(); ui.say("caught_flower" if had else "caught_none", 2.2); walker.held = false; busy = false; await ui.veil(0.0, 3.4); ui.black(false)
+	walker.held = false; busy = false; await ui.veil(0.0, 3.4); ui.black(false)
 
 
 ## The last train's gone: what happened next. Then you're on it after all.

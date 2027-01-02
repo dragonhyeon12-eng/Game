@@ -592,6 +592,13 @@ func lost_you() -> void: if not _said.has("crawler_lost"): _said["crawler_lost"]
 # ---------------------------------------------------------------- in the water
 
 ## Deep enough and you're swimming; anywhere there's a floor near the top of the water, you can get out.
+func wade(p: Vector3) -> float: return _lv - p.y if _going < 0.0 else 0.0
+
+
+## Where it can't get at you, though it may well see you: the small rooms, and their doorway; and inside the tower.
+func safe_from_it(p: Vector3) -> bool: return _where_ == 2 and (p.x < 85.0 or Vector2(p.x - TOWER.x, p.z - TOWER.z).length() < 6.9)
+
+
 func carry(w: Walker, delta: float) -> bool:
 	var p := w.position; var depth := _lv - p.y; var space := get_world_3d().direct_space_state
 	if not w.in_water:

@@ -1,5 +1,5 @@
 extends SceneTree
-## Whether what lives in the drowned baths keeps to its own rules: godot --headless --audio-driver Dummy --fixed-fps 60 --path daydream -s res://tools/hunt.gd [-- far light hide bite door run menu sneak]
+## Whether what lives in the drowned baths keeps to its own rules: godot --headless --audio-driver Dummy --fixed-fps 60 --path daydream -s res://tools/hunt.gd [-- far light hide bite door run menu sneak duck room again]   (all the way through while it hunts: tools/chased.gd)
 var m; var w: Walker; var bad := 0
 func ok(what: String, yes: bool) -> void: print("  ok    " if yes else "  WRONG ", what); bad += 0 if yes else 1
 func secs(t: float) -> void: for i in int(t * 60): await physics_frame
@@ -17,7 +17,7 @@ const NAMES := ["away", "watch", "walk", "stop", "saw", "hunt", "lost", "strike"
 
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://daydream.json")); m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; m.begin(); w = m.walker
-	var all := OS.get_cmdline_user_args(); if all.is_empty(): all = ["far", "light", "hide", "bite", "door", "run", "menu", "sneak"]
+	var all := OS.get_cmdline_user_args(); if all.is_empty(): all = ["far", "light", "hide", "bite", "door", "run", "menu", "sneak", "duck", "room", "again"]
 	for t in all: print(t); await call("_" + t)
 	print("HUNT: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
 
@@ -50,9 +50,9 @@ func _bite() -> void:
 	Keep.beds = {"drowned": [[1.0, -1.1, 20.0, 3], [2.0, -1.1, 20.0, 2]], "hill": [[0.0, 0.0, 0.0, 1]]}; var c := await at(2, Vector3(88.0, -5.2, 13.0)); await secs(0.3); w.put(Vector3(88.0, -5.2, 15.0), 0.0); put(c, 88.0, 25.0, PI); var t := [0.0, 0.0]; var s := [0]
 	var step := func(): t[0] += 1.0 / 60.0; if c.hunting() and t[1] == 0.0: t[1] = t[0]
 	ok("it sees you", await until(func(): step.call(); return c.hunting(), 8.0)); ok("and has you", await until(func(): step.call(); return m.busy, 14.0)); print("        seen after %.1f s, caught after %.1f" % [t[1], t[0]])
-	ok("you wake on the train", await until(func(): return m.place.id == "train" and not m.busy, 8.0)); ok("sitting", w.seat != null); ok("one flower's gone (%s)" % [Keep.beds], Keep.beds.drowned.size() == 1 and Keep.beds.hill.size() == 1); ok("and nothing's done there", not Keep.part.has("drowned") and Keep.next_stop() == "drowned")
+	ok("you wake on the train", await until(func(): return m.place.id == "train" and not m.busy, 8.0)); ok("sitting", w.seat != null); ok("one flower's gone (%s)" % [Keep.beds], Keep.beds.drowned.size() == 2 and Keep.beds.drowned[1][3] == 1 and Keep.beds.hill.size() == 1); ok("and nothing's done there", not Keep.part.has("drowned") and Keep.next_stop() == "drowned")
 	m.get_up(); m._arrive("drowned"); await secs(0.3); ok("all of it from the start (chain %d, at %s)" % [m.place.chain, w.position], m.place.chain == 0 and w.position.z > 30.0)
-	for i in 3: Keep.lose("drowned")
+	for i in 5: Keep.lose("drowned")
 	ok("none left to take, and that's all right", Keep.beds.is_empty() and not Keep.lose("drowned")); Keep.beds = {}
 
 
@@ -101,3 +101,31 @@ func _sneak() -> void:
 			ok_ = await leg.call([[97.5, 0.6]], false) and await leg.call([[h.x + d.x * 10.4, h.z + d.z * 10.4], [h.x + d.x * 2.4, h.z + d.z * 2.4]])
 		print("        try %d: %s; to the tower in %.0f s, all of it in %.0f, seen %d times" % [n + 1, "through" if ok_ else "caught", t1, t[0], hunted[0]]); through += 1 if ok_ else 0; w.stick = Vector2.ZERO; await until(func(): return not m.busy, 12.0)
 	ok("with some care you get through (%d of %d)" % [through, tries], through >= tries - 1)
+
+
+## Under the water it can't see you: sat down in the way it goes, it goes by; and if it was after you, it comes and looks, and goes away.
+func _duck() -> void:
+	var c := await at(2, Vector3(86.3, -5.2, 15.0), PI); await secs(0.5); ok("you can get under (%.2f deep)" % m.place.wade(w.position), m.can_duck()); m.sit_here(); await secs(1.5); ok("and you're under it: %.2f" % (w.cam.global_position.y - m.place._lv), w.cam.global_position.y < m.place._lv - 0.2 and w.in_water)
+	var most := 0.0; var near := 99.0; for i in 60 * 100: await physics_frame; most = maxf(most, c.seen); near = minf(near, c.position.distance_to(w.position)); if c.hunting(): break
+	ok("it went by, %.1f m away, and was never surer than %.2f" % [near, most], near < 5.0 and most < 0.3 and not m.busy); ok("nothing grows while you hold your breath", m.count == 0); m.get_up(); await secs(1.0); ok("and up", not w.in_water and w.seat == null and w.cam.global_position.y > m.place._lv + 0.5)
+	c = await at(2, Vector3(88.0, -5.2, 10.0)); w.put(Vector3(88.0, -5.2, 10.0), 0.0); put(c, 88.0, 23.5, PI); ok("it's after you", await until(func(): return c.state == Crawler.HUNT, 8.0)); m.sit_here(); near = 99.0; var gave := false
+	for i in 60 * 30: await physics_frame; near = minf(near, c.position.distance_to(w.position)); gave = gave or c.state == Crawler.WALK; if m.busy or gave: break
+	ok("under in time: it came to %.1f m, looked, and went away" % near, gave and not m.busy)
+	c = await at(2, Vector3(88.0, -5.2, 15.0)); w.put(Vector3(88.0, -5.2, 17.5), 0.0); put(c, 88.0, 23.0, PI); await until(func(): return c.state == Crawler.STRIKE, 8.0); m.sit_here(); ok("too late: it has you", await until(func(): return m.busy, 6.0)); await until(func(): return not m.busy, 12.0)
+
+
+## The small rooms, as far as their doorway, are out of its reach.
+func _room() -> void:
+	for q in [Vector2(83.5, 9.5), Vector2(84.2, 9.5), Vector2(84.8, 9.5), Vector2(94.6, 17.0)]:
+		var c := await at(2, Vector3(86.0, -5.2, 9.5)); await secs(0.4); w.put(Vector3(q.x, -5.2, q.y), -PI * 0.5); var seen := 0; var was := false
+		for i in 60 * 100: await physics_frame; seen += 1 if c.hunting() and not was else 0; was = c.hunting(); if m.busy: break
+		ok("stood at %s for 100 s (it saw you %d times)" % [q, seen], not m.busy); await until(func(): return not m.busy, 12.0)
+
+
+## Caught somewhere you'd already finished, or before you should have been there: it's still that one next.
+func _again() -> void:
+	var before := Keep.STOPS + Keep.DEEP
+	for q in [["the first time", before, "last", false], ["two stops further on", before + ["drowned", "nobody"], "nobody", false], ["after the ending", Keep.line(), "late", true], ["early on, from the menu", ["hill", "verge"], "verge", false]]:
+		var c := await at(2, Vector3(88.0, -5.2, 13.0)); await secs(0.3); Keep.done = q[1].duplicate(); Keep.at = q[2]; Keep.ended = q[3]; Keep.beds = {"late": [[0.0, 0.0, 0.0, 3]]}; w.put(Vector3(88.0, -5.2, 15.0), 0.0); put(c, 88.0, 25.0, PI); await until(func(): return m.busy, 14.0); m.ui._queue.clear()
+		await until(func(): return m.place.id == "train" and not m.busy, 8.0); await secs(2.6); ok("%s: next is %s, the train's dark (%s), and you think '%s'" % [q[0], Keep.next_stop(), m.place.night, m.ui._said], Keep.next_stop() == "drowned" and m.place.night and m.ui._said == "caught_flower"); ok("one of three flowers, though they're at a later stop (%s)" % [Keep.beds], Keep.beds.late[0][3] == 2)
+		Keep.done = []; Keep.back = ""; Keep.open(); ok("and it's remembered", Keep.next_stop() == "drowned"); m.get_up(); await secs(0.3); m.place._off(); await until(func(): return m.place.id == "drowned" and not m.busy, 10.0); ok("off there, from the start", m.place.id == "drowned" and m.place.chain == 0); m.visited("drowned"); ok("and once it's done, it's done (%s)" % Keep.next_stop(), Keep.back == "" and Keep.next_stop() != "drowned"); Keep.ended = false

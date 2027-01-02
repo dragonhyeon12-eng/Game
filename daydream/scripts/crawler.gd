@@ -1,7 +1,7 @@
 class_name Crawler
 extends Node3D
 ## What lives in the drowned baths: a thing with too many limbs, made of what fell off the walls. It hunts with its eyes and nothing else, and its eyes are
-## lamps: where the yellow light falls it can see, and where it doesn't it can't. Behind something, behind it, or under the water, it goes past.
+## lamps: where the yellow light falls it can see, and where it doesn't it can't. Behind something, behind it, or under the water (sit down in it, where it's up to your waist), it goes past.
 ## It was made in Blender (tools/bake/crawler/how.txt). shaders/crawler.gdshader draws it; the light it throws is in shaders/common.gdshaderinc (gaze_at).
 
 enum {AWAY, WATCH, WALK, STOP, SAW, HUNT, LOST, STRIKE}
@@ -15,7 +15,8 @@ const WIDE := 0.62                                     # half as wide as that is
 const RAYS := 32
 const BITE := 1.10                                     # when its teeth meet, in "lunge"; and how far in front of it that is
 const ARM := 3.95
-const FELT := 2.6                                      # this near, it doesn't need to see you
+const FELT := 2.6                                      # this near, it doesn't need to see you; or this near, if you're under the water
+const FELT_UNDER := 1.3
 
 var place                                              # the place it's in, which says where it may go:
 var rect := Rect2(-1000, -1000, 2000, 2000)            # ...inside this
@@ -131,6 +132,9 @@ func clear(a: Vector3, b: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(a, b); q.exclude = [place.main.walker.get_rid()]; return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
+func _felt() -> float: var w: Walker = place.main.walker; return FELT_UNDER if w.in_water and _you().y < w.surface - 0.03 else FELT
+
+
 ## Can it see you? 0: no, 1: as well as it ever could.
 func sees() -> float:
 	var w: Walker = place.main.walker; if blind or lit < 0.3: return 0.0
@@ -150,7 +154,7 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.1); _t += delta; _for += delta; var k := sees() if state != WATCH else 0.0; var you: Vector3 = main.walker.position; var far := Vector2(you.x - position.x, you.z - position.z).length()
 	if state in [WALK, STOP, LOST]:
 		if k > 0.03: seen = minf(1.0, seen + delta * k * lerpf(2.6, 0.75, clampf(far / REACH, 0.0, 1.0)) * (1.6 if state == LOST else 1.0)); _last = you
-		elif far < FELT and not blind and clear(position + Vector3(0, 1.7, 0), _you()): seen = minf(1.0, seen + delta * 2.0); _last = you
+		elif far < _felt() and not blind and clear(position + Vector3(0, 1.7, 0), _you()): seen = minf(1.0, seen + delta * 2.0); _last = you
 		else: seen = maxf(0.0, seen - delta * 0.30)
 		if seen >= 1.0: _be(SAW); _last = you; main.sound.play("crawler_saw", -3.0)
 	match state:
@@ -169,10 +173,10 @@ func _process(delta: float) -> void:
 			if k > 0.0: _last = you
 			if _for > 0.85: _be(HUNT); _since = 0.0
 		HUNT:
-			if k > 0.02 or far < FELT: _last = you; _since = 0.0
+			if k > 0.02 or far < _felt(): _last = you; _since = 0.0
 			else: _since += delta
 			_go(Vector2(_last.x, _last.z), chase, delta); _look_to(_last + Vector3(0, 1.3, 0) - eye, 5.0, delta); seen = 1.0; var off := absf(angle_difference(yaw, _to_you()))
-			if far < 4.9 and off < 0.45 and _since < 0.3 and absf(you.y - ground) < 1.3 and not main.busy and clear(position + Vector3(0, 1.9, 0), _you()): _be(STRIKE); _struck = false; _do("lunge", 0.12); _play.seek(0.34, true)
+			if not place.safe_from_it(you) and far < 4.9 and off < 0.45 and _since < 0.3 and absf(you.y - ground) < 1.3 and not main.busy and clear(position + Vector3(0, 1.9, 0), _you()): _be(STRIKE); _struck = false; _do("lunge", 0.12); _play.seek(0.34, true)
 			elif _since > 4.0 or _since > 0.7 and Vector2(_last.x - position.x, _last.z - position.z).length() < 3.0 or _since > 1.2 and _speed < 0.25: _be(LOST)
 		LOST:          # where did you go
 			_go(Vector2(_last.x, _last.z), walk if Vector2(_last.x - position.x, _last.z - position.z).length() > 2.6 and _for < 4.0 else 0.0, delta); var b := yaw + 1.25 * sin(_for * 1.35); _look_to(Vector3(sin(b), -0.22, cos(b)) if seen <= 0.5 else _last + Vector3(0, 1.2, 0) - eye, 3.0, delta)
@@ -235,7 +239,7 @@ func _bite(you: Vector3, far: float, delta: float) -> void:
 	if not _struck:
 		yaw = _turn(_to_you(), 2.2, delta)
 		if t > 0.96:
-			if far < 5.4 and absf(angle_difference(yaw, _to_you())) < 0.55 and not main.busy and clear(position + Vector3(0, 1.9, 0), _you()): _struck = true; main.walker.held = true; main.walker.stand(); main.sound.play("crawler_bite", 0.0); main.hands.startle(1.0)
+			if not place.safe_from_it(you) and far < 5.4 and absf(angle_difference(yaw, _to_you())) < 0.55 and not main.busy and clear(position + Vector3(0, 1.9, 0), _you()): _struck = true; main.walker.held = true; main.walker.stand(); main.sound.play("crawler_bite", 0.0); main.hands.startle(1.0)
 			elif t > 1.3: main.sound.play("crawler_bite", -7.0, 0.9); _struck = false; if t > 1.75: _be(HUNT); _since = 0.0
 	if _struck:          # (so that it's face to face, whatever you were standing on)
 		var d := Vector2(you.x - position.x, you.z - position.z).normalized(); var at := Vector2(you.x, you.z) - d * ARM; var k := 1.0 - exp(-delta * 22.0); position = position.lerp(Vector3(at.x, you.y, at.y), k); yaw = lerp_angle(yaw, atan2(d.x, d.y), k)

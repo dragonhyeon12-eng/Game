@@ -67,6 +67,7 @@ func build() -> void:
 
 
 func begin() -> void:
+	if main.woke != "": main.ui.say(main.woke, 2.2); main.woke = ""; return          # (something got you)
 	var n := Keep.next_stop()
 	if not Keep.rode: main.ui.say("train_0", 3.0)
 	elif Keep.unlisted(): main.ui.say("train_7", 3.0)

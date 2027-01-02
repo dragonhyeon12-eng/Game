@@ -84,7 +84,8 @@ func sit(s: Dictionary) -> void:
 
 func stand() -> void:
 	if seat == null: return
-	position = seat.stand; seat = null
+	position = seat.stand; if seat.has("duck"): in_water = false; place.main.sound.play("drip", -10.0)
+	seat = null
 
 
 func _physics_process(delta: float) -> void:

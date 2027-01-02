@@ -196,6 +196,7 @@ func prompt(s: String, small := false) -> void:
 	_prompt.visible = s != ""
 	if s != "" and _prompt.text != s: _prompt.text = s; _prompt.reset_size(); _place(_prompt, Vector2(0.5, 1.0), Vector2(0, -62))
 	_prompt.modulate.a = 0.75 if small else 1.0
+	var under := "duck" if main.can_duck() else "sit"; if _sit.text != Words.t(under): _sit.text = Words.t(under); _sit.reset_size(); _place(_sit, Vector2(1.0, 1.0), Vector2(-118, -62))
 	_sit.visible = main.mode == "play" and main.walker.seat == null and not main.busy and main.place.can_sit and not main.walker.in_water and s == "" and not main.walker.held
 
 
