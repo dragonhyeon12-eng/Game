@@ -60,7 +60,7 @@ func build() -> void:
 	around = [Vector3(-2.0, 1.3, 15.0), Vector3(-14.0, -1.15, 6.0), Vector3(14.0, 2.5, 26.0)]
 	light({"age": 0.85, "vary": 0.55, "grout": 0.86, "wavers": 0.050, "dyed": 1.0, "lots_on": 1.0, "lots": [Vector4(-14, 15.9, 14, 26.0), Vector4(-14, 6, 14, 15.9), Vector4(-14, 6, -11.3, 26), Vector4(23, 0, 64.3, 30.5), Vector4(64.4, 0, 119, 35), Vector4.ZERO], "dyes": PackedVector3Array(DYES), "gloomy": 1.0, "deep": Vector4(0.30, 0.62, 0.60, 0.0), "lost": 0.10, "to_key": Vector3(0.2, 0.9, 0.3).normalized(), "key": Vector3(0.10, 0.12, 0.12), "above": Vector3(0.20, 0.24, 0.25), "below": Vector3(0.12, 0.15, 0.16), "tide": Vector4(LEVEL[0], LEVEL[1], LEVEL[2], 1.0)})
 	_landing(); _green(); _endless(); _pillars(); _warren(); _round(); b.done(self, look)
-	_statue(); _writing(); _surfaces(); _all_chains(); _line_out()
+	_statue(); _writing(); _surfaces(); _all_chains(); _line_out(); _lives()
 	start = [Vector3(0.0, 0.53, 38.4), Vector3(-12.2, 0.38, 13.5), Vector3(42.2, 6.05, 21.5), Vector3(TOWER.x + 2.2, 3.15, TOWER.z)][chain]; start_yaw = [0.0, -PI * 0.25, -PI * 0.5, PI * 0.5][chain]
 	seat(Vector3(-13.35, 1.17, 24.2), -PI * 0.5, Vector3(-12.6, 0.38, 24.2), 1.5)
 	for i in 6: _want[i] = _should(i); _on[i] = _want[i]
@@ -513,7 +513,7 @@ func tick(delta: float) -> void:
 	if _going >= 0.0: _rope.visible = false
 	elif _rope_of != chain: _line_out(); main.ui.say("drowned_rope_", 1.0)
 	if _rope.visible: _rope.position.y = sin(_t * 1.1) * 0.014 * float(chain < 3)
-	_lamps(delta); _watch(delta); _lit_ = move_toward(_lit_, 1.0 if chain == 3 and _alive < 0.3 else 0.0, delta * 0.4); _tell_all()
+	_it(delta); _lamps(delta); _watch(delta); _lit_ = move_toward(_lit_, 1.0 if chain == 3 and _alive < 0.3 else 0.0, delta * 0.4); _tell_all()
 	for c in _chains: c.swing = maxf(0.0, c.swing - delta * 0.22); c.n.rotation = Vector3(sin(_t * 1.9) * 0.10, 0, sin(_t * 1.5) * 0.12) * (c.swing + 0.08)
 	for q in _balls:
 		var g: Node3D = q[0]; var at: Vector3 = q[1]; var low := -1.15 if at.x < 20 else DEEP_; g.position = Vector3(at.x + sin(_t * 0.13 + q[3]) * 0.7, maxf(_lv + q[2] * 0.42 + sin(_t * 0.9 + q[3]) * 0.02, low + q[2]), at.z + cos(_t * 0.11 + q[3]) * 0.7) if _lv > low + 0.2 else Vector3(g.position.x, maxf(low + q[2], g.position.y - delta * 2.0), g.position.z); g.rotation = Vector3(sin(_t * 0.17 + q[3]), _t * 0.05, cos(_t * 0.21 + q[3])) if _lv > low + 0.2 else g.rotation
@@ -547,6 +547,46 @@ func _watch(delta: float) -> void:
 	for i in 2:
 		var o: Vector3 = _head.to_global(_eyes[i].position); var v: Vector3 = (_head.global_basis.inverse() * (e - o)).normalized() if chain > 1 else Vector3(0.0, 0.0, -1.0); var side := clampf(atan2(v.x, v.z), -0.55, 0.55); var high := clampf(asin(clampf(v.y, -1.0, 1.0)), -0.35, 0.30)
 		var want := Basis(Vector3.UP, side) * Basis(Vector3.RIGHT, -high) if chain > 1 else Basis(Vector3.UP, PI); var a: Quaternion = _eyes[i].quaternion; _eyes[i].quaternion = a.slerp(want.get_rotation_quaternion(), 1.0 - exp(-delta * 7.0)) if chain > 1 else want.get_rotation_quaternion()
+
+
+# ---------------------------------------------------------------- what lives in it
+
+## Seen once, a long way out, when the water's first gone down. It goes round and round the tower while there's water there; and when that's gone, it's out in
+## the hall, between you and the way out. (scripts/crawler.gd)
+var crawler: Crawler
+var _where_ := 0                         # 1: out on the water, 2: round the tower, 3: in the hall
+func _lives() -> void:
+	if not ResourceLoader.exists("res://places/crawler.glb"): return
+	crawler = Crawler.new(); crawler.place = self; add_child(crawler)
+
+
+func _it(delta: float) -> void:
+	if crawler == null: return
+	var p: Vector3 = main.walker.position; var hall := _alive * 0.9 + 0.05; var c: Vector3 = Vector3(0.80, 0.95, 1.0) * (0.014 + 0.11 * hall) if _where_ != 2 else Vector3(1.0, 0.90, 0.72) * (0.016 + 0.13 * _on[HALL])
+	crawler.mat.set_shader_parameter("above", c); crawler.mat.set_shader_parameter("below", c * 0.45); crawler.mat.set_shader_parameter("behind", c * 0.8)
+	if chain == 1 and _going < 0.0 and p.z < -1.2 and p.x < 22.0 and not _said.has("out_there"):
+		_said["out_there"] = true; _where_ = 1; crawler.watch(Vector3(p.x + 31.0, _lv - 2.30, p.z - 15.0)); main.sound.play("crawler_breath", -17.0, 0.7)
+	if _where_ == 1 and crawler.state == Crawler.WATCH:
+		var cam: Camera3D = main.walker.cam; if cam.is_position_in_frustum(crawler.eye): _looked_ += delta
+		if (_looked_ > 5.0 or p.distance_to(crawler.position) < 23.0 or chain != 1) and crawler._sink <= 0.0: crawler.sink(); main.ui.say("crawler_out", 1.6)
+	if chain == 2 and _going < 0.0 and p.x > 84.4 and _where_ != 2:
+		_where_ = 2; crawler.ground = DEEP_; crawler.rect = Rect2(87.8, 3.4, 27.4, 27.6); crawler.posts = [Vector3(TOWER.x, TOWER.z, 9.1), Vector3(110.5, 27.0, 4.2), Vector3(89.2, 29.4, 5.4)]; crawler.round_ = false; crawler.walk = 1.10; crawler.chase = 2.35; crawler.route = []
+		for a in [25, 0, -25, -50, -75, -100, -125, -150, -174]: crawler.route.append(Vector2(TOWER.x, TOWER.z) + Vector2.from_angle(deg_to_rad(a)) * 11.0)
+		crawler.begin(4 if p.x < 88.0 and p.z < 14.0 else crawler.farthest(p), -1); main.ui.say("crawler_here", 1.2)
+	if chain == 3 and _where_ == 2 and _going > 1.0: _where_ = 0; crawler.gone()          # (it goes out with the water)
+	if chain == 3 and _going < 0.0 and _where_ != 3 and (p.z < 0.0 or p.z < 9.0 and p.x > 90.0):
+		_where_ = 3; crawler.ground = LOW; crawler.rect = Rect2(20.0, -72.0, 88.0, 68.4); crawler.posts = [Vector3(HEAD.x + 2.2, HEAD.z + 1.7, 6.9)]; crawler.round_ = true; crawler.walk = 1.25; crawler.chase = 3.05
+		crawler.route = [Vector2(88, -12), Vector2(74, -9), Vector2(62, -16), Vector2(58, -25), Vector2(66, -36), Vector2(80, -38), Vector2(92, -28)]; crawler.begin(crawler.farthest(p))
+	if _where_ == 3 and not _said.has("crawler_hall") and p.z < -1.0: _said["crawler_hall"] = true; main.ui.say("crawler_hall", 1.0)
+	if finished and _where_ > 0: _where_ = 0; crawler.gone()
+	if _where_ == 2 and crawler.hunting() and not _said.has("crawler_door") and p.distance_to(TOWER) < 6.5 and p.y > DEEP_ + 0.5: _said["crawler_door"] = true; main.ui.say("crawler_door", 0.5)
+var _looked_ := 0.0
+
+
+## It's seen you; or it's lost you.
+func it_did(s: int) -> void:
+	if s == Crawler.SAW and not _said.has("crawler_saw"): _said["crawler_saw"] = true; main.ui.say("crawler_saw")
+func lost_you() -> void: if not _said.has("crawler_lost"): _said["crawler_lost"] = true; main.ui.say("crawler_lost")
 
 
 # ---------------------------------------------------------------- in the water

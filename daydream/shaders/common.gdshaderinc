@@ -24,6 +24,11 @@ global uniform vec4 wake_at;      // the water round your feet: from where (x, z
 global uniform mat4 ember_at;     // small lights nobody's worked out beforehand (candles, lanterns, signs that come on): the four nearest, and how far each reaches
 global uniform mat4 ember_c;      // what colour, and how bright just now
 global uniform float embers;
+// What's hunting you (scripts/crawler.gd): it only sees where its own eyes shine, so this is as exact as it's fair to be.
+global uniform vec4 gaze;         // where its eyes are; w: how bright, 0: there isn't one
+global uniform vec4 gaze_way;     // which way they look; w: how far they reach
+global uniform mat4 gaze_a;       // how far their light gets, thirty-two ways from its left to its right: behind a pillar it's dark
+global uniform mat4 gaze_b;
 vec3 opened(vec3 c) { c = min(c, vec3(1.0)); c *= c; return c / (1.0 - 0.86 * c); }          // screen colour to light as the camera has it (lens.gdshader), and back
 vec3 shut(vec3 l) { return sqrt(l / (1.0 + 0.86 * l)); }
 vec3 in_air(vec3 c, vec3 to, float dist) {
@@ -86,10 +91,25 @@ float street_glint(vec3 at, vec3 n, float e, vec3 eye) {
 	return g * min(e * 0.05, 8.0);
 }
 
+// How much of that light gets here. (scripts/crawler.gd asks the same question, of you.)
+const vec3 GAZE = vec3(1.0, 0.69, 0.15);
+const float GAZE_WIDE = 0.62;
+float gaze_at(vec3 at) {
+	vec3 o = at - gaze.xyz; float d = max(length(o), 0.05), r = acos(clamp(dot(o / d, gaze_way.xyz), -1.0, 1.0)); if (r > 0.60 || d > gaze_way.w) { return 0.0; }
+	vec2 f = normalize(gaze_way.xz + vec2(0.0001, 0.0)); float h = length(o.xz), u = clamp(atan(f.x * o.z - f.y * o.x, dot(f, o.xz)) / GAZE_WIDE * 0.5 + 0.5, 0.0, 1.0) * 31.0; int i = int(min(u, 30.0)), k = i + 1;
+	float a = i < 16 ? gaze_a[i / 4][i % 4] : gaze_b[(i - 16) / 4][i % 4], b = k < 16 ? gaze_a[k / 4][k % 4] : gaze_b[(k - 16) / 4][k % 4];
+	return mix(smoothstep(a + 0.45, a + 0.15, h), smoothstep(b + 0.45, b + 0.15, h), u - float(i)) * (0.75 * smoothstep(0.50, 0.24, r) + 0.55 * exp(-r * r * 22.0)) * smoothstep(gaze_way.w, gaze_way.w * 0.55, d);
+}
+vec3 gazelit(vec3 at, vec3 n) {
+	if (gaze.w <= 0.0) { return vec3(0.0); }
+	float k = gaze_at(at); if (k <= 0.0) { return vec3(0.0); }
+	vec3 o = at - gaze.xyz; float d = length(o); return GAZE * (gaze.w * k * (0.25 + 0.75 * max(-dot(n, o / max(d, 0.05)), 0.0)) / (0.55 + d * 0.11 + d * d * 0.006));
+}
+
 // What the lamp puts here: hot in the middle, a ring round that, a soft edge, and a little spilt to the sides. (Light, not screen colours.)
 const vec3 TORCH = vec3(1.0, 0.90, 0.74);
 vec3 torchlit(vec3 at, vec3 n) {
-	if (torch.w <= 0.0) { return vec3(0.0); }
+	vec3 theirs = gazelit(at, n); if (torch.w <= 0.0) { return theirs; }
 	vec3 o = at - torch.xyz; float d = max(length(o), 0.05); o /= d; float r = acos(clamp(dot(o, torch_way.xyz), -1.0, 1.0));
 	float b = 1.05 * exp(-r * r * 34.0) + 0.50 * smoothstep(0.66, 0.26, r) + 0.045 * exp(-(r - 0.42) * (r - 0.42) * 300.0) + 0.030; float e = d * 0.17;
 	float back = 0.0;
@@ -98,7 +118,7 @@ vec3 torchlit(vec3 at, vec3 n) {
 		vec2 p = s.xz + q.xz * ((thrown.x - s.y) / max(q.y, 0.05)) + (at.xz + at.yy * vec2(0.6, 0.8)) * 0.35; p = p * 3.1 + vec2(sin(p.y * 2.3 + TIME * 0.9), sin(p.x * 2.7 - TIME * 0.8)) * 0.9; float net = (1.0 - abs(sin(p.x + 0.7 * sin(p.y * 1.3 + TIME * 0.7)))) * (1.0 - abs(sin(p.y * 1.1 - 0.8 * sin(p.x * 0.9 - TIME * 0.6)))) ;
 		e = f * 0.13; back = thrown.y * exp(-a * a * 9.0) * (0.22 + 3.0 * net * net) * (0.35 + 0.65 * max(-dot(n, q), 0.0)) / (0.40 + f * 0.08 + e * e);
 	}
-	return TORCH * (torch.w * (b * (0.18 + 0.82 * max(-dot(n, o), 0.0)) / (0.30 + d * 0.10 + d * d * 0.0289) + back));
+	return theirs + TORCH * (torch.w * (b * (0.18 + 0.82 * max(-dot(n, o), 0.0)) / (0.30 + d * 0.10 + d * d * 0.0289) + back));
 }
 
 // Its own shine, coming back to you from something smooth. `e`: how smooth.

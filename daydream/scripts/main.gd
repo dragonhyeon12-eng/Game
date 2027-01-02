@@ -158,6 +158,16 @@ func _bloom() -> void:
 	Keep.save()
 
 
+## Something's got you. You wake up on the train; there's a flower less; and where it happened, it's all still to do.
+func caught() -> void:
+	if busy: return
+	busy = true; walker.held = true; near = null; var it: Place = place; ui.prompt(""); ui.hush(); ui.black(true); sound.hush(); Keep.part.erase(it.id); var had := Keep.lose(it.id)
+	await get_tree().create_timer(2.6).timeout
+	Keep.rode = true; _arrive("train"); var s: Dictionary = {"eye": Vector3(-1.02, 1.12, 1.6), "yaw": -PI * 0.5, "pitch": -0.16, "stand": Vector3(-0.45, 0.02, 1.6), "foot": Vector3(-0.45, 0.02, 1.6)}; walker.put(s.stand, s.yaw); walker.sit(s); walker.pitch = -0.9; walker.cam.position = s.eye - s.stand
+	for i in 3: await get_tree().process_frame
+	ui.quiet(); ui.say("caught_flower" if had else "caught_none", 2.2); walker.held = false; busy = false; await ui.veil(0.0, 3.4); ui.black(false)
+
+
 ## The last train's gone: what happened next. Then you're on it after all.
 func finale() -> void:
 	busy = true; walker.held = true; ui.quiet(); await ui.last_words(["end_1", "end_2", "end_3"], "end_4"); Keep.ended = true; Keep.save()

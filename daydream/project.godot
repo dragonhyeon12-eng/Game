@@ -116,6 +116,22 @@ thrown={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+gaze={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+gaze_way={
+"type": "vec4",
+"value": Vector4(0, 0, -1, 1)
+}
+gaze_a={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+gaze_b={
+"type": "mat4",
+"value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
 street_a={
 "type": "mat4",
 "value": Projection(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

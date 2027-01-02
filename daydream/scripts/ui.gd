@@ -188,6 +188,10 @@ func veil(to: float, time: float) -> void:
 	var w := create_tween(); w.tween_property(_veil, "modulate:a", to, time).set_trans(Tween.TRANS_SINE); await w.finished
 
 
+## Shut, all at once, and it isn't light behind them.
+func black(on: bool) -> void: _veil.color = Color(0.010, 0.006, 0.008) if on else PALE; _veil.modulate.a = 1.0 if on else 0.0
+
+
 func prompt(s: String, small := false) -> void:
 	_prompt.visible = s != ""
 	if s != "" and _prompt.text != s: _prompt.text = s; _prompt.reset_size(); _place(_prompt, Vector2(0.5, 1.0), Vector2(0, -62))

@@ -59,6 +59,10 @@ void fragment() {
 		vec3 o = at - torch.xyz; float d = max(length(o), 0.05), e = acos(clamp(dot(o / d, torch_way.xyz), -1.0, 1.0)); float lean = dot(w, -v.xz) * 2.6 / max(rough, 0.24) * 0.3, fl = max(0.26 + lean * 0.95, 0.0); fl *= fl; fl = fl / (0.75 + fl); fl *= fl;
 		float lit = torch.w * (exp(-e * e * 26.0) + 0.22 * smoothstep(0.62, 0.30, e)) * (0.035 + fl * 3.4 * sheen * mix(0.45, 1.0, smoothstep(0.10, 0.30, rough))) / (1.0 + d * 0.10 + d * d * 0.006); glint += TORCH * (lit / (1.0 + lit * 0.9));          // (never quite white)
 	}
+	if (gaze.w > 0.0) {                                // and so does what's looking for you
+		vec3 o = gaze.xyz - at; float d = max(length(o), 0.05), k = gaze_at(at); vec2 to_it = normalize(o.xz + 0.001); float fl = max(0.24 + dot(w, to_it - v.xz * 0.6) * 0.9 / max(rough, 0.24) * 0.3 * 2.4, 0.0); fl *= fl;
+		glint += GAZE * (gaze.w * k * (0.085 + 0.75 * fl) / (0.75 + d * 0.09)); glint += GAZE * (gaze.w * (pow(max(dot(r, o / d), 0.0), e2) * 0.30 * e2 / 90.0) / (1.0 + d * 0.05));
+	}
 	glint += ember_glint(at, n, e3, CAMERA_POSITION_WORLD) * 0.6;
 	float net = min(texture(caustic, at.xz * 0.21 + a * 0.10 + vec2(TIME * 0.012, TIME * 0.009)).r, texture(caustic, at.zx * 0.17 - vec2(TIME * 0.011, -TIME * 0.010)).r);
 	vec3 of_it = tint_ * (now_ * (0.9 + net * 1.6) + torchlit(at, vec3(0.0, 1.0, 0.0)) * 0.55); of_it *= 1.0 - 0.75 * down; float some = 1.0 - pow(1.0 - body_, 1.0 / max(nv, 0.28));

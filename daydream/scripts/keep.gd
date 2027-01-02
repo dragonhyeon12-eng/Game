@@ -88,6 +88,17 @@ static func worn() -> int:
 	return 0
 
 
+## A flower less: the last that grew there, or if there weren't any, the last that grew before it. Were there any at all?
+static var lost := 0
+static func lose(from: String) -> bool:
+	var l := line(); var where: Array = [from] + l.slice(0, maxi(l.find(from), 0)).filter(func(s): return s != from); where = [from] + (func(): var o := where.slice(1); o.reverse(); return o).call(); var had := false
+	for s in where:
+		if not beds.get(s, []).is_empty():
+			beds[s].pop_back(); had = true; if beds[s].is_empty(): beds.erase(s)
+			break
+	lost += 1; save(); return had
+
+
 ## How overgrown the train is, 0..1
 static func grown() -> float:
 	if not rode: return 0.10                # (an ordinary train, nearly)
