@@ -314,6 +314,8 @@ func carry(w: Walker, delta: float) -> bool:
 	if not w.in_water:
 		if i < 0 or _level[i] - p.y < 1.25: return false
 		w.in_water = true; w.sink = minf(w.velocity.y, 0.0); main.sound.play("splash", -9.0 if w.sink > -2.0 else -4.0); main.ui.say("complex_swim", 3.0)
+	if climbing(w, delta): return true
+	brink = false
 	if i < 0: w.in_water = false; return false
 	var top: float = _level[i]; w.surface = top; w.velocity.y = 0.0; p += Vector3(w.velocity.x, 0, w.velocity.z) * delta; var dt := minf(delta, 0.05); var to := top - 1.36 + sin(_t * 1.2) * 0.018; var low := _bottom(i, p)
 	if p.y < to - 0.22: w.sink = lerpf(w.sink, 0.55, 1.0 - exp(-dt * 0.9))          # (down there you rise slowly, so there's time to look)
@@ -325,8 +327,9 @@ func carry(w: Walker, delta: float) -> bool:
 	p.z = minf(p.z, Z - 0.3)
 	if p.x < X0[i] + 4.33 or p.x > X1[i] - 0.33:                                       # out on to the side, if the water's high enough; otherwise it's a wall
 		var deck: bool = p.x < X0[i] + 4.33 or i < 2
-		if deck and top > -0.62: w.in_water = false; w.sink = 0.0; w.cam.position.y += p.y - 0.02; p.y = 0.02; p.x = X0[i] + 3.8 if p.x < X0[i] + 4.33 else X1[i] + 0.2; main.sound.play("drip", -12.0); w.position = p; return true
+		var n2 := Vector3(-1.0 if p.x < X0[i] + 4.33 else 1.0, 0, 0)
 		p.x = clampf(p.x, X0[i] + 4.33, X1[i] - 0.33)
+		if deck and top > -0.62: side(w, p, n2, top)
 	if top - low < 1.22: w.in_water = false; w.sink = 0.0; p.y = maxf(p.y, low + 0.02)
 	var go := Vector3(p.x - w.position.x, 0, p.z - w.position.z); w.position.y = p.y
 	for k in 3:                          # (what's in the way in the water's in the way)

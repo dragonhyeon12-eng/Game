@@ -59,17 +59,46 @@ func like() -> void:
 func carry(_w: Walker, _delta: float) -> bool: return false
 
 
-## Into the water: you float, with your chin just over it, and climb out wherever you like. `out`: how far a point is outside the water (below zero: in it).
+## The side of a pool. It's a wall: you stop at it. Facing it with your head out, a jump pulls you up over it.
+const BODY := 0.32                       # how near the side you can get
+var brink := false                       # at the side, and there's room to stand up there
+var _climb_ := {}                          # climbing out: {from, to, t}
+func climbing(w: Walker, delta: float) -> bool:
+	if _climb_.is_empty(): return false
+	_climb_.t += delta / 0.95; var t := minf(_climb_.t, 1.0); var a: Vector3 = _climb_.from; var b: Vector3 = _climb_.to; var up := smoothstep(0.0, 0.72, t); var over := smoothstep(0.38, 1.0, t)
+	w.position = Vector3(lerpf(a.x, b.x, over), lerpf(a.y, b.y, up), lerpf(a.z, b.z, over)); w.velocity = Vector3.ZERO; w.sink = 0.0; brink = false
+	if t >= 1.0: _climb_ = {}; w.in_water = false; main.sound.play("drip", -10.0)
+	return true
+
+
+## At the side, which is that way (`n`, level): can you get up there from `p`, and do you want to?
+func side(w: Walker, p: Vector3, n: Vector3, top: float) -> void:
+	brink = false
+	if p.y < top - 1.75 or (Basis(Vector3.UP, w.yaw) * Vector3.FORWARD).dot(n) < 0.35: return
+	var to := Vector3(p.x, 0.02, p.z) + n * (BODY + 0.36)
+	if not bounds.has_point(Vector2(to.x, to.z)) or w.test_move(Transform3D(Basis.IDENTITY, to + Vector3.UP * 0.05), Vector3.UP * 0.02): return
+	brink = true
+	if not has_meta("told"): set_meta("told", true); main.ui.say("climb_touch" if main.touch.visible else "climb_keys", 4.0)
+	if w._ask > 0.0: w._ask = 0.0; _climb_ = {"from": p, "to": to, "t": 0.0}; main.hands.reach("rail", Vector3(p.x, 0.02, p.z) + n * (BODY + 0.10), 0.85); main.sound.play("splash", -15.0, 1.15)
+
+
+## Into the water: you float, with your chin just over it, and climb out at the side. `out`: how far a point is outside the water (below zero: in it).
 var _float_t := 0.0
 func swim(w: Walker, delta: float, top: float, out: Callable, say: String) -> bool:
 	var p := w.position
 	if not w.in_water:
 		if out.call(p) > 0.0 or p.y > 0.05: return false           # (over it, in the middle of a jump)
 		w.in_water = true; w.surface = top; w.sink = minf(w.velocity.y, 0.0); main.sound.play("splash", -9.0 if w.sink > -2.0 else -4.0); main.ui.say(say, 4.0)
-	_float_t += delta; p += Vector3(w.velocity.x, 0, w.velocity.z) * delta; w.velocity.y = 0.0
+	if climbing(w, delta): return true
+	_float_t += delta; var was: float = out.call(p); p += Vector3(w.velocity.x, 0, w.velocity.z) * delta; w.velocity.y = 0.0; var n := Vector3.ZERO
+	for k in 3:                          # (three times, for the corners)
+		var d: float = out.call(p); if d <= -BODY - 0.03: break
+		var g := Vector3(out.call(p + Vector3(0.02, 0, 0)) - out.call(p - Vector3(0.02, 0, 0)), 0, out.call(p + Vector3(0, 0, 0.02)) - out.call(p - Vector3(0, 0, 0.02))).normalized()
+		if k == 0: n = g
+		p -= g * maxf(0.0, d - maxf(-BODY, was - delta * 1.6))          # (stepping in, you drift clear of it; you don't jump)
 	w.sink += ((top - 1.36 + sin(_float_t * 1.2) * 0.018 - p.y) * 9.0 - w.sink * 3.2) * delta; p.y = maxf(p.y + w.sink * delta, top - 2.45)
-	if out.call(p) > 0.22: w.in_water = false; w.sink = 0.0; w.cam.position.y += p.y - 0.02; p.y = 0.02; main.sound.play("drip", -12.0)
-	w.position = p
+	w.position = p; brink = false
+	if n != Vector3.ZERO: side(w, p, n, top)
 	return true
 
 

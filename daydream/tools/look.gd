@@ -56,6 +56,9 @@ func _initialize() -> void:
 						m.hands.main = m; m.hands._process(0.05)
 					m.hands.main = null
 				if w[0] == "doze": m.lens.hold_ = float(w[1])          # eyes half shut (0 to 1)
+				if w[0] == "haul": m.place._climb_ = {"from": Vector3(1.73, -1.48, -8.0), "to": Vector3(2.41, 0.02, -8.0), "t": 0.0}; m.walker.in_water = true; m.hands.reach("rail", Vector3(2.15, 0.02, -8.0), 9.0); for i in 40: if m.place._climb_.get("t", 2.0) < float(w[1]): m.place.climbing(m.walker, 0.03)
+				if w[0] == "crowd": for i in int(float(w[1]) * 30.0): m.place.crowd.step(1.0 / 30.0, m.walker.position)
+				if w[0] == "haul": await process_frame; await process_frame; m.place.set_process(false); m.walker.set_physics_process(false)
 				if w[0] == "spin": m.lens.set_process(false); m.lens._glass.set_shader_parameter("sweep", Vector2(float(w[1]), 0.0))          # turning (how much of the picture's width)
 				if w[0] == "wet": m.lens.wet = float(w[1]); m.lens._glass.set_shader_parameter("wet", m.lens.wet); m.lens.set_meta("k", 1)         # just out of the water (1 to 0)
 				if w[0] == "under": m.walker.in_water = true; m.walker.surface = 9.0; for i in 12: await process_frame

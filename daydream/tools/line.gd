@@ -20,6 +20,7 @@ func walk(points: Array, run := true) -> void:          # [x, z] each
 			var d := Vector2(q[0] - w.position.x, q[1] - w.position.z)
 			if d.length() < 0.45: there = true; break
 			w.yaw = atan2(-d.x, -d.y); w.stick = Vector2(0, -1) if not round_it or still == 0 or i % 30 > 22 else Vector2(1.0 if still % 4 < 2 else -1.0, 0.0); w.run = run and d.length() > 1.5; w.stamina = 1.0; await physics_frame
+			if w.in_water and m.place.brink: w.jump()          # (up over the side)
 			if i % 12 == 0: trail.append([m.place.id, Keep.done.size(), w.position.x, w.position.y, w.position.z])
 			if m.busy: w.stick = Vector2.ZERO; return
 			if i % 30 == 29:

@@ -90,7 +90,8 @@ func _layers() -> void:
 # ---------------------------------------------------------------- the people
 
 func _people() -> void:
-	crowd = Crowd.new(); add_child(crowd); crowd.setup(170, {"above": Vector3(0.80, 0.81, 0.83), "below": Vector3(0.54, 0.52, 0.51)}); var r := RandomNumberGenerator.new(); r.seed = 12; var many: int = [4, 6, 7, 7][Keep.tier()]
+	crowd = Crowd.new(); add_child(crowd); for x in PILLARS: crowd.posts.append(Vector2(x, 4.3))
+	crowd.steps = {"x": STAIR, "z": WIDE + 0.25, "top": 4.1, "run": 6.75, "many": 24, "wide": 1.55}; crowd.setup(170, {"above": Vector3(0.80, 0.81, 0.83), "below": Vector3(0.54, 0.52, 0.51)}); var r := RandomNumberGenerator.new(); r.seed = 12; var many: int = [4, 6, 7, 7][Keep.tier()]
 	for d in DOORS:
 		for i in many: var p := Vector3(d + r.randf_range(-1.7, 1.7), 0, 0.62 + i * 0.44 + r.randf_range(-0.12, 0.12)); crowd.add(p, r.randf_range(-0.55, 0.55), Crowd.PHONE if r.randf() < 0.42 else Crowd.STAND)
 	for x in _benches(0): for e in [-0.55, 0.0]: if r.randf() < 0.9: crowd.add(Vector3(x + e, 0, 7.0), 0.0, Crowd.SIT_PHONE if r.randf() < 0.5 else Crowd.SIT)
@@ -101,12 +102,14 @@ func _people() -> void:
 		crowd.add(Vector3(x, 0, z), r.randf_range(-0.9, 0.9) if r.randf() < 0.7 else r.randf_range(-PI, PI), Crowd.PHONE if r.randf() < 0.45 else Crowd.STAND)
 	for i in 17:                         # still coming down the stairs, or going along to a better place
 		var on := i < 7; var p := Vector3(STAIR + r.randf_range(-1.5, 1.5), 0.0, 7.6) if on else Vector3(r.randf_range(-24, 24), 0, r.randf_range(4.9, 5.9)); var q := crowd.add(p, 0.0, Crowd.STAND, 1.05)
-		if on: q.wait = i * 1.7 + 0.2; q.p = Vector3(STAIR + 1.2 * (1 if i % 2 else -1), 3.4, 13.6); q.to = [Vector3(STAIR + 1.2 * (1 if i % 2 else -1), 0.0, 7.7), Vector3(STAIR + r.randf_range(-3, 3), 0, 5.6)]
+		if on: q.wait = 0.0; q.p = Vector3(STAIR + 1.2 * (1 if i % 2 else -1), 0.0, 11.3 + i * 0.86 + r.randf_range(-0.15, 0.15)); q.p.y = crowd.tread(q.p.z); q.pace *= 0.82; q.go = 0.8; q.to = [Vector3(STAIR + 1.2 * (1 if i % 2 else -1), 0.0, 7.1), Vector3(STAIR + r.randf_range(-3, 3), 0, 5.6)]
 		else: q.wait = r.randf() * 5.0
 		q.to.append(Vector3(r.randf_range(-23, 23), 0, r.randf_range(4.9, 5.9))); q.to.append(Vector3(q.to[-1].x + 0.4, 0, r.randf_range(2.9, 3.6))); q["rest"] = r.randf_range(-0.5, 0.5)
 	for i in [16, 26, 32, 34][Keep.tier()]:
 		var p := Vector3(r.randf_range(-24, 24), 0, FAR - r.randf_range(0.8, 3.4)); crowd.add(p, PI + r.randf_range(-0.6, 0.6), Crowd.PHONE if r.randf() < 0.45 else Crowd.STAND)
 	for x in _benches(1): crowd.add(Vector3(x - 0.5, 0, FAR - WIDE + 0.58), PI, Crowd.SIT_PHONE); crowd.add(Vector3(x + 0.1, 0, FAR - WIDE + 0.58), PI, Crowd.SIT)
+	for q in crowd.all:                  # (nobody's standing in a pillar)
+		for c: Vector2 in crowd.posts: if absf(q.p.x - c.x) < 0.58 and absf(q.p.z - c.y) < 0.58: q.p.x = c.x + (0.62 if q.p.x > c.x else -0.62)
 
 
 ## The doors are open: everybody on, a few at a time.
@@ -121,6 +124,7 @@ func _all_aboard() -> void:
 		for k in l.size():
 			var q: Dictionary = l[k]; q.what = Crowd.STAND if q.what != Crowd.PHONE else Crowd.PHONE; q.wait = 0.5 + k * 0.85 + r.randf() * 0.4; q.pace = maxf(q.pace, 1.0); q.erase("rest"); var inside := Vector3(x + r.randf_range(-2.3, 2.3), 0, -r.randf_range(0.95, 2.15)); q["rest"] = r.randf_range(-PI, PI)
 			q.to = [Vector3(x + r.randf_range(-0.25, 0.25), 0, 0.85), Vector3(x + r.randf_range(-0.2, 0.2), 0, -0.55), inside]
+			if q.p.z > 7.3: q.to.push_front(Vector3(q.p.x, 0, 7.1))          # (down the stairs first)
 
 
 func tick(delta: float) -> void:

@@ -12,7 +12,7 @@ const T := {
 	"language": ["한국어로", "In English"],
 	"to_train": ["Back to the train", "열차로 돌아가기"], "to_title": ["Back to the start", "처음 화면으로"],
 	# things to do
-	"run": ["Run", "달리기"], "jump": ["Jump", "점프"], "dive": ["Dive", "잠수"], "sit": ["Sit down", "앉기"], "sit_here": ["Sit in the grass", "풀밭에 앉기"], "stand": ["Get up", "일어나기"], "off": ["Get off at: ", "내리기: "], "choose": ["Choose a stop", "내릴 곳 고르기"],
+	"run": ["Run", "달리기"], "jump": ["Jump", "점프"], "dive": ["Dive", "잠수"], "climb": ["Climb", "올라가기"], "climb_touch": ["At the side, Jump becomes Climb: up and out.", "물가에서는 점프 버튼이 올라가기로 바뀝니다."], "climb_keys": ["Space, facing the side: up and out.", "물가를 보고 스페이스를 누르면 밖으로 올라갑니다."], "sit": ["Sit down", "앉기"], "sit_here": ["Sit in the grass", "풀밭에 앉기"], "stand": ["Get up", "일어나기"], "off": ["Get off at: ", "내리기: "], "choose": ["Choose a stop", "내릴 곳 고르기"],
 	"door": ["Go through", "들어가기"], "door_train": ["Back to the train", "열차로 돌아가기"], "in": ["breathe in", "들이쉬고"], "out": ["breathe out", "내쉬고"],
 	"kite": ["Pick up the kite", "연 줍기"], "tie": ["Tie the kite to the post", "연을 기둥에 묶기"], "whistle": ["Whistle", "휘파람 불기"], "crawl": ["Into the drain", "배수관 안으로"],
 	"boat": ["Take a paper boat", "종이배 집기"], "float": ["Set it on the water", "물에 띄우기"], "tea": ["Pour the tea", "차 따르기"], "lie": ["Close your eyes", "눈 감기"], "cord": ["Pull the cord", "줄 당기기"],

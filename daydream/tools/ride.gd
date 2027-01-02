@@ -21,7 +21,12 @@ func do(say: String) -> bool:            # go to whatever offers this, face it, 
 	return false
 
 func _swim(from: Vector3, face: float) -> void:
-	m.walker.put(from, face); m.walker.stick = Vector2(0, -1); ok("into the water", await wait(func(): return m.walker.in_water, 8.0)); ok("and out the other side", await wait(func(): return not m.walker.in_water, 40.0)); m.walker.stick = Vector2.ZERO
+	m.walker.put(from, face); m.walker.stick = Vector2(0, -1); ok("into the water", await wait(func(): return m.walker.in_water, 8.0)); await _out(from)
+
+## The side is a wall: pushing at it does nothing, and then you climb.
+func _out(from: Vector3) -> void:
+	ok("the far side", await wait(func(): return m.place.brink, 40.0)); var a: Vector3 = m.walker.position; await wait(func(): return false, 6.0); var b: Vector3 = m.walker.position; ok("is a wall (%.3f m in six seconds of pushing)" % Vector2(a.x - b.x, a.z - b.z).length(), m.walker.in_water and Vector2(a.x - b.x, a.z - b.z).length() < 0.3)
+	m.walker.jump(); ok("and up out of it", await wait(func(): return not m.walker.in_water, 6.0)); m.walker.stick = Vector2.ZERO; await wait(func(): return m.walker.is_on_floor(), 4.0); ok("standing (%s)" % m.walker.position, m.walker.position.y > -0.05 and m.walker.position.distance_to(from) > 1.0)
 
 func breaths(n: int) -> void: await wait(func(): return m.count >= n, 200.0)
 
@@ -63,7 +68,7 @@ func _initialize() -> void:
 				ok("eight birds", m.place.birds.size() == 8); await wait(func(): return m.place.finished, 40.0)
 			"pool":
 				for i in 5: do("boat"); m.walker.put(Vector3(-2.75, 0.02, -4.0), -PI * 0.5); await process_frame; await process_frame; ok("boat %d floats" % i, do("float")); await wait(func(): return false, 1.0)
-				m.walker.put(Vector3(-2.6, 0.02, -8.0), -PI * 0.5); m.walker.stick = Vector2(0, -1); ok("into the water", await wait(func(): return m.walker.in_water, 5.0)); ok("and out the other side", await wait(func(): return not m.walker.in_water, 15.0)); m.walker.stick = Vector2.ZERO; await wait(func(): return m.place.finished, 12.0)
+				m.walker.put(Vector3(-2.6, 0.02, -8.0), -PI * 0.5); m.walker.stick = Vector2(0, -1); ok("into the water", await wait(func(): return m.walker.in_water, 5.0)); await _out(Vector3(-2.6, 0.02, -8.0)); await wait(func(): return m.place.finished, 12.0)
 			"baths":
 				m.walker.put(Vector3(2.7, 0.02, 0.6), 0.0); m.walker.stick = Vector2(0, -1); var all: bool = await wait(func(): return m.place.order.size() >= 8, 40.0); m.walker.stick = Vector2.ZERO; ok("every stripe hums (%d)" % m.place.order.size(), all)
 				ok("the song comes back, and the evening", await wait(func(): return m.place.finished and m.place.dusk > 0.99, 60.0)); await _swim(Vector3(2.6, 0.02, -12.0), PI * 0.5)

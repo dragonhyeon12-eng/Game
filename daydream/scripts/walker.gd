@@ -56,6 +56,7 @@ func turn(d: Vector2) -> void:
 func jump() -> void:
 	if held or seat != null: return
 	if in_water:
+		if place.brink: _ask = 0.3; return          # (at the side: out)
 		if absf(sink) < 1.0: sink = -3.4; place.main.sound.play("splash", -15.0, 1.25)
 	else: _ask = 0.16
 

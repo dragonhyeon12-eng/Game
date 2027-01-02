@@ -89,7 +89,7 @@ func _draw_pad() -> void:
 		var c := Vector2(_pad.size.x * 0.5, _pad.size.y - 124.0); var c2 := Color(1.0, 0.62, 0.50) if w.tired else Color(1.0, 0.86, 0.48)
 		_pad.draw_line(c - Vector2(84, 0), c + Vector2(84, 0), Color(0.25, 0.16, 0.22, 0.30 * _bar), 9.0, true); _pad.draw_line(c - Vector2(82, 0), c + Vector2(-82 + 164.0 * w.stamina, 0), Color(c2, 0.92 * _bar), 5.0, true)
 	if _buttons():
-		_round(JUMP, Words.t("dive" if w.in_water else "jump"), _hop > 0.0, 1.0); _round(RUN, Words.t("run"), w.run, 0.4 if w.tired or w.in_water else 1.0)
+		_round(JUMP, Words.t(("climb" if w.place and w.place.brink else "dive") if w.in_water else "jump"), _hop > 0.0, 1.0); _round(RUN, Words.t("run"), w.run, 0.4 if w.tired or w.in_water else 1.0)
 	if _shown <= 0.0: return
 	_pad.draw_circle(_from, REACH, Color(1, 1, 1, 0.10 * _shown)); _pad.draw_arc(_from, REACH, 0, TAU, 56, Color(1, 1, 1, 0.45 * _shown), 2.0, true)
 	_pad.draw_circle(_at, 34.0, Color(1, 1, 1, 0.42 * _shown))

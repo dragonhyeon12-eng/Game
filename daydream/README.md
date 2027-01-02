@@ -66,6 +66,8 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 
 ## Update log
 
+**3.7.2, Solid sides.** The side of a pool is a wall: you stop at it, where you used to sink into it and pop up on the deck. Face the side and Jump becomes Climb, and you pull yourself out. In the full station the people coming down the stairs walk on the steps; they used to go through them. `tools/people.gd` checks that.
+
 **3.7.1, Look quickly.** Turn fast and the picture smears the way you turned. Slow looking stays sharp. There's a button for it in the menu, and it's off for anyone who's asked their device for less movement. And coming up out of the water, the first sheet of it runs down in smooth waves; it used to be jagged.
 
 **3.7, Behind your eyelids.** It was never a camera. It's what seeing is like when you're asleep.

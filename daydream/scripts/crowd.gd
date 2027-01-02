@@ -14,6 +14,8 @@ var _shade: MultiMesh
 var _who: Array = []                    # and who's in it
 var _rng := RandomNumberGenerator.new()
 var _turn := 0
+var posts: Array = []                   # pillars to go round: Vector2(x, z)
+var steps := {}                         # stairs they come down: {x, z (the foot), top, run, many, wide}
 
 
 ## The eight of them, close up, then from further off. They were made beforehand (tools/bake/people.py).
@@ -79,8 +81,11 @@ func step(delta: float, you: Vector3) -> void:
 						if j == k: continue
 						var e: Vector3 = q.p - all[j].p; e.y = 0.0; var f := e.length_squared()
 						if f < 0.50 and f > 0.0001: var l := sqrt(f); side += e / l * (0.71 - l) * (1.5 if way.dot(e) < 0.0 else 0.5)
+					for c: Vector2 in posts:
+						var e := Vector3(q.p.x - c.x, 0, q.p.z - c.y); var l := e.length()
+						if l < 0.95 and l > 0.01 and way.dot(e) < 0.2: var past := Vector3(-e.z, 0, e.x) / l; side += e / l * (0.95 - l) * 2.4 + past * signf(past.dot(way) + 0.01) * 0.5
 					q["side"] = side.limit_length(0.9)
-				var v: Vector3 = (to.normalized() + q.side).limit_length(1.0) * q.pace; q.p += Vector3(v.x, 0, v.z) * delta; q.p.y = move_toward(q.p.y, q.to[0].y, delta * 1.2 * (absf(up) + 0.2)); q.face = atan2(-v.x, -v.z) if v.length() > 0.12 else q.face; q.go = move_toward(q.go, clampf(v.length() / 1.1, 0.0, 1.0), delta * 4.0); q.phase = fposmod(q.phase + v.length() * delta / (1.32 * q.size), 1.0); q["still"] = 0.0
+				var v: Vector3 = (to.normalized() + q.side).limit_length(1.0) * q.pace; q.p += Vector3(v.x, 0, v.z) * delta; _feet(q, up, delta); q.face = atan2(-v.x, -v.z) if v.length() > 0.12 else q.face; q.go = move_toward(q.go, clampf(v.length() / 1.1, 0.0, 1.0), delta * 4.0); q.phase = fposmod(q.phase + v.length() * delta / (1.32 * q.size), 1.0); q["still"] = 0.0
 		if q.to.is_empty(): q.go = move_toward(q.go, 0.0, delta * 4.0); q.face = q.get("rest", q.face)
 		q.p += off * delta; q.yaw = lerp_angle(q.yaw, q.face, 1.0 - exp(-delta * 6.0))
 		if absf(angle_difference(q.yaw, q.face)) < 0.004: q.yaw = q.face
@@ -88,6 +93,15 @@ func step(delta: float, you: Vector3) -> void:
 	_shade.visible_instance_count = all.size()
 	for k in all.size(): _shade.set_instance_transform(k, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * (all[k].size if not all[k].has("out") else 0.001)), all[k].p))
 	if all.any(func(q): return q.has("out")): all = all.filter(func(q): return not q.has("out"))
+
+
+## What's under them: on stairs, the step they're on.
+func _feet(q: Dictionary, up: float, delta: float) -> void:
+	if steps.is_empty() or q.p.z < steps.z - 0.05 or absf(q.p.x - steps.x) > 2.3: q.p.y = move_toward(q.p.y, q.to[0].y, delta * 1.2 * (absf(up) + 0.2)); return
+	q.p.x = clampf(q.p.x, steps.x - steps.wide, steps.x + steps.wide); q.p.y = move_toward(q.p.y, tread(q.p.z), delta * 1.1)
+
+
+func tread(z: float) -> float: return clampf(ceilf((z - steps.z) / steps.run * steps.many), 0.0, steps.many) * steps.top / steps.many
 
 
 ## They've left.
