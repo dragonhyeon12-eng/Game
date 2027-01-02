@@ -94,15 +94,15 @@ float street_glint(vec3 at, vec3 n, float e, vec3 eye) {
 // How much of that light gets here. (scripts/crawler.gd asks the same question, of you.)
 const vec3 GAZE = vec3(1.0, 0.69, 0.15);
 const float GAZE_WIDE = 0.62;
-float gaze_at(vec3 at) {
+float gaze_at(vec3 at, float soft) {
 	vec3 o = at - gaze.xyz; float d = max(length(o), 0.05), r = acos(clamp(dot(o / d, gaze_way.xyz), -1.0, 1.0)); if (r > 0.60 || d > gaze_way.w) { return 0.0; }
 	vec2 f = normalize(gaze_way.xz + vec2(0.0001, 0.0)); float h = length(o.xz), u = clamp(atan(f.x * o.z - f.y * o.x, dot(f, o.xz)) / GAZE_WIDE * 0.5 + 0.5, 0.0, 1.0) * 31.0; int i = int(min(u, 30.0)), k = i + 1;
 	float a = i < 16 ? gaze_a[i / 4][i % 4] : gaze_b[(i - 16) / 4][i % 4], b = k < 16 ? gaze_a[k / 4][k % 4] : gaze_b[(k - 16) / 4][k % 4];
-	return mix(smoothstep(a + 0.45, a + 0.15, h), smoothstep(b + 0.45, b + 0.15, h), u - float(i)) * (0.75 * smoothstep(0.50, 0.24, r) + 0.55 * exp(-r * r * 22.0)) * smoothstep(gaze_way.w, gaze_way.w * 0.55, d);
+	return mix(smoothstep(a + 0.30 + soft, a + 0.30 - soft, h), smoothstep(b + 0.30 + soft, b + 0.30 - soft, h), u - float(i)) * (0.75 * smoothstep(0.50, 0.24, r) + 0.55 * exp(-r * r * 22.0)) * smoothstep(gaze_way.w, gaze_way.w * 0.55, d);
 }
 vec3 gazelit(vec3 at, vec3 n) {
 	if (gaze.w <= 0.0) { return vec3(0.0); }
-	float k = gaze_at(at); if (k <= 0.0) { return vec3(0.0); }
+	float k = gaze_at(at, 0.15); if (k <= 0.0) { return vec3(0.0); }
 	vec3 o = at - gaze.xyz; float d = length(o); return GAZE * (gaze.w * k * (0.25 + 0.75 * max(-dot(n, o / max(d, 0.05)), 0.0)) / (0.55 + d * 0.11 + d * d * 0.006));
 }
 

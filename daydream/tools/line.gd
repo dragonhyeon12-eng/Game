@@ -134,7 +134,8 @@ func _last(all: Array) -> void:
 
 ## 13: down through the water, up the tiles, through the rooms with the open eyes, round and round, and out by the mouth.
 func _drowned(all: Array) -> void:
-	await go("drowned", all + Keep.DEEP); var p = m.place; var low := func(n: int) -> void: ok("chain %d" % n, p.chain == n); ok("and the water goes down", await until(func(): return p._going < 0.0 and absf(p._lv - p.LEVEL[n]) < 0.02, 30.0))
+	await go("drowned", all + Keep.DEEP); var p = m.place; p.crawler.blind = true;          # (tools/hunt.gd is about that)
+	var low := func(n: int) -> void: ok("chain %d" % n, p.chain == n); ok("and the water goes down", await until(func(): return p._going < 0.0 and absf(p._lv - p.LEVEL[n]) < 0.02, 30.0))
 	await walk([[0, 30], [0, 24], [-3.6, 18.2], [-7.6, 18.2], [-12.0, 18.2], [-12.2, 12.8]]); ok("up on the shelf (%.2f)" % w.position.y, w.position.y > 0.2); await use("chain"); await low.call(1)
 	await walk([[-12.0, 18.2], [-7.6, 18.2], [6.5, 8.0], [6.5, 1.0], [6.5, -3.0]]); ok("swimming in the big one", w.in_water); await _far(p); await walk([[27.5, -2.5], [27.5, 3.0]]); ok("in under the wall", w.position.z > 2.0)
 	await walk([[26.0, 14.0], [28.6, 14.0]]); ok("out of the water, into the first tower (%.2f)" % w.position.y, w.is_on_floor() and w.position.y > -2.3 and not w.in_water)

@@ -448,7 +448,42 @@ def footstep(under, which):
 
 
 # ---------------------------------------------------------------- small sounds
+def crawler(name):
+    """What lives in the drowned baths: wet rope and cable pulled over tiles, bone and pipe put down one after another, and a chest with air going through it."""
+    r = np.random.default_rng(sum(map(ord, name)) * 7); t = lambda s: np.arange(int(s * SR)) / SR; N = lambda n: r.normal(size=n)
+    def tail(x, secs, wet, dark=2200): x = np.concatenate([x, np.zeros(int(secs * SR))]); y = np.stack([x, x], 1); y = y + reverb(y, secs, dark) * wet; n = len(y); return y * np.clip((n - np.arange(n)) / (0.4 * SR), 0, 1)[:, None]
+    def band(x, f, q): return signal.sosfilt(signal.butter(2, [f / q / (SR / 2), min(f * q, SR * 0.45) / (SR / 2)], "band", output="sos"), x)
+    def slow(n, f): k = max(2, int(n / SR * f)); a = r.random(k + 1); a[-1] = a[0]; return np.interp(np.arange(n) / n * k, np.arange(k + 1), a)          # (wanders, and ends where it began)
+    def throat(x, open_): return sum(band(x, v * open_, 1.16) * g for v, g in zip((420, 980, 2350, 3300), (1.0, 0.75, 0.32, 0.16)))          # (something like a mouth)
+    if name.startswith("crawler_drag"):       # it goes round
+        L = int(6.4 * SR); n = np.concatenate([N(L)] * 2); body = band(n, 420, 2.4)[L:] * (0.25 + 0.75 * slow(L, 5) ** 1.6); grit = hp(n, 2200, 1)[L:] * np.clip(slow(L, 38) - 0.52, 0, 1) * 0.55; low = lp(n, 120, 2)[L:] * (0.5 + 0.5 * slow(L, 3)) * 2.2; y = body * 0.9 + grit + low
+        for k in range(26):                   # over the gaps between the tiles; now and then an iron end
+            q = t(0.5); iron = k % 6 == 1; f = r.uniform(1500, 2600) if iron else r.uniform(260, 420)
+            g = (np.sin(2 * np.pi * f * q) * np.exp(-q / 0.07) + 0.5 * np.sin(2 * np.pi * f * 1.51 * q) * np.exp(-q / 0.04)) * (0.10 if iron else 0.22) * np.clip(q / 0.001, 0, 1) + lp(N(len(q)), 1800, 1) * np.exp(-q / 0.010) * 0.5; put(y, g * r.uniform(0.3, 1.0), r.random() * 6.4)
+        y = np.stack([y, y], 1); y = (y + reverb(y, 1.6, 1800, 5) * 0.35) * np.array([1.0, 0.45] if name.endswith("l") else [0.45, 1.0]); return np.tanh(y * 0.95) * 0.8
+    if name.startswith("crawler_step"):       # a hand, or a foot, or the end of a pipe
+        k = int(name[-1]); x = t(0.6); f = (172, 228, 143, 310)[k - 1]; y = np.sin(2 * np.pi * (f * x + 1.4 * (1 - np.exp(-x / 0.008)))) * np.exp(-x / 0.045) * 0.9 + np.sin(2 * np.pi * f * 2.74 * x) * np.exp(-x / 0.022) * 0.45 + np.sin(2 * np.pi * 62 * x) * np.exp(-x / 0.07) * 0.9 + hp(N(len(x)), 1500, 1) * np.exp(-x / 0.0035) * 0.7
+        if k == 4: y += (np.sin(2 * np.pi * 1180 * x) + 0.6 * np.sin(2 * np.pi * 1813 * x)) * np.exp(-x / 0.10) * 0.13
+        for j in range(3): i = int((0.035 + 0.028 * j + 0.02 * r.random()) * SR); q = x[: len(x) - i]; y[i:] += (np.sin(2 * np.pi * r.uniform(700, 1150) * q) * np.exp(-q / 0.006) * 0.34 + hp(N(len(q)), 2500, 1) * np.exp(-q / 0.0015) * 0.3) * (0.9 - 0.2 * j)          # (its nails, after)
+        y += band(N(len(x)), 900, 2.2) * np.clip(x / 0.02, 0, 1) * np.exp(-x / 0.10) * 0.34; return tail(y * np.clip(x / 0.0008, 0, 1), 1.9, 0.55) * 0.52
+    if name == "crawler_breath":              # in, through too many teeth; held; and out, and there's water in it
+        x = t(3.9); in_ = np.sin(np.pi * np.clip(x / 1.35, 0, 1)) ** 1.5; out_ = np.where(x > 1.75, np.clip((x - 1.75) / 0.22, 0, 1) * np.exp(-np.clip(x - 2.0, 0, None) / 0.62), 0); n = N(len(x)); ph = np.cumsum((27 + 7 * np.sin(2 * np.pi * 0.8 * x) - 5 * np.clip(x - 1.8, 0, 2)) * (0.55 + 0.9 * slow(len(x), 14))) / SR; rattle = np.exp(-(ph % 1.0) * 5.5) * 2.2
+        y = throat(n, 1.18) * in_ * 0.75 * (0.75 + 0.25 * rattle) + throat(n * (0.25 + rattle), 0.84) * out_ * 1.5 + hp(n, 3500, 1) * in_ * 0.07 + np.sin(2 * np.pi * np.cumsum(58 - 9 * np.clip(x - 1.8, 0, 2)) / SR) * out_ * rattle * 0.28
+        return tail(np.tanh(y * 1.5) * np.clip((3.9 - x) / 0.3, 0, 1), 2.2, 0.55, 1900) * 0.62
+    if name == "crawler_saw":                 # it stops. The air goes in, and something in its neck winds up
+        x = t(2.3); u = x / 2.3; gasp = np.clip(x / 0.03, 0, 1) * np.exp(-((x - 0.20) / 0.17) ** 2); ph = np.cumsum((31 + 78 * np.clip((x - 0.25) / 1.1, 0, 1) ** 1.6) * (1 + 0.05 * np.sin(2 * np.pi * 9 * x))) / SR; croak = np.exp(-(ph % 1.0) * 8.0); e = np.clip((x - 0.22) / 0.12, 0, 1) * np.clip((2.3 - x) / 0.7, 0, 1)
+        y = throat(N(len(x)), 1.35) * gasp * 2.2 + throat(croak * (1.0 + 0.5 * N(len(x))), 1.15) * e * 2.6; g = 196 * (1 + 0.22 * u + 0.012 * np.sin(2 * np.pi * 6.3 * x)); y += sum(np.sin(2 * np.pi * np.cumsum(g * k) / SR + k) * a for k, a in ((1, 0.10), (1.414, 0.09), (2.07, 0.06), (3.33, 0.035))) * e * (0.6 + 0.4 * croak)
+        for a in (0.31, 0.44, 0.52, 0.71, 0.78, 0.97, 1.10): i = int(a * SR); q = x[: len(x) - i]; y[i:] += (np.sin(2 * np.pi * r.uniform(520, 900) * q) * np.exp(-q / 0.006) * 0.8 + hp(N(len(q)), 1800, 1) * np.exp(-q / 0.002) * 0.7) * r.uniform(0.35, 0.8)          # (bones)
+        return tail(np.tanh(y * 1.3), 3.0, 0.6, 2400) * 0.66
+    if name == "crawler_bite":                # all of it at once, and then teeth
+        x = t(1.7); rush = band(N(len(x)), 520, 2.6) * np.clip(x / 0.11, 0, 1) ** 2 * np.exp(-np.clip(x - 0.12, 0, None) / 0.07) * 1.9; ph = np.cumsum(88 + 120 * np.exp(-((x - 0.13) / 0.12) ** 2)) / SR; y = rush + throat(np.exp(-(ph % 1.0) * 6.0) * (1 + 0.8 * N(len(x))), 1.15) * np.clip(x / 0.05, 0, 1) * np.exp(-np.clip(x - 0.14, 0, None) / 0.13) * 5.0
+        for a, g in ((0.155, 1.0), (0.172, 0.7), (0.24, 0.4)): i = int(a * SR); q = x[: len(x) - i]; y[i:] += (np.sin(2 * np.pi * 1420 * q) * np.exp(-q / 0.006) + 0.8 * np.sin(2 * np.pi * 2310 * q) * np.exp(-q / 0.004) + hp(N(len(q)), 2400, 1) * np.exp(-q / 0.003) + 2.4 * np.sin(2 * np.pi * (47 * q + 2.2 * (1 - np.exp(-q / 0.03)))) * np.exp(-q / 0.24)) * g
+        return tail(np.tanh(y * 1.1), 2.6, 0.45, 1500) * 0.85
+    raise SystemExit("no such sound: " + name)
+
+
 def small(name):
+    if name.startswith("crawler_"): return crawler(name)
     t = lambda s: np.arange(int(s * SR)) / SR; r = np.random.default_rng(abs(hash(name)) % 1000 if name == "" else sum(map(ord, name)))
     def tail(x, secs=1.6, wet=0.4, dark=3000): x = np.concatenate([x, np.zeros(int(secs * SR))]); y = np.stack([x, x], 1); y = y + reverb(y, secs, dark) * wet; n = len(y); return y * np.clip((n - np.arange(n)) / (0.4 * SR), 0, 1)[:, None]
     if name == "bell": return tail(bell(ROOT + 12, 2.6), 2.0, 0.5) * 0.55
@@ -622,7 +657,8 @@ def small(name):
 
 STEPS = ["step_%s%d" % (u, k) for u in ("grass", "stone", "tile", "water", "wood") for k in range(1, 5)]
 SMALL = STEPS + ["rope", "express", "rails", "smash", "wreck", "strike", "ajar", "bigtick", "pa", "record", "scratch", "escalator", "wire", "zap", "lever", "thunder1", "thunder2", "thunder3", "hum", "bell", "whistle", "chirp", "chime", "open", "tap", "sit", "in", "out", "whoosh", "paper", "plip", "drip", "splash", "tea",
-    "chirp_l", "chirp_r", "click", "vane", "crank", "valve", "rush", "shutter", "tiles", "doors", "train_in", "train_out", "wagon", "chain", "drain", "gate", "lamp_out", "thump", "groan", "drip_far", "locked", "phone_ring", "receiver", "line", "pips", "clocks", "windows", "creak"]
+    "chirp_l", "chirp_r", "click", "vane", "crank", "valve", "rush", "shutter", "tiles", "doors", "train_in", "train_out", "wagon", "chain", "drain", "gate", "lamp_out", "thump", "groan", "drip_far", "locked", "phone_ring", "receiver", "line", "pips", "clocks", "windows", "creak",
+    "crawler_drag_l", "crawler_drag_r", "crawler_step1", "crawler_step2", "crawler_step3", "crawler_step4", "crawler_breath", "crawler_saw", "crawler_bite"]
 AIR = ["baths", "eve", "wind", "summer", "sea", "shore", "high", "train", "station", "crowd", "fog", "mall", "drowned", "nobody", "lines", "closing", "late"]
 
 if __name__ == "__main__":

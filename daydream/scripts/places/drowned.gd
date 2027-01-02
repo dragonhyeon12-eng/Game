@@ -565,7 +565,7 @@ func _it(delta: float) -> void:
 	var p: Vector3 = main.walker.position; var hall := _alive * 0.9 + 0.05; var c: Vector3 = Vector3(0.80, 0.95, 1.0) * (0.014 + 0.11 * hall) if _where_ != 2 else Vector3(1.0, 0.90, 0.72) * (0.016 + 0.13 * _on[HALL])
 	crawler.mat.set_shader_parameter("above", c); crawler.mat.set_shader_parameter("below", c * 0.45); crawler.mat.set_shader_parameter("behind", c * 0.8)
 	if chain == 1 and _going < 0.0 and p.z < -1.2 and p.x < 22.0 and not _said.has("out_there"):
-		_said["out_there"] = true; _where_ = 1; crawler.watch(Vector3(p.x + 31.0, _lv - 2.30, p.z - 15.0)); main.sound.play("crawler_breath", -17.0, 0.7)
+		_said["out_there"] = true; _where_ = 1; crawler.watch(Vector3(p.x + 31.0, _lv - 2.16, p.z - 15.0)); main.sound.play("crawler_breath", -17.0, 0.7)
 	if _where_ == 1 and crawler.state == Crawler.WATCH:
 		var cam: Camera3D = main.walker.cam; if cam.is_position_in_frustum(crawler.eye): _looked_ += delta
 		if (_looked_ > 5.0 or p.distance_to(crawler.position) < 23.0 or chain != 1) and crawler._sink <= 0.0: crawler.sink(); main.ui.say("crawler_out", 1.6)

@@ -36,7 +36,9 @@ void fragment() {
 	if (streets > 0.5) { for (int i = 0; i < 8; i++) { vec4 s = i < 4 ? street_a[i] : street_b[i - 4]; vec3 o = s.xyz - at; float r2 = dot(o, o); l += SODIUM * (s.w * 1.9 * clamp(o.y / sqrt(r2 + 0.01) * 1.4 + 0.10, 0.0, 1.0) / (0.35 + r2)); } }
 	if (passing.x > -800.0) { l += vec3(1.0, 0.80, 0.50) * by_train(at) * 0.10; }
 	if (torch.w > 0.0) { vec3 o = at - torch.xyz; float r = max(length(o), 0.05), c = dot(o / r, torch_way.xyz); l += TORCH * (torch.w * (0.30 * pow(max(c, 0.0), 60.0) + 0.14 * smoothstep(0.80, 0.97, c)) * mix(0.55, 1.45, n) / (0.45 + r * 0.42 + r * r * 0.085)); }
-	if (gaze.w > 0.0) { float r = length(at - gaze.xyz); l += GAZE * (gaze.w * gaze_at(at) * 0.17 * mix(0.55, 1.45, n) / (0.50 + r * 0.16 + r * r * 0.012)); }
+	if (gaze.w > 0.0) {          // (at a few places in each bit: it's narrow, and the bits aren't)
+		vec3 e = (look[0].xyz / 128.0) * d, f = (look[1].xyz / 80.0) * d, g = way * (b - a) * 0.25; float s = gaze_at(at + e * 0.5 + f * 0.2 - g, 1.3) + gaze_at(at - e * 0.5 - f * 0.2 + g, 1.3) + gaze_at(at + e * 0.2 - f * 0.5 + g, 1.3) + gaze_at(at - e * 0.2 + f * 0.5 - g, 1.3);
+		float r = length(at - gaze.xyz); l += GAZE * (gaze.w * s * 0.25 * 0.16 * mix(0.55, 1.45, n) / (0.50 + r * 0.16 + r * r * 0.012)); }
 	l *= mix(vec3(1.0), vec3(0.10, 0.19, 0.20), sunk); thick *= 1.0 - 0.68 * sunk;
 	COLOR = vec4(sqrt(l / (1.0 + 0.86 * l)), 1.0 - exp(-thick * (b - a)));
 }

@@ -60,7 +60,7 @@ void fragment() {
 		float lit = torch.w * (exp(-e * e * 26.0) + 0.22 * smoothstep(0.62, 0.30, e)) * (0.035 + fl * 3.4 * sheen * mix(0.45, 1.0, smoothstep(0.10, 0.30, rough))) / (1.0 + d * 0.10 + d * d * 0.006); glint += TORCH * (lit / (1.0 + lit * 0.9));          // (never quite white)
 	}
 	if (gaze.w > 0.0) {                                // and so does what's looking for you
-		vec3 o = gaze.xyz - at; float d = max(length(o), 0.05), k = gaze_at(at); vec2 to_it = normalize(o.xz + 0.001); float fl = max(0.24 + dot(w, to_it - v.xz * 0.6) * 0.9 / max(rough, 0.24) * 0.3 * 2.4, 0.0); fl *= fl;
+		vec3 o = gaze.xyz - at; float d = max(length(o), 0.05), k = gaze_at(at, 0.15); vec2 to_it = normalize(o.xz + 0.001); float fl = max(0.24 + dot(w, to_it - v.xz * 0.6) * 0.9 / max(rough, 0.24) * 0.3 * 2.4, 0.0); fl *= fl;
 		glint += GAZE * (gaze.w * k * (0.085 + 0.75 * fl) / (0.75 + d * 0.09)); glint += GAZE * (gaze.w * (pow(max(dot(r, o / d), 0.0), e2) * 0.30 * e2 / 90.0) / (1.0 + d * 0.05));
 	}
 	glint += ember_glint(at, n, e3, CAMERA_POSITION_WORLD) * 0.6;

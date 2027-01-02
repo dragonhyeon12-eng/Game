@@ -5,7 +5,7 @@ extends Node3D
 ## It was made in Blender (tools/bake/crawler). shaders/crawler.gdshader draws it; the light it throws is in shaders/common.gdshaderinc (gaze_at).
 
 enum {AWAY, WATCH, WALK, STOP, SAW, HUNT, LOST, STRIKE}
-const EYES := Vector3(-0.028, 0.212, 0.139)            # where they are in its head
+const EYES := [Vector3(0.0151, 0.2124, 0.1479), Vector3(-0.0808, 0.2121, 0.1277)]          # where they are in its head
 const HEART := Vector3(0.02, 1.745, 0.13)              # the lamp in its chest, as it was made
 const NECK := ["neck1", "neck2", "neck3", "neck4", "neck5", "neck6", "head"]
 const DRAGS := ["cable_01", "chain_01", "line_01", "flex_01", "lane_01", "hank1_01", "hank2_01", "hank3_01", "hank4_01", "hank5_01"]
@@ -59,6 +59,7 @@ var _steps := 0.0
 var _loop: Array = []                                  # what you hear of it dragging itself along: left and right
 var _breath := 3.0
 var _sink := 0.0
+var _iris := Vector3(0, 0, 1)                          # its eyes turn in their sockets
 var _struck := false
 
 
@@ -264,11 +265,13 @@ func _pose(delta: float) -> void:
 		var axis := is_.cross(to).normalized(); var was: Array = []; for b in _neck: was.append(_skel.get_bone_global_pose(b).basis.get_rotation_quaternion())
 		var over := _skel.get_bone_global_pose(_skel.get_bone_parent(_neck[0])).basis.get_rotation_quaternion()
 		for i in _neck.size(): var q: Quaternion = Quaternion(axis, much * k * (i + 1) / _neck.size()) * was[i]; _skel.set_bone_pose_rotation(_neck[i], over.inverse() * q); over = q
-	var g := global_transform; eye = g * (_skel.get_bone_global_pose(_neck[-1]) * EYES); var c: Vector3 = g * (_skel.get_bone_global_pose(_chest) * _heart); var cam := _you(); var hide_: float = place._lv if place.get("_lv") != null else -1000.0
+	var g := global_transform; var hd := g * _skel.get_bone_global_pose(_neck[-1]); var both := [hd * EYES[0], hd * EYES[1]]; eye = (both[0] + both[1]) * 0.5; var c: Vector3 = g * (_skel.get_bone_global_pose(_chest) * _heart); var cam := _you(); var hide_: float = place._lv if place.get("_lv") != null else -1000.0
 	mat.set_shader_parameter("heart", Vector4(c.x, c.y, c.z, 0.55 * (0.82 + 0.18 * sin(_t * 1.7)))); mat.set_shader_parameter("water", hide_)
-	var facing := smoothstep(-0.10, 0.45, way.dot((cam - eye).normalized())); var d := cam.distance_to(eye); var shut := 0.0 if fposmod(_t, 7.3) < 0.13 and state != STRIKE else 1.0; var x: Vector3 = (g.basis * _skel.get_bone_global_pose(_neck[-1]).basis).orthonormalized().x
+	var facing := smoothstep(-0.10, 0.45, way.dot((cam - eye).normalized())); var d := cam.distance_to(eye); var shut := 0.0 if fposmod(_t, 7.3) < 0.13 and state != STRIKE else 1.0; var x: Vector3 = (both[0] - both[1]).normalized()
+	var at_you := (cam - eye).normalized() if seen > 0.22 or state == WATCH else way; var front := hd.basis.z.normalized(); at_you = front.slerp(at_you, minf(1.0, 1.05 / maxf(front.angle_to(at_you), 0.01))) if front.angle_to(at_you) < 3.0 else front; _iris = _iris.lerp(at_you, 1.0 - exp(-delta * 14.0)).normalized()
+	mat.set_shader_parameter("ball_a", both[0]); mat.set_shader_parameter("ball_b", both[1]); mat.set_shader_parameter("iris", _iris)
 	for i in 2:
-		var q: MeshInstance3D = _glows[i]; var at := eye + x * ((1.0 if i == 0 else -1.0) * maxf(0.046, d * 0.0085)); at += (cam - at).normalized() * 0.14; q.global_position = at; q.scale = Vector3.ONE * clampf(0.20 + d * 0.020, 0.20, 1.6); q.material_override.set_shader_parameter("strength", (0.95 if at.y > hide_ - 0.02 else 0.0) * facing * shut * clampf(d * 0.5 - 0.2, 0.10, 1.0) * (1.0 if state != WATCH or _sink < 1.6 else 0.0))
+		var q: MeshInstance3D = _glows[i]; var at := eye + x * ((1.0 if i == 0 else -1.0) * maxf(0.049, d * (0.0098 if state != WATCH else 0.0125))); at += (cam - at).normalized() * 0.14; q.global_position = at; q.scale = Vector3.ONE * clampf(0.09 + d * 0.0185, 0.12, 1.5) * (1.0 if state != WATCH else 1.9); q.material_override.set_shader_parameter("strength", (0.95 if at.y > hide_ - 0.02 else 0.0) * facing * shut * clampf(0.16 + d * 0.06, 0.20, 0.95) * (1.0 if state != WATCH else 1.7) * (1.0 if state != WATCH or _sink < 1.6 else 0.0))
 	mat.set_shader_parameter("eyes", shut * (1.0 + 0.5 * seen)); _warm.global_position = c; _warm.material_override.set_shader_parameter("strength", 0.30 if c.y > hide_ else 0.0)
 
 

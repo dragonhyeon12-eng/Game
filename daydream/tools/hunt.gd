@@ -1,5 +1,5 @@
 extends SceneTree
-## Whether what lives in the drowned baths keeps to its own rules: godot --headless --audio-driver Dummy --fixed-fps 60 --path daydream -s res://tools/hunt.gd [-- far light hide bite door run menu]
+## Whether what lives in the drowned baths keeps to its own rules: godot --headless --audio-driver Dummy --fixed-fps 60 --path daydream -s res://tools/hunt.gd [-- far light hide bite door run menu sneak]
 var m; var w: Walker; var bad := 0
 func ok(what: String, yes: bool) -> void: print("  ok    " if yes else "  WRONG ", what); bad += 0 if yes else 1
 func secs(t: float) -> void: for i in int(t * 60): await physics_frame
@@ -17,7 +17,7 @@ const NAMES := ["away", "watch", "walk", "stop", "saw", "hunt", "lost", "strike"
 
 func _initialize() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://daydream.json")); m = load("res://main.tscn").instantiate(); root.add_child(m); Keep.auto = false; await process_frame; m.begin(); w = m.walker
-	var all := OS.get_cmdline_user_args(); if all.is_empty(): all = ["far", "light", "hide", "bite", "door", "run", "menu"]
+	var all := OS.get_cmdline_user_args(); if all.is_empty(): all = ["far", "light", "hide", "bite", "door", "run", "menu", "sneak"]
 	for t in all: print(t); await call("_" + t)
 	print("HUNT: ", "all right" if bad == 0 else "%d wrong" % bad); quit(bad)
 
@@ -77,3 +77,27 @@ func _run() -> void:
 
 func _menu() -> void:
 	var c := await at(2, Vector3(88.0, -5.2, 13.0)); await secs(0.3); var was := c.position; m.menu(true); await secs(3.0); ok("it waits while you're in the menu", c.position.distance_to(was) < 0.05); m.menu(false); await secs(1.5); ok("and then it doesn't", c.position.distance_to(was) > 0.2)
+
+
+## All of it, the way it's meant to be done: wait until it's going the other way, then go. From the rooms to the tower, up, down, out of the gate and into the mouth.
+func _sneak() -> void:
+	var through := 0; var tries := 4
+	for n in tries:
+		var c := await at(2, Vector3(81.6, -5.2, 10.0), -PI * 0.5); w.put(Vector3(85.0, -5.2, 10.0), -PI * 0.5); await secs(0.6 + n * 9.0); var t := [0.0]; var hunted := [0]; var was := [false]
+		var step := func(): t[0] += 1.0 / 60.0; hunted[0] += 1 if c.hunting() and not was[0] else 0; was[0] = c.hunting(); return m.busy
+		var clear_way := func(to: Vector2) -> bool:          # is it going somewhere else, and not near where I'm going?
+			var d := Vector2(c.position.x - w.position.x, c.position.z - w.position.z); var q := Vector2(c.position.x, c.position.z); return c.state == Crawler.WALK and c.light_at(w.cam.global_position) == 0.0 and q.distance_to(to) > 9.0 and d.length() > 8.0 and Vector2(c.way.x, c.way.z).dot(-d) < 0.5 * d.length() and Vector2(c.way.x, c.way.z).dot(to - q) < 0.35 * q.distance_to(to)
+		var leg := func(to: Array, hold := true) -> bool:
+			if hold: w.stick = Vector2.ZERO; for i in 60 * 120: step.call(); await physics_frame; if clear_way.call(Vector2(to[-1][0], to[-1][1])): break
+			for q in to:
+				for i in 60 * 30:
+					go(q[0], q[1]); await physics_frame
+					if step.call(): return false
+					if Vector2(w.position.x - q[0], w.position.z - q[1]).length() < 0.5: break
+			w.stick = Vector2.ZERO; return true
+		var ok_: bool = await leg.call([[92.0, 16.0], [95.0, 17.0], [97.4, 17.0]]); var t1: float = t[0]
+		if ok_:
+			m.place.chain = 3; m.place._lv = m.place.LEVEL[3]; m.place._alive = 0.0; m.place._going = -1.0; w.put(Vector3(97.5, -7.6, 3.0), 0.0); await secs(0.5); var h: Vector3 = m.place.HEAD; var d := Vector3(sin(m.place.FACES), 0, cos(m.place.FACES))
+			ok_ = await leg.call([[97.5, 0.6]], false) and await leg.call([[h.x + d.x * 10.4, h.z + d.z * 10.4], [h.x + d.x * 2.4, h.z + d.z * 2.4]])
+		print("        try %d: %s; to the tower in %.0f s, all of it in %.0f, seen %d times" % [n + 1, "through" if ok_ else "caught", t1, t[0], hunted[0]]); through += 1 if ok_ else 0; w.stick = Vector2.ZERO; await until(func(): return not m.busy, 12.0)
+	ok("with some care you get through (%d of %d)" % [through, tries], through >= tries - 1)
