@@ -19,6 +19,9 @@ var _turn := 0
 var _fresh := 3                                         # frames until the meter may be slow again
 var _swell := 0.0
 var doze := 0.0                                         # how soft and grainy it is now, 0 to 1
+var _was := Basis.IDENTITY                              # which way you were looking a moment ago, and how fast that's changing (in pictures a second)
+var _rate := Vector2.ZERO
+var _looked := false
 var fear := 0.0                                         # something's near: it can't clear while it is (0 to 1; whoever's near sets it)
 var hold_ := -1.0                                       # (for photographs: this much, and no changes)
 var _next := 40.0                                       # seconds to the next moment of it, how long it's been going, how long it lasts
@@ -97,6 +100,17 @@ func like() -> void:
 	fit()
 
 
+## Turn fast and it smears, the way you turned. Looking about slowly it stays sharp. (Not for people who've asked their device for less movement.)
+const SHUT := 0.024                                     # how long the eye's open
+func _smear(delta: float) -> void:
+	var b := cam.global_basis.orthonormalized(); var to := Vector2.ZERO
+	if _looked and delta > 0.0 and Keep.smear and not _still and main.mode == "play":
+		var f := b.inverse() * -_was.z; var t := tan(deg_to_rad(cam.fov) * 0.5)
+		if f.z < -0.3: to = Vector2(f.x / (t * eye.size.x / eye.size.y), -f.y / t) / -f.z * 0.5 / maxf(delta, 0.004)          # (any further in one go was no turn, but being put somewhere)
+	_was = b; _looked = true; _rate = _rate.lerp(to, 1.0 - exp(-delta * 30.0)); var v := _rate.length()
+	_glass.set_shader_parameter("sweep", _rate / maxf(v, 0.001) * minf(v * SHUT * smoothstep(0.55, 1.5, v), 0.062))
+
+
 ## How often your eyes go, here, and how far: seldom in the kind dreams, more as it goes on, and sitting down puts a stop to it.
 func _sleepy() -> Array: var id: String = main.place.id; return [22.0, 42.0, 0.85] if id in Keep.NIGHT else [34.0, 64.0, 0.62] if id in Keep.DEEP else [60.0, 110.0, 0.42]
 
@@ -123,7 +137,7 @@ func _drowse(delta: float) -> void:
 
 
 ## Somewhere new: your eyes open on it, and start again.
-func arrive() -> void: _swell = 1.0; _gone = -1.0; _next = randf_range(25.0, 45.0); fear = 0.0; _fresh = 3; wet = 0.0; _under = 0.0; _glass.set_shader_parameter("wet", 0.0); _glass.set_shader_parameter("under", 0.0); like(); air.arrive(main.place); below.arrive(main.place)
+func arrive() -> void: _swell = 1.0; _gone = -1.0; _next = randf_range(25.0, 45.0); fear = 0.0; _looked = false; _rate = Vector2.ZERO; _fresh = 3; wet = 0.0; _under = 0.0; _glass.set_shader_parameter("wet", 0.0); _glass.set_shader_parameter("under", 0.0); like(); air.arrive(main.place); below.arrive(main.place)
 
 
 func _process(delta: float) -> void:
@@ -136,7 +150,7 @@ func _process(delta: float) -> void:
 		if wet == 1.0: main.sound.play("drip", -9.0)
 		wet = maxf(0.0, wet - delta / 7.0)
 	_under = move_toward(_under, 1.0 if below else 0.0, delta * 7.0); _glass.set_shader_parameter("under", _under); _glass.set_shader_parameter("wet", 0.0 if below else wet)
-	_drowse(delta)
+	_drowse(delta); _smear(delta)
 	if Keep.tier() >= MEDIUM:
 		_say(_meters[_turn], "rate", 1.0 if _fresh > 0 else 1.0 - exp(-delta * 0.9)); _fresh = maxi(_fresh - 1, 0)
 		_meters[_turn].render_target_update_mode = SubViewport.UPDATE_ONCE; _glass.set_shader_parameter("meter", _meters[1 - _turn].get_texture()); _turn = 1 - _turn

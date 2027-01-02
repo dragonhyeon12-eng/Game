@@ -24,6 +24,7 @@ static var auto := true
 static var picture := -1                # the quality: -1 finds its own, or Lens.LOW..ULTRA
 static var found := -1                  # what it has found
 static var fisheye := 0.5               # 0: none, 0.5: as meant, 1: twice that
+static var smear := true                # fast turns blur
 static var hiss := 0.5                  # the soft, grainy moments, the same way
 static var wiped := false
 
@@ -37,7 +38,7 @@ static func open() -> void:
 		return
 	lang = str(d.get("lang", lang)); breaths = int(d.get("breaths", 0)); ended = bool(d.get("ended", false))
 	volume = clampf(float(d.get("volume", 0.8)), 0.0, 1.0); look = clampf(float(d.get("look", 1.0)), 0.3, 2.5)
-	picture = clampi(int(d.get("picture", -1)), -1, 3); found = clampi(int(d.get("found", -1)), -1, 3); fisheye = clampf(float(d.get("fisheye", 0.5)), 0.0, 1.0); hiss = clampf(float(d.get("hiss", 0.5)), 0.0, 1.0)
+	smear = bool(d.get("smear", true)); picture = clampi(int(d.get("picture", -1)), -1, 3); found = clampi(int(d.get("found", -1)), -1, 3); fisheye = clampf(float(d.get("fisheye", 0.5)), 0.0, 1.0); hiss = clampf(float(d.get("hiss", 0.5)), 0.0, 1.0)
 	done = []; at = str(d.get("at", "")); part = d.part if d.get("part") is Dictionary else {}
 	for s in d.get("done", []):
 		if s in line() and not s in done: done.append(s)
@@ -49,7 +50,7 @@ static func open() -> void:
 static func save() -> void:
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"lang": lang, "done": done, "beds": beds, "breaths": breaths, "ended": ended, "volume": volume, "look": look, "picture": picture, "found": found, "fisheye": fisheye, "hiss": hiss, "rode": rode, "past": past, "at": at, "part": part}))
+		f.store_string(JSON.stringify({"lang": lang, "done": done, "beds": beds, "breaths": breaths, "ended": ended, "volume": volume, "look": look, "picture": picture, "found": found, "fisheye": fisheye, "hiss": hiss, "smear": smear, "rode": rode, "past": past, "at": at, "part": part}))
 
 
 ## LOW, MEDIUM, HIGH or ULTRA, as it is now.

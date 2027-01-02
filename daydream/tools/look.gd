@@ -56,7 +56,8 @@ func _initialize() -> void:
 						m.hands.main = m; m.hands._process(0.05)
 					m.hands.main = null
 				if w[0] == "doze": m.lens.hold_ = float(w[1])          # eyes half shut (0 to 1)
-				if w[0] == "wet": m.lens.wet = float(w[1]); m.lens.set_meta("k", 1)         # just out of the water (1 to 0)
+				if w[0] == "spin": m.lens.set_process(false); m.lens._glass.set_shader_parameter("sweep", Vector2(float(w[1]), 0.0))          # turning (how much of the picture's width)
+				if w[0] == "wet": m.lens.wet = float(w[1]); m.lens._glass.set_shader_parameter("wet", m.lens.wet); m.lens.set_meta("k", 1)         # just out of the water (1 to 0)
 				if w[0] == "under": m.walker.in_water = true; m.walker.surface = 9.0; for i in 12: await process_frame
 				if w[0] == "thumbs": m.touch.used = true; m.walker.stamina = float(w[1]); m.walker.run = true
 				if w[0] == "lamps":

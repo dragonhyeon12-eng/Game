@@ -140,6 +140,7 @@ func menu(on: bool) -> void:
 	for k in ["sound", "look", "fisheye", "hiss"]: box.add_child(_mid(_slider(k)))
 	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 14); box.add_child(row)
 	var q := pill(_quality(), func(): pass, 21); q.pressed.connect(func(): Keep.picture = Keep.picture + 1 if Keep.picture < 3 else -1; Keep.fine = 1.0; Keep.save(); main.lens.like(); main.place.like(); q.text = _quality()); row.add_child(q)
+	var sm := pill(Words.t("smear_on" if Keep.smear else "smear_off"), func(): pass, 21); sm.pressed.connect(func(): Keep.smear = not Keep.smear; Keep.save(); sm.text = Words.t("smear_on" if Keep.smear else "smear_off")); row.add_child(sm)
 	row.add_child(pill(Words.t("language"), swap_language, 21))
 	box.add_child(_mid(pill(Words.t("stops"), func(): main.menu(false); choose(func(to): hush(); main.get_up(); main.ride(to)), 21)))
 	if not main.place.id in ["train", "station"]: box.add_child(_mid(pill(Words.t("to_train"), func(): main.menu(false); hush(); main.get_up(); main.ride("train"), 21)))

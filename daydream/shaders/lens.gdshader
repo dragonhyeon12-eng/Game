@@ -10,6 +10,7 @@ uniform sampler2D snow : filter_linear, repeat_enable;                          
 uniform float aspect = 1.6;
 uniform float bend = 0.16;            // the fisheye: how much more of the world the corners get
 uniform float doze = 0.0;             // how far asleep the eyes are: 0 clear, 1 soft and full of grain
+uniform vec2 sweep = vec2(0.0);       // how far the picture slid while the eye was open, when you turn fast
 uniform float still = 0.0;            // 1: it doesn't move (for people who've asked their device for less movement)
 uniform float fringe = 0.0;           // colours coming apart toward the corners
 uniform float bloom = 0.0;
@@ -63,17 +64,21 @@ void fragment() {
 		float t = still > 0.5 ? 0.0 : TIME; vec2 p = c * a;
 		vec3 w = drops(p + 7.0, 8.0, t * 0.55 + 0.01, wet * 0.62) + drops(p + 3.0, 15.0, 0.0, wet * 0.80 - 0.05) + drops(p + 11.0, 31.0, 0.0, wet * 0.75 - 0.08);
 		float sheet = smoothstep(0.80, 1.0, wet) * (1.0 - 0.8 * still);              // the first moment, when it's still running off
-		w.xy += (texture(snow, vec2(p.x * 0.035, p.y * 0.012 - t * 0.02)).rg - 0.5) * sheet * 0.10;
+		// (waves running down it, each bent by the one before, so there's not a corner in them)
+			float y = p.y - t * 0.55, s1 = sin(p.x * 5.3 + 1.3 * sin(y * 3.1) + 0.7), s2 = sin(p.x * 9.7 - 1.1 * s1 + y * 4.3 + 2.1), s3 = sin(y * 7.9 + 1.4 * s2 + p.x * 2.3);
+			w.xy += vec2(0.5 * s1 + 0.32 * s2 + 0.18 * s3, 0.5 * s3 + 0.30 * s1) * sheet * 0.034;
 		uv += w.xy / a; catches = w.z;
 	}
 	if (under > 0.0) { float t = still > 0.5 ? 0.0 : TIME; uv += vec2(sin(UV.y * 15.0 + t * 1.7), cos(UV.x * 12.0 + t * 1.3)) * 0.0045 * under; }
 	uv = clamp(uv, vec2(0.001), vec2(0.999));
 	vec3 col;
 	float dim = doze * (0.55 + 0.45 * smoothstep(0.02, 0.75, r2));          // (what you're looking at goes last)
-	if (dim > 0.004) {
+	bool fast = dot(sweep, sweep) > 1e-6;
+	if (dim > 0.004 || fast) {
 		// soft: a few looks round about, turned a different way for every dot, so that what's left over of it is grain
-		float w = texelFetch(snow, ivec2(mod(FRAGCOORD.xy + vec2(37.0, 17.0) * tick, 256.0)), 0).r * 6.2832; vec2 o = vec2(cos(w), sin(w)) * 0.0155 * dim; col = textureLod(eye, uv, 0.0).rgb * 0.6; float sum = 0.6;
-		for (int i = 0; i < 8; i++) { float far = sqrt((float(i) + 0.5) / 8.0); col += textureLod(eye, clamp(uv + o * far / a, vec2(0.001), vec2(0.999)), 0.0).rgb; sum += 1.0; o = mat2(vec2(-0.7374, 0.6755), vec2(-0.6755, -0.7374)) * o; }
+		float w = texelFetch(snow, ivec2(mod(FRAGCOORD.xy + vec2(37.0, 17.0) * tick, 256.0)), 0).r * 6.2832; vec2 o = vec2(cos(w), sin(w)) * 0.0155 * dim; float sum = fast ? 0.0 : 0.6, off = w / 6.2832 - 0.5; col = textureLod(eye, uv, 0.0).rgb * sum;          // (and turning: along the way it went)
+		int n = fast ? 16 : 8; float per = 1.0 / float(n);
+		for (int i = 0; i < n; i++) { float far = sqrt((float(i) + 0.5) * per); col += textureLod(eye, clamp(uv + o * far / a + sweep * ((float(i) + 0.5 + off * 0.7) * per - 0.5), vec2(0.001), vec2(0.999)), 0.0).rgb; sum += 1.0; o = mat2(vec2(-0.7374, 0.6755), vec2(-0.6755, -0.7374)) * o; }
 		col /= sum;
 	} else if (fringe > 0.0) {
 		vec2 o = c * r2 * fringe * 0.0055;

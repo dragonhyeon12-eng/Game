@@ -66,6 +66,8 @@ How it's drawn: [docs/LIGHT.md](docs/LIGHT.md). What it's aiming for: [docs/BRIE
 
 ## Update log
 
+**3.7.1, Look quickly.** Turn fast and the picture smears the way you turned. Slow looking stays sharp. There's a button for it in the menu, and it's off for anyone who's asked their device for less movement. And coming up out of the water, the first sheet of it runs down in smooth waves; it used to be jagged.
+
 **3.7, Behind your eyelids.** It was never a camera. It's what seeing is like when you're asleep.
 - The static is gone: no more lines, bands or specks on the picture. Most of the time it's clear.
 - Now and then your sight goes soft and grainy for a few seconds, like what you see with your eyes shut, and clears again. What you're looking at goes last. It's rare in the kind dreams, and comes more often and stronger further down the line.

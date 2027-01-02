@@ -28,4 +28,12 @@ func _initialize() -> void:
 		ok("out of breath: %.2f" % l.doze, l.doze > 0.3); w.stamina = 1.0; l.fear = 1.0; for i in 40: l._drowse(0.05)
 		ok("something near: %.2f" % l.doze, l.doze > 0.9); Keep.hiss = 0.0; for i in 60: l._drowse(0.05)
 		ok("none at all with the slider down", l.doze == 0.0); Keep.hiss = 0.5; l.fear = 0.0
+	# turning: how much of the picture's width it smears, at this many degrees a second and frames a second
+	var l = m.lens; l.set_process(false); m.mode = "play"
+	for fps in [30.0, 60.0, 120.0]:
+		for q in [[20.0, 0.0, 0.001], [60.0, 0.0, 0.006], [200.0, 0.02, 0.07], [700.0, 0.05, 0.0621]]:
+			l._looked = false; l._rate = Vector2.ZERO
+			for i in int(fps * 0.5): l.cam.global_basis = Basis(Vector3.UP, deg_to_rad(q[0]) * i / fps); l._smear(1.0 / fps)
+			var s: Vector2 = l._glass.get_shader_parameter("sweep"); ok("%d degrees a second at %d frames: %.4f, %.4f" % [q[0], fps, s.x, s.y], s.x >= q[1] and s.x <= q[2] and absf(s.y) < 0.001)
+	l.cam.global_basis = l.cam.global_basis.rotated(Vector3.UP, PI); l._rate = Vector2.ZERO; l._smear(0.016); ok("put somewhere else: nothing", l._rate.length() < 0.01)
 	print("DROWSE: all right" if bad == 0 else "DROWSE: %d wrong" % bad); quit(bad)
