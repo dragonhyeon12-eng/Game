@@ -23,7 +23,7 @@ func _initialize() -> void:
 		for i in 240: await physics_frame; low = minf(low, w.cam.global_position.y); most = maxf(most, m.lens.wet); deep = deep or w.in_water
 		w.stick = Vector2.ZERO; ok("jumps in and goes under (eye %.2f)" % low, deep and low < -0.2 and most == 1.0); await secs(3.0); ok("comes up wet", w.cam.global_position.y > -0.1 and m.lens.wet < 1.0)
 		await secs(8.0); ok("and dries", m.lens.wet == 0.0)
-		if w.in_water: w.jump(); await secs(0.7); ok("dives", w.cam.global_position.y < -0.2); await secs(4.0)
+		ok("still in the water, at the side", w.in_water); w.yaw = -PI * 0.5; w.stick = Vector2(0, -1); await secs(1.2); w.stick = Vector2.ZERO; await secs(0.4); w.jump(); await secs(0.7); ok("dives", w.cam.global_position.y < -0.2); await secs(4.0)
 	var holes := Array(part).filter(func(a): return a.begins_with("holes"))
 	if not holes.is_empty():
 		var hop: bool = not "walk" in part
